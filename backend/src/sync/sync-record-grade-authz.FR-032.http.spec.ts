@@ -12,6 +12,7 @@ import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import {
+  SECURITY_SCHOOL,
   SECURITY_TENANT,
   SECURITY_USER,
   securityRouteAuthentication,
@@ -28,6 +29,7 @@ import { SyncRecordController } from './sync-record.controller';
 import {
   gradeRouteWorld,
   ID,
+  OTHER_SCHOOL,
   ownGradeBody,
   Row,
   SERVER,
@@ -150,6 +152,83 @@ describe('FR-032 POST /sync/record/grades: another teacher’s grade', () => {
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('OPERATION.NOT_PERMITTED');
     expect(w.conflicts.rows).toEqual([]);
+  });
+});
+
+/** The caller is a school administrator of their own school only. */
+function schoolAdminWorld(stored: Row): World {
+  const w = gradeRouteWorld();
+  Object.assign(w.roleRows[0], { role: 'school_admin' });
+  Object.assign(w.grades.rows[0], stored);
+  return w;
+}
+
+/** The stored grade, moved to a second school of the same tenant. */
+const elsewhere = (over: Row): Row => ({
+  organization_id: OTHER_SCHOOL,
+  class_sections: {
+    classes: { organization_id: OTHER_SCHOOL },
+    programs: null,
+  },
+  ...over,
+});
+
+const DELETED = { deleted_at: SERVER };
+const WITHDRAWN = { deleted_at: SERVER, withdrawn_at: SERVER };
+
+describe('FR-032 a deleted grade of another school is not answered', () => {
+  it.each([
+    ['soft-deleted', DELETED],
+    ['withdrawn', WITHDRAWN],
+  ])('%s: refused, nothing disclosed or stored', async (_name, state) => {
+    const w = schoolAdminWorld(elsewhere(state));
+
+    const res = await post(w, BORROWED);
+
+    expect(res.status).toBe(403);
+    expect(res.text).not.toContain('PRIVATE');
+    expect(res.text).not.toContain('server_');
+    expect(res.text).not.toContain('conflict_id');
+    expect(w.conflicts.rows).toEqual([]);
+    expect(w.grades.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['soft-deleted', DELETED],
+    ['withdrawn', WITHDRAWN],
+  ])(
+    '%s in the administrator’s own school: a conflict with no content',
+    async (_name, state) => {
+      // The stored grade is the body's own learner and section.
+      const w = schoolAdminWorld({
+        ...state,
+        student_id: ID.student,
+        class_section_id: ID.sectionMine,
+      });
+
+      const res = await post(w, BORROWED);
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.details).not.toHaveProperty('server_record');
+      expect(res.text).not.toContain('PRIVATE');
+    },
+  );
+});
+
+describe('FR-032 a programme-section grade conflict is filed in its school', () => {
+  it('stores the programme’s school, never none', async () => {
+    const w = schoolAdminWorld({
+      organization_id: null,
+      class_sections: {
+        classes: null,
+        programs: { organization_id: SECURITY_SCHOOL },
+      },
+    });
+
+    const res = await post(w, BORROWED);
+
+    expect(res.status).toBe(409);
+    expect(w.conflicts.rows[0].organization_id).toBe(SECURITY_SCHOOL);
   });
 });
 

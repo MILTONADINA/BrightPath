@@ -35,7 +35,12 @@ async function mayRead(
       roles,
     });
     const found = await prisma.grades.findFirst({
-      where: { AND: [scope, { id: record.id, tenant_id: tenantId }] },
+      // The grade list also hides a deleted grade and a withdrawn learner's.
+      where: {
+        AND: [scope, { id: record.id, tenant_id: tenantId }],
+        deleted_at: null,
+        students: { deleted_at: null },
+      },
       select: { id: true },
     });
     return found !== null;

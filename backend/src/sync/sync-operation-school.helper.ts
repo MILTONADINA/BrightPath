@@ -7,6 +7,7 @@ import {
 } from '../common/organization-scope.helper';
 import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { GRADE_WRITE_ROLES } from '../grades/grades-access';
+import { organizationFromSection } from '../grades/grades-write-organization.guard';
 import { SyncableTable } from './sync-helper.service';
 import { SyncOperationDescriptor } from './sync-operation-catalogue';
 import { DELETE_ROLE_MAP } from './sync-delete-authz.service';
@@ -38,6 +39,12 @@ export function resolveOperationScope(
   );
 }
 
+/** A section's school: its class's, else (no class) its programme's. */
+const SECTION_SCHOOL = {
+  classes: { select: { organization_id: true } },
+  programs: { select: { organization_id: true } },
+} as const;
+
 /** Leaf school of an existing record; null when the table has no school column. */
 async function readRecordSchool(
   db: JoinableDbClient,
@@ -61,14 +68,14 @@ async function readRecordSchool(
       const row = await db.grades.findFirst({
         where,
         select: {
-          class_sections: {
-            select: { classes: { select: { organization_id: true } } },
-          },
+          organization_id: true,
+          class_sections: { select: SECTION_SCHOOL },
         },
       });
       return {
         found: row !== null,
-        organizationId: row?.class_sections?.classes?.organization_id ?? null,
+        organizationId:
+          row?.organization_id ?? organizationFromSection(row?.class_sections),
       };
     }
     case 'students':
@@ -121,10 +128,10 @@ async function readNewRecordSchool(
     const row = id
       ? await db.class_sections.findFirst({
           where: { id, tenant_id: tenantId },
-          select: { classes: { select: { organization_id: true } } },
+          select: SECTION_SCHOOL,
         })
       : null;
-    return row?.classes?.organization_id ?? null;
+    return organizationFromSection(row);
   }
   return null;
 }

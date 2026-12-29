@@ -30,6 +30,9 @@ export const ID = {
   otherTeacher: id(11),
 };
 
+/** A second school of the same tenant, where the caller holds nothing. */
+export const OTHER_SCHOOL = id(50);
+
 export const SERVER = new Date('2026-06-03T10:00:00.000Z');
 export const STALE = '2026-06-03T09:00:00.000Z';
 
@@ -176,6 +179,8 @@ export function gradeRouteWorld(options: GradeRouteWorldOptions = {}) {
       verified_at: null,
       deleted_at: null,
       withdrawn_at: null,
+      organization_id: org,
+      students: { deleted_at: null },
       updated_at: SERVER,
       subjects: subject,
       class_sections: other,
@@ -185,9 +190,14 @@ export function gradeRouteWorld(options: GradeRouteWorldOptions = {}) {
   const db = {
     ...session,
     user_roles: model(roleRows),
-    organizations: model([
-      { id: org, tenant_id: T, type: 'school', is_active: true },
-    ]),
+    organizations: model(
+      [org, OTHER_SCHOOL].map((schoolId) => ({
+        id: schoolId,
+        tenant_id: T,
+        type: 'school',
+        is_active: true,
+      })),
+    ),
     access_grants: model([
       {
         id: id(40),
@@ -242,7 +252,7 @@ export function gradeRouteWorld(options: GradeRouteWorldOptions = {}) {
     ),
   };
   const prisma = withOperationDefaults(db, roleRows);
-  return { prisma, grades, conflicts };
+  return { prisma, grades, conflicts, roleRows };
 }
 
 /** What a phone sends for the caller's own learner. */

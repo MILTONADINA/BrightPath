@@ -138,4 +138,23 @@ describe('BP-GRADE-DRAFT-001 FR-022 grade entry from the teacher own list', () =
     expect(screen.queryByRole('button', { name: /^Open Form/ })).toBeNull();
     expect(calls()).not.toContain(COHORT);
   }, SLOW);
+
+  it('INV-TRUTH-001 FR-022: a failed list read is not shown as empty and can be retried', async () => {
+    signIn('teacher-offline', [DRAFT, SUBMIT], [MINE]);
+    const answered = get.getMockImplementation()!;
+    let failed = false;
+    get.mockImplementation((url: string) => {
+      if (url === LIST && !failed) {
+        failed = true;
+        return Promise.reject(new Error('Network Error'));
+      }
+      return answered(url);
+    });
+    await openFromSidebar();
+
+    expect(await screen.findByText('Your assessments could not be loaded', {}, PAGE_LOAD)).toBeInTheDocument();
+    expect(screen.queryByText('No assessment is assigned to you.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }));
+    expect(await screen.findByRole('button', { name: 'Open Form 2 maths test' }, PAGE_LOAD)).toBeInTheDocument();
+  }, SLOW);
 });

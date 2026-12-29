@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the HIGH and the authored_version MEDIUM of the df32cc verdict are closed on every sync route that returns a stored conflict or server record; the third MEDIUM is waived by ruling F3; what remains is LOW.",
+  "head": "3304bc3e76f3800154ea982026ef428cc6804e6d",
+  "dev_compared": "origin/dev 484bfc1aa3ff4b98b35623a1fa281af749569ac3, contained in the head",
+  "repaired_verdict": "origin/feature/cloud-verify-b1229-sync-base-version-df32cc:docs/evidence/cloud-verify-b1229-sync-base-version-df32cc-report.json",
+  "method": "Read of the diff against origin/dev and of the sync route table; the 16 spec files named by the repair report, one per command; backend type check; subgates and contract checks listed below. No probe, mutant, Docker, PostgreSQL or hosted run.",
+  "criteria": [
+    "Repaired HIGH (register on conflict read and resolution): PASS, backend/src/sync/sync-conflict-content.helper.ts:35-45 asks attendanceRecordReadWhere; spec sync-conflict-content-read.FR-032.http.spec.ts 12 passed (teacher of the class, teacher of another class, resolution). The test double common/testing/in-memory-where.ts evaluates AND, OR, is and some and throws on an operator it does not model.",
+    "Repaired MEDIUM (authored_version): PASS, sync-conflict-content.helper.ts:96-107, including every resolutions[] entry and a conflict with no retained server record.",
+    "Repaired MEDIUM (admitting cases with access_grants only): NOT MET, not a finding under ruling F3 (admit nobody new).",
+    "Every sync route, conflict content leaves only through the filtered controllers: PASS by reading. sync-operation, sync-record and sync-conflict-read controllers carry SyncConflictContentInterceptor. SyncController refuses; intent status (sync-operation-status.service.ts:82-97) returns ids only; retained reports return metadata; typed intake has an empty registry; no other non-spec file reads sync_conflicts or sync_conflict_resolutions.",
+    "Batch results: PASS, sync-operation-batch.classify.ts:51-58 copies only server_id and server_updated_at.",
+    "GET /sync/conflicts/:table/:id: PASS by reading, not filtered by the interceptor but gated by sync-delete-authz.service.ts assertCanDelete: grades are refused for everyone; a register needs the capture grant and a class assignment (attendance-class-ownership.helper.ts:81-190).",
+    "Claim 'one interceptor on the three sync controllers, the stored conflict keeps both versions': PASS.",
+    "Claim 'authored_version emptied to {}, published shape unchanged': PASS.",
+    "Claim 'the read rule stays in one function, mayRead': PASS, sync-conflict-content.helper.ts:24.",
+    "Claim 'changed_assertions: [] for this repair': PASS, commits 74e4fc0253, c0c21228f1 and 8224a8313e edit no existing spec. The four existing specs changed by the earlier commits of the piece assert the stricter FR-032 behaviour; none lost a check without a replacement.",
+    "Claim test results (16 files): PASS, rerun on this head: 12, 37, 74, 11, 2, 6, 2, 9, 3, 20, 4, 12, 24, 2, 6, 8 passed.",
+    "Claim type check: PASS, pnpm --filter backend exec tsc --noEmit --incremental false exit 0.",
+    "Claim unbounded-queries and god-files: PASS, rerun on this head: 'PASS: 8508 backend files, 1749 findMany calls, zero unbounded'; 'PASS: 8326 source files scanned with four per-tree floors'. The counts differ from those in the repair report.",
+    "Claim openapi freshness: PASS, rerun, backend/openapi.json matches a fresh export. shared-ts-projection --check also PASS.",
+    "Claim sections [36] [43] [44]: NOT RE-RUN. Red-before-green lines and the amend note: NOT VERIFIABLE from the head.",
+    "Repaired F6 (Flutter base version): PASS by reading, apps/flutter/lib/core/offline/conflict_resolution_keep_mine.dart:72; Flutter test not run.",
+    "Repaired F8 (low): NOT CLOSED, SYNC.BASE_VERSION.REQUIRED has no row in common/errors/error-contract.registry.ts; outside the repair brief.",
+    "Tenant boundary: PASS, both read predicates carry tenant_id with the record id. School boundary: PASS by reading, the grade and register scopes are school-scoped and sync-conflict-access.helper.ts is unchanged.",
+    "Permission and sign-in checks against dev: PASS by reading, guards and @Roles on the sync controllers are unchanged. POST /sync/intents now passes server_version through redaction (error-contract.redaction.ts:86), which dev dropped; it is bounded by the interceptor and proved by the 'named, not shown' case.",
+    "Admitting cases over the real route with access_grants only: NOT MET, waived by ruling F3. The cases use the real RolesGuard with a seeded teacher role row, a stubbed SupabaseGuard, opened release gates and, for grade writes, stand-ins for the grant and ownership checks.",
+    "Six points: 1 holds (real routes); 2 holds only for a stored role row, not a grant-only holder (F3); 4 not shown; 3, 5 and 6 do not apply (no screen)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW, by reading: sync-conflict-content.interceptor.ts:29 passes every assigned role to the read scope, while GET /grades passes only the roles that authorize that route (grades-route-caller.helper.ts, grades-read.roles.ts). A caller who also holds a label the list route omits (deputy_principal, hod_tvet, university instructor labels) can get more grade content from a conflict answer than from the list, inside the same tenant and within gradeReadScopeWhere. Decide whether 'the caller's own read' means the predicate or the route.",
+    "LOW, by reading: the grade check applies no lifecycle filter, while GET /grades and GET /grades/student/:studentId exclude a deleted grade or student (grades-reads.service.ts:60-66, 128). A caller inside the scope can get such a row's content in a conflict answer. Disclosed by the builder as a design choice; it reads against 'nothing for a row the caller could not read'.",
+    "LOW PROVISIONAL: record id, server version time and conflict metadata stay in a filtered answer (FR-032 says so; the ledger wording says 'nothing at all').",
+    "LOW, by reading: the authored content is released on the read right over the retained server record only (sync-conflict-content.helper.ts:96-101); where the authored payload names a different learner or class than that record, its own target is not asked.",
+    "LOW: a security round record is asked as a grade (sync-conflict-content.helper.ts:35-53), so its content is withheld even from a caller who may read it.",
+    "LOW (F8): register SYNC.BASE_VERSION.REQUIRED.",
+    "MEDIUM, existing on dev and not changed here (sync-conflict-access.helper.ts): appending a KEEP_SERVER resolution asks operation role and school, no record-level authority.",
+    "Join step: the legacy Dart SDK is stale by reading. backend/openapi.json adds server_id and server_updated_at to SyncBatchItemView; packages/dart-sdk/lib/src/model/sync_batch_item_view.dart has neither, so its freshness gate is expected to fail until regenerated."
+  ],
+  "not_done": [
+    "Flutter tests and Dart SDK freshness (no flutter or dart).",
+    "Sections [36], [43], [44] and other gate sections.",
+    "No probe or executed reproduction of the follow-ups; no Docker, PostgreSQL or hosted run."
+  ]
+}

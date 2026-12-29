@@ -13286,6 +13286,41 @@ suite exercises the deadline and abort boundary. An indeterminate provider
 answer retains exact-intent-only reconciliation rather than authorizing another
 intent to replay ambiguous work.
 
+### INV-SEC-290 — Every provider credential name the repository expands MUST have a custody record
+
+**Applies to:** provider and service credential names outside `backend/` source
+(INV scope of feature 80 FR-024; `backend/` source and templates are FR-023):
+workflows, Compose files, deploy and operator scripts, shell entrypoints, Edge
+functions and committed local templates.
+
+**Normative:** Every secret-shaped provider credential name that a deploy script,
+Compose file, shell entrypoint or workflow expands MUST have a custody record in
+`docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md`, in the section of its scope,
+stating who holds it, where it is stored and how it rotates. The same applies to
+a name an Edge function reads or a committed template declares. A name with no
+record MUST fail. A record MUST fail when no file in its scope expands, reads,
+declares or assigns the name outside a comment. A workflow reaches a credential
+through the `secrets` context. A secret-shaped name that holds no secret needs a
+written reason in the check. Test harnesses and CI gate runners are not deploy
+scripts; a tracked shell script, Compose file or entrypoint that is neither one
+of those nor in a scanned scope MUST fail. PROVISIONAL (owner to confirm): which
+directories count as test harnesses or gate runners, and that an assignment
+keeps a record live as an expansion does.
+
+**Falsified by:** a credential name expanded by one of these files with no record
+and a passing check; a record that survives after only a comment or prose still
+names it; a record section with no store; or a new deploy script, Compose file or
+entrypoint that the check never reads.
+
+**Why:** A key that nobody is recorded as holding cannot be rotated or revoked
+when it leaks, and a record for a key nothing uses hides a live credential that
+was never retired. Root and monitoring Compose files expanded database,
+dashboard and mail passwords that no record named.
+
+**Enforced by:** `scripts/check-provider-key-custody.mjs` and
+`scripts/check-provider-key-custody.test.mjs`, run by the Workflow Guard Tests
+registration in `.github/workflows/workflow-guard-tests.yml`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

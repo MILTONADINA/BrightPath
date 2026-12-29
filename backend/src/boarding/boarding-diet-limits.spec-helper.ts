@@ -27,6 +27,7 @@ const guardianRecord = (userId: string) => userId.replace(/^4/, '5');
 
 export interface DietDb {
   prisma: PrismaService;
+  students: Row[];
   limits: Row[];
   audits: Row[];
   links: Row[];
@@ -165,6 +166,7 @@ export function dietDb(): DietDb {
   };
   return {
     prisma: db as unknown as PrismaService,
+    students,
     limits,
     audits,
     links,

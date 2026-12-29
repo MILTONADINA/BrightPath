@@ -21,7 +21,6 @@ import {
   SIBLING_GUARDIAN,
   STAFF,
   TENANT,
-  type DietDb,
 } from '../../boarding/boarding-diet-limits.spec-helper';
 import { controlAuthorityMatrix } from '../testing/control-authority-matrix.spec-helper';
 import {
@@ -39,21 +38,6 @@ interface Attempt {
   moved?: boolean;
   /** The caller's guardian link has been removed. */
   revoked?: boolean;
-}
-
-/** The store's students are private to it, so the move wraps their read. */
-function moveLearner(db: DietDb): void {
-  const students = (db.prisma as unknown as { students: StudentReads })
-    .students;
-  const read = students.findFirst;
-  students.findFirst = async (args) => {
-    const row = await read(args);
-    return row ? { ...row, organization_id: OTHER_SCHOOL } : row;
-  };
-}
-
-interface StudentReads {
-  findFirst: (args: unknown) => Promise<Record<string, unknown> | null>;
 }
 
 export const proveDietLimit: Prover = async (route) => {
@@ -86,7 +70,9 @@ export const proveDietLimit: Prover = async (route) => {
       method === 'declare'
         ? null
         : await controller.declare(declaration(), as(MOTHER));
-    if (attempt.moved) moveLearner(db);
+    if (attempt.moved)
+      for (const student of db.students)
+        if (student.id === LEARNER) student.organization_id = OTHER_SCHOOL;
     if (attempt.revoked)
       db.links.splice(
         db.links.findIndex(

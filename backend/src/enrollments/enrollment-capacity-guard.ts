@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import type { AuditService } from '../audit/audit.service';
 import {
   resolveTenantCalendarDateInput,

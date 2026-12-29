@@ -222,6 +222,8 @@ export async function partitionAlreadyActiveInYear<
     blocked: candidates
       .filter((c) => active.has(c.student_id))
       // A withdrawn learner is not "already enrolled": say which it is.
-      .map((c) => (withdrawn.has(c.student_id) ? { ...c, withdrawn: true } : c)),
+      .map((c) =>
+        withdrawn.has(c.student_id) ? { ...c, withdrawn: true } : c,
+      ),
   };
 }

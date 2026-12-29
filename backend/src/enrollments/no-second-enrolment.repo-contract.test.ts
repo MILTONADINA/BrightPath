@@ -315,9 +315,12 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await publishPolicy(w);
     const p = await placed(w);
     const batch = await validated(w, [p.learner]);
-    const committed = await post(`/enrollments/batches/${batch.batchId}/commit`, {
-      intent_id: batch.intent_id,
-    });
+    const committed = await post(
+      `/enrollments/batches/${batch.batchId}/commit`,
+      {
+        intent_id: batch.intent_id,
+      },
+    );
     expect(committed.status).toBe(200);
     await expect(stored(p.learner)).resolves.toBe(0);
   });
@@ -327,9 +330,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     const p = await placed(w);
     const gone = await withdrawn(w);
     const other = await free(w);
-    await expect(
-      decide(w, [p.learner, gone.learner, other]),
-    ).resolves.toEqual([
+    await expect(decide(w, [p.learner, gone.learner, other])).resolves.toEqual([
       ['conflicted', EXISTS],
       ['conflicted', WITHDRAWN],
       ['committed', null],
@@ -376,12 +377,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await capacity(w.s, 1);
     const late = await free(w);
     await expect(
-      insertEnrollmentWithCapacity(
-        prisma,
-        rowFor(w.s, late),
-        audit,
-        w.actorId,
-      ),
+      insertEnrollmentWithCapacity(prisma, rowFor(w.s, late), audit, w.actorId),
     ).rejects.toMatchObject({ status: 400 });
     await expect(stored(late)).resolves.toBe(0);
   });

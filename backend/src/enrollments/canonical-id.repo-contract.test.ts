@@ -7,7 +7,9 @@
 import { randomUUID } from 'node:crypto';
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
 import request from 'supertest';
+import { validateStudentEnrollmentsForClass } from '../attendance/attendance-entries-enrollment.helper';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RolesGuard } from '../auth/roles.guard';
@@ -24,6 +26,14 @@ import {
   seedUser,
   startChainDb,
 } from '../enrolment-read/enrolment-read-db.spec-helper';
+import { BlockUserDto } from '../communication/dto/user-block.dto';
+import { ExecuteRetentionPlanDto } from '../disciplinary/dto/conduct-retention.dto';
+import { FinanceAdjustmentsCreateReferralDto } from '../finance-adjustments/dto/finance-adjustments-referral.dto';
+import { CompleteWorkOrderDto } from '../maintenance/dto/maintenance-completion.dto';
+import {
+  TertiaryDeferralDecisionDto,
+  TertiaryProgressionDecisionDto,
+} from '../tertiary/dto/tertiary-progression.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrolmentBatchController } from './enrolment-batch/enrolment-batch.controller';
 import { EnrolmentBatchService } from './enrolment-batch/enrolment-batch.service';
@@ -289,6 +299,40 @@ describe('BP-ENROLMENT-CREATE-001 FR-020 one id in any letter case', () => {
       select: { outcome: true },
     });
     expect(items[1].outcome).toBe('skipped_duplicate');
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-020: a placed learner is found for attendance when an id is sent in upper case', async () => {
+    const w = await world();
+    const learner = await placed(w);
+    const mark = (learnerId: string, classId: string) =>
+      validateStudentEnrollmentsForClass(
+        prisma,
+        [learnerId],
+        classId,
+        w.s.tenantId,
+        new Date('2026-04-01T00:00:00Z'),
+      );
+    for (const spell of [upper, mixed]) {
+      await expect(mark(learner, spell(w.s.classId))).resolves.toBeUndefined();
+      await expect(mark(spell(learner), w.s.classId)).resolves.toBeUndefined();
+    }
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-020: an id that a self-refusal compares is made canonical at entry', () => {
+    const id = randomUUID();
+    const compared: [new () => object, string][] = [
+      [BlockUserDto, 'blockee_id'],
+      [ExecuteRetentionPlanDto, 'reviewed_by'],
+      [FinanceAdjustmentsCreateReferralDto, 'recipient_id'],
+      [CompleteWorkOrderDto, 'performerRef'],
+      [TertiaryDeferralDecisionDto, 'learner_user_id'],
+      [TertiaryProgressionDecisionDto, 'learner_user_id'],
+    ];
+    for (const [dto, field] of compared) {
+      expect(plainToInstance(dto, { [field]: upper(id) })).toMatchObject({
+        [field]: id,
+      });
+    }
   });
 
   it('BP-ENROLMENT-CREATE-001 FR-020: a malformed id is refused at the DTO', async () => {

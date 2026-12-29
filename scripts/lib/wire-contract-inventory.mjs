@@ -22,10 +22,12 @@
  *   backend source touches the model.
  *
  * A REVIEWED RENAME (scripts/wire-contract-renames.json) is the one exception to
- * the name match: an entry's column is mapped when a handler's response DTO
- * declares `published_as` AND that handler's service class reaches the entry's
- * model. Only the name may differ. A bad or unused entry is returned in
- * `renameProblems`, which the checker fails on.
+ * the name match. The entry names its `handlers` (Controller.method) and response
+ * `dto`; EACH named handler must publish `published_as` on that DTO and its
+ * service class must reach the entry's model. Every other column that claims the
+ * same property there (a same-name column of a reached model, or another entry)
+ * must be listed in `also_published_by` and be mapped itself. A bad, unused or
+ * silent claim is returned in `renameProblems`, which the checker fails on.
  */
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -251,7 +253,7 @@ function projectedDtos(dtos, schemas, classes) {
 }
 
 export const RENAMES_PATH = 'scripts/wire-contract-renames.json';
-const RENAME_KEYS = ['model', 'column', 'published_as', 'reason', 'ledger', 'review_file'];
+const RENAME_KEYS = ['model', 'column', 'published_as', 'dto', 'reason', 'ledger', 'review_file'];
 
 function readRenames(root) {
   const path = join(root, RENAMES_PATH);
@@ -262,21 +264,31 @@ function readRenames(root) {
 }
 
 /** The entries that may be applied, and a message for each that may not. */
-function reviewRenames(entries, fields, models) {
+function reviewRenames(entries, fields, dmmfModels) {
   const usable = [];
   const problems = [];
   const seen = new Set();
   for (const entry of entries) {
     const name = `${entry?.model}.${entry?.column}`;
-    const missing = RENAME_KEYS.filter((k) => typeof entry?.[k] !== 'string' || entry[k].trim() === '');
+    const text = (v) => typeof v === 'string' && v.trim() !== '';
+    const missing = RENAME_KEYS.filter((k) => !text(entry?.[k]));
+    if (!(Array.isArray(entry?.handlers) && entry.handlers.length > 0 && entry.handlers.every(text))) {
+      missing.push('handlers');
+    }
+    if (!(Array.isArray(entry?.also_published_by) && entry.also_published_by.every(text))) {
+      missing.push('also_published_by');
+    }
+    const model = dmmfModels.find((m) => m.name === entry?.model);
     if (missing.length > 0) {
       problems.push(`rename entry ${name} lacks ${missing.join(', ')}`);
     } else if (seen.has(name)) {
       problems.push(`two entries name ${name} in ${RENAMES_PATH}`);
-    } else if (!models.has(entry.model)) {
+    } else if (!model) {
       problems.push(`rename entry ${name}: model ${entry.model} does not exist (stale entry)`);
     } else if (!fields.some((f) => f.model === entry.model && f.field === entry.column)) {
       problems.push(`rename entry ${name}: Decimal/@db.Date column ${name} does not exist (stale entry)`);
+    } else if (model.fields.some((f) => f.name === entry.published_as)) {
+      problems.push(`rename entry ${name}: ${entry.published_as} is a column of its own model; that column is the plain one`);
     } else {
       usable.push(entry);
     }
@@ -285,18 +297,61 @@ function reviewRenames(entries, fields, models) {
   return { usable, problems };
 }
 
-/** Why a usable entry mapped nothing, or why it was not needed. */
-function renameEvidenceProblems(usable, reached, ownName) {
+/**
+ * Applies each usable entry at the handlers it names, then fails every claim on
+ * its property that the entry does not state.
+ */
+function applyRenames(usable, reached, byModel, ownName, map, mapped) {
   const problems = [];
-  for (const { model, column, published_as: published } of usable) {
+  const claims = [];
+  for (const entry of usable) {
+    const { model, column, published_as: published, dto } = entry;
     const name = `${model}.${column}`;
-    const reaching = reached.filter((r) => r.found.has(model));
     if (ownName.has(name)) {
       problems.push(`rename entry ${name}: the column is also mapped by its own name (unneeded entry)`);
-    } else if (reaching.length === 0) {
-      problems.push(`rename entry ${name}: no controller handler's service class reaches prisma.${lowerFirst(model)}`);
-    } else if (!reaching.some((r) => r.published.has(published))) {
-      problems.push(`rename entry ${name}: no handler that reaches the model has a response DTO that declares "${published}"`);
+      continue;
+    }
+    const others = new Set();
+    for (const handler of entry.handlers) {
+      const at = reached.filter((r) => `${r.h.cls.name}.${r.h.name}` === handler);
+      if (at.length !== 1) {
+        problems.push(`rename entry ${name}: ${handler} is not a single controller handler with a response DTO`);
+        continue;
+      }
+      const [{ h, found, dtos }] = at;
+      const on = dtos.get(dto);
+      if (!on?.props.has(published)) {
+        problems.push(`rename entry ${name}: ${handler} does not publish "${published}" on ${dto}`);
+      } else if (!found.has(model)) {
+        problems.push(`rename entry ${name}: the service class of ${handler} does not reach prisma.${lowerFirst(model)}`);
+      } else {
+        map(h, dto, on.projected, byModel.get(model).find((f) => f.field === column), published);
+      }
+      for (const m of found) {
+        if ((byModel.get(m) ?? []).some((f) => f.field === published)) others.add(`${m}.${published}`);
+      }
+      for (const other of usable) {
+        if (other !== entry && other.published_as === published && found.has(other.model)) {
+          others.add(`${other.model}.${other.column}`);
+        }
+      }
+    }
+    claims.push({ name, entry, others });
+  }
+  const counted = new Set([...mapped.values()].map((m) => `${m.model}.${m.field}`));
+  for (const { name, entry, others } of claims) {
+    const declared = new Set(entry.also_published_by);
+    for (const other of others) {
+      if (!declared.has(other)) {
+        problems.push(`rename entry ${name}: "${entry.published_as}" is also published by ${other}, which the entry does not declare`);
+      }
+    }
+    for (const other of declared) {
+      if (!others.has(other)) {
+        problems.push(`rename entry ${name}: it declares ${other}, which does not publish "${entry.published_as}" at its handlers`);
+      } else if (!counted.has(other)) {
+        problems.push(`rename entry ${name}: declared co-claimant ${other} is not counted as mapped`);
+      }
     }
   }
   return problems;
@@ -315,48 +370,41 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi, rena
     list.push(f);
     byModel.set(f.model, list);
   }
-  const { usable, problems } = reviewRenames(
-    renames ?? readRenames(root), fields, new Set(dmmfModels.map((m) => m.name)));
+  const { usable, problems } = reviewRenames(renames ?? readRenames(root), fields, dmmfModels);
   const mapped = new Map();
   const ownName = new Set();
   const reached = [];
   let handlerCount = 0;
+  const map = (h, dto, projected, f, property) => {
+    const key = `${f.model}.${f.field}|${dto}.${property}`;
+    if (mapped.has(key)) return;
+    const dtoClasses = classes.get(dto) ?? [];
+    mapped.set(key, {
+      model: f.model, field: f.field, kind: f.kind, dto, property,
+      dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
+      projected, handler: h.at,
+      ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
+    });
+  };
   for (const h of handlers(classes)) {
     handlerCount += 1;
-    const calls = h.cls.methods.get(h.name);
     const found = new Set();
     modelsReached(classes, delegates, h.cls, h.name, 0, new Set(), found);
-    if (found.size === 0 || !calls) continue;
-    const published = new Set();
-    reached.push({ found, published });
+    const dtos = new Map();
+    reached.push({ h, found, dtos });
     for (const [dto, projected] of projectedDtos(h.dtos, schemas, classes)) {
       const props = schemas[dto]?.properties;
       if (!props) continue;
-      const map = (f, prop) => {
-        const key = `${f.model}.${f.field}|${dto}.${prop}`;
-        if (mapped.has(key)) return;
-        const dtoClasses = classes.get(dto) ?? [];
-        mapped.set(key, {
-          model: f.model, field: f.field, kind: f.kind, dto, property: prop,
-          dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
-          projected, handler: h.at,
-          ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
-        });
-      };
+      dtos.set(dto, { projected, props: new Set(Object.keys(props)) });
       for (const prop of Object.keys(props)) {
-        published.add(prop);
         const owners = [...found].flatMap((m) => (byModel.get(m) ?? []).filter((f) => f.field === prop));
-        if (owners.length === 1) {
-          ownName.add(`${owners[0].model}.${owners[0].field}`);
-          map(owners[0], prop);
-        }
-        for (const r of usable) {
-          if (r.published_as !== prop || !found.has(r.model)) continue;
-          map(byModel.get(r.model).find((f) => f.field === r.column), prop);
-        }
+        if (owners.length !== 1) continue;
+        ownName.add(`${owners[0].model}.${owners[0].field}`);
+        map(h, dto, projected, owners[0], prop);
       }
     }
   }
+  problems.push(...applyRenames(usable, reached, byModel, ownName, map, mapped));
   const mappedFields = new Set([...mapped.values()].map((m) => `${m.model}.${m.field}`));
   const unmapped = fields
     .filter((f) => !mappedFields.has(`${f.model}.${f.field}`))
@@ -369,7 +417,6 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi, rena
     });
   const sortBy = (a, b) => (a.model + a.field + (a.dto ?? '') + (a.property ?? ''))
     .localeCompare(b.model + b.field + (b.dto ?? '') + (b.property ?? ''));
-  problems.push(...renameEvidenceProblems(usable, reached, ownName));
   return {
     ...(problems.length > 0 ? { renameProblems: problems } : {}),
     totals: {

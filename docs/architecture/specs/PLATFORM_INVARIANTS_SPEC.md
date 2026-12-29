@@ -16568,11 +16568,14 @@ compares it with the declared OpenAPI type. The remaining condition is that
 until then the clause is met as a ratchet and not as zero mismatches.
 A column published under another name counts as mapped only through a reviewed
 entry of `scripts/wire-contract-renames.json` (model, column, published_as,
-reason, ledger, review_file) and only on the same evidence as a same-name field
-(a handler whose response DTO declares `published_as` and whose service class
-reaches that model's Prisma delegate); an entry that lacks that evidence, names a
-missing model or column, repeats a column, lacks a required value or is not
-needed MUST fail.
+handlers, dto, also_published_by, reason, ledger, review_file): EACH named
+handler's response DTO `dto` declares `published_as` and its service class
+reaches that model's Prisma delegate, and every other Decimal or Date column
+claiming that property there (a same-name column of a reached model, or another
+entry) is listed in `also_published_by` and counted as mapped. An entry that
+lacks that evidence, claims a property silently, names a missing model, column,
+handler or co-claimant, publishes under a column name of its own model, repeats
+a column, lacks a required value or is not needed MUST fail.
 
 **Falsified by:** a NEW Decimal or Date field mismatch (one not in the known-mismatch
 list); a NEW unmapped field; a coverage floor that falls; an OpenAPI type that is

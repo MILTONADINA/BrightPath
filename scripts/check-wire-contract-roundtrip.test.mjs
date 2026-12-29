@@ -224,26 +224,32 @@ const RENAME = {
   model: 'intents',
   column: 'answered_effective_to',
   published_as: 'effective_to',
+  handlers: ['AController.draft'],
+  dto: 'ViewDto',
+  also_published_by: [],
   reason: 'replay storage answered as effective_to',
   ledger: 'BM-201',
   review_file: 'merge-receipts/verifier-wire-contract-rename.json',
 };
 const dateField = (name) => ({ name, kind: 'scalar', type: 'DateTime', isRequired: false, isList: false });
-function renamed(renames, { dtoProp = 'effective_to', read = 'this.prisma.intents.findFirst()', ownName = false } = {}) {
+function renamed(renames, {
+  dtoProps = ['effective_to'], read = 'this.prisma.intents.findFirst()', ownName = false,
+} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'wire-rename-'));
   const src = join(root, 'backend/src');
   mkdirSync(src, { recursive: true });
-  const props = [dtoProp, ...(ownName ? ['answered_effective_to'] : [])];
+  const props = [...dtoProps, ...(ownName ? ['answered_effective_to'] : [])];
   writeFileSync(join(src, 'view.dto.ts'), `export class ViewDto {\n${props.map((n) => `  @ApiProperty() ${n}!: string;`).join('\n')}\n}\n`);
-  writeFileSync(join(src, 'a.service.ts'), `const helper = (p) => p.intents.findFirst();\nexport class AService {\n  draft() { return ${read}; }\n}\n`);
-  writeFileSync(join(src, 'a.controller.ts'), 'export class AController {\n  constructor(private readonly s: AService) {}\n  @ProjectResponseOnto(ViewDto) draft() { return this.s.draft(); }\n}\n');
+  writeFileSync(join(src, 'a.service.ts'), `const helper = (p) => p.intents.findFirst();\nexport class AService {\n  draft() { return ${read}; }\n  other() { return this.prisma.versions.findFirst(); }\n}\n`);
+  writeFileSync(join(src, 'a.controller.ts'), 'export class AController {\n  constructor(private readonly s: AService) {}\n  @ProjectResponseOnto(ViewDto) draft() { return this.s.draft(); }\n  @ProjectResponseOnto(ViewDto) other() { return this.s.other(); }\n}\n');
   const fresh = buildInventory({
     repoRoot: root,
     dmmfModels: [
-      { name: 'intents', dbName: null, fields: [dateField('answered_effective_to')] },
-      { name: 'versions', dbName: null, fields: [dateField('effective_to')] },
+      { name: 'ledger', dbName: null, fields: [dateField('effective_to')] },
+      { name: 'intents', dbName: null, fields: [dateField('answered_effective_to'), dateField('expires_on')] },
+      { name: 'versions', dbName: null, fields: [dateField('effective_to'), dateField('effective_from')] },
     ],
-    schemaText: 'model intents {\n  answered_effective_to DateTime? @db.Date\n}\nmodel versions {\n  effective_to DateTime? @db.Date\n}\n',
+    schemaText: 'model intents {\n  answered_effective_to DateTime? @db.Date\n  expires_on DateTime? @db.Date\n}\nmodel ledger {\n  effective_to DateTime? @db.Date\n}\nmodel versions {\n  effective_to DateTime? @db.Date\n  effective_from DateTime? @db.Date\n}\n',
     openapi: { components: { schemas: { ViewDto: { properties: Object.fromEntries(props.map((n) => [n, { type: 'string', format: 'date' }])) } } } },
     renames,
   });
@@ -269,7 +275,7 @@ const isMapped = (out) => out.fresh.mapped.some((m) => m.model === 'intents' && 
 
 test('rename: a reviewed entry with the full evidence counts the column as mapped', () => {
   const both = 'this.prisma.intents.findFirst() ?? this.prisma.versions.findFirst()';
-  const out = renamed([RENAME], { read: both });
+  const out = renamed([{ ...RENAME, also_published_by: ['versions.effective_to'] }], { read: both });
   assert.equal(isMapped(out), true);
   assert.equal(out.fresh.mapped.find((m) => m.model === 'intents').property, 'effective_to');
   assert.equal(out.fresh.mapped.some((m) => m.model === 'versions'), true);
@@ -278,14 +284,14 @@ test('rename: a reviewed entry with the full evidence counts the column as mappe
 });
 
 test('rename fails when no reached handler DTO declares the published property', () => {
-  const out = renamed([RENAME], { dtoProp: 'something_else' });
-  renameFails(out, 'declares "effective_to"');
+  const out = renamed([RENAME], { dtoProps: ['something_else'] });
+  renameFails(out, 'does not publish "effective_to"');
   assert.equal(isMapped(out), false);
 });
 
 test('rename fails when the service class does not reach the model (no helper following)', () => {
   const out = renamed([RENAME], { read: 'helper(this.prisma)' });
-  renameFails(out, 'reaches prisma.intents');
+  renameFails(out, 'does not reach prisma.intents');
   assert.equal(isMapped(out), false);
 });
 
@@ -308,4 +314,47 @@ test('rename fails when an entry lacks reason, ledger or review_file', () => {
 
 test('rename fails when the column is also mapped by its own name', () => {
   renameFails(renamed([RENAME], { ownName: true }), 'also mapped by its own name');
+});
+
+const BOTH = 'this.prisma.intents.findFirst() ?? this.prisma.versions.findFirst()';
+
+test('rename fails on a named handler or DTO that does not carry the evidence', () => {
+  renameFails(renamed([{ ...RENAME, handlers: ['AController.gone'] }]), 'AController.gone is not a single controller handler');
+  renameFails(renamed([{ ...RENAME, dto: 'OtherDto' }]), 'AController.draft does not publish "effective_to" on OtherDto');
+  // Another handler of the same controller reaching the model proves nothing for this one.
+  renameFails(renamed([{ ...RENAME, handlers: ['AController.draft', 'AController.other'] }]), 'AController.other');
+  for (const name of ['handlers', 'dto', 'also_published_by']) {
+    const { [name]: _dropped, ...entry } = RENAME;
+    renameFails(renamed([entry]), `lacks ${name}`);
+  }
+});
+
+test('rename fails when it claims a property another column publishes and does not say so', () => {
+  const out = renamed([{ ...RENAME, published_as: 'effective_from' }], { read: BOTH, dtoProps: ['effective_from'] });
+  renameFails(out, 'also published by versions.effective_from, which the entry does not declare');
+});
+
+test('rename fails when two entries claim one property without declaring each other', () => {
+  const out = renamed([RENAME, { ...RENAME, column: 'expires_on' }]);
+  renameFails(out, 'also published by intents.expires_on, which');
+  const declared = renamed([
+    { ...RENAME, also_published_by: ['intents.expires_on'] },
+    { ...RENAME, column: 'expires_on', also_published_by: ['intents.answered_effective_to'] },
+  ]);
+  assert.deepEqual(declared.failures.filter((f) => f.includes('rename')), []);
+});
+
+test('rename fails on a declared co-claimant that does not claim the property', () => {
+  renameFails(renamed([{ ...RENAME, also_published_by: ['versions.effective_to'] }]), 'declares versions.effective_to, which does not publish');
+});
+
+test('rename fails on a declared co-claimant that is not counted as mapped', () => {
+  const read = `${BOTH} ?? this.prisma.ledger.findFirst()`;
+  const out = renamed([{ ...RENAME, also_published_by: ['versions.effective_to', 'ledger.effective_to'] }], { read });
+  renameFails(out, 'declared co-claimant ledger.effective_to is not counted');
+});
+
+test('rename fails when published_as is a column of its own model', () => {
+  const out = renamed([{ ...RENAME, published_as: 'expires_on' }], { dtoProps: ['expires_on'] });
+  renameFails(out, 'expires_on is a column of its own model');
 });

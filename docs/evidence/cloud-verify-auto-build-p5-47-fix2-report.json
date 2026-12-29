@@ -1,0 +1,31 @@
+{
+  "verdict": "FIX",
+  "head": "3f2257b3efcff58b34fef488a43546b36691cd3a",
+  "summary": "F7 and F8 are fixed and their tests pass. F1, F2, F3 and F4 are not closed: they are the listed findings the CTO ruled out of scope or that wait for a spec owner or more work, so they go to the CTO (no third repair round). No new blocking finding (money, tenant boundary, sign-in or permission). No changed expectation beyond the two Flutter avatar tests that asserted the F7 defect.",
+  "criteria": [
+    { "finding": "F1", "result": "FAIL", "command": "git diff --name-only a4da8205...3f2257b3 -- features backend/src/academic-versions backend/prisma supabase | wc -l ; grep NOT_PROVEN backend/src/record-boundaries", "last_line": "0 changed paths; FR-027 and FR-029 titles still read NOT_PROVEN (ruled: stays NOT_PROVEN in this piece)" },
+    { "finding": "F2", "result": "FAIL", "command": "grep -n NOT_PROVEN backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts", "last_line": "lines 72-73 still NOT_PROVEN (ruled: stays NOT_PROVEN in this piece)" },
+    { "finding": "F3", "result": "FAIL", "command": "node -e (count rows, rows with test null, rows with no requirement id in docs/evidence/cloud-build-p5-47-criteria-map.json)", "last_line": "32 30 6 : no test added this round; AC3 (one test per listed row) stays partial. The CTO scope allows 'say why not' and the map now gives a reason per row" },
+    { "finding": "F4", "result": "FAIL", "command": "pnpm --filter backend exec jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts --maxWorkers=2", "last_line": "Tests:       6 passed, 6 total ; the reports now say NOT CONFIRMED (not CONNECTED), but no spec owner has confirmed the reading and the test title (line 32) still carries the row label and requirement id, so the title rule still credits the row" },
+    { "finding": "F7", "result": "PASS", "command": "pnpm --filter backend exec jest src/users/avatar-url-capability.spec.ts --maxWorkers=2", "last_line": "Tests:       20 passed, 20 total" },
+    { "finding": "F7", "result": "PASS", "command": "flutter test test/core/services/file_upload_reconciler_test.dart (Flutter 3.50.1, after build_runner, from apps/flutter)", "last_line": "00:00 +9: All tests passed!" },
+    { "finding": "F8", "result": "PASS", "command": "pnpm --filter backend exec jest src/record-boundaries/messages/message-audience-block.spec.ts --maxWorkers=2", "last_line": "Tests:       8 passed, 8 total ; by reading: dispatch, inbox and mark-read all apply the filter" }
+  ],
+  "findings": [
+    { "kind": "not-fixed", "file": "features/feature-31-record-boundaries.md", "line": 121, "severity": "medium", "what": "F1: 31 FR-027 and FR-029 are still unproven. Ruled out of this piece by the CTO; nothing in the builder lane closes it." },
+    { "kind": "not-fixed", "file": "features/feature-31-record-boundaries.md", "line": 134, "severity": "medium", "what": "F2: 31 FR-038 is still unproven. Ruled out of this piece by the CTO; it needs schema work." },
+    { "kind": "not-fixed", "file": "docs/evidence/cloud-build-p5-47-criteria-map.json", "line": 1, "severity": "medium", "what": "F3: AC3 is still partial; 30 of 32 listed rows have no test (6 of them have no requirement id)." },
+    { "kind": "not-fixed", "file": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts", "line": 32, "severity": "medium", "what": "F4: needs a spec owner to confirm that a terminal refusal of the intent id satisfies 'legitimate intent MUST be preserved'. Until then the row must not be credited, yet its title still counts under the title rule." }
+  ],
+  "follow_ups": [
+    { "file": "backend/src/sync/dto/sync-push-record.dto.ts", "line": 239, "severity": "low", "what": "Pre-existing and inside the original lane: _base_updated_at, _client_created_at and base_version (sync-operation-record.dto.ts) accept an instant with no offset (14 FR-005)." },
+    { "file": "backend/src/users/dto/update-profile.dto.ts", "line": 39, "severity": "low", "what": "profiles.avatar_url rows written before this fix may still hold signed URLs; resending such a value is now refused. Cleaning them rewrites stored data: owner decision." },
+    { "file": "backend/src/record-boundaries/messages/message-audience-block.helper.ts", "line": 17, "severity": "low", "what": "Read only, not run: class messages apply no user block (left as built; owner question in the builder report, needs_decision)." }
+  ],
+  "not_done": [
+    "No gate section was run ([36], [43], [44] included), no sweep, mutant or probe (owner order 05:45 and this brief).",
+    "No failing-first run was repeated: the builder's red lines were not re-proven.",
+    "No Docker, staging, hosted service or real database; the F4, F7 and F8 backend tests run on fakes or pure validation.",
+    "Checks on the judged head: backend tsc --noEmit --incremental false exit 0; dart analyze on the changed Dart file and its test 'No issues found!'; unbounded-queries 'PASS: 8275 backend files, 1695 findMany calls, zero unbounded'; god-files 'PASS: 8231 source files scanned with four per-tree floors'."
+  ]
+}

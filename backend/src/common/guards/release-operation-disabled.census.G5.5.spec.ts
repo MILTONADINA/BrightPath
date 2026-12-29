@@ -58,9 +58,10 @@ import {
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
-// The four cohort-to-section link routes: 3246 -> 3250 (measured).
-// Wiring wave a2 adds eight routes on top: 3250 -> 3258 (measured).
-const COMPILED_BINDINGS = 3258;
+// Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
+// Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
+// The four cohort-to-section link routes: 3270 -> 3274 (measured).
+const COMPILED_BINDINGS = 3274;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -85,9 +86,10 @@ const COMPILED_BINDINGS = 3258;
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
-// The four cohort-to-section link rows, none admitted: 174 -> 178 (measured).
-// Wiring wave a2 types its eight bindings, all disabled: 178 -> 186 (measured).
-const TYPED_CATALOGUE_BINDINGS = 186;
+// Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
+// Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
+// The four cohort-to-section link rows, none admitted: 198 -> 202 (measured).
+const TYPED_CATALOGUE_BINDINGS = 202;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

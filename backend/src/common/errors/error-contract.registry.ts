@@ -36,6 +36,10 @@ import {
   WAVE_A2_ERROR_ROWS,
   WAVE_A2_LEGACY_ALIASES,
 } from './error-contract-wave-a2-rows';
+import {
+  WAVE_C1_ERROR_ROWS,
+  WAVE_C1_LEGACY_ALIASES,
+} from './error-contract-wave-c1-rows';
 
 /** Envelope major the server emits. Clients treat any other value as unknown. */
 export const ERROR_ENVELOPE_VERSION = 1;
@@ -310,6 +314,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...AUTH_SIBLING_ERROR_ROWS,
   ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
+  ...WAVE_C1_ERROR_ROWS,
 ]);
 
 /**
@@ -338,6 +343,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...WAVE_A2_LEGACY_ALIASES,
+    ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
   });
 

@@ -54,7 +54,6 @@ const TENANT = '00000000-0000-4000-8000-000000000001';
 
 /** Bound screens that deliberately have no menu entry of their own. */
 const NO_ENTRY: Record<string, string> = {
-  '/grades/manager': 'its entry belongs to the grade list work',
   '/students/roster-batch': 'reached from the button on the Students page',
   '/principal/reports/projections': 'no page exists at this address, only one per named projection',
 };

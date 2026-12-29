@@ -118,6 +118,8 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
       'AcademicPublicationGradesController_draftCohort',
     ],
     operations: {
+      AcademicAssessmentAssignmentsController_mine: null,
+      AcademicAssessmentReadController_list: null,
       AcademicPublicationBulkController_confirm: null,
       AcademicPublicationBulkController_preview: null,
       AcademicPublicationGradesController_draftCohort: 'BP-GRADE-DRAFT-001',

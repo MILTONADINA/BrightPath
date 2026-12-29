@@ -15,7 +15,6 @@ import { useCompetencyAwardDecisions } from '@/hooks/useTvet/competencyAwards';
 import { fetchStudentRiskScore } from '@/lib/api/analytics/risk-and-advanced';
 import { createBulkNotificationRecords } from '@/lib/api/communication/integrations-and-workflows';
 import { saveCustomReport } from '@/lib/api/platform/directory-and-reports';
-import { logLoginAttempt } from '@/lib/api/sessions/mfa-and-devices';
 import { registerStudentForCourse, generateTranscript } from '@/lib/api/tertiary';
 import { generateReportCard, generateTimetable } from '@/lib/pdf/pdf-generator/academic';
 import { validateOptionGroupSelections } from '@/lib/subjects';
@@ -79,7 +78,6 @@ describe('portal bindings part 1: unavailable is not empty, zero or success', ()
     ['J062 individual risk', () => fetchStudentRiskScore('learner-1')],
     ['J064 browser recipient insertion', () => createBulkNotificationRecords([{ user_id: 'learner-1', tenant_id: 'tenant-1' }])],
     ['J067 custom report authoring', () => saveCustomReport({ id: 'report-1', name: 'Test report', query_type: 'test', parameters: {}, created_at: '2026-12-22', updated_at: '2026-12-22' })],
-    ['J069 browser login outcome', () => logLoginAttempt({ email: 'test@example.invalid', ip_address: '127.0.0.1', user_agent: 'test', success: true })],
     ['J071 legacy registration', () => registerStudentForCourse('learner-1', 'offering-1', 'enrolment-1')],
     ['J073 transcript without invented zero GPA', () => generateTranscript('enrolment-1')],
     ['J077 report card export', () => generateReportCard('learner-1', 'term-1')],

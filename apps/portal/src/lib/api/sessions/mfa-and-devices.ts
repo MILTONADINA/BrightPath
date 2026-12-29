@@ -160,12 +160,8 @@ export async function fetchLoginAttempts(
   return data;
 }
 
-export async function logLoginAttempt(
-  _attempt: Omit<LoginAttempt, 'id' | 'created_at'>
-): Promise<void> {
-  // Authoritative outcomes are observed by the server's BFF ceremonies.
-  throw new Error('Browser-authored login attempts are not available. Login outcomes are recorded by the server.');
-}
+// J069: a login attempt is written by the server only (feature 05), so there is
+// no client writer here.
 
 export async function getFailedLoginCount(
   _identifier: string,

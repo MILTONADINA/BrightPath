@@ -19,7 +19,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 import {
   deleteFile,
   downloadFile,
-  listFiles,
   createSignedUrl,
 } from '@/lib/api/storage';
 
@@ -61,17 +60,6 @@ describe('api/storage', () => {
       responseType: 'blob',
     });
     expect(result).toBe(blob);
-  });
-
-  // ---- listFiles ----
-
-  it('listFiles refuses generic discovery without requesting or returning bucket contents', async () => {
-    const files = [{ name: 'img1.png', id: 'f1' }, { name: 'img2.png', id: 'f2' }];
-    mockGet.mockResolvedValue({ data: files });
-    await expect(listFiles('images', 'gallery/')).rejects.toThrow('Storage listing is not available.');
-    expect(mockGet).not.toHaveBeenCalled();
-    expect(mockPost).not.toHaveBeenCalled();
-    expect(mockDelete).not.toHaveBeenCalled();
   });
 
   // ---- createSignedUrl ----

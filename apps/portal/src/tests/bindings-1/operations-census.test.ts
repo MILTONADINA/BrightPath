@@ -72,7 +72,6 @@ const SENDS_NOTHING = [
     .map((name) => `lib/api/communication/integrations-and-workflows.${name}`),
   ...['deleteCustomReport', 'runCustomReport', 'saveCustomReport']
     .map((name) => `lib/api/platform/directory-and-reports.${name}`),
-  'lib/api/sessions/mfa-and-devices.logLoginAttempt',
   ...['generateTranscript', 'registerStudentForCourse', 'updateCourseGrade'].map((name) => `lib/api/tertiary.${name}`),
   ...['generateReportCard', 'generateTimetable', 'generateTranscript']
     .map((name) => `lib/pdf/pdf-generator/academic.${name}`),

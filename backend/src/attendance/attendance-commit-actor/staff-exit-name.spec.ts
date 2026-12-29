@@ -29,13 +29,46 @@ const NOW = new Date('2026-11-12T10:00:00.000Z');
 
 type Row = Record<string, unknown>;
 
-/** Equality and { in }: the predicates the exit and the name lookup send. */
+/** The only raw statements the exit sends: the writer locks, then its fences. */
+const ADVISORY_LOCK = 'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))';
+const WRITE_FENCE =
+  'INSERT INTO public.access_write_fences AS f ' +
+  '(tenant_id, subject_kind, subject_id) VALUES (?::uuid, ?, ?::uuid) ' +
+  'ON CONFLICT (tenant_id, subject_kind, subject_id) ' +
+  'DO UPDATE SET writes = f.writes + 1';
+
+/** Refuses any other raw SQL, so the double is never kinder than the database. */
+function rawWrites() {
+  const locks: unknown[] = [];
+  const fences: unknown[][] = [];
+  const executeRaw = jest.fn((query: { sql: string; values: unknown[] }) => {
+    const text = query.sql
+      .replace(/\s+/g, ' ')
+      .replace(/\( /g, '(')
+      .replace(/ \)/g, ')')
+      .trim();
+    if (text === ADVISORY_LOCK) locks.push(query.values[0]);
+    else if (text === WRITE_FENCE) fences.push(query.values);
+    else throw new Error(`unexpected raw SQL: ${text}`);
+    return Promise.resolve(1);
+  });
+  return { locks, fences, executeRaw };
+}
+
+/** The predicates the exit and the name lookup send; a missing column never matches. */
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
-    if (cond && typeof cond === 'object') {
-      return (cond as { in: unknown[] }).in.includes(row[key]);
-    }
-    return row[key] === cond;
+    if (key === 'AND') return (cond as Row[]).every((w) => matches(row, w));
+    if (key === 'OR') return (cond as Row[]).some((w) => matches(row, w));
+    const have = row[key];
+    if (!cond || typeof cond !== 'object' || cond instanceof Date)
+      return have === cond;
+    const ops = cond as { in?: unknown[]; gt?: unknown; lte?: unknown };
+    if (ops.in && !ops.in.includes(have)) return false;
+    if (ops.gt === undefined && ops.lte === undefined) return !!ops.in;
+    if (have === null || have === undefined) return false;
+    if (ops.gt !== undefined && !(have > ops.gt)) return false;
+    return ops.lte === undefined || have <= ops.lte;
   });
 }
 
@@ -46,8 +79,19 @@ const role = (tenantId: string, organizationId: string): Row => ({
   organization_id: organizationId,
 });
 
-/** `grants` answers the current-grant page; its predicates are proved in attendance-commit-read.spec. */
-function world(otherRoles: Row[], grants: Row[] = []) {
+/**
+ * `grants` are stored before the exit; `later` are written after it, as the
+ * database would have them.
+ */
+function world(otherRoles: Row[], grants: Row[] = [], later: Row[] = []) {
+  const raw = rawWrites();
+  const revocations: Row[] = [];
+  const events: Row[] = [];
+  const append = (rows: Row[]) =>
+    jest.fn(({ data }: { data: Row[] }) => {
+      rows.push(...data);
+      return Promise.resolve({ count: data.length });
+    });
   const profile: Row = {
     id: USER,
     tenant_id: TENANT,
@@ -125,31 +169,17 @@ function world(otherRoles: Row[], grants: Row[] = []) {
       ),
     },
     access_grants: {
-      findMany: jest.fn(
-        ({
-          where,
-        }: {
-          where: {
-            principal_id: string;
-            tenant_id: string;
-            created_at?: { gt: Date };
-          };
-        }) =>
-          Promise.resolve(
-            grants.filter(
-              (g) =>
-                g.principal_id === where.principal_id &&
-                g.tenant_id === where.tenant_id &&
-                (!where.created_at ||
-                  (g.created_at instanceof Date &&
-                    g.created_at > where.created_at.gt)),
-            ),
-          ),
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(grants.filter((g) => matches(g, where))),
       ),
     },
     access_grant_revocations: {
-      findMany: jest.fn().mockResolvedValue([]),
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(revocations.filter((r) => matches(r, where))),
+      ),
+      createMany: append(revocations),
     },
+    access_grant_events: { createMany: append(events) },
     profiles: {
       updateMany: jest.fn(({ data }: { data: Row }) => {
         Object.assign(profile, data);
@@ -161,7 +191,30 @@ function world(otherRoles: Row[], grants: Row[] = []) {
     },
     subject_assignments: { updateMany: count },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
-    $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
+    // The two raw reads of the exit: the authority generation bump, and whether
+    // a live unrevoked grant still keeps the identity (canonicalErasureSurvivor).
+    $queryRaw: jest.fn((query: { sql: string; values: unknown[] }) => {
+      const text = query.sql.replace(/\s+/g, ' ').trim();
+      if (text.startsWith('INSERT INTO public.authority_generations '))
+        return Promise.resolve([{ generation: BigInt(1) }]);
+      if (
+        !text.startsWith(
+          'SELECT g.tenant_id, g.organization_id FROM public.access_grants g ',
+        )
+      )
+        throw new Error(`unexpected raw query: ${text}`);
+      const revoked = new Set(revocations.map((r) => r.grant_id));
+      return Promise.resolve(
+        grants.filter(
+          (g) =>
+            g.principal_id === query.values[0] &&
+            g.status === 'ACTIVE' &&
+            (g.effective_from as Date) <= NOW &&
+            !revoked.has(g.id),
+        ),
+      );
+    }),
+    $executeRaw: raw.executeRaw,
   };
   const prisma = {
     ...tx,
@@ -172,7 +225,8 @@ function world(otherRoles: Row[], grants: Row[] = []) {
       admin: { updateUserById: jest.fn().mockResolvedValue({ error: null }) },
     },
   };
-  return { prisma, supabase, profile };
+  const writeLater = () => grants.push(...later);
+  return { prisma, supabase, profile, raw, revocations, writeLater };
 }
 
 /** A current access grant of the committer in the tenant, made at `createdAt`. */
@@ -181,12 +235,19 @@ const commitGrant = (createdAt: string, organizationId = ORG): Row => ({
   principal_id: USER,
   tenant_id: TENANT,
   organization_id: organizationId,
+  scope_kind: 'SCHOOL',
+  role: 'teacher',
+  status: 'ACTIVE',
+  version: 1,
+  effective_from: new Date(createdAt),
+  effective_to: null,
   created_at: new Date(createdAt),
 });
 const BEFORE_EXIT = '2026-01-10T00:00:00.000Z';
 const AFTER_EXIT = '2026-11-13T00:00:00.000Z';
 
-async function exit(state: ReturnType<typeof world>) {
+/** Runs the exit; `held` are the schools whose writers it must hold off. */
+async function exit(state: ReturnType<typeof world>, held: string[] = []) {
   const outcome = await fenceStaffExit(
     state.prisma as never,
     state.supabase as never,
@@ -195,6 +256,19 @@ async function exit(state: ReturnType<typeof world>) {
     NOW,
   );
   expect(outcome.state).toBe('effected');
+  // Each school with a grant to end, then the person: locks first, then fences.
+  // Ending a school's grants takes the person lock again (fenceGrants).
+  const person = `access-duty:${TENANT}:${USER}`;
+  expect(state.raw.locks).toEqual([
+    ...held.map((org) => `access-role-grants:${TENANT}:${org}`),
+    person,
+    ...held.map(() => person),
+  ]);
+  expect(state.raw.fences).toEqual([
+    ...held.map((org) => [TENANT, 'school', org]),
+    [TENANT, 'person', USER],
+  ]);
+  state.writeLater();
   // The exit keeps the tenant binding on the profile.
   expect(state.profile.tenant_id).toBe(TENANT);
   return committedActor(state.prisma as never, TENANT, USER);
@@ -215,11 +289,8 @@ describe('J045: committer name after a staff exit', () => {
   );
 
   it('shows no name when the exit disabled the account and left a current grant behind', async () => {
-    const state = world(
-      [],
-      [{ id: 'grant-1', principal_id: USER, tenant_id: TENANT }],
-    );
-    await expect(exit(state)).resolves.toEqual({
+    const state = world([], [commitGrant(BEFORE_EXIT)]);
+    await expect(exit(state, [ORG])).resolves.toEqual({
       person_id: USER,
       display_name: null,
     });
@@ -228,7 +299,7 @@ describe('J045: committer name after a staff exit', () => {
 
   it('shows no name when the exit left the commit grant behind and they hold a role in another tenant', async () => {
     const state = world([role(OTHER_TENANT, ORG)], [commitGrant(BEFORE_EXIT)]);
-    await expect(exit(state)).resolves.toEqual({
+    await expect(exit(state, [ORG])).resolves.toEqual({
       person_id: USER,
       display_name: null,
     });
@@ -257,14 +328,34 @@ describe('J045: committer name after a staff exit', () => {
       [role(OTHER_TENANT, ORG)],
       [commitGrant('2026-11-12T09:30:00.000Z')],
     );
-    await expect(exit(state)).resolves.toEqual({
+    await expect(exit(state, [ORG])).resolves.toEqual({
       person_id: USER,
       display_name: null,
     });
   });
 
+  it('shows no name when a sibling-school grant was made after the exit was due but before it was fenced', async () => {
+    jest
+      .mocked(authorizeStaffExit)
+      .mockResolvedValueOnce({ tenantWide: false, organizationIds: [ORG] });
+    // The exit cannot end this grant, so only its instant hides the name.
+    const state = world(
+      [role(OTHER_TENANT, ORG)],
+      [commitGrant('2026-11-12T09:30:00.000Z', SIBLING_ORG)],
+    );
+    await expect(exit(state)).resolves.toEqual({
+      person_id: USER,
+      display_name: null,
+    });
+    expect(state.revocations).toEqual([]);
+  });
+
   it('keeps the name when a grant was made after the exit', async () => {
-    const state = world([role(OTHER_TENANT, ORG)], [commitGrant(AFTER_EXIT)]);
+    const state = world(
+      [role(OTHER_TENANT, ORG)],
+      [],
+      [commitGrant(AFTER_EXIT)],
+    );
     await expect(exit(state)).resolves.toEqual({
       person_id: USER,
       display_name: 'Amina Otieno',

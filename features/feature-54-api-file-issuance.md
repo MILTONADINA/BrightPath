@@ -533,6 +533,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - Resumable/TUS transfer (`API-FILE-002` open) and native file custody.
 - Portal and Flutter test files (PATH-GAP); any activation or release claim.
 - Provider storage custody and capability boundaries — [Feature 73 — Provider Custody](feature-73-provider-custody.md); durable file jobs and offline file behavior — [Feature 95](feature-95-workflow-files-offline-jobs.md).
+- PROVISIONAL (J070, 2026-12-23): no storage listing. No `GET /storage/list` or other bucket or path listing route exists or is published, and the portal MUST NOT export a caller for one ([Feature 26](feature-26-native-session-custody.md) FR-012: a client never chooses a bucket path). A later list of files, if an approved profile needs one, lists server file records by id, at most 100 per page, never a bucket.
 
 ---
 

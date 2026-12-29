@@ -3,6 +3,10 @@
  * capability and the acting school have no shipped source, so the refusal of
  * the shipped ports is proven and a test source is bound to those ports only.
  * The approver question stays on the shipped binding.
+ *
+ * The test-source positives are NOT admitting cases: they control the tenant
+ * and school predicates behind the ports. Over the real route nobody is
+ * admitted (alumni.module.wiring.spec.ts).
  */
 import {
   FOREIGN,

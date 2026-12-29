@@ -148,7 +148,10 @@ describe('alumni_governed_policy_receipts version 1 holds no JSON', () => {
       'a cost approval with no effective instant',
       { ...APPROVAL, effective_from: null },
     ],
-    ['a cost approval that names no request', { ...APPROVAL, request_id: null }],
+    [
+      'a cost approval that names no request',
+      { ...APPROVAL, request_id: null },
+    ],
     [
       'a feedback receipt that names no participant',
       { operation: 'FEEDBACK_GRANT', amount_minor: null, currency: null },
@@ -209,10 +212,7 @@ describe('alumni_evidence_submissions.payload version 1', () => {
   });
 });
 
-const publication = async (
-  family: string,
-  values: Record<string, unknown>,
-) => {
+const publication = async (family: string, values: Record<string, unknown>) => {
   row += 1;
   const draft = id(row);
   const wire = family === 'WIRE_PREREQUISITE';

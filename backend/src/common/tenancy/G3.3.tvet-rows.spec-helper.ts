@@ -104,9 +104,9 @@ export const proveTvetRequest: Prover = async (route) => {
       if (creating)
         await controller.submit(
           { organization_id, intent_id: 'intent-1' } as never,
-          req as never,
+          req,
         );
-      else await controller.list({ organization_id, own }, req as never);
+      else await controller.list({ organization_id, own }, req);
       return REACHED;
     });
   const actual: Record<string, string> = {
@@ -205,7 +205,7 @@ export const proveTvetReview: Prover = async (route) => {
             reason: 'Checked',
             evidence_ref: 'review-evidence',
           },
-          req as never,
+          req,
         );
         return REACHED;
       });

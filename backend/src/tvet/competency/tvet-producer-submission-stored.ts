@@ -105,7 +105,7 @@ export function recomposedRow(
     whole.ruleVersionId ??= null;
     whole.unitKey ??= null;
   }
-  return { ...rest, payload: whole as Prisma.JsonObject };
+  return { ...rest, payload: whole };
 }
 
 /**

@@ -53,7 +53,7 @@ export function storedReceiptColumns(
       column,
       toColumn(kind, values[name]),
     ]),
-  ) as Partial<Record<Column, never>>;
+  );
 }
 
 /** An absent end is a value of its own for these operations: "no end". */

@@ -1,4 +1,4 @@
-import type { ExecutionContext, INestApplication, Type } from '@nestjs/common';
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ContextIdFactory, Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
@@ -12,22 +12,17 @@ import {
   TENANT,
   world,
 } from '../approver-grants/approver-grants.spec-helper';
-import { ALUMNI_POLICY_AUDIT } from './governed-policies/governed-policy-audit';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { EncryptionService } from '../common/encryption.service';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
-import { AlumniController } from './alumni.controller';
 import { AlumniModule } from './alumni.module';
-import { AlumniService } from './alumni.service';
 import { AlumniCostApprovalController } from './governed-policies/cost-approval.controller';
 import { AlumniDirectoryDisclosurePolicyController } from './governed-policies/directory-disclosure-policy.controller';
 import { requireIndependentApprover } from './governed-policies/governed-policy-helper';
 import {
   ALUMNI_POLICY_PORTS,
-  REFUSED_ALUMNI_POLICY_PORTS,
   type AlumniPolicyPorts,
   type PolicyFamily,
 } from './governed-policies/governed-policy.ports';
@@ -174,22 +169,17 @@ describe('AlumniModule new routes', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const registered = Reflect.getMetadata(
-      'controllers',
-      AlumniModule,
-    ) as Type[];
-    const module = await Test.createTestingModule({
-      // The module's own order, so a shadowing ':id' route fails here.
-      controllers: registered.filter((controller) =>
-        [...POLICY_CONTROLLERS, AlumniController].includes(controller),
-      ),
-      providers: [
-        { provide: AlumniService, useValue: {} },
-        { provide: PrismaService, useValue: {} },
-        { provide: ALUMNI_POLICY_AUDIT, useValue: {} },
-        { provide: ALUMNI_POLICY_PORTS, useValue: REFUSED_ALUMNI_POLICY_PORTS },
-      ],
-    })
+    // The whole module over HTTP with its real guards and policy ports; only
+    // the session guard is stubbed. The holder has access_grants rows only.
+    const w = world();
+    name(w);
+    const module = await Test.createTestingModule({ imports: [AlumniModule] })
+      .useMocker(outsideThisModule)
+      .overrideProvider(PrismaService)
+      .useValue(w.prisma)
+      // Needs a real key from the environment; no test here encrypts.
+      .overrideProvider(EncryptionService)
+      .useValue({})
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate: (context: ExecutionContext) => {
@@ -200,8 +190,6 @@ describe('AlumniModule new routes', () => {
           return true;
         },
       })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
     await app.init();
@@ -211,10 +199,23 @@ describe('AlumniModule new routes', () => {
     await app.close();
   });
 
-  it.each(['directory-disclosure-policies', 'cost-owner-approvals'])(
-    'AC2 GET /alumni/%s reaches its own handler, not the :id route',
-    async (path) => {
-      const answer = await request(app.getHttpServer()).get(`/alumni/${path}`);
+  const ID = '00000000-0000-4000-8000-0000000000d1';
+
+  // The GETs also prove that no ':id' route shadows either list.
+  it.each([
+    ['get', 'directory-disclosure-policies'],
+    ['post', 'directory-disclosure-policies'],
+    ['post', `directory-disclosure-policies/${ID}/publish`],
+    ['get', 'cost-owner-approvals'],
+    ['post', 'cost-owner-approvals'],
+    ['post', 'cost-owner-approvals/revocations'],
+    ['post', `cost-owner-approvals/${ID}/approve`],
+  ] as const)(
+    'AC2 %s /alumni/%s admits no grant-only holder in shipped wiring',
+    async (method, path) => {
+      const answer = await request(app.getHttpServer())[method](
+        `/alumni/${path}`,
+      );
       expect(answer.status).toBe(403);
       expect(answer.body).toMatchObject({
         code: 'ALUMNI_POLICY_SCHOOL_NOT_GRANTED',

@@ -27,12 +27,7 @@ export function storedWireDraft(
 
 /** The value names each published family answers with. */
 const PUBLISHED: Readonly<Record<string, readonly string[]>> = {
-  METRIC_VALUES: [
-    'metric_id',
-    'numerator',
-    'denominator',
-    'nonresponse_count',
-  ],
+  METRIC_VALUES: ['metric_id', 'numerator', 'denominator', 'nonresponse_count'],
   GEOGRAPHY: ['level', 'filter_key', 'regions'],
   JOURNEY: [
     'journey',

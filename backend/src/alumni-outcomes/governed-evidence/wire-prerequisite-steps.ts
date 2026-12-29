@@ -131,8 +131,13 @@ export async function draftWirePrerequisite(
   // Instants are stored typed, so the digest is taken over their one spelling.
   values.verified_at = verified.toISOString();
   values.valid_until = until.toISOString();
-  const { country_code, currency, verified_at, valid_until, ...payload } =
-    values;
+  const {
+    country_code,
+    currency,
+    verified_at: _verifiedAt,
+    valid_until: _validUntil,
+    ...payload
+  } = values;
   const supersedes = draft.supersedes_id ?? null;
   const digest = digestOf(values, {
     policy_version_ref: draft.policy_version_ref,

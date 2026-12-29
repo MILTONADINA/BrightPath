@@ -225,20 +225,31 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
       runId,
       INITIATE_BODY,
     );
-    const a = await f.exports.generateBankFile(
-      f.actor(APPROVER),
-      runId,
-      'intent-row008-x',
-    );
-    const b = await f.exports.generateBankFile(
-      f.actor(APPROVER),
-      runId,
-      'intent-row008-x',
-    );
-    expect(b.exportId).toBe(a.exportId);
+    // D29-PERIOD-ONCE-005: an instructed period gets no file.
     expect(
-      f.db.__tables.payroll_exports.filter((e) => e.run_id === runId),
-    ).toHaveLength(1);
+      await refusalOf(() =>
+        f.exports.generateBankFile(f.actor(APPROVER), runId, 'intent-row008-x'),
+      ),
+    ).toEqual({ status: 409, code: 'payroll.period_already_instructed' });
+    expect(f.db.__tables.payroll_exports).toEqual([]);
+
+    // A replayed export of an uninstructed period stays one file.
+    const g = await createPayrollFixture();
+    try {
+      const run = await g.controller.createRun(g.req(PREPARER), createRunDto());
+      await g.controller.calculate(g.req(PREPARER), run.runId);
+      await g.controller.approve(g.req(APPROVER), run.runId);
+      const file = () =>
+        g.exports.generateBankFile(
+          g.actor(APPROVER),
+          run.runId,
+          'intent-row008-x',
+        );
+      expect((await file()).exportId).toBe((await file()).exportId);
+      expect(g.db.__tables.payroll_exports).toHaveLength(1);
+    } finally {
+      g.restoreEnv();
+    }
 
     // A replay of the same initiation intent never creates a second instruction per payee.
     await f.controller.createInstructions(

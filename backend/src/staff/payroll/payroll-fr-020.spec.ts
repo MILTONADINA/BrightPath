@@ -68,7 +68,7 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
       evidenceRef: 'bank-return-1',
       environment: 'SANDBOX',
       signature: sandboxEvidenceSignature(KEY, {
-        batchId: 'return:ret-1',
+        batchId: `return:ret-1:${emp1}`,
         evidenceRef: 'bank-return-1',
         environment: 'SANDBOX',
       }),
@@ -86,7 +86,7 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
       evidenceRef: 'bank-return-1',
       environment: 'SANDBOX',
       signature: sandboxEvidenceSignature(KEY, {
-        batchId: 'return:ret-1',
+        batchId: `return:ret-1:${emp1}`,
         evidenceRef: 'bank-return-1',
         environment: 'SANDBOX',
       }),

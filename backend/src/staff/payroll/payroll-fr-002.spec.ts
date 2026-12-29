@@ -52,10 +52,12 @@ describe('approval binds the exact version and is invalidated before export (FR-
       members: createRunDto().members,
     });
     expect(same).toMatchObject({ changed: false, invalidatedApprovals: 0 });
+    // D29-PERIOD-ONCE-005: the period already has its file.
     expect(
-      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId))
-        .employeeCount,
-    ).toBe(2);
+      await codeOf(() =>
+        f.exports.generateBankFile(f.actor(APPROVER), run.runId),
+      ),
+    ).toBe('payroll.period_bank_file_exists');
 
     // A changed compensation invalidates the approval before export.
     const changedMembers = createRunDto().members.map((m) =>
@@ -104,10 +106,12 @@ describe('approval binds the exact version and is invalidated before export (FR-
       runVersion: 2,
       approverId: APPROVER,
     });
+    // The earlier version's file still counts for the period.
     expect(
-      (await f.exports.generateBankFile(f.actor(APPROVER), successorId))
-        .employeeCount,
-    ).toBe(2);
+      await codeOf(() =>
+        f.exports.generateBankFile(f.actor(APPROVER), successorId),
+      ),
+    ).toBe('payroll.period_bank_file_exists');
   });
 
   it('BP-PAYROLL-APPROVAL-001 invalidates an approval on a source change while keeping who approved what version and when', async () => {

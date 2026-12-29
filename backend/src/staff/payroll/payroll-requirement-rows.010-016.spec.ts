@@ -277,14 +277,34 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
       expect(provider.calls).toHaveLength(0);
       expect(g.db.__tables.payroll_instructions).toHaveLength(0);
 
+      // D29-PERIOD-ONCE-005: a period with a file takes no instruction.
       expect(
-        await g.controller.createInstructions(g.req(APPROVER), run.runId, {
-          intentId: 'intent-row015-b',
-        }),
-      ).toEqual({ created: 2, instructions: 2 });
-      expect(provider.calls.map((c) => c.effectId)).toHaveLength(2);
+        await refusalOf(() =>
+          g.controller.createInstructions(g.req(APPROVER), run.runId, {
+            intentId: 'intent-row015-b',
+          }),
+        ),
+      ).toEqual({ status: 409, code: 'payroll.period_bank_file_exists' });
+      expect(provider.calls).toHaveLength(0);
     } finally {
       g.restoreEnv();
+    }
+
+    // Initiation is its own operation, on a period with no file.
+    const admitted = new ProviderDouble(false);
+    const h = await createPayrollFixture(PAYROLL_ENV, admitted);
+    try {
+      const run = await h.controller.createRun(h.req(PREPARER), createRunDto());
+      await h.controller.calculate(h.req(PREPARER), run.runId);
+      await h.controller.approve(h.req(APPROVER), run.runId);
+      expect(
+        await h.controller.createInstructions(h.req(APPROVER), run.runId, {
+          intentId: 'intent-row015-c',
+        }),
+      ).toEqual({ created: 2, instructions: 2 });
+      expect(admitted.calls.map((c) => c.effectId)).toHaveLength(2);
+    } finally {
+      h.restoreEnv();
     }
   });
 

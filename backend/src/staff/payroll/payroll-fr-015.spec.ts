@@ -45,6 +45,16 @@ describe('payroll payment initiation is a separately admitted operation (FR-015)
     expect(
       (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toEqual([]);
+    // D29-PERIOD-ONCE-005: a period with a file takes no instruction.
+    expect(
+      await refusalOf(() =>
+        f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+      ),
+    ).toEqual({ status: 409, code: 'payroll.period_bank_file_exists' });
+    f.restoreEnv();
+
+    // Initiation is its own operation, on a period with no file.
+    await approvedRun(PAYROLL_ENV);
     await f.controller.createInstructions(
       f.req(APPROVER),
       runId,

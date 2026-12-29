@@ -51,7 +51,7 @@ function signedReturn(returnId: string, instructionId: string) {
     evidenceRef,
     environment: 'SANDBOX' as const,
     signature: sandboxEvidenceSignature(KEY, {
-      batchId: `return:${returnId}`,
+      batchId: `return:${returnId}:${instructionId}`,
       evidenceRef,
       environment: 'SANDBOX',
     }),

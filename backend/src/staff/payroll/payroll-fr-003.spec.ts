@@ -61,11 +61,6 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
     const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
-    await f.controller.createInstructions(
-      f.req(APPROVER),
-      run.runId,
-      INITIATE_BODY,
-    );
 
     const meta = await f.exports.generateBankFile(f.actor(APPROVER), run.runId);
     await f.exports.retrieveBankFile(
@@ -79,14 +74,18 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
       f.req(APPROVER),
       run.runId,
     );
-    expect(summary.instructions.length).toBe(2);
-    expect(summary.instructions.every((i) => i.state === 'INSTRUCTED')).toBe(
-      true,
-    );
-    for (const total of summary.currencies) {
-      expect(total.settled).toMatch(/^0(\.0+)?$/);
-      expect(total.accepted).toMatch(/^0(\.0+)?$/);
-    }
+    expect(summary.instructions).toEqual([]);
+    expect(summary.currencies).toEqual([]);
+    // D29-PERIOD-ONCE-005: the file is the period's one payment channel.
+    expect(
+      await refusalOf(() =>
+        f.controller.createInstructions(
+          f.req(APPROVER),
+          run.runId,
+          INITIATE_BODY,
+        ),
+      ),
+    ).toMatchObject({ code: 'payroll.period_bank_file_exists' });
   });
 
   it('FR-003: no bank export is produced for a run that has no current approval', async () => {

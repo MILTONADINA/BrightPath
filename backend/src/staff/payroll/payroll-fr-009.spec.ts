@@ -256,12 +256,17 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
     expect(again.payslips.map((p) => p.contentDigest)).toEqual(digests);
     expect(f.db.__tables.payroll_payslips).toHaveLength(2);
 
-    // Producing the bank export after that still settles nothing.
-    await f.exports.generateBankFile(
-      f.actor(APPROVER),
-      runId,
-      'intent-export-fr-009',
-    );
+    // Asking for a bank export after that settles nothing either.
+    // D29-PERIOD-ONCE-005: an instructed period gets no file.
+    expect(
+      await refusalOf(() =>
+        f.exports.generateBankFile(
+          f.actor(APPROVER),
+          runId,
+          'intent-export-fr-009',
+        ),
+      ),
+    ).toMatchObject({ code: 'payroll.period_already_instructed' });
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.instructions).toHaveLength(2);
     expect(summary.instructions.every((i) => i.state === 'INSTRUCTED')).toBe(

@@ -38,7 +38,7 @@ function ret(
     evidenceRef,
     environment,
     signature: sandboxEvidenceSignature(KEY, {
-      batchId: `return:${returnId}`,
+      batchId: `return:${returnId}:${instructionId}`,
       evidenceRef,
       environment,
     }),

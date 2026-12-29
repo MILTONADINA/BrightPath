@@ -73,6 +73,14 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
   });
 
   it('BP-PAYROLL-CORRECTION-001 preserves exact remaining headroom and adds no second file or payment when an export is replayed', async () => {
+    // A period has one channel (D29-PERIOD-ONCE-005): this one takes the file.
+    f.restoreEnv();
+    f = await createPayrollFixture();
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    runId = run.runId;
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+
     const before = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-headroom-replay-01',
       kind: 'OFF_CYCLE',
@@ -97,6 +105,12 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     expect(
       f.db.__tables.payroll_exports.filter((e) => e.run_id === runId),
     ).toHaveLength(1);
+
+    await expect(
+      f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+    ).rejects.toMatchObject({
+      response: { code: 'payroll.period_bank_file_exists' },
+    });
 
     // The replay moved no value: headroom and per-currency totals are unchanged.
     const after = await f.corrections.correct(f.req(PREPARER), runId, {

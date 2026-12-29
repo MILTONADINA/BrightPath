@@ -67,7 +67,7 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
     evidenceRef: `bank-return-${returnId}`,
     environment: 'SANDBOX' as const,
     signature: sandboxEvidenceSignature(SIGNER, {
-      batchId: `return:${returnId}`,
+      batchId: `return:${returnId}:${instructionId}`,
       evidenceRef: `bank-return-${returnId}`,
       environment: 'SANDBOX',
     }),

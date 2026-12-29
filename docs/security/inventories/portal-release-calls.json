@@ -17844,14 +17844,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17864,14 +17864,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17884,14 +17884,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17904,14 +17904,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17924,14 +17924,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -18005,7 +18005,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -18026,7 +18026,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -20458,7 +20458,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
@@ -20467,7 +20467,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20480,7 +20480,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
@@ -20489,7 +20489,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20502,7 +20502,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
@@ -20511,7 +20511,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20524,7 +20524,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
@@ -20533,7 +20533,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20546,7 +20546,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
@@ -20555,7 +20555,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24867,14 +24867,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24887,14 +24887,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24907,14 +24907,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24927,14 +24927,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24947,14 +24947,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33557,14 +33557,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33577,14 +33577,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33597,14 +33597,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33617,14 +33617,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33637,14 +33637,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33718,7 +33718,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -33739,7 +33739,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -46941,14 +46941,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -46961,14 +46961,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -46981,14 +46981,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -47001,14 +47001,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -47021,14 +47021,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },

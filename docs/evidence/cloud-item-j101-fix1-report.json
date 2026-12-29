@@ -1,0 +1,134 @@
+{
+  "item": "J101 repair round 1",
+  "verdict": "PARTIAL",
+  "why_partial": "F1 (high) is open: it needs a generated inventory rewritten, which a builder may not edit. F2 to F5 are closed.",
+  "base": "feature/cloud-item-j101-20261222 at 71f77d80141414a2838dd25e5398c78f17be71bc",
+  "branch": "feature/cloud-item-j101-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "left",
+      "test": "node scripts/check-wire-contract-roundtrip.mjs (gate [93])",
+      "failing_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "scripts/wire-contract-inventory.json is a generated inventory and outside the lane. Keeping a read of thesis_submissions to satisfy it would break FR-025. See owner_must_add."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "university-thesis-read.pglite.spec.ts (and the same case in university-thesis-read.postgres.integration.spec.ts): 'ignores another tenant\\'s examiner, version and time policy', 'follows no project, enrolment or student link into another tenant', 'reads a result and an examiner stamped with another school'",
+      "failing_line": "Each surviving predicate removed on the repaired code (the finding's own command; the code had them, so there is no red without removal), of 14: examiner tenant 2 failed; research_projects tenant 1; enrolment tenant 1; students tenant 1; latest-version tenant 3; time-policy tenant 2. The other three of the nine (result, examiner and latest-version organization_id) were the F3 defect: they were removed, and the F3 cases failed while they were present.",
+      "passing_line": "Tests: 14 passed, 14 total",
+      "commit": "1f46464446, a3906e14cd",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "university-thesis-read.pglite.spec.ts (and the same case in university-thesis-read.postgres.integration.spec.ts): 'reads a result and an examiner stamped with another school', 'gives a resubmitted thesis to the school of its latest version'",
+      "failing_line": "reads a result and an examiner stamped with another school: - Expected - 2 / + Received + 7; gives a resubmitted thesis to the school of its latest version: - Expected - 7 / + Received + 1; Tests: 5 failed, 9 passed, 14 total",
+      "passing_line": "Tests: 14 passed, 14 total",
+      "commit": "a9d53f193c, 1f46464446, a3906e14cd",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "university-thesis-read.pglite.spec.ts (and the same case in university-thesis-read.postgres.integration.spec.ts): 'still reads when the tenant zone is not valid', 'still reads when a school policy zone is not valid'",
+      "failing_line": "Rejected to value: [RangeError: Invalid time zone specified: Foo/Bar]; Rejected to value: [RangeError: Invalid time zone specified: Not/AZone]",
+      "passing_line": "Tests: 14 passed, 14 total",
+      "commit": "1f46464446, a3906e14cd",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "university-thesis-read.pglite.spec.ts, picked up by the backend test script (it ignores only *.integration.spec.ts)",
+      "failing_line": "With ORDER BY l.version DESC turned to ASC and the new spec excluded, the thesis-read default run passed: Tests: 9 passed, 9 total",
+      "passing_line": "Same change with the new spec included: Tests: 6 failed, 17 passed, 23 total; change reverted: Tests: 23 passed, 23 total",
+      "commit": "0698d26b02",
+      "why_left": "Closed through PGlite on a hand-written schema of only the columns the reads and fixtures name. The whole-migration-chain spec is still in no runner (see owner_must_add, optional)."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC3, AC4 a recorded result or examiner appointment counts whichever school stamped it",
+      "clause": "features/feature-77-research-supervision.md FR-025",
+      "test": "'reads a result and an examiner stamped with another school'",
+      "red": "- Expected - 2 / + Received + 7",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/university/university-thesis-read.helper.ts"
+    },
+    {
+      "criterion": "AC5 a school-scoped caller reads a thesis by the school of its latest version",
+      "clause": "FR-025, FR-022",
+      "test": "'gives a resubmitted thesis to the school of its latest version'",
+      "red": "- Expected - 7 / + Received + 1",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/university/university-thesis-read.helper.ts"
+    },
+    {
+      "criterion": "AC6 a bad stored zone does not fail the read",
+      "clause": "FR-025, INV-TIME-001",
+      "test": "'still reads when %s is not valid'",
+      "red": "RangeError: Invalid time zone specified: Foo/Bar",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/university/university-thesis-read.helper.ts"
+    }
+  ],
+  "spec_runs": {
+    "pglite": "Tests: 14 passed, 14 total",
+    "postgres_integration": "Tests: 14 passed, 14 total (local PostgreSQL 16, all 735 migrations replayed, 0 failures)",
+    "unit": "university-thesis-read.helper.spec.ts Tests: 9 passed, 9 total"
+  },
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostics",
+    "eslint": "no findings on the university-thesis-read files",
+    "unbounded_queries": "PASS: 8275 backend files, 1693 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors",
+    "operation_catalogue": "--check: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check"
+  },
+  "design_choices": [
+    "A thesis belongs to one school, the school of its latest version, so school counts do not overlap and add up to the tenant count. PROVISIONAL, written into FR-025.",
+    "A bad policy zone falls back to the tenant zone, then UTC, matching resolveTenantTimezone.",
+    "The database cases moved unchanged into university-thesis-read.cases.spec-helper.ts so the PGlite spec and the PostgreSQL spec run the same ones. New cases use their own tenants, so no earlier expected figure changed."
+  ],
+  "owner_questions": [
+    "Which school reads a thesis resubmitted in another school? Default taken: the school of the latest version only; the earlier school no longer sees it. Alternative: every school that holds a version."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "owner_must_add": [
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "lines": "3344 and 3351",
+      "change": "\"serializer\": \"backend/src/university/university-dvc-dashboard.helper.ts:129\" becomes \"serializer\": \"NONE\" for thesis_submissions.defense_date and thesis_submissions.submission_date",
+      "how": "node scripts/check-wire-contract-roundtrip.mjs --write",
+      "needed_for": "gate [93] (finding F1)"
+    },
+    {
+      "file": "scripts/run-r124-finance-postgres-regression.sh",
+      "lines": "GUARDED_HISTORY_JEST_TEST_FILES and GUARDED_HISTORY_JEST_TEST_FLOOR",
+      "change": "optional: add src/university/university-thesis-read.postgres.integration.spec.ts and raise the floor by 14",
+      "needed_for": "running the proof on the whole migration chain"
+    }
+  ],
+  "commits": [
+    "a9d53f193c docs(feature-77): FR-025 school of a resubmitted thesis, project facts and bad stored zones",
+    "0698d26b02 test(university): run the FR-025 thesis database cases in every backend test run",
+    "1f46464446 test(university): FR-025 moved schools, cross-tenant rows and bad stored zones",
+    "a3906e14cd fix(university): FR-025 thesis facts follow the project and a bad stored zone no longer fails the read",
+    "the commit that adds this report"
+  ],
+  "not_done": [
+    "F1: the inventory is not rewritten, so gate [93] stays red on this branch.",
+    "origin/dev (f42165f7ee at report time) is not merged and no gate section was run: this repair brief says merge nothing and no gate sections.",
+    "No whole suite, coverage run or Docker verification."
+  ]
+}

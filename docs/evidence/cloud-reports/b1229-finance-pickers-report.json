@@ -27,15 +27,52 @@
       },
       "why_6": "A published version needs a draft, and the draft screen still takes a typed academic year and fee structure ids."
     },
-    "fee_item": { "state": "not built, screen unchanged", "holds": {} },
-    "fee_draft": { "state": "not built, screen unchanged", "holds": {} },
-    "record_settlement": { "state": "not built, screen unchanged", "holds": {} }
+    "fee_item": {
+      "state": "not built, screen unchanged",
+      "holds": {}
+    },
+    "fee_draft": {
+      "state": "not built, screen unchanged",
+      "holds": {}
+    },
+    "record_settlement": {
+      "state": "not built, screen unchanged",
+      "holds": {}
+    }
   },
   "spec_map": [
-    { "criterion": "B1229-AC1", "clause": "features/feature-19 Screen Requirements; INV-TRUTH-001", "test": "apps/portal/src/pages/finance/collection/ReversalPickers.b1229.test.tsx (B1229-AC1, 4 tests)", "red": "TestingLibraryElementError: Unable to find role=\"option\" and name \"RCPT-2 · cash · received 2026-12-01 · KES 500.00\"", "green": "Tests 5 passed (5)", "code": "apps/portal/src/pages/finance/collection/SettlementPicker.tsx" },
-    { "criterion": "B1229-AC2", "clause": "features/feature-19 Screen Requirements", "test": "ReversalPickers.b1229.test.tsx (B1229-AC2)", "red": "failed with the file: Tests 5 failed (5)", "green": "Tests 5 passed (5)", "code": "apps/portal/src/pages/finance/collection/UnwindLinePicker.tsx" },
-    { "criterion": "B1229-AC3", "clause": "features/feature-19 Screen Requirements", "test": "apps/portal/src/pages/finance/collection/IssuePicker.b1229.test.tsx (3 tests)", "red": "TestingLibraryElementError: Unable to find role=\"button\" and name \"Issue invoices from Tuition version 2\"", "green": "Tests 3 passed (3)", "code": "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx" },
-    { "criterion": "B1229-AC4", "clause": "features/feature-19 Screen Requirements", "test": "backend/src/finance-collection/b1229-finance-picker-reads.admission.spec.ts", "red": "none: no backend product code changed, so this records existing admission behaviour", "green": "Tests: 3 passed, 3 total", "code": "test only" }
+    {
+      "criterion": "B1229-AC1",
+      "clause": "features/feature-19 Screen Requirements; INV-TRUTH-001",
+      "test": "apps/portal/src/pages/finance/collection/ReversalPickers.b1229.test.tsx (B1229-AC1, 4 tests)",
+      "red": "TestingLibraryElementError: Unable to find role=\"option\" and name \"RCPT-2 · cash · received 2026-12-01 · KES 500.00\"",
+      "green": "Tests 5 passed (5)",
+      "code": "apps/portal/src/pages/finance/collection/SettlementPicker.tsx"
+    },
+    {
+      "criterion": "B1229-AC2",
+      "clause": "features/feature-19 Screen Requirements",
+      "test": "ReversalPickers.b1229.test.tsx (B1229-AC2)",
+      "red": "failed with the file: Tests 5 failed (5)",
+      "green": "Tests 5 passed (5)",
+      "code": "apps/portal/src/pages/finance/collection/UnwindLinePicker.tsx"
+    },
+    {
+      "criterion": "B1229-AC3",
+      "clause": "features/feature-19 Screen Requirements",
+      "test": "apps/portal/src/pages/finance/collection/IssuePicker.b1229.test.tsx (3 tests)",
+      "red": "TestingLibraryElementError: Unable to find role=\"button\" and name \"Issue invoices from Tuition version 2\"",
+      "green": "Tests 3 passed (3)",
+      "code": "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx"
+    },
+    {
+      "criterion": "B1229-AC4",
+      "clause": "features/feature-19 Screen Requirements",
+      "test": "backend/src/finance-collection/b1229-finance-picker-reads.admission.spec.ts",
+      "red": "none: no backend product code changed, so this records existing admission behaviour",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "test only"
+    }
   ],
   "migrations": [],
   "design_choices": [
@@ -44,11 +81,31 @@
     "No free-text fallback was kept beside any list."
   ],
   "changed_assertions": [
-    { "file": "ReversalsPage.fr-028.test.tsx", "old": "getByLabelText(/Settlement ID/); validation message matches /UUID/", "new": "getByLabelText(/Payment to reverse/); message is 'Choose the payment to reverse.'; the GET mock answers the payment list apart from the queue" },
-    { "file": "BP-GLOBAL-AC-008.FR-007.every-screen.test.tsx", "old": "a textbox named Settlement ID exists", "new": "a combobox named Payment to reverse is reached by tabbing and no settlement textbox exists" },
-    { "file": "tests/pages/finance/finance-approver-screens.test.tsx", "old": "no payment list route in the fake server", "new": "route added under BP-FIN-VIEW-001; assertions unchanged" },
-    { "file": "tests/unsaved-input/withdrawal-and-reversal.test.tsx", "old": "reversal form rendered without a QueryClient", "new": "wrapped in a QueryClientProvider; assertions unchanged" },
-    { "file": "apps/portal/e2e/list-a-finance.spec.ts", "old": "getByLabel('Settlement ID')", "new": "getByLabel('Payment to reverse'); NOT RUN (needs the full stack)" }
+    {
+      "file": "ReversalsPage.fr-028.test.tsx",
+      "old": "getByLabelText(/Settlement ID/); validation message matches /UUID/",
+      "new": "getByLabelText(/Payment to reverse/); message is 'Choose the payment to reverse.'; the GET mock answers the payment list apart from the queue"
+    },
+    {
+      "file": "BP-GLOBAL-AC-008.FR-007.every-screen.test.tsx",
+      "old": "a textbox named Settlement ID exists",
+      "new": "a combobox named Payment to reverse is reached by tabbing and no settlement textbox exists"
+    },
+    {
+      "file": "tests/pages/finance/finance-approver-screens.test.tsx",
+      "old": "no payment list route in the fake server",
+      "new": "route added under BP-FIN-VIEW-001; assertions unchanged"
+    },
+    {
+      "file": "tests/unsaved-input/withdrawal-and-reversal.test.tsx",
+      "old": "reversal form rendered without a QueryClient",
+      "new": "wrapped in a QueryClientProvider; assertions unchanged"
+    },
+    {
+      "file": "apps/portal/e2e/list-a-finance.spec.ts",
+      "old": "getByLabel('Settlement ID')",
+      "new": "getByLabel('Payment to reverse'); NOT RUN (needs the full stack)"
+    }
   ],
   "join_steps": [
     "Reads integration (fee item, fee draft): academic years, grade levels and terms need a read that admits a grant-only finance holder. GET /academic/years, /academic/grade-levels and /academic/terms are behind RolesGuard. FeeItemEditor.tsx:55-72 and FeeDraftEditor.tsx:121-163 then take lists.",
@@ -58,8 +115,14 @@
     "Record settlement, once those two exist: learners can come from GET /finance/students/list-for-statements and the proposed invoice from GET /finance/students/:studentId/invoices/unpaid (SettlementFormFields.tsx:83-112)."
   ],
   "owner_questions": [
-    { "question": "Choosing a payment to reverse now needs the report read (BP-FIN-VIEW-001) as well as reversal authority. Is that right?", "default_taken": "Yes (finance_preparer holds both). Without it only the link from the settlement screen preselects a payment." },
-    { "question": "The published-version list is served under BP-FEE-POLICY-DRAFT-001, whose register cells 001-012 are PENDING. Should those be signed?", "default_taken": "Nothing changed. Where the release does not offer the read, the screen says so." }
+    {
+      "question": "Choosing a payment to reverse now needs the report read (BP-FIN-VIEW-001) as well as reversal authority. Is that right?",
+      "default_taken": "Yes (finance_preparer holds both). Without it only the link from the settlement screen preselects a payment."
+    },
+    {
+      "question": "The published-version list is served under BP-FEE-POLICY-DRAFT-001, whose register cells 001-012 are PENDING. Should those be signed?",
+      "default_taken": "Nothing changed. Where the release does not offer the read, the screen says so."
+    }
   ],
   "limits": [
     "The report read refuses a holder whose finance grants span more than one school, so such a person sees 'You do not have permission to see this list.'"
@@ -71,7 +134,13 @@
     "god_files": "PASS: 8304 source files scanned with four per-tree floors",
     "existing_tests_run": "The 9 test files that import the two changed pages were run once; 4 needed the updates above and then passed (55/55 across those 4)."
   },
-  "commits": ["74abfd76bf", "e305e088b0", "13898aae56", "88360e84f1", "621f3aa5d5"],
+  "commits": [
+    "74abfd76bf",
+    "e305e088b0",
+    "13898aae56",
+    "88360e84f1",
+    "621f3aa5d5"
+  ],
   "not_done": [
     "Fee item, fee draft and record-settlement screens still ask for typed ids (reads named in join_steps).",
     "The playwright journey was not run.",
@@ -81,8 +150,15 @@
     {
       "finding": "F1 (HIGH), cloud-verify-b1229-finance-pickers-32d83c",
       "head": "97a6aa8425",
-      "owner_questions": [{"question": "Until year and grade names can be read, are the publish time and a truncated-id reference enough to tell versions apart? The reference appears on no other screen, so it separates rows but cannot be matched to a grade.", "default_taken": "Yes: both are shown, nothing else changed, and issuing works as before."}],
-      "notes": ["Prettier rewrapped lines of ObligationIssuePage.tsx that were not otherwise changed; the change in behaviour is confined to VersionPreview."],
+      "owner_questions": [
+        {
+          "question": "Until year and grade names can be read, are the publish time and a truncated-id reference enough to tell versions apart? The reference appears on no other screen, so it separates rows but cannot be matched to a grade.",
+          "default_taken": "Yes: both are shown, nothing else changed, and issuing works as before."
+        }
+      ],
+      "notes": [
+        "Prettier rewrapped lines of ObligationIssuePage.tsx that were not otherwise changed; the change in behaviour is confined to VersionPreview."
+      ],
       "verdict": "DONE",
       "spec_map": [
         {
@@ -117,6 +193,72 @@
       "commits": [
         "e6858237ec",
         "97a6aa8425"
+      ]
+    },
+    {
+      "finding": "F1 (HIGH), cloud-verify-b1229-finance-pickers-469e2f",
+      "head": "9a27cfbcbe (code, with origin/dev 484bfc1aa3 merged)",
+      "verdict": "DONE",
+      "spec_map": [
+        {
+          "criterion": "B1229-AC6",
+          "clause": "features/feature-19 Screen Requirements",
+          "test": "backend/src/finance/fee-policy-names.b1229.spec.ts; apps/portal/src/pages/finance/collection/IssuePicker.b1229.test.tsx (B1229-AC6, 3 tests)",
+          "red": "backend: expect(received).toMatchObject(expected), Tests: 6 failed, 6 total | portal: Unable to find role=\"button\" and name /^Issue invoices from Tuition version 2, 2027, Grade 5, Hill School,/, Tests 4 failed | 3 passed (7)",
+          "green": "backend: Tests: 6 passed, 6 total | portal: Tests 7 passed (7)",
+          "code": "backend/src/finance/fee-policy-names.helper.ts; apps/portal/src/pages/finance/collection/fee-version-identity.tsx"
+        }
+      ],
+      "changed_assertions": [
+        {
+          "file": "IssuePicker.b1229.test.tsx (B1229-AC5)",
+          "old": "button name 'Issue invoices from Tuition version 2, published ..., reference bbbb2222'",
+          "new": "the same with '2027, Grade 4, Hill School' after the version number; fixtures carry the three names"
+        },
+        {
+          "file": "ObligationIssuePage.fr-019.test.tsx and ObligationIssuePage.g52-commit-receipt.test.tsx",
+          "old": "version fixture without names",
+          "new": "fixture carries the names; assertions unchanged (an unnamed version can no longer be issued)"
+        }
+      ],
+      "design_choices": [
+        "Only the get and list reads return the names, through a read DTO; create, edit and publish are unchanged.",
+        "A grade level is named only when tenant-wide, or of the version's school and inside the caller's schools; the tenant of the school row is checked because that relation is not keyed on tenant.",
+        "A version with a missing name says which and cannot be issued from either view."
+      ],
+      "owner_questions": [
+        {
+          "question": "Should a version whose year, grade level or school cannot be named be blocked from issuing?",
+          "default_taken": "Yes (moves no money). PROVISIONAL in features/feature-19. The server still accepts it by id; only the screen blocks."
+        }
+      ],
+      "regenerated": [
+        "backend/openapi.json",
+        "packages/dart-sdk (contract client)"
+      ],
+      "join_steps": [
+        "backend/operation-catalogue.json is stale against source (node scripts/generate-operation-catalogue.mjs --check: STALE). The differences are guard lists of routes this piece does not touch; this piece adds no operation, so the file was not committed."
+      ],
+      "checks": {
+        "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+        "backend_tsc": "exit 0",
+        "36": "PASS: 673 Flutter test files — 0 orphans",
+        "43": "PASS",
+        "44": "PASS (behavioural-proofs and cross-surface-source-proofs)",
+        "unbounded_queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+        "god_files": "PASS: 8331 source files scanned with four per-tree floors",
+        "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+      },
+      "commits": [
+        "1b87f296ad",
+        "bb3fd1e3ac",
+        "c8b094cad7",
+        "bb594ffaa4"
+      ],
+      "not_done": [
+        "Playwright journey not run.",
+        "The verdict's follow_ups (F2 and the rest) were not touched.",
+        "Fee item, fee draft and record-settlement screens are as before."
       ]
     }
   ]

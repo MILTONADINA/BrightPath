@@ -127,7 +127,8 @@ const NON_CATALOGUED_BINDINGS = 2751;
 const GENERIC_SYNC_BINDINGS = 5;
 // Re-measured at the J022 join: 158 -> 174 (13 from routes already on dev whose
 // pin was not moved here, 3 research catalogue routes). None admitted.
-const TYPED_CATALOGUE_BINDINGS = 174;
+// Join with dev 484bfc1aa3: wave c1 types its sixteen, none admitted: 174 -> 190.
+const TYPED_CATALOGUE_BINDINGS = 190;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

@@ -311,6 +311,38 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/university/research-catalogue/:organizationId/activations',
   'university.research_catalogue.revoke':
     'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
+  // Wave c1: sixteen governed TVET and alumni bindings, none admitted.
+  'tvet.assessor_qualification_request.create':
+    'POST /api/v1/tvet/assessor-qualification-requests',
+  'tvet.assessor_qualification_request.list':
+    'GET /api/v1/tvet/assessor-qualification-requests',
+  'tvet.assessor_qualification_request.review':
+    'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+  'tvet.placement_record_request.create':
+    'POST /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.list':
+    'GET /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.review':
+    'POST /api/v1/tvet/placement-record-requests/:requestId/review',
+  'alumni.directory_disclosure_policy.draft':
+    'POST /api/v1/alumni/directory-disclosure-policies',
+  'alumni.directory_disclosure_policy.publish':
+    'POST /api/v1/alumni/directory-disclosure-policies/:id/publish',
+  'alumni.directory_disclosure_policy.list':
+    'GET /api/v1/alumni/directory-disclosure-policies',
+  'alumni.cost_owner_approval.request':
+    'POST /api/v1/alumni/cost-owner-approvals',
+  'alumni.cost_owner_approval.revoke':
+    'POST /api/v1/alumni/cost-owner-approvals/revocations',
+  'alumni.cost_owner_approval.approve':
+    'POST /api/v1/alumni/cost-owner-approvals/:id/approve',
+  'alumni.cost_owner_approval.list': 'GET /api/v1/alumni/cost-owner-approvals',
+  'alumni.wire_prerequisite.list':
+    'GET /api/v1/alumni/international/wire-prerequisites',
+  'alumni.wire_prerequisite.draft':
+    'POST /api/v1/alumni/international/wire-prerequisites',
+  'alumni.wire_prerequisite.publish':
+    'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

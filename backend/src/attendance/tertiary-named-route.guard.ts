@@ -35,10 +35,10 @@ export class TertiaryNamedRouteGuard extends RolesGuard {
 
   override async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RoleScopedRequest>();
-    return (await this.admitByGrant(request)) || super.canActivate(context);
+    return (await this.admitNamedRoute(request)) || super.canActivate(context);
   }
 
-  private async admitByGrant(request: RoleScopedRequest): Promise<boolean> {
+  private async admitNamedRoute(request: RoleScopedRequest): Promise<boolean> {
     const userId = request.user?.sub ?? request.user?.userId;
     if (!userId || request.user?.impersonationSessionId) return false;
     let snapshot: Awaited<ReturnType<typeof requestAuthorizationSnapshot>>;

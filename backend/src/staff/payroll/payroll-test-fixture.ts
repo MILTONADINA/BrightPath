@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import { payrollDigest } from './payroll-digest';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { storedPayrollAuthority } from './payroll-authority.spec-helper';
@@ -280,7 +282,95 @@ export async function createPayrollFixture(
   };
 }
 
-const RULE_SET: PayrollRuleSet = {
+const approval = () => ({
+  approved_by: 'records-approver',
+  approved_at: new Date('2026-01-02T00:00:00Z'),
+});
+
+const asDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
+
+/**
+ * D29-STORED-FIGURES test arrangement: store the scenario's rule sets and pay
+ * terms as approved records of its school. What the scenario no longer holds
+ * loses its approval, so the school's approved records are exactly the
+ * scenario's. No product route writes either record yet.
+ */
+export function seedStoredPayroll(
+  db: ReturnType<typeof memoryPayrollPrisma>,
+  scenario: PayrollScenario,
+  tenantId: string = TENANT,
+): void {
+  const school = {
+    tenant_id: tenantId,
+    organization_id: scenario.organizationId,
+  };
+  const inSchool = (row: Record<string, unknown>) =>
+    row.tenant_id === tenantId &&
+    row.organization_id === scenario.organizationId;
+  const ruleRows = db.__tables.payroll_rule_sets;
+  for (const row of ruleRows.filter(inSchool)) row.approved_at = null;
+  for (const rs of scenario.ruleSets) {
+    const digest = payrollDigest(rs);
+    const same = ruleRows.find(
+      (row) => inSchool(row) && row.content_digest === digest,
+    );
+    if (same) Object.assign(same, approval());
+    else
+      ruleRows.push({
+        ...school,
+        ...approval(),
+        id: randomUUID(),
+        country_code: rs.countryCode,
+        currency: rs.currency,
+        version: rs.id,
+        status: rs.status,
+        document: JSON.parse(JSON.stringify(rs)) as object,
+        content_digest: digest,
+      });
+  }
+  const terms = db.__tables.payroll_pay_terms;
+  const kept = new Set<object>();
+  for (const m of scenario.members) {
+    const document = JSON.parse(
+      JSON.stringify({
+        base: m.base,
+        adjustments: m.adjustments,
+        source: m.inputsDigest,
+      }),
+    ) as object;
+    const digest = payrollDigest(document);
+    let row = terms.find(
+      (r) =>
+        inSchool(r) &&
+        !kept.has(r) &&
+        r.employee_id === m.employeeId &&
+        r.employment_version_id === m.employmentVersionId &&
+        r.content_digest === digest,
+    );
+    if (row) Object.assign(row, approval());
+    else {
+      const taken = terms.some((r) => r.id === m.compensationVersionId);
+      row = {
+        ...school,
+        ...approval(),
+        id: taken ? randomUUID() : m.compensationVersionId,
+        employee_id: m.employeeId,
+        employment_version_id: m.employmentVersionId,
+        effective_from: asDate('2026-01-01'),
+        effective_to: null,
+        document,
+        content_digest: digest,
+      };
+      terms.push(row);
+    }
+    kept.add(row);
+  }
+  for (const row of terms.filter(inSchool)) {
+    if (!kept.has(row)) row.approved_at = null;
+  }
+}
+
+export const RULE_SET: PayrollRuleSet = {
   id: 'rs-za-2026',
   organizationId: ORG,
   countryCode: 'ZA',
@@ -298,8 +388,39 @@ const RULE_SET: PayrollRuleSet = {
   ],
 };
 
+/** One member's stored pay terms, as a scenario states them. */
+export interface PayrollScenarioMember {
+  employeeId: string;
+  employmentVersionId: string;
+  compensationVersionId: string;
+  inputsDigest: string;
+  userId?: string | null;
+  base: { amount: string; currency: string };
+  adjustments: { id: string; amount: string; currency: string }[];
+}
+
 /**
- * A run for one pay period. The durable store keeps one version-1 run per
+ * What one school has stored for one pay period. `seedStoredPayroll` stores it;
+ * the run request itself names only the school and the period.
+ */
+export interface PayrollScenario {
+  organizationId: string;
+  countryCode: string;
+  currency: string;
+  periodStart: string;
+  periodEnd: string;
+  ruleSets: PayrollRuleSet[];
+  members: PayrollScenarioMember[];
+}
+
+/** The whole run request (D29-STORED-FIGURES). */
+export function runRequest(scenario: PayrollScenario): PayrollRunCreateDto {
+  const { organizationId, periodStart, periodEnd } = scenario;
+  return { organizationId, periodStart, periodEnd };
+}
+
+/**
+ * A scenario for one pay period. The durable store keeps one version-1 run per
  * school and period (unique key), so a spec that freezes two independent runs
  * passes a different period for the second.
  */
@@ -308,7 +429,7 @@ export function createRunDto(
     start: '2026-11-01',
     end: '2026-11-30',
   },
-): PayrollRunCreateDto {
+): PayrollScenario {
   const member = (employeeId: string, userId: string, amount: string) => ({
     employeeId,
     employmentVersionId: `emp-ver-${employeeId}`,

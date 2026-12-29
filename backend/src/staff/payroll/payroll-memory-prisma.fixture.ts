@@ -37,6 +37,10 @@ const PAYROLL_MODELS: Record<string, ModelSpec> = {
       },
     ],
   },
+  payroll_pay_terms: {
+    generatedId: true,
+    uniques: [{ name: 'payroll_pay_terms_pkey', keys: ['id'] }],
+  },
   payroll_runs: {
     seq: true,
     defaults: { revision: 0 },
@@ -245,6 +249,7 @@ function matches(row: Row, where: Row | undefined): boolean {
     ) {
       const c = cond as Row;
       if ('in' in c) return (c.in as unknown[]).some((v) => same(v, value));
+      if ('lte' in c) return value !== undefined && row[key] <= c.lte;
       if ('lt' in c) return value !== undefined && row[key] < c.lt;
       if ('gt' in c) return value !== undefined && row[key] > c.gt;
       if ('equals' in c) return same(c.equals, value);

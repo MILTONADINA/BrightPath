@@ -131,9 +131,9 @@ function VersionPreview({
           This fee is still a draft revision. Publish it before issuing invoices.
         </Typography>
       )}
-      {published && !scope.complete && (
+      {published && scope.blocked && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          A name this fee version is for is not available, so invoices cannot be issued from it.
+          {scope.blocked}.
         </Alert>
       )}
       <Typography color="text.secondary" sx={{ mb: 2 }}>
@@ -151,7 +151,11 @@ function VersionPreview({
       <Button
         variant="contained"
         disabled={
-          !online || !published || issue.phase === 'running' || !v.currency || !scope.complete
+          !online ||
+          !published ||
+          issue.phase === 'running' ||
+          !v.currency ||
+          scope.blocked !== null
         }
         onClick={() => void start()}
         sx={TARGET_SX}

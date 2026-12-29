@@ -129,4 +129,42 @@ describe('B1229-AC6 fee-policy reads name year, grade and school', () => {
       school_name: null,
     });
   });
+
+  it('update: returns the version row alone, without names or relations', async () => {
+    const draft = {
+      id: 'version-1',
+      tenant_id: TENANT,
+      organization_id: ORG_A,
+      revision: 1,
+      status: 'draft',
+      name: 'Tuition',
+      cohort_grade_level_id: null,
+      cohort_all_grades: true,
+      currency: 'KES',
+      due_rule: null,
+      due_offset: null,
+      discount_precedence: [],
+      fee_structure_ids: [],
+    };
+    findFirst.mockImplementation(async (args: { include?: unknown }) =>
+      args.include ? row() : draft,
+    );
+    const tx = {
+      fee_policy_versions: { updateMany: jest.fn(async () => ({ count: 1 })) },
+      audit_logs: { create: jest.fn(async () => ({})) },
+    };
+    const updating = new FeePolicyService({
+      fee_policy_versions: { findFirst },
+      $transaction: (run: (client: typeof tx) => Promise<void>) => run(tx),
+    } as object as PrismaService);
+    const written = await updating.update(
+      'user-1',
+      'version-1',
+      { expected_revision: 1, name: 'Tuition' },
+      schoolA,
+      TENANT,
+    );
+
+    expect(written).toEqual(draft);
+  });
 });

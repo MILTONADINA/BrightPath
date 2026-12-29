@@ -186,6 +186,11 @@ export class FeePolicyService {
         action: 'finance.fee_policy.draft_updated',
       });
     });
-    return this.findOne(id, scope, tenantId);
+    // The mutation returns the bare row: the names belong to the reads only.
+    const updated = await this.prisma.fee_policy_versions.findFirst({
+      where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
+    });
+    if (!updated) throw new NotFoundException('Fee policy not found');
+    return updated;
   }
 }

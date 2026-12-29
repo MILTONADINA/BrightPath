@@ -181,7 +181,7 @@ describe('B1229 issue screen version list', () => {
     );
   });
 
-  it('B1229-AC6 a tenant-wide version reads All schools; a missing name is said and cannot be issued', async () => {
+  it('B1229-AC6 a tenant-wide version reads All schools and cannot be issued; a missing name is said and cannot be issued', async () => {
     const wide = { ...version(ID, 'Tuition', 'KES'), organization_id: null, school_name: null };
     const unnamed = { ...version('v-2', 'Levy', 'KES'), academic_year_name: null };
     http.get.mockImplementation((path: string) =>
@@ -192,7 +192,8 @@ describe('B1229 issue screen version list', () => {
       await screen.findByRole('button', {
         name: /^Issue invoices from Tuition version 2, 2027, All grade levels, All schools,/,
       })
-    ).toBeEnabled();
+    ).toBeDisabled();
+    expect(screen.getByText(/A fee for all schools cannot be issued/)).toBeInTheDocument();
     const blocked = screen.getByRole('button', {
       name: /^Issue invoices from Levy version 2, Academic year name not available,/,
     });
@@ -213,6 +214,6 @@ describe('B1229 issue screen version list', () => {
     );
     expect(await screen.findByText('School name not available')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Issue invoices from this version' })).toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent('cannot be issued');
+    expect(screen.getByRole('alert')).toHaveTextContent('A name is missing, cannot issue.');
   });
 });

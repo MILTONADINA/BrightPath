@@ -24,13 +24,13 @@ const failureKind = (error: unknown): PickerFailureKind => {
 };
 
 const summary = (version: FeePolicyVersionRead): string => {
-  const { year, grade, school, complete } = versionScope(version);
+  const { year, grade, school, blocked } = versionScope(version);
   return [
     year,
     grade,
     school,
     version.currency ?? 'No currency set, cannot issue',
-    ...(complete ? [] : ['A name is missing, cannot issue']),
+    ...(blocked ? [blocked] : []),
   ].join(' · ');
 };
 
@@ -78,7 +78,7 @@ export function PublishedVersionPicker({ onPick }: { onPick: (versionId: string)
             <Button
               variant="outlined"
               aria-label={buttonName(version)}
-              disabled={!version.currency || !versionScope(version).complete}
+              disabled={!version.currency || versionScope(version).blocked !== null}
               onClick={() => onPick(version.id)}
               sx={TARGET_SX}
             >

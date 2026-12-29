@@ -1,6 +1,8 @@
 """Acceptance tests for the table-writer and grant rows of spec.md: python3 -B test_stores.py"""
 import json
+import os
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -224,6 +226,14 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(wanted)
         self.assertEqual(set(found['dispatch']), wanted)
         self.assertLessEqual(set(found['dispatch'].values()), {'do_not_build', 'still_open', 'check_by_hand'})
+
+
+class SameBytes(unittest.TestCase):
+    def test_the_hash_seed_does_not_change_the_output(self):
+        program = 'import json, stores; print(json.dumps(stores.current(stores.FOLDER.parents[2])))'
+        outputs = {subprocess.check_output([sys.executable, '-B', '-c', program], cwd=FOLDER, text=True,
+                                           env={**os.environ, 'PYTHONHASHSEED': seed}) for seed in '0123'}
+        self.assertEqual(len(outputs), 1)
 
 
 if __name__ == '__main__':

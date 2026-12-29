@@ -59,6 +59,7 @@ in exactly one of `writer_exists`, `no_writer`, `could_not_tell`.
 | W-7 | Updates alone, migration seed rows, scripts and test code are not writers. They are recorded beside `no_writer`, except a script insert, which is `could_not_tell`. | `NotWriters` |
 | W-8 | A table in the `auth` schema belongs to the provider: `could_not_tell` unless product code writes it. | `Provider` |
 | W-9 | A file that picks a delegate by a string name and inserts through it makes the tables named in it, or in the files that import it, `could_not_tell`. A reviewed trace (`reviewed-writers.json`) makes such a row a writer only while every traced text is present. A backup restore re-inserts exported rows and is not a writer. | `PickedByName` |
+| W-10 | The same tree gives the same output, citation order included, under any Python hash seed. | `SameBytes` |
 
 ## Grants
 
@@ -72,6 +73,24 @@ ends in `grant_path`, `no_grant_path` or `could_not_tell`.
 | G-3 | A research capability has a path only when product code writes `research_capability_grants`. | `ResearchStore` |
 | G-4 | A capability no longer declared in the backend is `could_not_tell`. | `Undeclared` |
 | G-5 | Every job that asks for one of these tables or capabilities carries a verdict: `do_not_build`, `still_open` or `check_by_hand`. | `Dispatch` |
+
+## Saved snapshots (`verify.py`)
+
+PROVISIONAL: the 12-21 `verify.py` cannot run (it reads `inputs.json` and audit
+files that are not carried), so it is rewritten to read the tree it runs on. It
+is a check of the two saved snapshots, not a test: the tests still read no stored
+copy. Run it after `--write`, before joining.
+
+    python3 -B docs/evidence/unbuilt-product-audit-20261221/verify.py
+
+| Row | Criterion |
+|---|---|
+| V-1 | `route-call-current.json` equals a fresh route/call census of this tree. |
+| V-2 | `stores-current.json` equals a fresh writer and grant census of this tree. |
+| V-3 | Every citation in `route-call-current.json` names a line of this tree that reads as quoted. |
+
+It exits non-zero and names each row that does not hold. A later product change
+makes it fail: that is the signal to run `--write` again.
 
 ## Limits
 

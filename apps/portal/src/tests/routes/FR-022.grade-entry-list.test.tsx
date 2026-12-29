@@ -184,4 +184,25 @@ describe('BP-GRADE-DRAFT-001 FR-022 grade entry from the teacher own list', () =
     expect(calls()).not.toContain(LIST);
   }, SLOW);
 
+
+  it('BP-RELEASE-AC-001: says when the release does not offer the list (the list read is refused)', async () => {
+    signIn('teacher-refused-read', [DRAFT, SUBMIT], [MINE]);
+    const answered = get.getMockImplementation()!;
+    get.mockImplementation((url: string) => {
+      if (url !== LIST) return answered(url);
+      const config = { headers: new AxiosHeaders() };
+      return Promise.reject(new AxiosError('unavailable', 'ERR_BAD_RESPONSE', config, {}, {
+        status: 503, statusText: 'Service Unavailable', headers: {}, config,
+        data: { error: { code: 'RELEASE_AUTHORITY_UNAVAILABLE', message: 'unavailable' } },
+      }));
+    });
+    await openFromSidebar();
+
+    expect(
+      await screen.findByText("This is not available in your school's release.", {}, PAGE_LOAD),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Your assessments could not be loaded')).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry|try again/i })).toBeNull();
+  }, SLOW);
+
 });

@@ -3,6 +3,7 @@
  * into grade entry without a carried identifier. The server decides the list.
  */
 import { useInfiniteQuery } from '@tanstack/react-query';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -13,6 +14,13 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { listDraftAssessments, type DraftAssessment } from '@/lib/api/academic-publication/grade-drafts';
+import { toAcademicPublicationError } from '@/lib/api/academic-publication/grade-publication';
+
+const NOT_IN_RELEASE_CODES = new Set([
+  'RELEASE.OPERATION.DISABLED',
+  'RELEASE.AUTHORITY.UNAVAILABLE',
+  'RELEASE_AUTHORITY_UNAVAILABLE',
+]);
 
 export function DraftAssessmentList({ onOpen }: { onOpen: (assessment: DraftAssessment) => void }) {
   const query = useInfiniteQuery({
@@ -31,6 +39,14 @@ export function DraftAssessmentList({ onOpen }: { onOpen: (assessment: DraftAsse
     );
   }
   if (query.error) {
+    // A release refusal is not a failed load: retrying cannot change it.
+    if (NOT_IN_RELEASE_CODES.has(toAcademicPublicationError(query.error).code ?? '')) {
+      return (
+        <Alert severity="info" role="alert">
+          This is not available in your school&apos;s release.
+        </Alert>
+      );
+    }
     return (
       <ErrorState
         error={query.error}

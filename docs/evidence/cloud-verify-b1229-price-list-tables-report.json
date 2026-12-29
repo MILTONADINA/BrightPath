@@ -1,0 +1,116 @@
+{
+  "verdict": "ACCEPT",
+  "head": "9139bb620b564e004b61dfa49e5ed91eb6ac2fe0",
+  "base": "origin/dev",
+  "tables": [
+    {
+      "table": "platform_price_list_versions",
+      "created": "supabase/migrations/20261223231700_platform_pricing.sql:58",
+      "rls": "ON, supabase/migrations/20261223231700_platform_pricing.sql:118",
+      "browser_access": "No privilege: REVOKE ALL from PUBLIC, anon, authenticated, service_role at supabase/migrations/20261223231700_platform_pricing.sql:123-125; only GRANT SELECT TO service_role at supabase/migrations/20261223231700_platform_pricing.sql:126-128; no later migration grants on it. One policy, supabase/migrations/20261223231700_platform_pricing.sql:129-130, names anon and authenticated with USING(false) WITH CHECK(false): it denies and admits nothing.",
+      "server_only": {
+        "writes": "only platform_pricing_publish (supabase/migrations/20261223232100_platform_price_approved_only.sql:49-83, EXECUTE revoked from every role incl. service_role at supabase/migrations/20261223232100_platform_price_approved_only.sql:87-88), called only from platform_price_approve (supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql:11-58); migration seed supabase/migrations/20261223231800_platform_pricing_seed.sql:10",
+        "reads": "SECURITY DEFINER readers (supabase/migrations/20261223232100_platform_price_approved_only.sql:13-44 and supabase/migrations/20261223232100_platform_price_approved_only.sql:132-161) reached from backend/src/platform-pricing/price-list.service.ts:78 and backend/src/platform-pricing/approved-price.reader.ts:21; EXECUTE is service_role only"
+      },
+      "tenant_data": "None. Columns: version, dates, published_by (operator id or seed label), tax (CHECK null), price payload.",
+      "request_scope": "Global catalogue with no tenant or school column, so no request value chooses a scope. Request values only pick the catalogue kind (closed list, backend/src/platform-pricing/dto/price-list.dto.ts:101 and :160), a draft id or a keyset cursor inside the global catalogue. The actor id comes from the verified session (backend/src/platform-pricing/price-list.controller.ts:51-82, backend/src/common/request-identity.ts:35-41).",
+      "verdict": "SAFE"
+    },
+    {
+      "table": "platform_region_map_versions",
+      "created": "supabase/migrations/20261223231700_platform_pricing.sql:67",
+      "rls": "ON, supabase/migrations/20261223231700_platform_pricing.sql:119",
+      "browser_access": "No privilege: REVOKE ALL from PUBLIC, anon, authenticated, service_role at supabase/migrations/20261223231700_platform_pricing.sql:123-125; only GRANT SELECT TO service_role at supabase/migrations/20261223231700_platform_pricing.sql:126-128; no later migration grants on it. One policy, supabase/migrations/20261223231700_platform_pricing.sql:131-132, names anon and authenticated with USING(false) WITH CHECK(false): it denies and admits nothing.",
+      "server_only": {
+        "writes": "only platform_pricing_publish (supabase/migrations/20261223232100_platform_price_approved_only.sql:49-83, EXECUTE revoked from every role incl. service_role at supabase/migrations/20261223232100_platform_price_approved_only.sql:87-88), called only from platform_price_approve (supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql:11-58); migration seed supabase/migrations/20261223231800_platform_pricing_seed.sql:13",
+        "reads": "SECURITY DEFINER readers (supabase/migrations/20261223232100_platform_price_approved_only.sql:13-44 and supabase/migrations/20261223232100_platform_price_approved_only.sql:132-161) reached from backend/src/platform-pricing/price-list.service.ts:78 and backend/src/platform-pricing/approved-price.reader.ts:21; EXECUTE is service_role only"
+      },
+      "tenant_data": "None. Country-to-region map; published_by is an operator id or seed label.",
+      "request_scope": "Global catalogue with no tenant or school column, so no request value chooses a scope. Request values only pick the catalogue kind (closed list, backend/src/platform-pricing/dto/price-list.dto.ts:101 and :160), a draft id or a keyset cursor inside the global catalogue. The actor id comes from the verified session (backend/src/platform-pricing/price-list.controller.ts:51-82, backend/src/common/request-identity.ts:35-41).",
+      "verdict": "SAFE"
+    },
+    {
+      "table": "platform_trial_term_versions",
+      "created": "supabase/migrations/20261223231700_platform_pricing.sql:76",
+      "rls": "ON, supabase/migrations/20261223231700_platform_pricing.sql:120",
+      "browser_access": "No privilege: REVOKE ALL from PUBLIC, anon, authenticated, service_role at supabase/migrations/20261223231700_platform_pricing.sql:123-125; only GRANT SELECT TO service_role at supabase/migrations/20261223231700_platform_pricing.sql:126-128; no later migration grants on it. One policy, supabase/migrations/20261223231700_platform_pricing.sql:133-134, names anon and authenticated with USING(false) WITH CHECK(false): it denies and admits nothing.",
+      "server_only": {
+        "writes": "only platform_pricing_publish (supabase/migrations/20261223232100_platform_price_approved_only.sql:49-83, EXECUTE revoked from every role incl. service_role at supabase/migrations/20261223232100_platform_price_approved_only.sql:87-88), called only from platform_price_approve (supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql:11-58); migration seed supabase/migrations/20261223231800_platform_pricing_seed.sql:16",
+        "reads": "SECURITY DEFINER readers (supabase/migrations/20261223232100_platform_price_approved_only.sql:13-44 and supabase/migrations/20261223232100_platform_price_approved_only.sql:132-161) reached from backend/src/platform-pricing/price-list.service.ts:78 and backend/src/platform-pricing/approved-price.reader.ts:21; EXECUTE is service_role only"
+      },
+      "tenant_data": "None. Trial length and SMS allowance; published_by is an operator id or seed label.",
+      "request_scope": "Global catalogue with no tenant or school column, so no request value chooses a scope. Request values only pick the catalogue kind (closed list, backend/src/platform-pricing/dto/price-list.dto.ts:101 and :160), a draft id or a keyset cursor inside the global catalogue. The actor id comes from the verified session (backend/src/platform-pricing/price-list.controller.ts:51-82, backend/src/common/request-identity.ts:35-41).",
+      "verdict": "SAFE"
+    },
+    {
+      "table": "platform_pricing_publications",
+      "created": "supabase/migrations/20261223231700_platform_pricing.sql:85",
+      "rls": "ON, supabase/migrations/20261223231700_platform_pricing.sql:121",
+      "browser_access": "No privilege: REVOKE ALL from PUBLIC, anon, authenticated, service_role at supabase/migrations/20261223231700_platform_pricing.sql:123-125; only GRANT SELECT TO service_role at supabase/migrations/20261223231700_platform_pricing.sql:126-128; no later migration grants on it. One policy, supabase/migrations/20261223231700_platform_pricing.sql:135-136, names anon and authenticated with USING(false) WITH CHECK(false): it denies and admits nothing.",
+      "server_only": {
+        "writes": "only the SECURITY DEFINER audit trigger (supabase/migrations/20261223231700_platform_pricing.sql:109-115, attached supabase/migrations/20261223231700_platform_pricing.sql:159-164)",
+        "reads": "no application reader or writer found in backend, apps, packages or edge functions"
+      },
+      "tenant_data": "None. kind, version_id, version, published_by, recorded_at.",
+      "request_scope": "Global catalogue with no tenant or school column, so no request value chooses a scope. Request values only pick the catalogue kind (closed list, backend/src/platform-pricing/dto/price-list.dto.ts:101 and :160), a draft id or a keyset cursor inside the global catalogue. The actor id comes from the verified session (backend/src/platform-pricing/price-list.controller.ts:51-82, backend/src/common/request-identity.ts:35-41).",
+      "verdict": "SAFE"
+    },
+    {
+      "table": "platform_price_drafts",
+      "created": "supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:12",
+      "rls": "ON, supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:36",
+      "browser_access": "No privilege: REVOKE ALL from PUBLIC, anon, authenticated, service_role at supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:38-39; only GRANT SELECT TO service_role at supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:40; no later migration grants on it. One policy, supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:41-42, names anon and authenticated with USING(false) WITH CHECK(false): it denies and admits nothing.",
+      "server_only": {
+        "writes": "only platform_price_draft (supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:112-136), called from backend/src/platform-pricing/price-list.service.ts:52",
+        "reads": "platform_price_version_rows (supabase/migrations/20261223232100_platform_price_approved_only.sql:132-161) via backend/src/platform-pricing/price-list.service.ts:78"
+      },
+      "tenant_data": "None. drafted_by is a platform operator user id; no tenant_id or school_id.",
+      "request_scope": "Global catalogue with no tenant or school column, so no request value chooses a scope. Request values only pick the catalogue kind (closed list, backend/src/platform-pricing/dto/price-list.dto.ts:101 and :160), a draft id or a keyset cursor inside the global catalogue. The actor id comes from the verified session (backend/src/platform-pricing/price-list.controller.ts:51-82, backend/src/common/request-identity.ts:35-41).",
+      "verdict": "SAFE"
+    },
+    {
+      "table": "platform_price_approvals",
+      "created": "supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:23",
+      "rls": "ON, supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:37",
+      "browser_access": "No privilege: REVOKE ALL from PUBLIC, anon, authenticated, service_role at supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:38-39; only GRANT SELECT TO service_role at supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:40; no later migration grants on it. One policy, supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:43-44, names anon and authenticated with USING(false) WITH CHECK(false): it denies and admits nothing.",
+      "server_only": {
+        "writes": "only platform_price_approve (supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql:11-58), called from backend/src/platform-pricing/price-list.service.ts:66",
+        "reads": "price reads join it for approved versions (supabase/migrations/20261223232100_platform_price_approved_only.sql:13-44, supabase/migrations/20261223232100_platform_price_approved_only.sql:132-161)"
+      },
+      "tenant_data": "None. drafted_by and approved_by are platform operator user ids.",
+      "request_scope": "Global catalogue with no tenant or school column, so no request value chooses a scope. Request values only pick the catalogue kind (closed list, backend/src/platform-pricing/dto/price-list.dto.ts:101 and :160), a draft id or a keyset cursor inside the global catalogue. The actor id comes from the verified session (backend/src/platform-pricing/price-list.controller.ts:51-82, backend/src/common/request-identity.ts:35-41).",
+      "verdict": "SAFE"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "join blocker for gate [62], not a table safety defect",
+      "detail": "node scripts/check-migration-rls.mjs exits 1 on this head (gate [62], scripts/ci-local-gates.sh:2230-2236). Besides the six unclassified tables it reports '20261223231700_platform_pricing.sql: dynamic or non-literal EXECUTE inside a function or procedure body' (supabase/migrations/20261223231700_platform_pricing.sql:180 and :183). supabase/migrations/20261223232100_platform_price_approved_only.sql:49 replaces that function with static SQL but the gate judges each file, so adding catalogue entries alone will NOT turn the gate green. DYNAMIC_DDL_LEGACY is a frozen, size-pinned list (scripts/check-migration-rls.mjs:82-96); how to clear this is a gate or migration owner decision."
+    },
+    {
+      "id": "F2",
+      "severity": "note for the join",
+      "detail": "The migration headers declare class PLATFORM_CATALOGUE (supabase/migrations/20261223231700_platform_pricing.sql:2-4, supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:2-3), which is not one of the gate's classes (scripts/check-migration-rls.mjs:108-114). The entries need an existing class (PLATFORM_CONTROL_PLANE fits) and the pinned allowlist size and hash (scripts/check-migration-rls.mjs:75-76) updated by its owner."
+    },
+    {
+      "id": "F3",
+      "severity": "interpretation, stated",
+      "detail": "Read literally, 'no browser role has any policy' is not met: each table has a policy naming anon and authenticated. It is a USING(false) deny, with no grant behind it, so it is judged SAFE. It is permissive rather than restrictive, so it would not block a permissive policy added later; the missing grant still would."
+    },
+    {
+      "id": "F4",
+      "severity": "context",
+      "detail": "PlatformPricingModule is imported by no module outside its own folder, so these routes are not mounted on this head and no platform/pricing path is in backend/openapi.json."
+    }
+  ],
+  "not_done": [
+    "No database replay: RLS, grants and policies were judged from the migration text, not from a live catalogue (no Docker; the brief names no test).",
+    "platform_accepted_quotes, platform_school_offers and platform_school_offer_approvals are outside this brief: they carry tenant_id and the gate does not report them as unclassified. Not judged.",
+    "No spec tests run: the brief names none."
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8311 source files scanned with four per-tree floors"
+  }
+}

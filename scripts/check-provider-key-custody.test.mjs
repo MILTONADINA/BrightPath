@@ -98,7 +98,7 @@ test('FR-024 the repository: every scope is scanned and every consumed secret na
 /** The same unrecorded key, written the way each file kind consumes it. */
 function seedFor(rel) {
   if (rel.endsWith('.ts')) return 'Deno.env.get("ACMEPAY_API_KEY");';
-  if (rel.endsWith('.yml') && rel.startsWith('.github/')) return '${{ secrets.ACMEPAY_API_KEY }}';
+  if (rel.startsWith('.github/')) return '${{ secrets.ACMEPAY_API_KEY }}';
   if (rel.endsWith('.toml')) return 'k = "env(ACMEPAY_API_KEY)"';
   if (rel.endsWith('.sh') || rel.endsWith('.yml')) return 'x: ${ACMEPAY_API_KEY}';
   return '# ACMEPAY_API_KEY=\n';

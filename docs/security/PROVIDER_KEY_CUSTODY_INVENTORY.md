@@ -54,7 +54,7 @@ Store: GitHub Actions secrets, readable by any job the workflow grants them.
 | `PROD_SUPABASE_KEY`, `STAGING_SUPABASE_KEY` | Supabase | Deploy jobs; which key class each holds is not recorded |
 | `SLACK_WEBHOOK` | Slack | Deploy notices; the URL is the credential |
 | `SENTRY_DSN` | Sentry | Mobile release build |
-| `SUPABASE_ANON_KEY` | Supabase | Deploy and build jobs; public by provider contract, not a secret |
+| `SUPABASE_ANON_KEY` | Supabase | Mobile build and release jobs; public by provider contract, not a secret |
 | `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Owner | Android release signing. Losing the keystore blocks app updates |
 
 ## Native release signing
@@ -106,6 +106,8 @@ for a test target; keep it out of the repository.
 The root templates (`.env.example`, `.env.payment.example`,
 `.env.vercel.example`) name these placeholders. They are recorded so a new one
 cannot appear unnoticed; a listing here does not show that anything reads it.
+No reader was found in the backend or Edge sources for `TWILIO_AUTH_TOKEN`,
+`AFRICAS_TALKING_API_KEY` or the `MPESA_*_PROD` names.
 
 - Payments: `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY`,
   `MPESA_WEBHOOK_SECRET`, `MPESA_CONSUMER_KEY_PROD`,

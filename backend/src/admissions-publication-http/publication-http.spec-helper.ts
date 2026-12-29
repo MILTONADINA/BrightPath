@@ -10,17 +10,21 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { command } from '../admissions/admissions-policy-publication.spec-helper';
 import {
+  FAMILY_OF,
   schoolWorld,
   sessionOf,
 } from '../admissions/admissions-named-publication.spec-helper';
 import type { PublicationKind } from '../admissions/admissions-policy-publication-input.helper';
+import { ApproverGrantsHttpModule } from '../approver-grants/approver-grants-http.module';
 import {
+  ADMIN,
   OTHER,
   PERSON,
   SCHOOL,
   TENANT,
 } from '../approver-grants/approver-grants.spec-helper';
 import { AuditService } from '../audit/audit.service';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
@@ -28,8 +32,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { WaveJWiringModule } from '../wiring/wave-j.wiring.module';
 
 // The routes as the application mounts them (WaveJWiringModule), with the real
-// services, real nominations and the real validation pipe. Only the token check
-// is replaced by a principal; everything that decides authority runs.
+// services and validation pipe. Only the token check is replaced by a
+// principal; everything that decides authority runs. Nobody has a role label:
+// the administrator's own grant is seeded (the platform operator issues it,
+// POST /access/role-grants/platform), and staff grants and nominations are
+// written by their product routes (FR-022, FR-030, FR-072).
 
 export const AUTHOR = OTHER;
 export const APPROVER = PERSON;
@@ -109,8 +116,14 @@ export async function publicationHttp(options: { restricted?: boolean } = {}) {
   })
   class AuditDoubleModule {}
 
+  w.approvers.db.user_roles.rows.splice(0);
   const moduleRef = await Test.createTestingModule({
-    imports: [AuditDoubleModule, WaveJWiringModule],
+    imports: [
+      AuditDoubleModule,
+      WaveJWiringModule,
+      ApproverGrantsHttpModule,
+      RoleGrantsModule,
+    ],
     providers: options.restricted
       ? [Reflector, { provide: APP_GUARD, useClass: ReleaseAdmissionGuard }]
       : [],
@@ -132,10 +145,48 @@ export async function publicationHttp(options: { restricted?: boolean } = {}) {
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 
+  /** The administrator's act through a product route, in their own session. */
+  async function administer(url: string, body: object): Promise<Row> {
+    const before = user;
+    as(ADMIN);
+    const response = await request(app.getHttpServer())
+      .post(`/api/v1${url}`)
+      .set('Idempotency-Key', randomUUID())
+      .send(body);
+    user = before;
+    if (response.status !== 201)
+      throw new Error(`${url}: ${response.status} ${response.text}`);
+    return response.body as Row;
+  }
+
+  for (const principal_id of [AUTHOR, APPROVER])
+    await administer('/access/role-grants', {
+      intent_id: randomUUID(),
+      principal_id,
+      role: 'teacher',
+      organization_id: SCHOOL,
+    });
+  // The database clock follows the process clock that dated the role grants.
+  w.approvers.clock.now = new Date(Date.now() + 1000);
+
+  async function name(
+    personId: string,
+    kind: PublicationKind,
+  ): Promise<string> {
+    const made = await administer(`/access/schools/${SCHOOL}/approvers`, {
+      intent_id: randomUUID(),
+      family: FAMILY_OF[kind],
+      person_id: personId,
+      effective_to: new Date(Date.now() + 86_400_000).toISOString(),
+      reason: 'Appointed by the school board',
+    });
+    return made.id as string;
+  }
+
   const path = (kind: PublicationKind, tail: string, school: string) =>
     `/api/v1/admissions/schools/${school}/${SLUGS[kind]}/${tail}`;
   return {
-    w,
+    w: { ...w, name },
     app,
     as,
     list: (kind: PublicationKind, query = '', school = SCHOOL) =>

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { dependent } from '../admissions/admissions-dependent.spec-helper';
 import { sessionOf } from '../admissions/admissions-named-publication.spec-helper';
@@ -6,10 +5,8 @@ import type { PublicationKind } from '../admissions/admissions-policy-publicatio
 import {
   ADMIN,
   FOREIGN,
-  NOW,
   SCHOOL,
   SIBLING,
-  TENANT,
 } from '../approver-grants/approver-grants.spec-helper';
 import {
   approvalOf,
@@ -89,6 +86,7 @@ export function publicationRouteCases(kind: PublicationKind): void {
         signed_by: APPROVER,
       });
       expect(http.w.published()).toBe(1);
+      expect(http.w.approvers.db.user_roles.rows).toHaveLength(0);
       await expect(dependent(kind, http.w)).resolves.toBeDefined();
 
       const after = await http.list(kind).expect(200);
@@ -105,41 +103,6 @@ export function publicationRouteCases(kind: PublicationKind): void {
         .expect(201);
       expect(again.body.id).toBe(first.body.id);
       expect(http.w.published()).toBe(1);
-    });
-  });
-
-  describe('a named holder with no role label row', () => {
-    it('records, reads and publishes on a staff role grant alone', async () => {
-      http = await publicationHttp();
-      const grantId = await http.w.name(APPROVER, kind);
-      await http.w.name(AUTHOR, kind);
-      const { db } = http.w.approvers;
-      db.user_roles.rows.splice(0);
-      for (const principal_id of [AUTHOR, APPROVER])
-        db.access_grants.rows.push({
-          id: randomUUID(),
-          tenant_id: TENANT,
-          organization_id: SCHOOL,
-          scope_kind: 'SCHOOL',
-          status: 'ACTIVE',
-          principal_id,
-          role: 'teacher',
-          operations: [],
-          purposes: [],
-          delegable: false,
-          mfa_condition: 'NONE',
-          effective_from: NOW,
-          effective_to: null,
-        });
-
-      http.as(AUTHOR);
-      await http
-        .record(kind, { intent_id: 'authored-1', ...valuesOf(kind) })
-        .expect(201);
-      http.as(APPROVER);
-      await http.list(kind).expect(200);
-      await http.publish(kind, approvalOf(kind, grantId)).expect(201);
-      expect(db.user_roles.rows).toHaveLength(0);
     });
   });
 

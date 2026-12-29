@@ -1,30 +1,25 @@
 #!/usr/bin/env python3
-"""Verify the owner's signed ACCEPT of OWNER-CELLS-1218 before anything trusts it.
+"""OWNER-CELLS-1218: RETIRED as a gate. A consistency check of the already committed receipt.
 
-INV-AUTHZ-323. A Status line is never trusted on its own. The receipt counts as
-accepted only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
+The gate took its trust anchor from the tree it was judging, so it cannot show that the owner
+signed. Its three cells are signed and applied; `gate` now only says it is retired and refuses,
+so nothing decides a write through it. A new owner decision uses a gate that runs from a
+separate dev checkout (docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py).
+
+`signed` stays for reconcile.py on reviewed history. It checks that the committed receipt, the
+signature on its commit and the bound bytes agree, reading the fingerprint from the same tree.
+That is consistency, not proof of who signed, and it never prints VERIFIED:
 
 1. The receipt in the working tree equals HEAD's receipt bytes.
-2. The last commit on HEAD that touched the receipt (the signing commit) changed
-   only the receipt, has one parent, and turned the reviewed draft Status line
-   into the exact ACCEPTED text scripts/sign-owner-receipt.py writes; no other
-   byte of the receipt changed in that commit.
-3. That commit carries a valid SSH signature of the owner key, checked with the
-   repository's own owner-signature verification (scripts/sign-adr007-amendment-4.py:
-   require_owner_signers + verified_commit: principal "owner", ED25519,
-   OWNER_FINGERPRINT). The allowed-signers file is the owner-supplied
-   --allowed-signers path or, without it, one line built from the public key
-   inside the commit's own signature, which require_owner_signers accepts only
-   when its fingerprint is OWNER_FINGERPRINT.
-4. Every file the receipt's "## Bound bytes" table names has exactly that
-   sha256 in the working tree: cells.patch, the register-pin helper and, in
-   mode `gate`, the register before the patch (so a replay after the register
-   changed is refused). Mode `signed` (used by reconcile.py after the patch)
-   skips only the pre-patch register row.
+2. The last commit on HEAD that touched the receipt changed only the receipt, has one parent,
+   and turned the reviewed draft Status line into the exact ACCEPTED text.
+3. That commit carries a valid SSH signature of the key whose fingerprint
+   scripts/sign-adr007-amendment-4.py pins. The public key is the one inside the signature; no
+   caller-supplied signers file is taken.
+4. The patch and helper the receipt's "## Bound bytes" table names have that sha256.
 
-It signs nothing, reads no private key, writes only a temporary allowed-signers
-file, and makes no network call. Agents may run it; it can never produce the
-signature it checks.
+It signs nothing, reads no private key, writes only a temporary allowed-signers file and makes
+no network call.
 """
 from __future__ import annotations
 
@@ -56,6 +51,7 @@ if _SPEC is None or _SPEC.loader is None:
     raise SystemExit("REFUSED: cannot load scripts/sign-adr007-amendment-4.py (the owner-signature checks)")
 A4 = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(A4)
+A4.ENV = dict(A4.ENV, GIT_NO_REPLACE_OBJECTS="1")
 
 
 class Refused(Exception):
@@ -134,20 +130,18 @@ def owner_signed(commit: str, allowed_arg: str | None) -> None:
              "the signing commit " + commit[:12] + " has no valid owner SSH signature")
 
 
-def bound_bytes(receipt: str, mode: str) -> None:
+def bound_bytes(receipt: str) -> None:
     rows = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$", receipt, re.M))
     need(sorted(rows) == sorted(BOUND), "the receipt's Bound bytes table must name exactly " + ", ".join(BOUND))
     for name, pinned in rows.items():
-        if name == PRE_PATCH:
-            if mode != "gate":
-                continue
-            name = REGISTER
+        if name == PRE_PATCH:  # the patch is applied; the pre-patch register is history
+            continue
         target = ROOT / name
         actual = sha256(target.read_bytes()) if target.is_file() else "missing"
         need(actual == pinned, name + " is " + actual[:12] + ", the owner's receipt names " + pinned[:12])
 
 
-def verify(mode: str, allowed_arg: str | None) -> str:
+def verify() -> str:
     receipt_path = ROOT / RECEIPT
     need(receipt_path.is_file() and not receipt_path.is_symlink(), RECEIPT + " is missing")
     receipt = receipt_path.read_bytes()
@@ -156,22 +150,24 @@ def verify(mode: str, allowed_arg: str | None) -> str:
     need(status.startswith("Status: ACCEPTED BY THE OWNER "), RECEIPT + " is not accepted by the owner ("
          + (status or "no Status line") + ")")
     commit = signing_commit()
-    owner_signed(commit, allowed_arg)
-    bound_bytes(receipt.decode(), mode)
+    owner_signed(commit, None)
+    bound_bytes(receipt.decode())
     return commit
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("mode", choices=("gate", "signed"))
-    parser.add_argument("--allowed-signers", help="optional owner-supplied allowed-signers path")
     args = parser.parse_args()
+    if args.mode == "gate":
+        print("REFUSED: RETIRED: the OWNER-CELLS-1218 gate decides no write (its cells are already applied)")
+        return 1
     try:
-        commit = verify(args.mode, args.allowed_signers)
+        commit = verify()
     except Refused as refusal:
         print("REFUSED: " + str(refusal))
         return 1
-    print("OWNER ACCEPT VERIFIED: " + RECEIPT + " signed by the owner in " + commit)
+    print("OWNER-CELLS-1218 CONSISTENT (retired gate; no proof of who signed): " + RECEIPT + " in " + commit)
     return 0
 
 

@@ -274,7 +274,7 @@ describe('EditUserRoleDialog', () => {
       phone: '+254712345678',
       roles: ['teacher'],
       shown_roles: ['teacher'],
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('keeps sending the roles first shown after a box is changed', async () => {

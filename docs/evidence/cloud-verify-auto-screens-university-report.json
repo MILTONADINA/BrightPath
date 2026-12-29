@@ -1,0 +1,63 @@
+{
+  "verdict": "FIX",
+  "head": "78f99b22f6193b5cf2d2a1d1171d9e6ace95a06f",
+  "findings": [
+    {
+      "file": "docs/evidence/cloud-screens-university-report.json",
+      "line": 14,
+      "clause": "THE BAR points 1, 2, 3, 5 and 6; feature 88 FR-003, FR-005, FR-009; feature 90 API and Screen Requirements",
+      "severity": "high",
+      "command": "git diff --stat b197fcd8c6...78f99b22f6193b5cf2d2a1d1171d9e6ace95a06f",
+      "last_line": "3 files changed, 156 insertions(+)",
+      "what": "J071, J072 and J073 are not built: the diff is the builder report and two open-question paragraphs, with no route, screen or test. The stop was justified at build time (see criteria), and nothing is widened, admitted or enabled. No criterion is proven, so this cannot be ACCEPT."
+    },
+    {
+      "file": "features/feature-88-tertiary-registration.md",
+      "line": 400,
+      "clause": "feature 88 OQ-SCREENS-88-1",
+      "severity": "medium",
+      "command": "git show origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "addendum-tertiary rows TERTIARY_REGISTRATION_ADD, _CORRECT, _DROP, _SUBMIT, _SWAP, _WITHDRAW: named grant, plus the module assignment or relationship check, MFA REQUIRED",
+      "what": "Stale, not a builder error. The paragraph, and missing_bindings in the builder report, say OWNER-GRANT-001 lists no registration capability and that TERTIARY_DRAFT_DELEGATE has no holder. That matched the table at 988302784f (0 registration or transcript rows). Addendum b82add8705, committed after the build, adds the six registration ids and a TERTIARY_DRAFT_DELEGATE named-grant row. Merged as is, the spec states something no longer true. The table also still carries the older 'no holder: refused' row for TERTIARY_DRAFT_DELEGATE, so it contradicts itself on that id."
+    },
+    {
+      "file": "features/feature-90-transcript-gpa.md",
+      "line": 403,
+      "clause": "feature 90 OQ-SCREENS-90-1",
+      "severity": "medium",
+      "command": "git show origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "addendum-records rows transcript.issue (MFA REQUIRED, not with transcript.prepare), transcript.prepare, transcript.request.read: named grant",
+      "what": "Stale for the same reason: the paragraph and the builder report say the table has no transcript capability. The addendum now lists three. The other statement in the paragraph still holds: no product route creating a transcript_requests row was found, and GET /university/transcripts/{enrollmentId} is not in backend/openapi.json."
+    }
+  ],
+  "criteria": [
+    {
+      "item": "J071 create a course registration",
+      "proven": false,
+      "bar": "points 1 to 6: none holds",
+      "evidence": "POST /tertiary/registrations and /tertiary/registrations/submit are published but gated by RolesGuard and @Roles only (tertiary-registration.controller.ts:43,50; tertiary-registration-submit.controller.ts:42,47), so no grant-only holder is admitted. Both routes are in backend/release-catalogue-unmapped.baseline (lines 2837, 2843), so no BP-* id. apps/portal/src/pages/tertiary/CourseRegistration.tsx still shows 'Coming soon' with the control disabled."
+    },
+    {
+      "item": "J072 change a course registration",
+      "proven": false,
+      "bar": "points 1 to 6: none holds",
+      "evidence": "add, swap, drop, withdraw and correct are published and role-label gated (tertiary-registration-seat.controller.ts:51,82; tertiary-registration-transition.controller.ts:51,83,114), unmapped in the release catalogue, with no portal screen found by the builder."
+    },
+    {
+      "item": "J073 a university transcript",
+      "proven": false,
+      "bar": "points 1 to 6: none holds",
+      "evidence": "transcript-issuance.controller.ts:29 is @Roles(ADMIN, PRINCIPAL); the issue route is unmapped (baseline line 2237). A search of backend/src, supabase and apps/portal/src found transcript_requests inserts only in migration tests. The university transcript read the portal calls is not published."
+    }
+  ],
+  "not_done": [
+    "No spec test run: the builder wrote none and the briefs name none. No package changed, so no type check.",
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8282 source files scanned with four per-tree floors",
+    "Moved base: origin/dev is 9139bb620b, with product code newer than b197fcd8c6. The verdict is on the pinned head. On that dev the shared capability reader is present, but a search of backend/src found none of the TERTIARY_REGISTRATION_* or transcript.* ids, and the submit, commit and issue controllers are still @Roles only.",
+    "For a further round, as join steps where the builder lane forbids them: add the listed ids to the capability catalogue; bind the routes to the reader together with the assignment or relationship check the table requires; map them to BP-* operation ids in the release catalogue (THE BAR point 3, which a cloud builder may not change); then build the screens with their entry points. J073 also needs a specified product route that creates a transcript request. The university family release fence stays with its own piece.",
+    "The J071 to J073 roadmap entries were not found in the repository, so the mapping of items to routes is checked only against the one-line brief and features 88 and 90.",
+    "Which product routes write user_roles rows on the operator chain was not traced. The admitting-case rule (a grant-only holder) decides these items without it.",
+    "Outside this piece and older than the diff: apps/portal/src/lib/api/tertiary.ts:247 turns a failed transcript read into an empty transcript (INV-TRUTH-001); the builder reported it."
+  ]
+}

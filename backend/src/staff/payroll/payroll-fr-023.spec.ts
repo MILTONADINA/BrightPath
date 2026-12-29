@@ -25,30 +25,42 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
 
   it('FR-023: nothing is issued before approval', async () => {
     await expect(
-      f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1'),
+      f.payslips.payslip(
+        f.req(EMP1_USER),
+        runId,
+        'e1111111-1111-4111-8111-111111111111',
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 
   it('FR-023: the payslip names the exact currency and source version, is content-addressed, and carries no bank or other-employee data', async () => {
     const { approval } = await f.controller.approve(f.req(APPROVER), runId);
 
-    const slip = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const slip = await f.payslips.payslip(
+      f.req(EMP1_USER),
+      runId,
+      'e1111111-1111-4111-8111-111111111111',
+    );
 
     expect(slip).toMatchObject({
       kind: 'PAYSLIP',
-      employeeId: 'emp-1',
+      employeeId: 'e1111111-1111-4111-8111-111111111111',
       runId,
       runVersion: 1,
       currency: 'ZAR',
       calculationDigest: approval.calculationDigest,
     });
     expect(slip.contentDigest).toMatch(/^sha256:/);
-    expect(await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(
-      slip,
-    );
+    expect(
+      await f.payslips.payslip(
+        f.req(EMP1_USER),
+        runId,
+        'e1111111-1111-4111-8111-111111111111',
+      ),
+    ).toEqual(slip);
     const text = JSON.stringify(slip);
     expect(text).not.toContain('payee-acct');
-    expect(text).not.toContain('emp-2');
+    expect(text).not.toContain('e2222222-2222-4222-8222-222222222222');
     expect(text).not.toContain('2000.00');
     expect(Object.keys(slip).sort()).toEqual([
       'calculationDigest',
@@ -66,18 +78,50 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
     await f.controller.approve(f.req(APPROVER), runId);
 
     expect(
-      (await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).employeeId,
-    ).toBe('emp-1');
+      (
+        await f.payslips.payslip(
+          f.req(EMP1_USER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        )
+      ).employeeId,
+    ).toBe('e1111111-1111-4111-8111-111111111111');
     expect(
-      (await f.payslips.payslip(f.req(APPROVER), runId, 'emp-1')).employeeId,
-    ).toBe('emp-1');
+      (
+        await f.payslips.payslip(
+          f.req(APPROVER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        )
+      ).employeeId,
+    ).toBe('e1111111-1111-4111-8111-111111111111');
 
     const refusals = [
-      () => f.payslips.payslip(f.req(EMP2_USER), runId, 'emp-1'),
-      () => f.payslips.payslip(f.req(PREPARER), runId, 'emp-1'),
-      () => f.payslips.payslip(f.req(RECOVERY), runId, 'emp-1'),
+      () =>
+        f.payslips.payslip(
+          f.req(EMP2_USER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
+      () =>
+        f.payslips.payslip(
+          f.req(PREPARER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
+      () =>
+        f.payslips.payslip(
+          f.req(RECOVERY),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
       () => f.payslips.payslip(f.req(EMP1_USER), runId, 'no-such-employee'),
-      () => f.payslips.payslip(f.req(EMP1_USER, 'tenant-b'), runId, 'emp-1'),
+      () =>
+        f.payslips.payslip(
+          f.req(EMP1_USER, 'tenant-b'),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
     ];
     // payslip() is async: each refusal is a rejected promise, so await every
     // call (a sync try/catch never sees it and the rejection escapes).
@@ -97,10 +141,14 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
 
   it('FR-023: a new approved version yields a new payslip bound to that version', async () => {
     await f.controller.approve(f.req(APPROVER), runId);
-    const first = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const first = await f.payslips.payslip(
+      f.req(EMP1_USER),
+      runId,
+      'e1111111-1111-4111-8111-111111111111',
+    );
     const changed = await f.controller.sourceChange(f.req(PREPARER), runId, {
       members: createRunDto().members.map((m) =>
-        m.employeeId === 'emp-1'
+        m.employeeId === 'e1111111-1111-4111-8111-111111111111'
           ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
           : m,
       ),
@@ -112,7 +160,7 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
     const second = await f.payslips.payslip(
       f.req(EMP1_USER),
       nextRunId,
-      'emp-1',
+      'e1111111-1111-4111-8111-111111111111',
     );
 
     expect(second.runVersion).toBe(2);

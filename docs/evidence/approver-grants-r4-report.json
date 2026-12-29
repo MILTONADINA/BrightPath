@@ -1,0 +1,151 @@
+{
+  "verdict": "DONE",
+  "families_outside_the_binding_table": ["quiz.policy", "quiz.accommodation", "FINANCE_SUPPLIER", "FINANCE_PURCHASE_ORDER"],
+  "out_of_lane": [
+    "OUT-OF-LANE: backend/src/auth/web-credentials/elevation-purpose-routes.ts needs ApproverNominationsController name and withdraw; a portal session is refused on both until then",
+    "OUT-OF-LANE: backend/src/app.module.ts must mount ApproverGrantsHttpModule",
+    "OUT-OF-LANE: backend/operation-catalogue.json is stale by exactly the three new routes (regeneration owner)",
+    "OUT-OF-LANE: release catalogue, OpenAPI, clients and error-code registry (below)"
+  ],
+  "head": "7ca2eb8166 is the last code commit; the commit holding this file follows it",
+  "commits": [
+    "3c5674113d THE FAMILY LIST (binding table, 86 families): wave builders code against this one",
+    "49e2a97f5d first family list, SUPERSEDED by 3c5674113d (it lists names later removed or respelled)",
+    "0ccc26347d census of every family asked for in the production sources (FR-029)",
+    "4735def6c9 exit and erasure end a nomination by appending (FR-025)",
+    "2c51fbeb9c naming and withdrawing over HTTP (FR-030 to FR-032)",
+    "7d92e2b25f a nomination is held to the duty rules the grant store knows (F1, FR-024)",
+    "37d6c92b1a write-path check that needs the writing transaction (FR-033); browser step-up; isolation rows",
+    "175b835277 coverage: second page of the fence lookup, page projection",
+    "7ca2eb8166 refuse a nomination transition that authorization lets through"
+  ],
+  "families_added": {
+    "count": 42,
+    "list_holds": 86,
+    "table_with_port_and_branch": "docs/evidence/approver-grants-r4-20261222.md",
+    "staff and learner records (wave a1)": ["staff_department", "staff_subject_assignment", "developmental_milestone", "student-achievement", "student-certificate", "sports-team-membership"],
+    "wave a2": ["privacy.legal_hold", "academic.subject_catalogue"],
+    "wave b": ["security.retention_policy", "operation_evidence_collection", "report_card_delivery"],
+    "wave c1": ["competency_assessor_qualifications", "placement_records", "alumni.directory_disclosure", "alumni.cost_owner", "METRIC_VALUES", "GEOGRAPHY", "JOURNEY", "WIRE_PREREQUISITE"],
+    "wave d": ["communication.audience", "communication.quiet_hours"],
+    "LMS": ["lms.transfer_limits", "lms.measurement_evidence", "lms.media_representations", "lms.discussion_holds", "lms.discussion_retention", "lms.offline_quiz_proofs"],
+    "tertiary attendance": ["attendance_session", "attendance_unit", "attendance_qr", "attendance_remark", "attendance_capture", "attendance_card_revocation", "tertiary_attendance_capability_grant", "tertiary_attendance_rule"],
+    "platform operations": ["national_exam_result", "evidence_hold"],
+    "boarding (35b033afa7)": ["employment.assignments"],
+    "quiz (not in the table)": ["quiz.policy", "quiz.accommodation"],
+    "finance (not in the table)": ["FINANCE_SUPPLIER", "FINANCE_PURCHASE_ORDER"],
+    "not added": "wave c2's university names (its diff adds 28, its report says 29) arrive with its merge; boarding.welfare.assignments and boarding.placement.assignments map to the listed boarding.* names"
+  },
+  "fact_for_the_owner": "The routes that name and withdraw an approver now exist, but no application module mounts them and the release catalogue admits none of them, so in a running system every family still answers no.",
+  "nomination_routes_to_catalogue_DISABLED": [
+    { "route": "GET /api/v1/access/schools/:organizationId/approvers", "proposed_id": "access.named_approver.read", "declares": "no durable mutation" },
+    { "route": "POST /api/v1/access/schools/:organizationId/approvers", "proposed_id": "access.named_approver.issue", "declares": "@DurableMutation" },
+    { "route": "POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals", "proposed_id": "access.named_approver.withdraw", "declares": "@DurableMutation" }
+  ],
+  "error_codes": [
+    "new this round: APPROVER_NOMINATION_WITHDRAW_ONLY (409)",
+    "reachable over HTTP from the new routes: APPROVER_ISSUER_REQUIRED, APPROVER_SELF_NAMING, APPROVER_PERSON_UNAVAILABLE, APPROVER_PERSON_NOT_IN_SCHOOL, APPROVER_WINDOW_INVALID, APPROVER_BACKDATE_REFUSED, APPROVER_REASON_REQUIRED, APPROVER_ALREADY_NAMED, APPROVER_ALREADY_REVOKED, APPROVER_INTENT_CONFLICT, APPROVER_CORRECTION_SUBJECT_MISMATCH, APPROVER_GRANT_NOT_FOUND, APPROVER_CLOCK_UNAVAILABLE",
+    "already registered by wave a1 as legacy aliases (23 codes); add the new one there"
+  ],
+  "migrations": [],
+  "for_the_wiring_owner": [
+    "1. ELEVATION_PURPOSE_ROUTES: ApproverNominationsController { name: 'ROLE_GRANT', withdraw: 'ROLE_GRANT' } (the purpose the role-grant routes use)",
+    "2. Mount ApproverGrantsHttpModule (backend/src/approver-grants/approver-grants-http.module.ts). ApproverGrantsModule alone mounts no route",
+    "3. Regenerate backend/operation-catalogue.json. check-release-catalogue then reports three UNMAPPED_ROUTE, unmapped_new=3 (run with --inventory on a regenerated copy); its unmapped_new=0 on this branch is read against the stale file",
+    "4. Three DISABLED release-catalogue entries, then the G3.4 census pin, then OpenAPI and client regeneration",
+    "5. Register APPROVER_NOMINATION_WITHDRAW_ONLY",
+    "6. The docs/evidence/approver-grants-*.test.mjs proofs are in no gate",
+    "7. At each join keep this branch's copy of backend/src/approver-grants: the LMS branch has an older service, wave c2 adds named-approver-check.helper.ts (a second write-path form; keep requireNamedApproverInTransaction)",
+    "8. LMS passes five arguments to requireNamedApprover, which takes four (lms-lifecycle-approvers.ts:47, lms-governed-authority.ts:21), and lms-source-custody-runner.mjs:121 passes a time to decision: drop the time argument in all three",
+    "9. A portal screen for the school administrator is not built"
+  ],
+  "census_red_at_the_join": {
+    "note": "The census spec will FAIL once these branches are joined. Run read-only over their current checkouts with this branch's list; wave a1, a2, c1, tertiary, quiz and finance are clean.",
+    "cannot_be_fixed_by_listing": [
+      "wave d cohort-profiles/cohort-profile-lifecycle.helper.ts:35 'release.cohort_membership', 'release.profile_cells': a platform port that shares the name isNamedApprover",
+      "LMS domain keys passed to its ports and translated by LMS_APPROVER_FAMILIES: access-governance.ts:77 and lms-access-reads.service.ts:76 (lms_accommodation, lms_guardian_material); lms-evidence-reads.service.ts:66 and lms-evidence-write.helper.ts:140 (completion, discussion, measurement, media); lms-governance.service.ts:86 (lms_external_resource_registry, lms_transfer_limits)"
+    ],
+    "string_typed_ports_to_type_as_ApproverFamily": [
+      "wave b audit/operation-evidence-collectors.helper.ts:39; security-ops/security-approver-bindings.helper.ts:26 and :46; security-ops/security-governed-lifecycle.helper.ts:86",
+      "wave c2 university/qualifications/qualification-authority.helper.ts:62; university/university-named-approver.adapters.ts:43",
+      "LMS lms/governed-records/lms-governed-authority.ts:21",
+      "platform operations release-control/governed/school-record-authority.ts:22 and :36"
+    ],
+    "clears_when_wave_c2_list_is_joined": "university examination-policies.service.ts:51 (4 names) and registration-policies/policy-authority.helper.ts:43 (6 names)"
+  },
+  "call_sites_without_a_transaction": [
+    "finance/procurement-governance-contract.helper.ts:20 (port has no transaction parameter)",
+    "assessments/lms-quiz-named-approver.port.ts:10 (same)",
+    "tertiary-attendance/tertiary-attendance-policy.helper.ts:31 (same)",
+    "release-control/governed/governed.ports.ts:34, used by school-record-authority.ts:22 to publish (same)",
+    "wave b report-card delivery runs serializable transactions, which the adapter refuses: its binding must not pass them",
+    "wave d duty-rules-access.helper.ts and comm-approver.port.ts, named in the security report, pass the transaction at 4734753c38"
+  ],
+  "f1": {
+    "finding": "HIGH: a published duty rule did not stop a nomination it forbids",
+    "fix": "the nomination store returns its recorded pairs plus the grant store's own read (7d92e2b25f)",
+    "test": "backend/src/approver-grants/approver-grants-duty-rules.spec.ts :: refuses a nomination that a rule only the grant store knows forbids",
+    "red": "Received promise resolved instead of rejected (Tests: 1 failed, 2 passed, 3 total)",
+    "green": "Tests: 3 passed, 3 total",
+    "limit": "this branch has no published-rule tables: the verifier's probe cannot pass here. Rerun it at the wave d join"
+  },
+  "spec_map": [
+    { "criterion": "AC1", "clause": "FR-029, features/feature-30-principal-capabilities.md", "test": "backend/src/approver-grants/approver-grants-families.spec.ts :: %s: the named person passes; a second person, family or school does not", "red": "Tests: 10 failed, 65 passed, 75 total (APPROVER_FAMILY_UNKNOWN)", "green": "Tests: 75 passed, 75 total", "code": "backend/src/approver-grants/approver-families.ts" },
+    { "criterion": "AC2", "clause": "FR-029", "test": "docs/evidence/approver-grants-persistence.test.mjs :: every closed family can be persisted; adding vocabulary is not release admission", "red": "behaviour, not code, was missing: an unlisted name is refused by the issuer (APPROVER_FAMILY_UNKNOWN, the AC1 red); no constraint refused a listed one, so no migration", "green": "PASS family persistence: 86 closed families through the canonical issuer", "code": "backend/src/approver-grants/approver-families.ts" },
+    { "criterion": "AC3", "clause": "FR-025", "test": "backend/src/auth/principal-exit-fence.nomination.spec.ts; docs/evidence/approver-grants-persistence.test.mjs :: the exit adapter ends live and scheduled nominations by appending, and a later run succeeds", "red": "Expected: \"DONE\" Received: \"FAILED\" (jest 2 of 2; real schema item FAILED); filter removed: the withdrawn-earlier case FAILED", "green": "Tests: 4 passed; PASS exit: the real adapter appends both endings, updates no nomination row, and a later run succeeds", "code": "backend/src/auth/principal-exit-fence.helper.ts, backend/src/approver-grants/approver-grants-ending.helper.ts" },
+    { "criterion": "AC4", "clause": "FR-025", "test": "backend/src/gdpr/gdpr-canonical-membership.helper.nomination.spec.ts; docs/evidence/approver-grants-persistence.test.mjs :: the erasure adapter ends a nomination only through the appending path", "red": "school approver nominations are append-only (jest 2 of 2 and real schema)", "green": "Tests: 2 passed; PASS erasure: the real adapter appends one ending, leaves the row, refuses self with APPROVER_SELF_NAMING", "code": "backend/src/gdpr/gdpr-canonical-membership.helper.ts" },
+    { "criterion": "AC5", "clause": "FR-025", "test": "backend/src/auth/principal-grant-transitions.service.nomination.spec.ts", "red": "4 failed with ACCESS.GRANT.CEILING_EXCEEDED; later, with the ceiling passing: Received promise resolved instead of rejected", "green": "Tests: 5 passed, 5 total", "code": "backend/src/auth/principal-grant-transitions.service-nomination.helper.ts" },
+    { "criterion": "AC6", "clause": "FR-029", "test": "backend/src/approver-grants/approver-family-census.spec.ts", "red": "planted source file: zz-census-planted.ts:4 unlisted 'planted_unlisted_family'; unresolved ignored: 1 failed", "green": "Tests: 8 passed, 8 total", "code": "backend/src/approver-grants/approver-family-census.spec-helper.ts" },
+    { "criterion": "AC7", "clause": "report", "test": "none", "red": "not applicable", "green": "fact_for_the_owner above; the brief's sentence is no longer true because the routes were ordered and built", "code": "this file" },
+    { "criterion": "L2 unknown family refused with a stable code", "clause": "FR-029", "test": "approver-family-census.spec.ts :: the adapter itself refuses an unlisted family before any read", "red": "guard removed: Expected number of calls: 0 Received number of calls: 1", "green": "Tests: 8 passed, 8 total", "code": "backend/src/approver-grants/named-approver.service.ts" },
+    { "criterion": "L3 HTTP nomination route", "clause": "FR-030, FR-031, FR-032", "test": "backend/src/approver-grants/approver-nominations.http.spec.ts", "red": "empty controller: Tests: 28 failed, 5 passed, 33 total; browser and clock cases: 2 failed, 37 passed", "green": "Tests: 40 passed, 40 total", "code": "approver-nominations.controller.ts, approver-nominations.service.ts, approver-nominations-read.helper.ts, dto/approver-nominations.dto.ts" },
+    { "criterion": "L3 each route refusal", "clause": "FR-030", "test": "same file", "red": "mutants: step-up guard removed (each write): AUTH.REAUTH.REQUIRED expected, APPROVER_ISSUER_REQUIRED received; durable contract removed: 400 expected, 201 got; admin, impersonation and active-profile checks removed: list cases fail; principal check removed: the reads-nothing cases fail; a route marked as release probe: Received function did not throw", "green": "Tests: 40 passed, 40 total", "code": "same" },
+    { "criterion": "L5 check inside the caller's transaction", "clause": "FR-033, FR-026", "test": "backend/src/approver-grants/approver-grants-write-path.spec.ts; docs/evidence/approver-grants-lock-race.test.mjs (round 3, not rerun)", "red": "Tests: 6 failed, 6 total (requireNamedApproverInTransaction is not a function)", "green": "Tests: 6 passed, 6 total", "code": "backend/src/approver-grants/named-approver.service.ts" },
+    { "criterion": "L6 isolation of every new query", "clause": "feature-30 Data Ownership & Isolation, FR-032", "test": "approver-nominations.http.spec.ts :: returns only this school; approver-grants-ending.spec.ts", "red": "nine predicate mutants (list tenant, school; its revocation tenant, school; ending tenant, person, school; its ended lookup tenant, school), each at least 1 failed", "green": "Tests: 40 passed; Tests: 12 passed", "code": "approver-nominations-read.helper.ts, approver-grants-ending.helper.ts" }
+  ],
+  "tests": [
+    "jest src/approver-grants src/auth/principal-exit src/auth/principal-grant src/auth/principal-capabilities src/auth/principal-access src/gdpr/gdpr-canonical-membership --coverage: Test Suites: 59 passed; Tests: 627 passed; changed files statements 99.35% (612/616)",
+    "after the last fixes, the files changed since: Test Suites: 44 passed; Tests: 391 passed; statements 99.06% (213/215), the two left are pre-round lines in the exit fence",
+    "jest src/gdpr src/release-authority/scheduled-control-plane src/auth/named-school-opacity: Test Suites: 26 passed; Tests: 302 passed",
+    "jest -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-case-replay.repo-contract.test.ts: Tests: 16 passed",
+    "node --test docs/evidence/approver-grants-persistence.test.mjs: tests 7, pass 7, fail 0",
+    "controller censuses, one per command, all passed: response projection 3, dto invariants 7, separation of duty 6, disabled operation 6, elevation routes 9, step-up 3, elevation binding 58, unguarded routes 3, contract invariants 12, swagger coverage 10, response schema 6, pagination caps 23, endpoint conformance 23, route inventory 7, raw SQL allowlist 4, idempotency contract 20",
+    "tenancy invariants: 114 current / 114 recorded identities; security inventories: current; jest mount scope PASS 7085; check_specs: problems 0",
+    "eslint on every changed backend file: exit 0",
+    "tsc --noEmit --incremental false, whole backend, after the last code fixes: exit 0, no output"
+  ],
+  "reds_left": [
+    { "check": "node scripts/generate-operation-catalogue.mjs --check", "cause": "STALE by exactly the three new routes", "red_on_batch_head": "no: caused by this branch; generated file is the regeneration owner's" },
+    { "check": "jest src/release-catalogue: 2 failed, 442 passed (attendance configured-session routes NO_MODE; portal view row 41)", "cause": "files this round does not change (git diff 97bfc55314..HEAD on them is empty)", "red_on_batch_head": "not run on the base: no base checkout available to this job" }
+  ],
+  "picks_for_the_owner": [
+    "lms.discussion_holds and lms.discussion_retention are listed because every asked family must be; standing answer A5 says those rows wait for the owner or counsel. Listing admits nothing",
+    "university.waivers, university.conflict_clearance, university.provider_admission, university.prior_achievement and university.qualification_verification have no port; wave c2 asks for prerequisite_waiver, supervisor_conflict, delivery_provider and achievement. Same decision or not is unproven",
+    "who may list nominations: built as the school's administrator only (FR-032). A named person cannot see their own",
+    "a nomination sent with no start begins at the database time (FR-031, decided by this job)",
+    "a nomination's end has no upper limit",
+    "erasure requested by a named approver themselves is refused (APPROVER_SELF_NAMING), so the erasure fails until someone else runs it",
+    "a named person cannot resign their own nomination",
+    "on a browser session the step-up is taken from the RecentReauthGuard on the two write routes, as the role-grant routes do; whether an elevation also writes a session reauth proof, which the principal-grant routes require, is UNCONFIRMED"
+  ],
+  "not_done": [
+    "mounting, catalogue, elevation purpose, generated files, portal screen (wiring owner)",
+    "real-PostgreSQL regression and canonical Docker verification: merge path",
+    "lock-race proof on a real PostgreSQL server not rerun this round",
+    "full repo-contract suite and preflight_g3_4 not run (no catalogue entry and no migration changed)",
+    "independent verification-gatekeeper review: not run, so nothing is claimed closed",
+    "no BP- id titles, so no roadmap row credit is claimed",
+    "known limit, unchanged: a lookup reads at most 200 nomination rows, withdrawn ones inside their window included, and refuses APPROVER_LOOKUP_INCOMPLETE past that; the fence counts them against its own 200 cap too"
+  ],
+  "lessons": [
+    "a comment containing the words 'as any' was refused as a cast | reworded | .claude/hooks/guard-invariants.mjs matches prose | none added (outside lane): strip comments before matching | first edit refused, reworded edit accepted",
+    "my background runs sat suspended (state T) for over 20 minutes and looked hung | stopped my own tasks and reran | the merge path's pause writes only notes/mac-pause.flag, which job rules do not mention | job rules should say: read that flag before calling a run hung | flag present while suspended, runs finished once removed",
+    "two briefs gave different family spellings and the first commit had to be replaced | second commit 3c5674113d | the binding table arrived after launch | names fixed before launch | census and table tests",
+    "a mutant survived: the exit ending and the fence derive the same intent id | added the withdrawn-earlier case | a shared helper hides a missing filter | the new test | FAILED without the filter, DONE with it",
+    "a test named for the passing-ceiling case passed through the refusing path | made the delegable set really hold the operation | the harness cannot delegate uncatalogued operations | stub delegableSet in that test | red: promise resolved; green after the fix",
+    "the service refused every browser session although the route was meant for the portal | channel-aware step-up | route copied the principal-grant proof check | HTTP case with a browser principal | 403 before, 201 after",
+    "a new step-up, lint or census need was not visible from the brief's list of checks | ran the controller censuses one by one | no single command names the censuses a new controller trips | wiring owner list above | 16 censuses green",
+    "rg -rn replaced matches with the letter n and printed garbage | reran without -r | my own flag error | none | rerun output readable",
+    "agent-lessons.jsonl not appended: outside the only writable checkout | lines kept here | rules conflict | launch order wins | not applicable"
+  ]
+}

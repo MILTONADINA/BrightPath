@@ -35,7 +35,8 @@
 ### Cross-cutting Requirements
 
 - **FR-002** (`BP-BLUEPRINT-0160-001`): The departments module (`/departments`) MUST authorize by explicit capability plus tenant and school (leaf) predicates, not by a class-level role list; `HOD` is an assignment fact, not an authority (`docs/architecture/RBAC.md`).
-- **FR-003** (`BP-BLUEPRINT-0160-001`): A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.
+- **FR-003** (`BP-BLUEPRINT-0160-001`): A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in. In the release catalogue: (a) every catalogued HTTP operation that any release list or profile can admit MUST exist in the release build; (b) every catalogued HTTP operation of a department family that the release build excludes MUST be disabled and unrouted as an operation, so that no entry carrying its `catalogue_operation_id` anywhere in the catalogue has a route in the release build, a boot route, a boot rule other than manifest admission, or a control-plane or scheduled declaration; it MUST carry no requirement id that any release list admits, and MUST be on no release list or profile, directly or as a dependency of an operation that is; an excluded-family operation that is enabled, routed, admissible or listed fails the check. A catalogued HTTP operation that is not of an excluded family MUST exist in the release build. The same exception, and no other, holds at startup: in a release-restricted runtime with no build allow-list set, the startup catalogue check (feature 39 FR-008) MUST accept an unrouted entry only if it is an excluded-family operation that meets every condition of (b), and MUST refuse to start on any other unrouted entry.
+  - Amended 2026-12-23 (CTO under the owner's delegation): (a) and (b) replace the reading "every catalogued route exists in the release build", which cannot hold once every operation is catalogued while the release build leaves the department families out; after independent review the same day, "disabled" is judged per operation id and the sentences are bounded to HTTP operations and release-restricted runtimes.
 - **FR-004** (`BP-BLUEPRINT-0160-001`): Department-family tables, jobs, exports and SDK operations MUST NOT be reachable through department ids, `department_delegations` or `staff_departments` memberships.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
@@ -149,6 +150,14 @@ No new table is required by this requirement. Required changes to existing struc
 | Cross-school disclosure through a department id | Tenant plus leaf predicates; `404` for foreign ids. |
 | Stale or revoked delegation | Delegation rows are checked for validity window and revocation at effect time. |
 | Enumeration of family operations | Absent routes answer like unknown routes (`404`). |
+
+**Portal answer for a path the release build does not serve.** The portal MUST decide the answer from the version-controlled route state, never from a role label or a client flag, and in this order:
+
+1. A screen on the `ABSENT` list (`release-profile-routes.ts`), and a path that names no screen, MUST answer the not-found page on the typed path, to a signed-in and a signed-out visitor alike, with no redirect and without waiting for the session.
+2. A screen that needs a session and is mounted in the portal but not open in this build MUST send a signed-out visitor to sign-in. The not-found page for it is shown only to a signed-in person. While the session is still being read, neither MUST be shown.
+3. The closed sign-up aliases (`/signup`, `/school-admin/signup`, `/resume-signup`) MUST redirect to sign-in (`/auth`). Whether self-service sign-up is open stays with OWNER-IDENTITY-001.
+
+A public screen that is closed in this build answers the not-found page. None of these answers opens a screen or grants an operation; server authorization is unchanged. Proof: `apps/portal/src/release/closed-screen-order.test.tsx` and the signed-out browser journeys under `apps/portal/e2e/`.
 
 **PII**: department records hold staff references and budget figures (financial and identity columns stay out of general projections; the department detail read already uses a narrow staff projection). **Audit events**: `department.created|updated|deleted`, `department.access.denied`, each atomic with the write (`BP-AUDIT-WRITE-001`). **Offline**: online-only; department administration is a portal workflow with no offline portion and no local copy.
 

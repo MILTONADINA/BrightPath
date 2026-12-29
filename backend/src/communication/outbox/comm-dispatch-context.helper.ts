@@ -4,7 +4,10 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { sanitizeRichContent } from '../../common/rich-content-allowlist.helper';
 import { findSensitivePreviewCategories } from '../communication-preview-minimisation.helper';
-import { isMessageRestricted } from '../moderation/comm-moderation-restriction-enforce.helper';
+import {
+  isConversationSendRestricted,
+  isMessageRestricted,
+} from '../moderation/comm-moderation-restriction-enforce.helper';
 import type { CommDispatchDto } from '../dto/comm-dispatch.dto';
 
 /** FR-023/FR-024: no target identity, failed recipient or policy detail is disclosed. */
@@ -78,7 +81,17 @@ export async function resolveDispatchContext(
     findSensitivePreviewCategories(body).length > 0
   )
     refuseDispatch();
-  if (await isMessageRestricted(tx, tenantId, message.id, new Date()))
+  const now = new Date();
+  if (
+    (await isMessageRestricted(tx, tenantId, message.id, now)) ||
+    (await isConversationSendRestricted(
+      tx,
+      tenantId,
+      actorId,
+      audience.conversation_id,
+      now,
+    ))
+  )
     refuseDispatch();
   return { audience, body };
 }

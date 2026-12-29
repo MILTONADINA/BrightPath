@@ -222,6 +222,7 @@ describe('INV-CONTRACT-023 asset report and scan responses match their published
       capturedAt: NOW.toISOString(),
       ...over,
     });
+    prisma.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     const svc = new AssetJourneyScanIntentsService(prisma as never);
     const body = await svc.ingest(ACTOR, {
       organizationId: SCHOOL,

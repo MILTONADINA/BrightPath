@@ -43,7 +43,8 @@
   "other_spec_tests_last_lines": {
     "feature57_native_rows_a_test": "00:00 +7: All tests passed!",
     "feature57_native_fr012_test": "00:00 +1: All tests passed!",
-    "feature57_fr011_dispatch_paths_test": "00:00 +5: All tests passed!"
+    "feature57_fr011_dispatch_paths_test": "00:00 +5: All tests passed!",
+    "fake_sealer_row_credit_guard_test": "00:01 +3: All tests passed!"
   },
   "checks": {
     "flutter_analyze": "No issues found!",
@@ -62,7 +63,7 @@
   ],
   "owner_questions": [
     "The open itself still reads the key once (AppDatabase.open) and the sealer once more, so two reads per open. Default taken: stay in lane. A single read needs lib/core/database to hand the sealer its input at open.",
-    "A key erased while the database stays open is now noticed at the next open. The recovery path read in local_store_recovery.dart erases before opening. Accept?"
+    "A key erased while the database stays open is now noticed at the next open. The two erasures of the store key found in lib (local-store recovery and the reinstall purge) run before the database is opened. Accept?"
   ],
   "join_steps": [
     "ADR-011 'Use': record that the sealer is a second read per open and keeps the HKDF extract output in memory for that open.",

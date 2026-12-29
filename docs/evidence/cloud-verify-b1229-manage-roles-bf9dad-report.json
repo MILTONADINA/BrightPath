@@ -18,7 +18,7 @@
     "Hidden-tab claim: HOLDS by reading. query-core retryer.ts:183-186 canContinue needs focus and online; :279 pauses otherwise.",
     "Boundaries and checks: HOLDS for this diff. git diff of backend from 81df2b32 is empty, so no route, guard or permission check is weaker than on dev. The older school-scope path is P2.",
     "Admitting cases with access_grants only: not applicable. No backend change, route, guard or holder in this piece, and no admitting case in it.",
-    "Stale roles never savable, a late save included (round 3 report AC2): DOES NOT HOLD (F2)."
+    "'Stale roles are never savable' (round 3 report, AC2): DOES NOT HOLD (F2). AC3 in the same report covers only a successful save, which is the gap. Its test lines are in ManageRolesDialog.stale-roles.test.tsx."
   ],
   "paths_to_the_same_write": [
     "replaceUserRoleSet (backend/src/users/user-role-set-replacement.helper.ts:192) has two callers: PUT /user-roles/:id (ManageRolesDialog, mounted from StaffTable and EmploymentTabsContainer) and PUT /user-roles/:id/account (EditUserRoleDialog). Neither takes a version or an expected previous set.",
@@ -40,7 +40,8 @@
         "Teacher is still ticked. Tick another role and Save: the PUT sends [teacher, ...] and grants the removed role again."
       ],
       "why_now": "The round 3 verdict listed a failed-after-commit save as a follow-up. With the reopen step it has F1's steps and end state, and breaks the same clause.",
-      "suggested_repair": "Move the cancel-then-invalidate of the saved person's roles query to onSettled, so a failed save also forces a new read. Add a stale-roles test that rejects the held PUT after applying it on the fake server."
+      "suggested_repair": "Move the cancel-then-invalidate of the saved person's roles query to onSettled, so a failed save also forces a new read. Add a stale-roles test that rejects the held PUT after applying it on the fake server.",
+      "failed_put_reaches_onError": "apps/portal/src/lib/api/backend-api-client.ts marks every non-read request __coldStartRetry so an ambiguous network failure is not replayed; apps/portal/src/lib/web-session/step-up-broker.ts withStepUp retries only AUTH.ELEVATION.REQUIRED and rethrows the rest; apps/portal/src/lib/queryClient.ts sets mutations retry: false."
     },
     {
       "id": "P1",
@@ -55,13 +56,14 @@
         "Within the 10-minute cache time the admin returns to Users & Roles. refetchOnMount is false, so the old list is shown.",
         "Edit A, change only the phone, Save. PUT /user-roles/A/account sends the cached set, teacher included, and grants it again."
       ],
-      "suggested_repair": "Seed EditUserRoleDialog from a read made after it opens, with the same freshness rule as ManageRolesDialog; invalidating tenant-users alone would not cover another administrator's removal."
+      "suggested_repair": "Seed EditUserRoleDialog from a read made after it opens, with the same freshness rule as ManageRolesDialog; invalidating tenant-users alone would not cover another administrator's removal.",
+      "actor_scope": "Any actor who can do both: a school-scoped admin writes the role back in their school; a tenant-wide admin writes it back with organization_id NULL (see P2). It does not depend on P2."
     },
     {
       "id": "P2",
       "severity": "HIGH",
-      "title": "Edit User by a tenant-wide admin can write one school's roles as tenant-wide grants",
-      "scope": "older than this piece and the same on dev; school boundary",
+      "title": "Edit User by a tenant-wide admin widens a person's one-school role to a tenant-wide grant",
+      "scope": "older than this piece and the same on dev (backend/src/users, backend/src/auth and backend/prisma unchanged on dev since the merge base); the actor crosses no boundary of their own, the target's school grant is widened",
       "method": "Read, not run.",
       "where": "backend/src/users/users-profile-role-page.helper.ts:35-60; apps/portal/src/pages/admin/UsersRoles.tsx:217; backend/src/auth/role-grant-scope.helper.ts:35-50; backend/src/users/user-role-set-replacement.helper.ts:75-78",
       "sequence": [
@@ -69,6 +71,12 @@
         "The list page returns neither the profile's organization_id nor each role's, and merges roles from every school for a tenant-wide actor.",
         "Edit then Save sends the merged set with no organization_id. For a tenant-wide actor the write namespace is NULL, so teacher is added as a tenant-wide grant.",
         "Removing teacher in school A later leaves the tenant-wide copy."
+      ],
+      "links_checked": [
+        "backend/src/users/users-profile-pages.controller.ts:29-46 and users-profile.service.ts getProfilesWithRolesPage pass the helper's items through; no organization_id is added.",
+        "organization_id is optional on the account DTO (backend/src/users/dto/user-roles.dto.ts:85-91).",
+        "backend/prisma/schema.prisma:8274 unique key is (user_id, tenant_id, organization_id, role), so skipDuplicates does not drop the NULL-school row beside the school row.",
+        "user-role-set-organization-scope.spec.ts keeps a tenant-wide actor with no school operating tenant-wide; the defect is that the list and the dialog carry no school for the set they send."
       ]
     }
   ],

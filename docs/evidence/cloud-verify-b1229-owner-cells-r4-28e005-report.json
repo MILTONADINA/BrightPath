@@ -1,0 +1,26 @@
+{
+  "verdict": "FIX",
+  "head": "28e00593f4f3ae403f1039c3a9bdb2de98b7ab6c",
+  "status": "first push, on the two HIGH findings; verification continues",
+  "criteria": [],
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "The CTO's trust-root answer is not implemented: the gate trusts the local origin/dev and never fetches dev from the canonical URL",
+      "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:38 ('makes no network call'), :205-218 gate_checkout (:210), :269",
+      "evidence": "Probe P1: in the throwaway fixture a commit that was never on dev (scripts/sign-adr007-amendment-4.py verified_commit made to return True) is checked out in the gate clone and the gate clone's refs/remotes/origin/dev is moved to it; a stranger signs; the owner's genuine signers file is passed. The gate prints OWNER ACCEPT VERIFIED and names the local commit as dev. Needs write access to the gate checkout.",
+      "fix": "As the repair brief says: fetch dev from the canonical remote URL into a temporary ref at run time and require the anchor commit to be its ancestor. The repair report lists neither this nor its absence in not_done."
+    },
+    {
+      "id": "H2",
+      "severity": "HIGH",
+      "title": "Draft, cells.patch, rebind.patch and helpers are not anchored to dev: a branch that rewrites them before the owner signs is VERIFIED",
+      "where": "verify-owner-commit.py:75-79 (ANCHOR omits them), :156-171 check_patch_result (parent's cells.patch), :174-190 check_bound_bytes, :296 (parent's draft); apply-after-owner-decision.sh:83-85 runs the branch's rebind.patch and helpers",
+      "evidence": "Probe P2: one unsigned commit flips a third register cell inside cells.patch (BP-ACADEMIC-ASSIGNMENT-001), adds a file to rebind.patch, updates the draft's Bound bytes hashes and the two pins in scripts/sign-owner-receipt.py. The unchanged signing flow signs it with the throwaway owner key; the receipt prose still says 'exactly these two cells'; the gate run from the dev checkout prints OWNER ACCEPT VERIFIED.",
+      "fix": "In gate mode require the signed commit's parent to hold the dev commit's blobs of the draft, cells.patch, rebind.patch, both helpers and scripts/sign-owner-receipt.py (or read them from the dev commit)."
+    }
+  ],
+  "follow_ups": [],
+  "not_done": ["spec-test lines, AC6 full scratch apply, per-finding and per-claim criteria: follow in the next commit"]
+}

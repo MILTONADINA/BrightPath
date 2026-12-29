@@ -83,7 +83,7 @@ export async function subjectsInForce(
   onDate: string,
   limit: number,
   after: string | undefined,
-): Promise<LocalePolicySubjectPageDto> {
+): Promise<Omit<LocalePolicySubjectPageDto, 'pagination'>> {
   const take = Math.min(limit, 100);
   const rows = await db.academic_subject_versions.findMany({
     where: {

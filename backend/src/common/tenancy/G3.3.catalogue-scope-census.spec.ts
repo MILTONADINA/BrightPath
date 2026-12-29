@@ -115,7 +115,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
   // Wiring wave a2 adds eight school-scoped routes, decided as named below.
-  LocalePolicyCapabilityGuard: 7,
+  LocalePolicyCapabilityGuard: 12,
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
   // School capability grant and withdrawal (feature-30 FR-086).
@@ -140,7 +140,9 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // read is also the one added SchoolCapabilityGuard decision above. Ledger
 // BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
 // supervisor ruling 2026-12-23, owner confirms before main.
-const CATALOGUED_TENANT_ROUTES = 133;
+// Feature 24 LG-6 and LG-7 add five locale reads on top of them: 124 -> 129
+// (measured).
+const CATALOGUED_TENANT_ROUTES = 138;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

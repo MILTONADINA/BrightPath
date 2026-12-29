@@ -92,7 +92,9 @@ const COMPILED_BINDINGS = 3254;
 // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
 // supervisor ruling 2026-12-23, owner confirms before main.
 // Inbox joined on top of both: 177 (measured on the joined tree).
-const TYPED_CATALOGUE_BINDINGS = 186;
+// Feature 24 LG-6 and LG-7 type five effect-free locale reads on top of them:
+// 174 -> 179 (measured).
+const TYPED_CATALOGUE_BINDINGS = 191;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

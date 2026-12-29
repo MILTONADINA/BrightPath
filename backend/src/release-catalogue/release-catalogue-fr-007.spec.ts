@@ -222,6 +222,12 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.in_force':
     'GET /api/v1/academic/level-structures/in-force',
   'academic.subject.in_force': 'GET /api/v1/academic/subject-versions/in-force',
+  // Feature 24 LG-6 and LG-7: the reads the locale forms need.
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',

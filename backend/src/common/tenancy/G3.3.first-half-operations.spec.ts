@@ -326,6 +326,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   LOCALE: [
     'academic.level_structure.in_force',
     'academic.subject.in_force',
+    'academic.level_structure.list',
+    'academic.level_structure.read',
+    'academic.subject.list',
+    'academic.subject.read',
+    'academic.locale_policy.read',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',

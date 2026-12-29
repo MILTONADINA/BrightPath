@@ -255,6 +255,8 @@ describe('the price list and school offer routes of the built application', () =
     expect(text).not.toContain('price_amount');
   });
 
+  // FR-034: the seed also holds an archived sibling school with two current
+  // learners, so 3 students means that school adds nothing.
   it('prices an offer exactly from the version a second operator approved', async () => {
     const effective = new Date(Date.now() + 8_000);
     const payloads = [
@@ -314,6 +316,26 @@ describe('the price list and school offer routes of the built application', () =
       state: 'approved',
       price_amount: '370.35',
     });
+  });
+
+  it('lists the price versions to an operator who holds only a grant', async () => {
+    const listed = await call(
+      'get',
+      `${BASE}/versions?kind=price_list`,
+      seeded.drafter,
+    ).expect(200);
+    expect(dataOf(listed.body)).toMatchObject({
+      pagination: 'LIVE_KEYSET',
+      next_cursor: null,
+    });
+    const items = dataOf(listed.body).items as Record<string, unknown>[];
+    // The approved version, the newer draft no second operator approved, and
+    // the seeded version, which carries no approval.
+    expect(items.map((item) => [item.kind, item.state]).sort()).toEqual([
+      ['price_list', 'approved'],
+      ['price_list', 'draft'],
+      ['price_list', 'unapproved'],
+    ]);
   });
 
   it('takes no school, tenant, price or version from the request body', async () => {

@@ -143,6 +143,7 @@ import {
   proveWaveDefinition,
   proveWaveProgramme,
 } from './G3.3.wave-a2-rows.spec-helper';
+import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -169,6 +170,7 @@ const PROVERS = {
   DISABLED_CEREMONY: proveDisabledCeremony,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
+  GUARDIAN_DIET_LIMIT: proveDietLimit,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -399,6 +401,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'analytics.participation_definition.publish',
     'analytics.participation_definition.draft_list',
     'analytics.participation_definition.version_list',
+  ],
+  GUARDIAN_DIET_LIMIT: [
+    'boarding.diet_limit.declare',
+    'boarding.diet_limit.list',
+    'boarding.diet_limit.withdraw',
   ],
 };
 

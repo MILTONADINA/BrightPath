@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
  "summary": "Both MEDIUM findings repaired. O-10-5 is corrected. The ten table ids are bound to the FR-072 reader. Three of them (referral.create, note.write, disclose.request) admit a stored holder; seven need a second factor that no counseling route can pass yet, so they admit nobody. No counseling operation is enabled: every counseling route still answers 404 with the production profile.",
- "head_note": "origin/dev 4146089a4c merged before the checks; code commit 83e25ebbe2.",
+ "head_note": "Code commit 83e25ebbe2. origin/dev 9b8518a900 merged last (2947d4a83f); on that head [36], [43], [44], both subgates, the new spec and the backend type check passed. The 69-suite run was on the earlier merge of 4146089a4c.",
  "findings": [
   {
    "finding": "features/feature-10-counseling.md O-10-5 false (medium)",

@@ -25,10 +25,15 @@ staff check removed the sibling-school case fails; nothing written on any refusa
 one too, assertions unchanged. Spec rows PROVISIONAL (feature-06 `AS-PR-AC1` to `AC5`). Not merged with dev yet; known reds as at `2aca87ced1`
 (what is red on `143e8b0e42` alone; the production-mode admission census and the G3.6 route census; two push-check lines of the base).
 
-THEN, for the one verdict: `git fetch origin` and read
-`origin/feature/cloud-verify-wave-c2-assignment-routes-20261222:docs/evidence/cloud-verify-wave-c2-assignment-routes-report.json`. If it is not there
-yet, wait up to 20 minutes, checking every 3 minutes. Carry its findings and its `narrowing_ruling` into your report (say they are its, not yours);
-your `verdict` is FIX if either part is FIX. If it never arrives, say `first_part: not available` and give the verdict on the two commits only.
+THEN, for the one verdict (changed 12-29: the other verifier was cut off and left no report, so do NOT wait for it): judge the first part
+yourself, everything its brief `lead-held-verify-wave-c2-assignment-routes.md` lists (read it on the briefs branch: items J122, J123, J164 on top of
+`143e8b0e42`, criteria 1 to 5 and `narrowing_ruling`). Set `first_part: judged here`, carry `narrowing_ruling`; your `verdict` covers the whole
+piece at `ce7639f460`.
+
+ALSO ANSWER, as its own line in `criteria` (the oracle question): `BOARDING_PLACE` is checked in the placement service only AFTER learner and
+allocation lookups (`students.findFirst`, `findPlacementReplay`). State with file and line the order of checks and the exact status, code and body a
+room-school staff member WITHOUT the capability gets for an already placed, an unknown and a placeable learner, and whether anything is disclosed
+across a school or tenant boundary (a learner of another school, a replay of another school's placement, a client id).
 
 Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `first_part`, `findings` (only HIGH or CRITICAL, money being wrong, a tenant or school
 boundary, or a sign-in or permission bypass), `follow_ups`, `not_done`. A HIGH finding: commit and push the report at once, then go on. Your final

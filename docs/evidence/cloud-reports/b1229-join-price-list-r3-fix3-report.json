@@ -37,12 +37,16 @@
     "[44]": "PASS (both scripts and their selftests, exit 0)",
     "unbounded-queries": "PASS: 8431 backend files, 1743 findMany calls, zero unbounded",
     "god-files": "PASS: 8307 source files scanned with four per-tree floors",
-    "after the second merge": "backend tsc, [36], [43], [44], unbounded-queries (8433 backend files) and god-files (8307) pass again; both generators change nothing. The piece specs ran before this merge; the newer dev commits touch no pricing file and nothing under supabase/."
+    "after the second merge": "At the merged head (5421d51db4, same code as the merge named in head): all eight piece spec commands pass again (jest 1, 10, 3, 49, 17; node 31, 12, 26; 0 fail); backend tsc, [36], [43], [44], unbounded-queries (8433 backend files) and god-files (8307) pass; both generators change nothing.",
+    "check-openapi-freshness.mjs": "PASS (the platform pricing module is not mounted in app.module.ts, so the export has no new route)",
+    "operation-catalogue.test.mjs": "24 pass, 0 fail"
   },
   "changed_assertions": [],
   "owner_must_add": [],
   "not_done": [
     "Join only: the F1 owner patch is not applied and the open findings of the r3-fix2 report are not touched.",
-    "No mutation harness, whole suite or other gate section was run. No pull request and no merge into dev."
-  ]
+    "No mutation harness, whole suite or other gate section was run. No pull request and no merge into dev.",
+    "Carried open from the r3-fix2 report, not rechecked here: O1 (F1 patch, with RLS lint, migration review and restore notes red until it is applied), O2 (PlatformPricingModule is not mounted in backend/src/app.module.ts, then OpenAPI and clients), O3 (check-release-catalogue reports six unmapped pricing routes), O4 (role-grant-rebinding.spec.ts DENY_ALL_INVENTORY entry), O5 to O8 (see that report)."
+  ],
+  "dev_after_this_run": "4146089a4c: dev moved again; git merge-tree against it is clean. Not merged."
 }

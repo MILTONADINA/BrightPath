@@ -70,6 +70,9 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+// FR-031/FR-034: the database refuses the drafter's own approval (409).
+const PRICING_PROOF =
+  'src/platform-pricing/platform-pricing.app.repo-contract.test.ts';
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
@@ -171,6 +174,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+  { id: 'platform.pricing.version.draft', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.version.approve', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.school_offer.draft', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.school_offer.approve', proofs: [PRICING_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -190,6 +197,8 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',

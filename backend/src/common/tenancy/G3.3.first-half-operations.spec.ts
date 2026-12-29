@@ -125,6 +125,7 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -169,6 +170,7 @@ const PROVERS = {
   DISABLED_CEREMONY: proveDisabledCeremony,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
+  PLATFORM_PRICING: provePlatformPricing,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -400,6 +402,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'analytics.participation_definition.draft_list',
     'analytics.participation_definition.version_list',
   ],
+  PLATFORM_PRICING: [
+    'platform.pricing.version.list',
+    'platform.pricing.version.in_force',
+    'platform.pricing.version.draft',
+    'platform.pricing.version.approve',
+    'platform.pricing.school_offer.draft',
+    'platform.pricing.school_offer.approve',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -424,6 +434,10 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

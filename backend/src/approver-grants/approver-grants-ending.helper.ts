@@ -91,6 +91,8 @@ export interface NominationEnding {
 }
 
 const PAGE = 200;
+/** One person's unended nominations; past this the ending refuses. */
+const UNENDED_CEILING = 10_000;
 
 /** Unended nominations of the person, scheduled and expired ones included.
  * Without a school this is the erasure read: every school of the one tenant.
@@ -135,6 +137,8 @@ async function unended(
     });
     const gone = new Set(ended.map((row) => row.grant_id));
     found.push(...grants.filter((grant) => !gone.has(grant.id)));
+    if (found.length > UNENDED_CEILING)
+      throw new ConflictException({ code: 'APPROVER_ENDING_INCOMPLETE' });
     after = rows[rows.length - 1].id;
     if (rows.length < PAGE) return found;
   }

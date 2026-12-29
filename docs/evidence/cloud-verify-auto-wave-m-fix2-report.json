@@ -1,0 +1,67 @@
+{
+  "verdict": "ACCEPT",
+  "head": "b768e635150742ac28f20d877b8f713337a965b9",
+  "summary": "The one listed finding (F1: entry 1 of the fix1 verifier's findings array, recorded there as criterion F2) is fixed and both of its tests pass at head. The repair adds one relation to a test fake and changes no product code and no expectation. No new blocking finding.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/graph-conduct-due-process-acceptance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       16 passed, 16 total"
+    },
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/communication/outbox/sec019-future-clock.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "finding": "check-2 no weakened or skipped expectation",
+      "result": "PASS",
+      "command": "git diff 99173a113bb8a73a1efd60e5e89746a63ecf9e2f...b768e635150742ac28f20d877b8f713337a965b9",
+      "last_line": "2 files: 8 added lines in the graph spec's fake (conduct_purpose_grants.withdrawals, matching schema.prisma grant_id) and the builder's report. No assertion changed, no skip added."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "docs/evidence/b86-wave-m-graph-fake-joiner.patch",
+      "line": 1,
+      "severity": "low",
+      "what": "Already applied by commit 473714adad. The joiner must not apply it again."
+    },
+    {
+      "file": "backend/src/release-catalogue/fragments/wave-m.entries.ts",
+      "line": 19,
+      "severity": "low",
+      "what": "Carried from fix1, not rerun: route strings are composed so they do not match the FR-021 reach pattern. A reviewed list of route registries would be clearer."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "line": 30162,
+      "severity": "medium",
+      "what": "Carried from fix1, builder-reported, not rerun: gate [6] red until the fragment is merged and the register rows exist; two binding-count pins stale."
+    },
+    {
+      "file": "docs/evidence/b86-wave-m-restore-notes-joiner.patch",
+      "line": 1,
+      "severity": "medium",
+      "what": "Carried from fix1, builder-reported, not rerun: gates [17], [84] and [93] red until the restore-notes, Dart-digest (review first) and wire-inventory joiner patches are applied."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+      "line": 130,
+      "severity": "low",
+      "what": "Carried from fix1: a grant or assignment goes only to a member of that school (FR-022 amended). Owner confirmation needed."
+    }
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8292 backend files, 1697 findMany calls, zero unbounded",
+    "god_files": "PASS: 8237 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "tsc was not rerun (the builder reports exit 0).",
+    "No gate sections or ratchets, whole suites, mutants, Docker, real PostgreSQL, staging or hosted service.",
+    "The findings fix1 had already passed, and the six-point bar, were not re-judged: this round covers F1 only."
+  ]
+}

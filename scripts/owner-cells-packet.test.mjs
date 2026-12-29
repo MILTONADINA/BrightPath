@@ -224,37 +224,49 @@ function fixture() {
     commit('owner: ACCEPT OWNER-CELLS-1218', key);
   };
   const digest = () => createHash('sha256').update(readFileSync(join(repo, REGISTER))).digest('hex');
-  const verify = () => spawnSync('python3', ['-I', join(repo, VERIFIER), 'gate'], { cwd: repo, env, encoding: 'utf8' });
-  // The apply script must refuse before any write: exit 1, register and tree untouched.
-  const refusedApply = (reason) => {
-    const before = digest();
-    const head = git('rev-parse', 'HEAD');
-    const run = spawnSync('bash', [join(repo, APPLY)], { cwd: repo, env, encoding: 'utf8' });
+  const verify = (mode = 'signed', ...more) => spawnSync('python3', ['-I', join(repo, VERIFIER), mode, ...more],
+    { cwd: repo, env, encoding: 'utf8' });
+  // The consistency check refuses with the reason, and neither mode ever says VERIFIED.
+  const refused = (reason) => {
+    const run = verify();
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.match(run.stdout, reason);
+    assert.doesNotMatch(run.stdout, /VERIFIED/);
+  };
+  // The retired gate and the apply script that ran it: exit 1, register and tree untouched.
+  const retired = () => {
+    const before = digest();
+    const head = git('rev-parse', 'HEAD');
+    const gate = verify('gate');
+    assert.equal(gate.status, 1, gate.stdout + gate.stderr);
+    assert.match(gate.stdout, /^REFUSED: RETIRED/);
+    const run = spawnSync('bash', [join(repo, APPLY)], { cwd: repo, env, encoding: 'utf8' });
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stdout, /REFUSED: RETIRED/);
     assert.match(run.stdout, /STOP: .* has no verified owner-signed ACCEPT for these bytes; nothing applied/);
+    assert.doesNotMatch(gate.stdout + run.stdout, /VERIFIED/);
     assert.equal(digest(), before);
     assert.equal(git('rev-parse', 'HEAD'), head);
     assert.equal(git('status', '--porcelain=v1', '--untracked-files=all'), '');
   };
-  return { repo, git, owner, stranger, commit, edit, accept, verify, refusedApply };
+  return { repo, git, owner, stranger, commit, edit, accept, verify, refused, retired };
 }
 
-test('refuses the draft receipt, before any write', () => {
+test('refuses the draft receipt', () => {
   const f = fixture();
-  f.refusedApply(/REFUSED: .* is not accepted by the owner \(Status: DRAFT/);
+  f.refused(/REFUSED: .* is not accepted by the owner \(Status: DRAFT/);
 });
 
 test('refuses an unsigned ACCEPT (a Status line alone is never trusted)', () => {
   const f = fixture();
   f.accept(null);
-  f.refusedApply(/REFUSED: the receipt's last commit [0-9a-f]{12} carries no SSH signature/);
+  f.refused(/REFUSED: the receipt's last commit [0-9a-f]{12} carries no SSH signature/);
 });
 
 test('refuses an ACCEPT signed by a key that is not the owner key', () => {
   const f = fixture();
   f.accept(f.stranger);
-  f.refusedApply(/REFUSED: the signing commit [0-9a-f]{12} is not signed by the owner key/);
+  f.refused(/REFUSED: the signing commit [0-9a-f]{12} is not signed by the owner key/);
 });
 
 test('refuses an edited cells.patch after a valid owner-signed ACCEPT', () => {
@@ -263,7 +275,7 @@ test('refuses an edited cells.patch after a valid owner-signed ACCEPT', () => {
   assert.equal(f.verify().status, 0);
   f.edit(`${PACKET}/cells.patch`, (text) => `${text}\n`);
   f.commit('edit the patch after signing', null);
-  f.refusedApply(/REFUSED: docs\/evidence\/owner-cells-packet-20261218\/cells\.patch is [0-9a-f]{12}, the owner's receipt names [0-9a-f]{12}/);
+  f.refused(/REFUSED: docs\/evidence\/owner-cells-packet-20261218\/cells\.patch is [0-9a-f]{12}, the owner's receipt names [0-9a-f]{12}/);
 });
 
 test('refuses an owner-signed receipt that names other patch bytes', () => {
@@ -272,85 +284,64 @@ test('refuses an owner-signed receipt that names other patch bytes', () => {
   f.edit(RECEIPT, (text) => text.replace(real, '0'.repeat(64)));
   f.commit('draft names other bytes', null);
   f.accept(f.owner);
-  f.refusedApply(/REFUSED: docs\/evidence\/owner-cells-packet-20261218\/cells\.patch is [0-9a-f]{12}, the owner's receipt names 000000000000/);
+  f.refused(/REFUSED: docs\/evidence\/owner-cells-packet-20261218\/cells\.patch is [0-9a-f]{12}, the owner's receipt names 000000000000/);
 });
 
-test('refuses a replay after the register changed', () => {
+test('the retired gate decides no write, even over a genuine ACCEPT or a changed register', () => {
   const f = fixture();
   f.accept(f.owner);
-  assert.equal(f.verify().status, 0);
+  f.retired();
   f.edit(REGISTER, (text) => `${text}\n`);
   f.commit('the register changed after signing', null);
-  f.refusedApply(/REFUSED: docs\/product\/PRODUCT_REQUIREMENT_REGISTER\.csv is [0-9a-f]{12}, the owner's receipt names [0-9a-f]{12}/);
+  f.retired();
 });
 
 test('refuses an owner-signed commit that changes more than the Status line, or a later unsigned receipt edit', () => {
   const f = fixture();
   f.edit(RECEIPT, (text) => text.replace(DRAFT, ACCEPTED).replace('Row 17', 'Row 18'));
   f.commit('owner commit also edits the text', f.owner);
-  f.refusedApply(/REFUSED: the receipt's last commit [0-9a-f]{12} changes more than the draft Status line/);
+  f.refused(/REFUSED: the receipt's last commit [0-9a-f]{12} changes more than the draft Status line/);
   const g = fixture();
   g.accept(g.owner);
   g.edit(RECEIPT, (text) => `${text}\n`);
   g.commit('unsigned edit after the owner signed', null);
   // The last receipt commit is now the unsigned edit, whose parent is already accepted.
-  g.refusedApply(/REFUSED: the receipt's last commit [0-9a-f]{12} changes more than the draft Status line/);
+  g.refused(/REFUSED: the receipt's last commit [0-9a-f]{12} changes more than the draft Status line/);
 });
 
-test('a valid owner-signed ACCEPT for these exact bytes passes the gate and the patch applies', () => {
+test('a consistent committed receipt is reported as consistency only, never as VERIFIED', () => {
   const f = fixture();
   f.accept(f.owner);
   const run = f.verify();
   assert.equal(run.status, 0, run.stdout);
-  assert.match(run.stdout, /^OWNER ACCEPT VERIFIED: /);
+  assert.match(run.stdout, /^OWNER-CELLS-1218 CONSISTENT \(retired gate/);
+  assert.doesNotMatch(run.stdout, /VERIFIED/);
   f.git('apply', '--check', `${PACKET}/cells.patch`);
-  // The apply script passes its owner gate and stops only at the fixture's missing brief commit.
-  const apply = spawnSync('bash', [join(f.repo, APPLY)], { cwd: f.repo, env, encoding: 'utf8' });
-  assert.match(apply.stdout, /OWNER ACCEPT VERIFIED: /);
-  assert.match(apply.stdout, /STOP: commit 1033ef052 is missing/);
-  assert.equal(f.git('status', '--porcelain=v1', '--untracked-files=all'), '');
 });
 
-test('late failure after the local apply commit restores HEAD, tracked bytes and untracked files', () => {
+test('takes no caller-supplied signers file, so a PGP block is never answered by gpg.program', () => {
   const f = fixture();
-  f.accept(f.owner);
-  const head = f.git('rev-parse', 'HEAD');
-  const tree = f.git('rev-parse', 'HEAD^{tree}');
-  const bin = join(dirname(f.repo), 'bin');
-  mkdirSync(bin);
-  const executable = (name, body) => {
-    const path = join(bin, name);
-    writeFileSync(path, `#!/bin/sh\n${body}\n`);
-    chmodSync(path, 0o755);
-  };
-  const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
-  const realPython = execFileSync('which', ['python3'], { encoding: 'utf8' }).trim();
-  // Orchestration proof: real signature gate, patch, commit, reset and clean.
-  // Unrelated ledger/reconciliation producers are controlled doubles, not
-  // evidence of their conformance. The packet script itself is unmodified.
-  executable('git', `if [ "$1" = cat-file ] && [ "$3" = '1033ef052^{commit}' ]; then exit 0; fi\nexec "${realGit}" "$@"`);
-  executable('python3', `case "$*" in
-    *owner-cells-accept.py*) exec "${realPython}" "$@" ;;
-    *refresh-register-pin.py*) printf 'fixture ledger refreshed\\n' > rollback-ledger.txt ;;
-    -c*) printf '%s\\n' f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657 ;;
-    *) exit 0 ;;
-  esac`);
-  executable('node', `"${realGit}" rev-parse HEAD > "${join(bin, 'late-head')}"
-    "${realGit}" show HEAD:rollback-ledger.txt > "${join(bin, 'committed-ledger')}"
-    printf 'late untracked output\\n' > rollback-untracked.txt
-    echo 'INJECTED LATE FAILURE: receipt tests after local commit'
-    exit 23`);
-  const run = spawnSync('bash', [join(f.repo, APPLY)], {
-    cwd: f.repo, env: { ...env, PATH: `${bin}:${env.PATH}` }, encoding: 'utf8',
-  });
-  assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.match(run.stdout, /OWNER ACCEPT VERIFIED:/);
-  assert.match(run.stdout, /local commit .*any later STOP resets/);
-  assert.match(run.stdout, /INJECTED LATE FAILURE: receipt tests after local commit/);
-  assert.match(run.stdout, /exited 23.*the tree is restored/);
-  assert.notEqual(readFileSync(join(bin, 'late-head'), 'utf8').trim(), head);
-  assert.equal(readFileSync(join(bin, 'committed-ledger'), 'utf8'), 'fixture ledger refreshed\n');
-  assert.equal(f.git('rev-parse', 'HEAD'), head);
-  assert.equal(f.git('rev-parse', 'HEAD^{tree}'), tree);
-  assert.equal(f.git('status', '--porcelain=v1', '--untracked-files=all'), '');
+  const fake = join(dirname(f.repo), 'fake-gpg');
+  writeFileSync(fake, `#!/bin/sh
+cat >/dev/null
+case "$*" in
+  *--verify*)
+    printf '[GNUPG:] NEWSIG\\n[GNUPG:] GOODSIG 0123456789ABCDEF owner\\n[GNUPG:] TRUST_ULTIMATE 0 pgp\\n'
+    printf 'Good "git" signature for owner with ED25519 key ${f.owner.fingerprint}\\n' >&2 ;;
+  *)
+    printf '[GNUPG:] SIG_CREATED D 22 10 00 1798000000 0123456789ABCDEF\\n' >&2
+    printf '%s\\n' '-----BEGIN PGP SIGNATURE-----' '' 'Zm9yZ2Vk' '-----END PGP SIGNATURE-----' ;;
+esac
+`);
+  chmodSync(fake, 0o755);
+  f.git('config', 'gpg.program', fake);
+  f.git('config', 'gpg.format', 'openpgp');
+  f.edit(RECEIPT, (text) => text.replace(DRAFT, ACCEPTED));
+  f.git('commit', '-q', '-S', '-am', 'PGP armour, nobody signed');
+  const allowed = join(dirname(f.repo), 'allowed');
+  writeFileSync(allowed, `owner ${readFileSync(f.owner.pub, 'utf8')}`);
+  const run = f.verify('signed', '--allowed-signers', allowed);
+  assert.notEqual(run.status, 0);
+  assert.doesNotMatch(run.stdout, /VERIFIED|CONSISTENT/);
+  f.refused(/REFUSED: the receipt's last commit [0-9a-f]{12} carries no SSH signature/);
 });

@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:205169237b5e3325e0f158953008a970da5cc891d21502a2dce905d476e2126c",
+  "digest": "sha256:f6f5cc476b24c6684ba5185868e2c4d672f582db460e299fbab16bdd597e282a",
   "count": 3342,
   "unclassified_count": 67,
   "operations": [
@@ -1633,6 +1633,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

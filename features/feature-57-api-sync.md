@@ -352,6 +352,12 @@ Native acceptance rows, proved with the production default sealer (only the plat
 - Native FR-007: a supported mutation is retained atomically, sealed, with a stable intent id, operation, scope, base and dependency versions; a restart keeps it; a duplicate gesture keeps one; a missing or unreadable key and storage failure refuse with nothing added; another partition, a changed ciphertext or a replaced key leaves the row locked and kept.
 - Native FR-012: typed per-item results, no provider credential in a durable payload, and lost response, HTML 200 and process death keep the same indeterminate intent until authenticated status resolves it; the session drain builder's default sealer opens what the foreground sealed.
 
+Follow-up rows (b1229 P4 35, ledger BM-203 to BM-205), proved in `apps/flutter/test/core/offline/intent/p4_35_followup_test.dart`:
+
+- BM-203: a locked intent holds its record until it settles. A later edit of the same record is not sent while the earlier intent is locked; other records still send; after the earlier intent opens again it goes first. A committed row holds nothing.
+- BM-204: a sealed request opens only under its own principal, tenant and school: a key context lacking any one of the three does not open it, nor does another account on the same phone.
+- BM-205: the sealer reads the local-store key once per database open (ADR-011 "Use"), in addition to the read the open itself makes. It keeps the HKDF extract output, not the store key, for that open. A refused read is not remembered; a key erased while the database is open is noticed at the next open.
+
 ### Decisions applied 2026-10-09
 
 On 2026-10-09 the owner delegated every open decision raised by these specs ("for all decisions, i let you make them all using the advisor."). The decisions below are recorded in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, section "Decisions 2026-10-09 (owner delegation via advisor)", on branch `feature/owner-decisions-2026-10-07`, with the full text, rationale and authorities of each. Every item this file labels open, every "recommended default" and every open question in this file that one of these decisions answers is closed by it: the decision id and value below govern over any older wording in this file. DECIDED-PENDING-EVIDENCE values bind as the provisional target until the named evidence exists. OWNER-ONLY items stay open and are the owner's act. None of this enables an operation: enablement still needs the signed receipts (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2).

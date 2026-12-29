@@ -1,0 +1,37 @@
+{
+  "verdict": "ACCEPT",
+  "head": "456dd87b5d198cc135fb56ba16bfb88155e710d1",
+  "summary": "The one MEDIUM finding of the repaired verdict is closed by a test-only change. No HIGH or MEDIUM finding. This accepts the repair, not a join: the outbound-call census is red on the transport of this piece and two files conflict with dev (see follow_ups).",
+  "criteria": [
+    "Repaired verdict, finding 1 (medium, credential trap did not run the recovery and operator paths): CLOSED. backend/src/platform-payments/platform-payment-separation.spec.ts:407-488 runs card hold, bind hold, recovery, checkout, refusal release, late success, three M-Pesa failures, never-dispatched release, retire and cancel; :639-652 asserts the 12 outcomes and :655 asserts no environment read.",
+    "Repaired verdict, findings 2 to 4 (low): not in the repair brief; still open, listed in follow_ups.",
+    "Repair claim 'test-only': TRUE. git diff 01dbd26dc6..456dd87b5d touches the spec (:8-495, :639-652), docs/evidence/platform-payments-20261222.md:725-729 and the repair report.",
+    "Repair claim 'request bytes checked include faulted requests': TRUE. platform-payment-separation.spec.ts:296 records every request before the fault is applied; :654 checks them for the canary.",
+    "Repair claim of spec 24 passed, typecheck exit 0, lint exit 0: REPRODUCED on this head (platform-payment-separation.spec.ts; backend tsc --noEmit; eslint on that file).",
+    "Repair claim of the red line (11 outcomes, received {}): NOT re-run. It shows the paths were not asserted, not that a planted read on them was missed; the report says so (red_note).",
+    "Repair claim on [36], [43], [44] and the two required checks: REPRODUCED. [36] PASS, [43] PASS, [44] behavioural PASS and cross-surface exit 1 on five files that are not in this piece's diff; unbounded-queries PASS; god-files PASS.",
+    "Repair claim that dev could not be merged: TRUE. git merge-tree of this head with origin/dev 58f36fce26 conflicts in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and docs/security/inventories/crypto-inventory.json only. On that merged tree (conflict markers left in those two files) [36] orphan check, [43], and both [44] scripts PASS, so the [44] red on this head comes from the older base.",
+    "Repair claim 'behaviour_cannot_show' (two items): INCOMPLETE, low. See follow_ups 3 and 4.",
+    "Nothing leaves for a provider without the specified checks (INV-MONEY-271, sandbox custody and practice mode before I/O): HOLDS by reading. Stripe adapter stripe-platform-payment.adapter.ts:44-53,56,81,144; Stripe initiation stripe-sandbox-subscription.ts:35-37,56,99; M-Pesa adapter mpesa-platform-payment.adapter.ts:110,120,176-177 with platform-payment-custody.ts:10-35; M-Pesa initiation mpesa-sandbox-subscription.ts:63-66; callback intake mpesa-platform-callback.ts:94-95; service platform-payment.service.ts:184-189.",
+    "Provider clients cannot be swapped in the shared helpers and follow no redirect: HOLDS. subscription-stripe-provider.helper.ts and subscription-mpesa-provider.helper.ts call providerAxios and fetch directly with maxRedirects 0 or redirect 'error'; platform-payment-transport.ts:34-39 uses fetch with redirect 'error'. Spec runs: stripe helper 37 passed, M-Pesa helper 60, transport 19, bindings 18, adapters 99.",
+    "Tenant and school boundary: no weakening found by reading. Quotes predicate tenant, school and payment (platform-payment-quotes.ts find, load, assertOutstanding); journal read and insert the same (platform-payment-postgres.ts transact); settlement the same (platform-payment-settlement.queries.ts). locate and locateReleased are provider control-plane reads after authentication, as platform-payment-contract.ts states.",
+    "Permission and sign-in checks against dev: none changed. The piece adds no controller, module or guard, and nothing outside its two folders imports it.",
+    "Admitting cases over the real route with access_grants only: NOT APPLICABLE. The piece is dormant: no route, screen or capability. The six-point bar does not apply to this test-only repair."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "JOIN BLOCKER (known, assigned to the joiner): node --test scripts/egress-census.test.mjs is 6 pass, 1 fail, on this head and on the tree merged with dev: 'INV-SEC-098 outbound call-site census' names backend/src/platform-payments/platform-payment-transport.ts. It needs a reviewed entry in scripts/lib/outbound-site-census.mjs; docs/security/inventories/egress-inventory.json records it as UNLISTED.",
+    "JOIN STEP: resolve the two conflicts with dev, regenerate the crypto inventory, then rerun [36], [43], [44] and the required checks on the real merge.",
+    "LOW, not from this repair: the credential trap misses a whole-environment read through a built-in. platform-payment-separation.spec.ts:209-216 takes one stack frame, and for Object.entries(process.env) that frame is 'Function.entries (<anonymous>)', so the reader is not attributed to source. Shown with a standalone script of the same trap (409 accesses, 0 attributed); no product file was changed. Such a value would be caught only if it reached a provider request as one of the seven canaries.",
+    "LOW: the methods of the three PostgreSQL classes run only in storeStatements (platform-payment-separation.spec.ts:503-558), outside environmentReads. An environment read added in one of those methods would pass, though the old whole-file check refused it.",
+    "LOW (earlier verdict, open): the fee-table SQL check sees only the three PostgreSQL classes; the @nestjs/config rule, the indirect load arm and the SQL check have no planted control; type-only imports are out of reach of behaviour.",
+    "LOW (earlier egress repair, recorded in its report): Stripe create, recover and checkout reads and the M-Pesa prompt go through providerAxios or fetch, so they do not have the platform transport's origin allowlist and 64 KiB response cap. Their origins are literals."
+  ],
+  "not_done": [
+    "No mutant or probe on a product file or spec. The path coverage rests on the asserted outcomes and on reading.",
+    "No Docker, real PostgreSQL or provider call; docs/evidence/platform-payments*-database.mjs not run.",
+    "Migrations, RLS policies and triggers were not re-verified: this repair does not change them.",
+    "Other specs of the piece (release, settlement, service, postgres, callback) were not run.",
+    "The advisor review was unavailable (rate limited)."
+  ]
+}

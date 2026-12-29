@@ -173,6 +173,19 @@ export interface TertiaryAttendanceRemarkWrite {
 }
 
 export abstract class TertiaryAttendanceStore {
+  // --- the assigned-lecturer binding (feature-85, PROVISIONAL) ---
+  abstract isAssignedLecturer(
+    scope: TertiaryAttendanceScope,
+    sessionId: string,
+    actorId: string,
+  ): Promise<boolean>;
+  abstract holdsStaffAssignments(
+    scope: TertiaryAttendanceScope,
+    offeringId: string,
+    staffAssignmentIds: readonly string[],
+    actorId: string,
+  ): Promise<boolean>;
+
   // --- sessions and batches (FR-004, FR-005, FR-008) ---
   abstract findBatchByKey(
     scope: TertiaryAttendanceScope,
@@ -323,6 +336,12 @@ function disabled(): Promise<never> {
  * reading or revealing anything.
  */
 export class DisabledTertiaryAttendanceStore extends TertiaryAttendanceStore {
+  isAssignedLecturer(): Promise<never> {
+    return disabled();
+  }
+  holdsStaffAssignments(): Promise<never> {
+    return disabled();
+  }
   findBatchByKey(): Promise<never> {
     return disabled();
   }

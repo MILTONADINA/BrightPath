@@ -69,8 +69,8 @@ function stubComponents(name: string, result: symbol) {
 }
 
 describe('AC3 the complete adapter', () => {
-  it('has exactly 25 port methods to implement', () => {
-    expect(PORT).toHaveLength(25);
+  it('has exactly 27 port methods to implement', () => {
+    expect(PORT).toHaveLength(27);
   });
 
   it.each([...PORT, ...CAPTURE])(

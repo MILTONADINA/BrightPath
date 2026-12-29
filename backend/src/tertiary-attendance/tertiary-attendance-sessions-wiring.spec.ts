@@ -72,6 +72,9 @@ function mockStore(
   const store: Record<string, jest.Mock> = {};
   for (const n of names)
     store[n] = jest.fn().mockRejectedValue(new Error(`unexpected ${n}`));
+  // The caller is the assigned lecturer unless a case says otherwise.
+  store.isAssignedLecturer = jest.fn().mockResolvedValue(true);
+  store.holdsStaffAssignments = jest.fn().mockResolvedValue(true);
   for (const [n, impl] of Object.entries(overrides))
     store[n] = jest.fn(impl as never);
   return store as unknown as TertiaryAttendanceStore &

@@ -54,6 +54,8 @@ function stores() {
     nfcContext: jest.fn(),
     appendNfcBatch: jest.fn(),
     appendSignal: jest.fn(),
+    // The caller is the assigned lecturer unless a case says otherwise.
+    isAssignedLecturer: jest.fn().mockResolvedValue(true),
   };
   const evidence = {
     qrIssueContext: jest.fn(),
@@ -458,21 +460,25 @@ describe('FR-009 / US-85.8 biometric routes stay disabled', () => {
       learner_id: LEARNER,
       matched: true,
     };
-    for (const call of [
-      () =>
-        s.svc.enrolBiometric(
-          actor('admin'),
-          { intent_id: INTENT, organization_id: ORG, learner_id: LEARNER },
-          KEY,
-        ),
-      () => s.svc.matchBiometric(actor('lecturer'), match, KEY),
-    ]) {
-      await expect(call()).rejects.toMatchObject({
-        code: ErrorCode.TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING,
-        response: { details: { missing: [...BIOMETRIC_PREREQUISITES] } },
-      });
-    }
-    for (const m of allStoreMocks(s)) expect(m).not.toHaveBeenCalled();
+    // Enrolment names no session, so the lecturer rule refuses every caller.
+    await expect(
+      s.svc.enrolBiometric(
+        actor('admin'),
+        { intent_id: INTENT, organization_id: ORG, learner_id: LEARNER },
+        KEY,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.TERTIARY_ATTENDANCE_CAPABILITY_REQUIRED,
+    });
+    await expect(
+      s.svc.matchBiometric(actor('lecturer'), match, KEY),
+    ).rejects.toMatchObject({
+      code: ErrorCode.TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING,
+      response: { details: { missing: [...BIOMETRIC_PREREQUISITES] } },
+    });
+    // The one read is the assignment check of the match.
+    for (const m of allStoreMocks(s))
+      if (m !== s.store.isAssignedLecturer) expect(m).not.toHaveBeenCalled();
   });
 
   it('no biometric DTO accepts a raw template field', async () => {

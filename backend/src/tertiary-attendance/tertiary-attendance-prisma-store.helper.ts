@@ -52,6 +52,16 @@ export class PrismaTertiaryAttendanceStore
     this.parts = attendanceParts(db, approvers);
   }
 
+  isAssignedLecturer(
+    ...args: Parameters<TertiaryAttendanceStore['isAssignedLecturer']>
+  ) {
+    return this.parts.roster.isAssignedLecturer(...args);
+  }
+  holdsStaffAssignments(
+    ...args: Parameters<TertiaryAttendanceStore['holdsStaffAssignments']>
+  ) {
+    return this.parts.roster.holdsStaffAssignments(...args);
+  }
   findBatchByKey(
     ...args: Parameters<TertiaryAttendanceStore['findBatchByKey']>
   ) {

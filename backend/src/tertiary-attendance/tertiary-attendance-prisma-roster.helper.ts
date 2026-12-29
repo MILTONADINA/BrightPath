@@ -7,6 +7,7 @@ import type {
 } from './tertiary-attendance-store.port';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import {
+  holdsStaffAssignments,
   isAssignedLecturer,
   pinnedPolicy,
   rosterMembers,
@@ -36,9 +37,37 @@ function profiles(members: readonly { profile_id: string | null }[]) {
 /** Read projections that depend on the roster snapshot and pinned policies. */
 export class PrismaTertiaryAttendanceRoster implements Pick<
   TertiaryAttendanceStore,
-  'sessionRoster' | 'qrLearnerContext' | 'nfcContext' | 'remarkApproval'
+  | 'sessionRoster'
+  | 'qrLearnerContext'
+  | 'nfcContext'
+  | 'remarkApproval'
+  | 'isAssignedLecturer'
+  | 'holdsStaffAssignments'
 > {
   constructor(private readonly db: Prisma.TransactionClient) {}
+
+  isAssignedLecturer(
+    scope: TertiaryAttendanceScope,
+    sessionId: string,
+    actorId: string,
+  ) {
+    return isAssignedLecturer(this.db, scope, sessionId, actorId);
+  }
+
+  holdsStaffAssignments(
+    scope: TertiaryAttendanceScope,
+    offeringId: string,
+    staffAssignmentIds: readonly string[],
+    actorId: string,
+  ) {
+    return holdsStaffAssignments(
+      this.db,
+      scope,
+      offeringId,
+      staffAssignmentIds,
+      actorId,
+    );
+  }
 
   async sessionRoster(
     scope: TertiaryAttendanceScope,

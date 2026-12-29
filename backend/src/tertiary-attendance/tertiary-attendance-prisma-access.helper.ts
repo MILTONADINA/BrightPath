@@ -88,6 +88,32 @@ export async function isAssignedLecturer(
   return rows.length === 1;
 }
 
+/**
+ * True when the caller holds a current assignment on the offering for EVERY one
+ * of the named assignments. No names means nothing is held.
+ */
+export async function holdsStaffAssignments(
+  tx: Pick<AttendanceTx, '$queryRaw'>,
+  scope: TertiaryAttendanceScope,
+  offeringId: string,
+  staffAssignmentIds: readonly string[],
+  actorId: string,
+): Promise<boolean> {
+  const ids = [...new Set(staffAssignmentIds.map((id) => id.toLowerCase()))];
+  if (ids.length === 0) return false;
+  const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+    SELECT a.id FROM public.tertiary_lecturer_assignments a
+    JOIN public.staff st ON st.tenant_id = ${scope.tenantId}::uuid
+      AND st.organization_id = ${scope.organizationId}::uuid
+      AND st.id = a.staff_id AND st.deleted_at IS NULL
+      AND st.user_id = ${actorId}::uuid
+    WHERE a.tenant_id = ${scope.tenantId}::uuid
+      AND a.organization_id = ${scope.organizationId}::uuid
+      AND a.offering_id = ${offeringId}::uuid AND a.ended_at IS NULL
+      AND a.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})`);
+  return rows.length === ids.length;
+}
+
 export interface RosterMember {
   learner_id: string;
   profile_id: string | null;

@@ -29,6 +29,8 @@ const METHODS = [
   'appendNfcBatch',
   'remarkApproval',
   'writeRemark',
+  'isAssignedLecturer',
+  'holdsStaffAssignments',
 ] as const;
 
 describe('DisabledTertiaryAttendanceStore', () => {

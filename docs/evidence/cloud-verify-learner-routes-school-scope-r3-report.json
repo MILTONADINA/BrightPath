@@ -2,7 +2,7 @@
   "verdict": "ACCEPT",
   "head": "a5358cfff12822ef91f7d2f215b90770a2a9227d",
   "base": "fix/learner-routes-school-scope-20261223 (dev 663dc5a435 already merged)",
-  "judged_as": "Delta re-check of a school-scope narrowing. The admitting-case rule is not applied, following the CTO ruling recorded in the r2 report (feature/cloud-verify-learner-routes-school-scope-r2-20261222, judged_as).",
+  "judged_as": "Delta re-check of a school-scope narrowing. The admitting-case rule is not applied, following the CTO ruling in docs/evidence/cloud-tasks/lead-held-verify-learner-routes-school-scope-r2.md:13-15 (branch chore/b86-cloud-briefs-20261222): that rule is for a piece that claims a route admits someone, and this piece only narrows.",
   "summary": "All five changes hold and both r2 items are closed. No HIGH or CRITICAL finding. Two things to act on: the branch needs a tenancy triage re-pin at the join, and one sibling write of the bare-date defect (pre-existing on dev) is still there.",
   "criteria": [
     {
@@ -18,7 +18,7 @@
     {
       "id": 3,
       "result": "HOLDS for the two writes changed",
-      "evidence": "portal-compat.service.ts:125 uses startOfTenantLocalDay, which is new Date(resolveTenantLocalDate()) (tenant-timezone.util.ts:329-335): UTC midnight of the tenant-local day. portal-reading-assessment-create.helper.ts:23 does the same conversion. Neither DTO takes a date from the user, so the stored day is the tenant's today, with no shift (reasoned from the code, not read back from a row). The three R76#5 assertions in portal-compat.service.spec.ts correct a wrong pin: the real client rejects a bare date string (shown by the probe in follow_ups), and the expected day is unchanged."
+      "evidence": "portal-compat.service.ts:125 uses startOfTenantLocalDay, which is new Date(resolveTenantLocalDate()) (tenant-timezone.util.ts:329-335): UTC midnight of the tenant-local day. portal-reading-assessment-create.helper.ts:23 does the same conversion. Neither DTO takes a date from the user, so the stored day is the tenant's today, with no shift (reasoned from the code, not read back from a row). The four changed date expectations (three tests) in portal-compat.service.spec.ts correct a wrong pin: the real client rejects a bare date string (shown by the probe in follow_ups), and the expected day is unchanged."
     },
     {
       "id": 4,
@@ -38,7 +38,7 @@
   "follow_ups": [
     "MEDIUM, pre-existing on dev, not a regression: POST /institution/pre-primary/milestones/progress (institution-pre-primary.controller.ts:132) without the optional observed_date sends a bare string to a DATE column (pre-primary-milestones.service.ts:112-114; dev :104-106). Reproduced against the migrated schema: PrismaClientValidationError 'Invalid value for argument `observed_date`: premature end of input. Expected ISO-8601 DateTime.' (expected 500 over HTTP, not observed). The portal's milestone screen uses the other route (/preprimary/students/:id/milestone-progress); the client for this one (apps/portal/src/lib/api/institution/pre-primary.ts:149) has no mounted caller that I found. Repair: startOfTenantLocalDay in the fallback.",
     "LOW, carried from r2 and still open: createCombination resolves the school with the default staff roles (subject-combination-school.helper.ts), while the route admits ADMIN and PRINCIPAL only, so a teacher row can change which school a new combination is filed in or refuse it.",
-    "LOW, pre-existing: the comment at backend/src/backup/backup-restore-guard.helper.ts:28-34 calls student_pathway_selections_academic_year_id_fkey a live cascade. Migration 20260714100000 dropped that key and did not recreate it."
+    "LOW: the comment at backend/src/backup/backup-restore-guard.helper.ts:28-34, reworded by this branch but keeping an older wrong claim, calls student_pathway_selections_academic_year_id_fkey a live cascade. Migration 20260714100000 dropped that key and did not recreate it."
   ],
   "six_point_bar": {
     "1_real_route_test": "Holds: route spec 36/36 over HTTP with the real RolesGuard and ParentChildGuard.",
@@ -52,7 +52,7 @@
     "route_spec": "Tests:       36 passed, 36 total",
     "repo_contract": "Tests:       7 passed, 7 total (jest -c jest.repo-contract.config.js; it logs one 'Postgres idle client error: Connection terminated unexpectedly' during the run and still passes)",
     "tsc_backend": "tsc --noEmit --incremental false: exit 0, no output",
-    "gate_36": "selftest 'PASS: classifier selftest — 45 shapes classified correctly'; 'PASS: 7267 backend suites — 0 orphans', 'PASS: 671 Flutter test files — 0 orphans'",
+    "gate_36": "selftest 'PASS: classifier selftest — 45 shapes classified correctly'; exit 0; 'PASS: 3407 portal test files — 0 orphans (24 assert against repository artifacts, the rest import product code)', 'PASS: 7267 backend suites — 0 orphans', 'PASS: 671 Flutter test files — 0 orphans'",
     "gate_43": "selftest 'PASS: 29 selftest cases'; 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8653 files'",
     "gate_44": "both selftests and both checks end PASS",
     "unbounded_queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",

@@ -112,6 +112,7 @@ export async function listAssignableTeachers(
     display_name: row.full_name ?? '',
   }));
   return {
+    pagination: 'LIVE_KEYSET',
     data,
     meta: {
       total,

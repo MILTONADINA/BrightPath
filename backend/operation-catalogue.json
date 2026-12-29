@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:450710d00ad364c11d6fb94d2aa8c4729567243f6b7b4b316a976f0ceaa69342",
-  "count": 3331,
+  "digest": "sha256:dda2fadcc1fa2014fdc42be994fd319d5f51a4eccc7f20eca2c688ffdbb18245",
+  "count": 3332,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19614,6 +19614,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/timetable/timetable-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/assign-teacher/candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/timetables/assign-teacher/candidates",
+      "owning_module": "timetable",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/timetable/timetable-teacher-assignment.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/timetables/available-slots",

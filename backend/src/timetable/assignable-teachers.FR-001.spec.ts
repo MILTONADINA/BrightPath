@@ -43,6 +43,7 @@ interface Candidate {
   display_name: string;
 }
 interface Page {
+  pagination: string;
   data: Candidate[];
   meta: { total: number; hasMore: boolean; nextCursor: string | null };
 }
@@ -207,6 +208,7 @@ describe('FR-001 the people who may be assigned at a school', () => {
   it('pages by user id and refuses a cursor from outside the list', async () => {
     administers();
     const first = listed((await list({ limit: 2 })).body);
+    expect(first.pagination).toBe('LIVE_KEYSET');
     expect(first.meta).toEqual(
       expect.objectContaining({ total: 3, hasMore: true }),
     );

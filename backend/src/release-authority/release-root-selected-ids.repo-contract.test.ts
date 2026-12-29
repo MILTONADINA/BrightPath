@@ -182,6 +182,10 @@ const SELECTED = [
   'publication.grade.submit',
   'publication.grade.withdraw',
   'publication.policy.current.read',
+  // Reason: the read of who may be assigned, under the assignment requirement.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list',
 ];
 
 const PROBES = ['meta.health.liveness', 'meta.health.readiness'];

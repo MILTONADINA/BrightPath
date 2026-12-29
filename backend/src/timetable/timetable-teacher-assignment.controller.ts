@@ -11,7 +11,6 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -24,14 +23,15 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { requestRoleScope, requestTenantId } from '../common/request-identity';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AssignableTeacherPageDto,
   AssignableTeacherQueryDto,
 } from './dto/assignable-teachers.dto';
-import { AssignTeacherDto } from './dto/timetable.dto';
+import { AssignTeacherDto } from './dto/assign-teacher.dto';
 import { listAssignableTeachers } from './timetable-assignable-teachers.helper';
-import { TimetableService } from './timetable.service';
+import { TimetableSchedulesService } from './timetable-schedules.service';
 
 /**
  * Grant-rewire review F4 (OWNER-GRANT-001): assigning a subject teacher
@@ -48,7 +48,8 @@ import { TimetableService } from './timetable.service';
 @SchoolCapability('BP-ACADEMIC-ASSIGNMENT-001')
 export class TimetableTeacherAssignmentController {
   constructor(
-    private readonly timetableService: TimetableService,
+    // Not TimetableService: its offset-paged reads are not this list's.
+    private readonly schedules: TimetableSchedulesService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -57,7 +58,7 @@ export class TimetableTeacherAssignmentController {
   @ApiOperation({
     summary: 'Who may be assigned at the school of a class section',
   })
-  @ApiOkResponse({ type: AssignableTeacherPageDto })
+  @ProjectedResponse(AssignableTeacherPageDto)
   @ApiNotFoundResponse({ description: 'Class section not found' })
   assignableTeachers(
     @Query() query: AssignableTeacherQueryDto,
@@ -82,7 +83,7 @@ export class TimetableTeacherAssignmentController {
     @Body() dto: AssignTeacherDto,
     @Req() req: SchoolCapabilityRequest,
   ) {
-    return this.timetableService.assignTeacher(
+    return this.schedules.assignTeacher(
       requestTenantId(req),
       dto,
       requestRoleScope(req),

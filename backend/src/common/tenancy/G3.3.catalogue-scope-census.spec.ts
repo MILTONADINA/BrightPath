@@ -114,7 +114,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // School capability grant and withdrawal (feature-30 FR-086).
   CapabilityIssuerAuthority: 2,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
+  SchoolCapabilityGuard: 43,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
@@ -125,7 +125,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
 // School capability grants add their two: 122 -> 124 (measured).
-const CATALOGUED_TENANT_ROUTES = 124;
+// The read of who may be assigned adds one: 124 -> 125 (measured).
+const CATALOGUED_TENANT_ROUTES = 125;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

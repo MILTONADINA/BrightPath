@@ -1,8 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsUUID } from 'class-validator';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsUUID } from 'class-validator';
+import { CursorListQueryDto } from '../../common/dto/cursor-list-query.dto';
 
-export class AssignableTeacherQueryDto extends PaginationQueryDto {
+export class AssignableTeacherQueryDto extends CursorListQueryDto {
+  @ApiPropertyOptional({
+    description: 'user_id of the last row held (meta.nextCursor)',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  override after?: string = undefined;
+
   @ApiProperty({
     description: 'Class section whose school the list is for',
     format: 'uuid',
@@ -45,6 +53,9 @@ export class AssignableTeacherPageMetaDto {
 }
 
 export class AssignableTeacherPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AssignableTeacherDto] })
   data!: AssignableTeacherDto[];
 

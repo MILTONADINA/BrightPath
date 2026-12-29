@@ -1,5 +1,6 @@
 {
   "verdict": "DONE",
+  "head": "829f607a58 (code head the final billing specs ran on; this report is committed after it)",
   "brief": "docs/evidence/cloud-tasks/lead-b1229-repair-billing-calendar.md",
   "branch": "feature/cloud-b1229-billing",
   "merged": ["origin/dev at 58f36fce26 (plain merge, 919dcab9f0, no conflicts)"],
@@ -58,14 +59,16 @@
   },
   "changed_assertions": [
     "billing-provisional.repo-contract.test.ts: removed 'PBR-6: another tenant's calendar never prices a term' with its withdrawn rule (by reverting 4b87f9b8ec). Country-keyed cover that remains: the runner's other-country and unpublished calendar rows with the pro-rata 49/91 day assertion, and the isolation runner's KE/US reads.",
-    "billing-period.service.spec.ts: calendar query values old [tenantId, 'KE', firstStartsAt, now], new ['KE', firstStartsAt, now]."
+    "billing-period.service.spec.ts: calendar query values old [tenantId, 'KE', firstStartsAt, now], new ['KE', firstStartsAt, now].",
+    "billing-period.spec-helper.ts (test fake, not an assertion): the term filter read values[2] from the tenant-keyed query (501540274d); back to values[1], the instant. All 8 specs that import it passed afterwards. With that restored, backend/src/platform-billing is identical to its state before ea3fabe516: no tenant-calendar leftover."
   ],
   "commits": [
     "919dcab9f0 merge origin/dev",
     "e0b2e435a7 country-keyed calendar again",
     "88c0df2370 renumber migrations",
     "9f38d3ad29 control-plane entry and pin",
-    "af44875797 service spec assertion"
+    "af44875797 service spec assertion",
+    "829f607a58 spec fake reads the term instant again; spec formatting"
   ],
   "design_choices": [
     "The entry is the verifier's replacement_entry with one change: its migration citation reads 20261223231300 where the proposed text had 20261223215400, because the brief says to update every reference to the old numbers.",

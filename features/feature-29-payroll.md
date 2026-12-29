@@ -86,6 +86,9 @@
   - **D29-PERIOD-ONCE-001.** A linked run version supersedes the earlier versions of its period; it never adds to them. Payment initiation on a version instructs, per employee, only its net less the value of every instruction for that employee on the other runs of the same period that is not `RETURNED` (accepted, settled, indeterminate and unresolved value all count). Nothing left, or less than nothing, records no instruction and recovers nothing. An earlier instruction in another currency refuses the initiation (`payroll.run_period_currency_conflict`, 409) with nothing recorded. A superseded version gains no approval and no instruction: its approvals are invalidated, and the run revision compare-and-set refuses a write that read it before it closed.
   - **D29-PERIOD-ONCE-002.** A run whose period overlaps another run's period of the school without being equal to it is refused as `payroll.run_period_overlap` (409) and writes nothing, under concurrency too: the check runs in the transaction that writes the run, after a transaction advisory lock on the tenant and school. Initiation on a run stored before this rule that overlaps an instructed run of an unequal period is refused with the same code.
   - **D29-PERIOD-ONCE-003.** A bank file lists whole net amounts, so none is generated for a version while another run of its period holds instructed value that is not `RETURNED` (`payroll.period_already_instructed`, 409).
+  - **D29-PERIOD-ONCE-004** (PROVISIONAL, verifier H1): a stored pay amount carries no period basis, so a run covers exactly one whole calendar month, first day to last day of that month. Any other period is refused as `payroll.run_period_not_a_month` (422) and writes nothing; payment initiation with something new to instruct, and bank file generation, refuse a stored run of any other period with the same code. No amount is prorated.
+  - **D29-PERIOD-ONCE-005** (PROVISIONAL, verifier B1): one payment channel per period. Initiation with something new to instruct is refused while any run of the period, this one included, holds a bank file (`payroll.period_bank_file_exists`, 409). A new bank file is refused while any run of the period, this one included, holds a bank file (same code) or instructed value that is not `RETURNED` (`payroll.period_already_instructed`, 409). Repeating an intent still answers with what it produced. No route withdraws a file.
+  - **D29-RETURN-BOUND** (verifier H2, FR-019): the signed statement of a return names the instruction it returns, so it records nothing on any other instruction (`payroll.provider_evidence_unauthenticated`, 422, nothing written).
 
   | Id | Criterion | Test |
   |----|-----------|------|
@@ -94,6 +97,9 @@
   | AC-PERIOD-ONCE-3 | An unequal overlapping period is refused and writes nothing, also when two freezes race; an adjacent period is accepted | same file |
   | AC-PERIOD-ONCE-4 | No bank file is generated for a version whose period already holds instructed value | same file |
   | AC-PERIOD-ONCE-5 | An earlier instruction in another currency refuses the later initiation with nothing recorded | same file |
+  | AC-PERIOD-ONCE-6 | A period that is not one whole calendar month is refused and writes nothing; a stored run of such a period is neither instructed nor exported | same file |
+  | AC-PERIOD-ONCE-7 | One payment channel per period: no instruction beside a bank file, no second bank file, on the same version or a later one | same file |
+  | AC-RETURN-BOUND-1 | A signed return for one instruction is refused on another, and that instruction's ledger is unchanged | same file |
 
 - **FR-003** (BP-PAYROLL-BANK-EXPORT-001): Export bytes MUST bind the approved payroll, account and currency cohort and a protected payee projection; producing or downloading them MUST NOT mark wages paid or prove bank acceptance.
 - **FR-004** (BP-PAYROLL-BANK-EXPORT-001): Export generation and retrieval are separate operations, each re-authorizing the current caller, purpose and object; BrightPath does not implicitly become a payroll payment provider.
@@ -214,7 +220,7 @@ Proposed operations (no payroll route exists today; `catalogue_operation_id` ass
 
 | Operation | Method and path (proposed) | Auth / predicate | Result and error codes |
 |---|---|---|---|
-| Freeze run cohort | `POST /payroll/runs` | `payroll.prepare` + tenant + employer school | 201 run + snapshot digest; 409 stale source or `payroll.run_period_overlap` (D29-PERIOD-ONCE-002); 422 rule set missing/expired (`payroll.rule_set_unavailable`); body is `organizationId` and the period only (D29-STORED-FIGURES) |
+| Freeze run cohort | `POST /payroll/runs` | `payroll.prepare` + tenant + employer school | 201 run + snapshot digest; 409 stale source or `payroll.run_period_overlap` (D29-PERIOD-ONCE-002); 422 `payroll.run_period_not_a_month` (D29-PERIOD-ONCE-004); 422 rule set missing/expired (`payroll.rule_set_unavailable`); body is `organizationId` and the period only (D29-STORED-FIGURES) |
 | List/read runs | `GET /payroll/runs`, `GET /payroll/runs/:id` | `payroll.prepare`/`approve` + scope | paginated; non-disclosing 404 |
 | Calculate | `POST /payroll/runs/:id/calculations` | `payroll.prepare` | content-addressed result; 422 per-line input errors (`payroll.input_invalid`); replay returns same result |
 | Approve | `POST /payroll/runs/:id/approvals` | `payroll.approve`, principal != preparer | 200 approval binding hashes; 403/409 self-approval or stale hash |

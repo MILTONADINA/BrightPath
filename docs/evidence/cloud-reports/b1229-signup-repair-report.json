@@ -206,5 +206,58 @@
   "session_notes": [
     "A hook refused git checkout -b on a clean tree; the branch was created with git switch -c",
     "No MCP tool or connector was called"
-  ]
+  ],
+  "repair_f2": {
+    "verdict": "DONE",
+    "answers": "F2 of docs/evidence/cloud-verify-b1229-signup-repair-dcee63-report.json; F1 untouched",
+    "from_head": "dcee639098",
+    "commit": "84e7a232ab",
+    "guards_stood_in": "SupabaseGuard only (session). RolesGuard, FeatureEntitlementGuard, BackupProfileGuard, AlumniDmOperationGuard, FinanceAdjustmentsAdmissionGuard and ExportLifecycleGuard are real, with the shipped empty release admission and alumni operation set",
+    "holder": "backend/src/export/export-founder-holder.spec-helper.ts: signupTransaction bindFounder and PolicySignupFounderIssuer write the profile binding and the access_grants row into an in-memory store (not PostgreSQL); no user_roles row",
+    "result": "NOT_PROVEN: no export route admits the owner of record. P8-63 export half is not proven; only billing and standing not refusing is proven",
+    "pinned_refusals": {
+      "403 OPERATION.NOT_PERMITTED": [
+        "/export/students/{csv,json}",
+        "/export/staff/json",
+        "/export/grades/csv",
+        "/exports (create, list, read, retrievals, content)",
+        "/gdpr/data-export",
+        "/audit-logs/exports",
+        "/exchange/export-snapshots"
+      ],
+      "404 RELEASE.OPERATION.DISABLED": [
+        "/backup/export",
+        "/finance/exports",
+        "/alumni/directory/exports"
+      ],
+      "403 FORBIDDEN": [
+        "foreign tenant claim on /export/students/csv"
+      ]
+    },
+    "runs": {
+      "backend/src/export/export-read-only-standing.spec.ts": "Tests: 102 passed, 102 total",
+      "backend tsc --noEmit": "exit 0",
+      "eslint, both files": "exit 0",
+      "unbounded-queries": "PASS: 8493 backend files, 1743 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "red": "none: a test-only repair with no product change; the defect was the guard overrides in the old spec",
+    "changed_assertions": [
+      "backend/src/export/export-read-only-standing.spec.ts: 'AC6: a school exports ... except restricted' retitled 'AC6 (export NOT_PROVEN): only the restricted standing is refused for billing' (assertion unchanged)",
+      "backend/src/export/export-read-only-standing.spec.ts: per standing and route, '1 handler admitted, no SUBSCRIPTION/ENTITLED code' -> pinned status and code, 0 handlers, nothing read",
+      "backend/src/export/export-read-only-standing.spec.ts: 'returns the own-school data and reads no other school' and 'keeps the student export to the caller tenant and granted school' (200 with filters) -> founder foreign tenant claim refused 403 FORBIDDEN, nothing read. The query predicates stay covered in export-students.controller.spec.ts 'FR-001: the grant school is the leaf predicate in the query before paging' (not rerun)",
+      "backend/src/export/export-read-only-standing.spec.ts: 'gives another tenant without a trial no exemption' unchanged",
+      "backend/src/export/export-read-only-standing.spec.ts: 'asks no plan of a paid tenant' (200) -> 'does not admit a paid tenant without a trial record' (403 OPERATION.NOT_PERMITTED)",
+      "backend/src/export/export-read-only-standing.spec.ts: 'never asks the plan about a school data export' and 'widens no entitlement' (over the route) -> FeatureEntitlementGuard alone, titled 'plan guard alone'",
+      "backend/src/export/export-read-only-standing.spec.ts: 'the real lifecycle guard refuses ... by capability' (EXPORT.CAPABILITY.REQUIRED, reached with RolesGuard overridden) -> 403 OPERATION.NOT_PERMITTED. The lifecycle guard's own refusal is in export-lifecycle-guard.cov.spec.ts (not rerun)",
+      "docs/evidence/signup-criteria-map.json P8-63 export row: new test title; missing null -> NOT_PROVEN"
+    ],
+    "join_steps": [
+      "INV-AUTHZ-558 (PLATFORM_INVARIANTS_SPEC.md, not edited: invariant specs are a join step): say that its 'Enforced by' spec proves only the billing and standing layers and the plan guard, and that no export is admitted today",
+      "P8-63 point 1 does not hold for export until an export grant source exists and a real-chain admitting case is added"
+    ],
+    "not_done": [
+      "current origin/dev not merged and sections [36], [43], [44] not run: the brief limits this session to F2, its test file, the type check and the two required checks"
+    ]
+  }
 }

@@ -24,7 +24,6 @@ import {
   readAllPayrollRows,
 } from './payroll-complete-read.helper';
 import { payrollStoreIntegrity } from './payroll-errors';
-import { payeeNotFound } from './payroll-payee-scope.helper';
 import type {
   PayrollRunMember,
   StoredBankExport,
@@ -301,18 +300,6 @@ export async function loadRunRows(
         ]),
       )
     : [];
-  const payeeIds = members.map((m) => m.payee_account_id);
-  const payees = payeeIds.length
-    ? await db.payroll_payee_accounts.findMany({
-        where: {
-          tenant_id: scope.tenantId,
-          organization_id: scope.organizationId,
-          id: { in: payeeIds },
-        },
-        // exact bound: one account per id, ids come from the complete member set
-        take: payeeIds.length,
-      })
-    : [];
   const ruleSet = await loadRuleSet(db, scope, run.rule_set_id);
   return {
     run,
@@ -331,7 +318,6 @@ export async function loadRunRows(
     reconciliations,
     corrections,
     correctionApprovals,
-    payees,
   };
 }
 
@@ -417,24 +403,14 @@ export function hydrateRun(
 }
 
 function hydrateMembers(rows: PayrollRunRows): PayrollRunMember[] {
-  const payees = new Map(rows.payees.map((p) => [p.id, p]));
   return rows.members.map((m) => {
     const own = rows.inputs.filter((i) => i.employee_id === m.employee_id);
     const base = own.find((i) => i.input_kind === 'BASE');
-    const payee = payees.get(m.payee_account_id);
-    if (
-      !payee ||
-      payee.tenant_id !== rows.run.tenant_id ||
-      payee.organization_id !== rows.run.organization_id ||
-      payee.employee_id !== m.employee_id
-    )
-      throw payeeNotFound();
-    if (!base || !payee.encrypted_account) throw payrollStoreIntegrity();
+    if (!base) throw payrollStoreIntegrity();
     return {
       employeeId: m.employee_id,
       employmentVersionId: m.employment_version_id,
       compensationVersionId: m.compensation_version_id,
-      payeeAccountId: payee.id,
       inputsDigest: m.inputs_digest,
       userId: m.user_id ?? null,
       base: { amount: raw(base.amount_raw), currency: raw(base.currency_raw) },

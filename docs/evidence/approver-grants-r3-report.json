@@ -1,0 +1,143 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "OUT-OF-LANE: backend/src/auth/principal-exit-fence.helper.ts:82-84 and 211-212, the exit adapter still updates a nomination row in place (activation blocker until applied)",
+    "OUT-OF-LANE: backend/src/gdpr/gdpr-canonical-membership.helper.ts:19, the erasure adapter still updates a nomination row in place (activation blocker until applied)"
+  ],
+  "commits": [
+    "a4944e6ec2 docs: FR-025..FR-027 amended; FR-019..FR-028 scenarios and coverage rows",
+    "838a7c7789 fix: database clock after the school lock; append-only ending API; tests and proofs",
+    "7eb53e0fa9 chore: regenerated crypto inventory",
+    "410837d474 docs: round 3 report",
+    "ce029e4ba7 fix: prompt carried in the refusal message; wire test; runnable coverage anchors; persistence waits on the database clock",
+    "plus the commit that updates this report"
+  ],
+  "catalogue_entries_needed": "unchanged from round 1",
+  "module_registration_needed": "unchanged from round 1",
+  "migrations": [],
+  "refusal_codes_new_or_changed": [
+    "new: APPROVER_TRANSACTION_INVALID, APPROVER_ISOLATION_UNSUPPORTED, APPROVER_CLOCK_UNAVAILABLE, APPROVER_ENDING_INCOMPLETE",
+    "changed message: APPROVER_NOT_NAMED_YET is now 'No approver named yet. Invite a person and name them as an approver.' The code is the screen's signal and the message carries the prompt; no details field is sent"
+  ],
+  "adapter_isolation": {
+    "erasure": "gdpr/gdpr-erasure.service.ts:49 opens $transaction without an isolation level (read committed by default); no SQL isolation change found. The API's isolation refusal does not fire",
+    "exit": "auth/principal-exit-fence.helper.ts:201-206 run() passes no options (read committed by default). Same result"
+  },
+  "notes": [
+    "AC4: the refusal of a supplied time is unconditional. The code reads no environment; NODE_ENV in the test only shows it holds in a release runtime",
+    "No test title carries a BP- id with its FR label, so no roadmap row credit is claimed",
+    "Coordinator load rule: the module-wide jest run happened twice (the second after two tests were added for coverage). Later changes ran only the files covering them; the whole-backend tsc ran once, and the three files changed afterwards had a focused tsc (exit 0)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+      "test": "docs/evidence/approver-grants-lock-race.test.mjs :: a revocation that commits while the check waits on the lock is seen; a window that ends while the check waits on the lock is refused. backend/src/approver-grants/approver-grants-clock.spec.ts :: locks, then reads the clock, then reads the grants, all on the supplied transaction; refuses a grant whose committed revocation carries a later revoked_at than the evaluation time",
+      "red": "real PostgreSQL with the old order and filter restored: 'AssertionError: Expected values to be strictly equal: true !== false' on both race tests (pass 0, fail 2). Order mutant alone: 'expect(received).toBeLessThan(expected) Expected: < 5 Received: 6' and window test 'Expected: false Received: true'. Filter mutant alone: later revoked_at test 'Expected: false Received: true'",
+      "green": "real PostgreSQL 17.12, final code: 'tests 5, pass 5, fail 0'; jest src/approver-grants: 'Tests: 107 passed, 107 total'",
+      "code": "backend/src/approver-grants/named-approver.service.ts, approver-grants-clock.helper.ts, approver-grants-read.helper.ts, approver-grants-store.helper.ts (naming and withdrawing)"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-025 (features/feature-30-principal-capabilities.md)",
+      "test": "docs/evidence/approver-grants-persistence.test.mjs :: the erasure adapter ends a nomination only through the appending path; the exit adapter ends a nomination only through the appending path. backend/src/approver-grants/approver-grants-ending.spec.ts",
+      "red": "ending API mutated to update the row: 'error: school approver nominations are append-only' on both adapter tests (pass 0, fail 2). Already-ended filter removed: resumed-run test 'Expected ended: [] Received one id'. Each test also asserts that the adapter as committed today is refused with /append-only/",
+      "green": "'✔ the erasure adapter ends a nomination only through the appending path', '✔ the exit adapter ends a nomination only through the appending path', 'tests 6, pass 6, fail 0'",
+      "code": "backend/src/approver-grants/approver-grants-ending.helper.ts (API only; the adapters are unchanged, see adapters)"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-027 (features/feature-30-principal-capabilities.md)",
+      "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: asks others to invite and name an approver when the only nominee has left the school (and: is no longer active); looks for usable nominees under the exact tenant and school",
+      "red": "before the code: 'Expected code APPROVER_NOT_NAMED_YET ... Received code APPROVER_NOT_NAMED, message Named approver required' (3 failed, 21 passed); the same three fail under the row-count mutant. approver-grants-wire.spec.ts with the prompt dropped from the message: Received message 'No approver named yet' (1 failed)",
+      "green": "refusals, grants and clock specs on the final code: 'Tests: 78 passed, 78 total'; wire spec: 'Tests: 1 passed, 1 total'",
+      "code": "backend/src/approver-grants/named-approver.service.ts, approver-grants-read.helper.ts (anyUsableNominee)"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+      "test": "backend/src/approver-grants/approver-grants-clock.spec.ts :: %s in a release runtime refuses a supplied time before any read and answers from the database clock; refuses a root database client passed as the transaction",
+      "red": "before the code: 'Received promise resolved instead of rejected, Resolved to value: \"NAMED_APPROVER\"'; guard removed: 'Tests: 4 failed' ('TypeError: tx.$executeRaw is not a function' instead of APPROVER_TRANSACTION_INVALID)",
+      "green": "'Tests: 107 passed, 107 total'; real client: 'root refused, repeatable read and serializable refused, read committed allowed'",
+      "code": "backend/src/approver-grants/named-approver.service.ts, approver-grants-clock.helper.ts (assertTransaction), approver-grants.service.ts (no time argument)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-019..FR-028 (features/feature-30-principal-capabilities.md)",
+      "test": "python3 features/check_specs.py <checkout> BPA-PRINCIPAL-CAPABILITIES (documentation criterion; no executable test)",
+      "red": "before the edit the file had no Gherkin scenario and no coverage row for FR-019..FR-028 (outline search listed none)",
+      "green": "'features: 1, problems: 0'",
+      "code": "features/feature-30-principal-capabilities.md"
+    }
+  ],
+  "defect_found_on_a_real_server": {
+    "defect": "The Prisma PostgreSQL adapter drops the offset of a raw timestamptz: in an America/Chicago session clock_timestamp() came back as 10:17Z for the instant 16:17Z. The first version of this round's clock read refused a validly named approver there; east of UTC or for an expired window the shift would cut the other way. In-memory and PGlite tests did not show it.",
+    "fix": "read extract(epoch from clock_timestamp()) * 1000 (approver-grants-clock.helper.ts); the race proof runs its server in America/Chicago",
+    "not_verified": "the time zone of the hosted database sessions is UNCONFIRMED (no access)"
+  },
+  "adapters": [
+    {
+      "path": "backend/src/auth/principal-exit-fence.helper.ts",
+      "change": [
+        "line 211, inside the GRANTS transaction and before fenceGrants: await endNominations(tx, { tenantId: fence.tenant_id, personId: fence.principal_id, actorId: fence.created_by, organizationId: fence.organization_id, reason: 'EXIT_FENCE', intent: (grant) => { const intentId = derivedIntentId('exit', fence.id, grant.id, String(grant.version)); return { intentId, digest: intentId.replace(/-/g, '').padEnd(64, '0') }; } });",
+        "lines 82-84: the live filter becomes g.organization_id === fence.organization_id && !isApproverNomination(g.operations). Without this the append-ended row (still status ACTIVE) is updated again and the item fails forever"
+      ],
+      "also": "scheduled nominations are ended too (the live read does not see them). The fence now takes the school grant lock. FENCED_n does not count nominations unless the adapter adds result.ended.length. principal-access-admin.helper.ts:41 already refuses a self fence, so created_by is not the subject."
+    },
+    {
+      "path": "backend/src/gdpr/gdpr-canonical-membership.helper.ts",
+      "change": [
+        "before line 19: if (actorUserId) await endNominations(tx, { tenantId, personId: userId, actorId: actorUserId, reason: 'gdpr_erasure', intent: (grant) => ({ intentId: randomUUID(), digest: createHash('sha256').update(`gdpr_erasure|${tenantId}|${userId}|${grant.id}`).digest('hex') }) });",
+        "no change to the existing loop or SELECT: append-ended rows are already excluded by its NOT EXISTS (shown by running the real adapter after the API)"
+      ],
+      "also": "school locks are taken in ascending organization id order. If actorUserId equals userId and the person holds a nomination, the API refuses APPROVER_SELF_NAMING (the database refuses it too) and the erasure fails; no self-refusal was found in the erasure service, so this is for the owner."
+    },
+    {
+      "note": "the existing jest fakes of both adapters will need access_grants.findMany, $executeRaw and $queryRaw. UNCONFIRMED: not run with the adapters edited, because they are out of lane"
+    }
+  ],
+  "signatures_consumers_must_call": [
+    "isNamedApprover(schoolOrInstitutionId, family, personId, tx?: Prisma.TransactionClient): Promise<boolean>",
+    "decision(schoolOrInstitutionId, family, personId, tx?)",
+    "requireNamedApprover(schoolOrInstitutionId, family, personId, tx?)",
+    "requireNamedApproverForWork(schoolOrInstitutionId, family, approverId, authorIds, tx?)",
+    "ApproverGrantsService.issue(actor, input) and revoke(actor, input): no time argument",
+    "endNominations(tx, { tenantId, personId, actorId, organizationId?, reason: 'EXIT_FENCE' | 'gdpr_erasure', intent }): Promise<{ ended: string[] }>",
+    "A consumer that writes on the answer (the LMS governance store included) MUST pass its own read-committed interactive transaction and MUST drop the time it passes today. It then holds the school grant lock until it commits."
+  ],
+  "test_changed_on_purpose": "approver-grants.spec.ts 'sees append-only revocation immediately': it expected true for a committed revocation dated after the evaluation time; it now expects false (FR-026). Time arguments were removed from existing calls; the two invalid-instant assertions became the invalid-database-clock test.",
+  "checks": {
+    "jest": "src/approver-grants --maxWorkers=2: 'Tests: 107 passed, 107 total'",
+    "coverage": "module: Statements 100% (290/290), Lines 100% (258/258), Functions 100% (62/62), Branches 98.7% (152/154, the two are constructor decorator branches). Round 2: statements 100%, branches 93.85%",
+    "eslint": "backend exec eslint src/approver-grants --max-warnings=0: exit 0, no output",
+    "prettier": "--check src/approver-grants: 'All matched files use Prettier code style!'",
+    "tsc": "whole backend, npx tsc --noEmit --incremental false, once: exit 0",
+    "tenancy": "114 current / 114 recorded identities (unchanged)",
+    "security_inventories": "was stale by one randomUUID site of this branch; regenerated and committed",
+    "mount_scope": "PASS: 7076 backend jest specs read only inside backend/",
+    "spec": "check_specs.py for this feature: problems 0"
+  },
+  "not_done": [
+    "The two adapter edits (above). Until then an exit or erasure of a named approver is refused by the database",
+    "BP-GRANT-REVOKE-001 and narrowing (backend/src/auth/principal-grant-transitions.service.ts:83 and :170) would meet the append-only guard on a nomination id and surface a database error, not a stable refusal",
+    "The same raw-timestamp pattern (SELECT now() AS now) exists, unexamined, at subscriptions/lifecycle/saas-lifecycle-store.helper.ts:54, release-authority/release-authority-store-transition.helper.ts:332, boot-baseline-install.helper.ts:69, production-boot-probe.helper.ts:311 and scheduled-control-plane.service.ts:52",
+    "Erasure without a school reads the schools before locking them: a nomination committed for a new school in between is caught (APPROVER_ENDING_INCOMPLETE), but one committed for a person with no nomination at all is not; the archived profile is then refused by the check",
+    "Without a supplied transaction the check is a point-in-time answer and takes no lock",
+    "A nomination cannot be issued 'effective now': a start earlier than the database time read after the lock is refused APPROVER_BACKDATE_REFUSED (the same rule as before against the process clock). A screen must send a future start, or the owner of FR-023 must decide an 'immediately' form",
+    "The docs/evidence proofs are run by hand and are in no gate; the lock race needs local initdb and pg_ctl",
+    "Canonical Docker backend run, r124 finance regression (no Docker) and the independent verification-gatekeeper review: not run, so no closure is claimed",
+    "No consumer, route, screen, catalogue entry or module registration (unchanged); no migration",
+    "agent-lessons.jsonl not appended: it is outside the only writable path; the lines are under lessons"
+  ],
+  "for_register_and_anchor_owner": "acceptance ids and graph tasks for FR-019..FR-028; rows are in the separate sub-table of the Test Coverage Map",
+  "owner_or_counsel_only": [
+    "Whether a named approver may resign their own nomination: still refused",
+    "What an erasure requested by a named approver themself should do (see adapters)"
+  ],
+  "lessons": [
+    "raw timestamptz read through Prisma shifted by the session zone | epoch read | adapter drops the offset; 'SELECT now() AS now' pattern, sites listed in not_done | jest asserts the SQL shape and the race proof runs in a non-UTC zone (module only; a repository-wide rule is not added, out of lane) | real server: false !== true before, 5/5 after",
+    "in-memory and PGlite tests passed while a real server refused | real PostgreSQL proof added | no real-client tier in the builder recipe | the lock-race test | 4 of 5 failed before the fix",
+    "test double ignores orderBy, so a paging test failed | ordered ids in the test | approver-grants.spec-helper.ts table() | comment in the test | 200 of 201 before, 201 after",
+    "race fixture allowed 300 ms to issue and was refused as backdated on a cold client | 4 s and wait on the database clock | fixture timing | waits on database time, not sleeps | pass 5/5"
+  ]
+}

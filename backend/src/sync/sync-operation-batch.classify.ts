@@ -24,7 +24,7 @@ export interface SyncBatchItemOutcome {
   status: SyncBatchItemStatus;
   /** Stable error code only; never the message, which may name protected data. */
   code?: string;
-  /** FR-030: the stored record and its version, when the refusal names them. */
+  /** FR-032: the stored record and its version, when the refusal names them. */
   server_id?: string;
   server_updated_at?: string;
 }

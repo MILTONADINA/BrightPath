@@ -1,0 +1,116 @@
+{
+  "verdict": "DONE",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-item-p7-50-20261222",
+  "items": [
+    "Purchases added (packet 6.2, rows 53-60): five hardware release tokens (recorded estimate 275-375 USD), sixth token, FIDO2 account keys, password manager, off-site dump drive, penetration test (not bought for v1), AWS KMS (do not buy), Android phone (do not buy for v1).",
+    "Recorded cost figure set J-C20 reconciled with the packet (6.3).",
+    "Signatures listed with the state each file gives, plus those with no receipt file yet (6.4).",
+    "Open facts and lines that other documents send to the packet (6.5), and five conflicts to settle (6.7).",
+    "Earlier rows corrected in place: header note, summary, rows 1, 12, 15, 32, 33, 37, section 4 items 1 and 26. Line numbers above section 5 did not move."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "LP-1 (docs/ops/LAUNCH_PACKET.md:656)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-1 every numbered open fact sent to the packet is cited as path#number",
+      "red": "not ok 1: 45 missing entries, first 'docs/legal/BACKUP_RETENTION_SCHEDULE.md#1'",
+      "green": "ok 1 - LP-1 every numbered open fact sent to the packet is cited as path#number",
+      "code": "docs/ops/LAUNCH_PACKET.md:779"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "LP-2 (docs/ops/LAUNCH_PACKET.md:657)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-2 every other document that sends a line to the packet is cited",
+      "red": "not ok 2: 5 uncited documents, first 'docs/evidence/adr012-lease-push-20261130.md'",
+      "green": "ok 2 - LP-2 every other document that sends a line to the packet is cited",
+      "code": "docs/ops/LAUNCH_PACKET.md:832"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "LP-3 (docs/ops/LAUNCH_PACKET.md:658)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-3 every ratified payment action is carried under its decision id",
+      "red": "not ok 3: missing 'LB-10-D10-2', 'G-16', 'OWNER-UX-001-Q1', 'OWNER-OPS-001-TARGETS'",
+      "green": "ok 3 - LP-3 every ratified payment action is carried under its decision id",
+      "code": "docs/ops/LAUNCH_PACKET.md:690"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "LP-4 (docs/ops/LAUNCH_PACKET.md:659)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-4 every number of the recorded cost figure set is shown",
+      "red": "not ok 4: missing figures '100','20','35','24','2','40','275-375','55-75','150','5','11','288','3','28'",
+      "green": "ok 4 - LP-4 every number of the recorded cost figure set is shown",
+      "code": "docs/ops/LAUNCH_PACKET.md:705"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "LP-5 (docs/ops/LAUNCH_PACKET.md:660)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-5 every receipt and signature document is listed with its own state",
+      "red": "not ok 5: 'docs/product/receipts/A5-ACTIVATION-STEP.draft.md: not listed' (and the others)",
+      "green": "ok 5 - LP-5 every receipt and signature document is listed with its own state",
+      "code": "docs/ops/LAUNCH_PACKET.md:726"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "LP-6 (docs/ops/LAUNCH_PACKET.md:661)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-6 every purchase cost is cited or says it is not established",
+      "red": "not ok 6: 'found only 0 purchase rows'",
+      "green": "ok 6 - LP-6 every purchase cost is cited or says it is not established",
+      "code": "docs/ops/LAUNCH_PACKET.md:696"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "LP-7 (docs/ops/LAUNCH_PACKET.md:662)",
+      "test": "docs/ops/launch-packet.test.mjs :: LP-7 the earlier rows do not contradict a later record",
+      "red": "not ok 7: 'row 15 still tells the owner to turn on auto-pause', 'row 33 still asks for a signed PROFILE-R1' and 5 more",
+      "green": "ok 7 - LP-7 the earlier rows do not contradict a later record",
+      "code": "docs/ops/LAUNCH_PACKET.md:82"
+    }
+  ],
+  "mutation_proof": "On a scratch copy of docs/: changing '55-75 each' to '65-85 each' and PROFILE-R2 to 'Signed' failed LP-6 and LP-5 (# pass 5, # fail 2). The tracked files were not mutated.",
+  "checks": {
+    "contract_test": "node --test docs/ops/launch-packet.test.mjs -> # pass 7, # fail 0",
+    "eslint": "pnpm exec eslint docs/ops/launch-packet.test.mjs -> exit 0, no output",
+    "operation_catalogue": "node scripts/generate-operation-catalogue.mjs --check -> exit 0, last line: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "typecheck": "not run: no backend or portal file changed",
+    "ci_sections_36_43_44": "not run: no file under backend/src changed",
+    "prettier": "test file formatted. LAUNCH_PACKET.md left as is: the base copy already differs from prettier output (242 lines)"
+  },
+  "lane": [
+    "docs/ops/LAUNCH_PACKET.md",
+    "docs/ops/launch-packet.test.mjs",
+    "docs/evidence/cloud-item-p7-50-report.json"
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    "Clauses LP-1..LP-7 are in LAUNCH_PACKET.md section 5: no file under features/ mentions the launch packet, and a PLATFORM_INVARIANTS clause would need a gate (a scripts/ change, forbidden here) or a new UNENFORCED entry (ratcheted).",
+    "The test sits beside the document, so no script, gate, workflow or inventory changed. No gate runs it.",
+    "'What remains' was defined by rules a test can check: documents that say their items go to the packet, the ratified record's payment actions and figure set, and receipt status lines. A need that none of these mentions would be missed.",
+    "LP-5 covers files directly in the two receipt folders; the per-cell drafts in drafts-20261202/ are summarised in one sentence.",
+    "Where a signed receipt and the ratified record differ (AWS KMS), the signed supersession is followed and the difference is listed.",
+    "The unsigned 2026-11-19 and 2026-11-27 records are stated as unsigned, not as owner decisions."
+  ],
+  "waits_on": [
+    "Owner: sign or correct docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md.",
+    "Engineering, outside this lane: 15 decision packets still carry an OPEN status header although the ratified record holds DECIDED entries (row 37 names them).",
+    "Engineering, outside this lane: docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md:3 and ADR-009 status lines disagree with the 2026-11-19 record.",
+    "Whoever owns gates: add node --test docs/ops/launch-packet.test.mjs to scripts/ci-local-gates.sh if the packet contract should be enforced."
+  ],
+  "commits": [
+    "6a9f2d9b docs(launch-packet): state the packet contract LP-1..LP-7",
+    "0395708b test(launch-packet): failing contract tests for the launch packet remainder",
+    "d5ff519f docs(launch-packet): write the missing purchases, signatures and open facts",
+    "(this report is the commit after these)"
+  ],
+  "owner_must_add": [
+    "Whether any hardware token or FIDO2 key is already bought, and the price paid.",
+    "Whether the second copy of the 2026-09-11 database dump was made (the record called it time-critical).",
+    "Price of FIDO2 keys and the password manager plan.",
+    "DMARC end state: quarantine (row 10) or reject."
+  ],
+  "not_done": [
+    "No vendor page was opened; recorded prices are unverified and unknown prices stay NOT ESTABLISHED.",
+    "No preflight, register or requirement row is marked met.",
+    "No pull request was opened, per the brief."
+  ]
+}

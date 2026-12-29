@@ -160,7 +160,7 @@ export class FilesService {
 
   /** True when every role is an end-user role (LEARNER_ROLES: PARENT, STUDENT). */
   private isNonStaff(roles: string[]): boolean {
-    if (roles.length === 0) return false;
+    // FR-009.a: no role is not staff, so ownership decides.
     return roles.every((role) => LEARNER_ROLES.has(role));
   }
 

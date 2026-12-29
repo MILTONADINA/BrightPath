@@ -45,6 +45,7 @@ import {
 import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 import { atTimestampVersion } from '../common/timestamp-version';
 import { NO_TARGET_ANSWER, SyncTargetAdmitted } from './sync-target-admitted';
+import { requireGradeRowOrganizations } from '../grades/grades-row-organization.helper';
 
 export interface SyncUpsertResult {
   success: true;
@@ -366,7 +367,7 @@ export async function upsertAttendance(
 }
 
 /** Tenant-scoped, FK-validated, idempotent, version-checked upsert of an
- *  offline grade (feature 57 FR-030: never a write over a row without one). */
+ *  offline grade (feature 57 FR-032: never a write over a row without one). */
 export async function upsertGrade(
   prisma: JoinableDbClient,
   audit: AuditService,
@@ -427,7 +428,7 @@ export async function upsertGrade(
       // the tombstone lets an explicit `create` intent revive the occupied slot
       // without colliding on the unique index. With no intent, both same-ID and
       // natural-key tombstone hits are strict replays: identical content changes
-      // nothing and different content is refused (FR-030).
+      // nothing and different content is refused (FR-032).
       const existingById = await tx.grades.findFirst({
         where: { id: dto.id, tenant_id: tenantId },
       });
@@ -529,7 +530,7 @@ export async function upsertGrade(
           if (
             !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
           ) {
-            // FR-030: a replay writes nothing, so a different effect is never
+            // FR-032: a replay writes nothing, so a different effect is never
             // answered as success; answer the server version.
             throwSyncConflict(existing);
           }
@@ -554,7 +555,7 @@ export async function upsertGrade(
         // non-privileged teacher may only overwrite a grade THEY entered, so a
         // co-teacher on the same (class, subject) cannot clobber it via /sync.
         await authority.assertUpdatable(existing);
-        // FR-030: a stored grade changes only against its stored version, or the
+        // FR-032: a stored grade changes only against its stored version, or the
         // capability that names a tombstone's exact version. An overwrite
         // intent is not a base. Asked after authorization: the answer carries
         // the stored record.
@@ -593,10 +594,15 @@ export async function upsertGrade(
         logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
         return result(existing.id, u.updated_at, false);
       }
+      // BM-079: the school of the section canonicalized above, or no row.
+      const schools = await requireGradeRowOrganizations(tx, tenantId, [
+        dto.class_section_id,
+      ]);
       const c = await tx.grades.create({
         data: {
           id: dto.id,
           tenant_id: tenantId,
+          organization_id: schools.get(dto.class_section_id),
           student_id: dto.student_id,
           subject_id: dto.subject_id,
           assessment_id: dto.assessment_id,

@@ -87,13 +87,6 @@ export function payslipFor(input: {
   return { ...body, contentDigest: payrollDigest(body) };
 }
 
-export interface PayeeProjection {
-  employeeId: string;
-  payeeAccountId: string;
-  /** Masked by the caller (for example "****1234"); never the full number. */
-  accountMask: string;
-}
-
 export interface BankExport {
   bytes: string;
   contentDigest: string;
@@ -114,7 +107,6 @@ export function generateBankExport(input: {
   run: PayrollRunRef & { currency: string };
   approvals: readonly PayrollApproval[];
   netLines: PayrollLine[];
-  payees: PayeeProjection[];
   members: readonly string[];
 }): BankExportOutcome {
   const current = input.approvals.find((a) => isApprovalCurrent(a, input.run));
@@ -128,30 +120,16 @@ export function generateBankExport(input: {
   if (input.netLines.some((l) => !memberSet.has(l.employeeId))) {
     return { ok: false, code: PAYROLL_EXPORT_UNLISTED_EMPLOYEE };
   }
-  const payeeById = new Map(input.payees.map((p) => [p.employeeId, p]));
   const rows = [...input.netLines]
     .filter((l) => l.kind === 'NET')
     .sort((a, b) => a.employeeId.localeCompare(b.employeeId))
-    .map((l) => {
-      const payee = payeeById.get(l.employeeId);
-      if (!payee) {
-        return null;
-      }
-      return [l.employeeId, payee.payeeAccountId, payee.accountMask, l.currency]
-        .map(bankCell)
-        .concat(l.amount)
-        .join(',');
-    });
-  if (rows.some((row) => row === null)) {
-    return { ok: false, code: 'payroll.payee_missing' };
-  }
+    .map((l) =>
+      // D29-NOPAYEE-004: the staff id is the only identity; no account exists.
+      [l.employeeId, l.currency].map(bankCell).concat(l.amount).join(','),
+    );
   const header = `# run=${input.run.id} version=${input.run.version} cohort=${input.run.cohortDigest} calculation=${input.run.calculationDigest}`;
   const bytes =
-    [
-      header,
-      'employee_id,payee_account_id,account_mask,currency,net_amount',
-      ...rows,
-    ].join('\n') + '\n';
+    [header, 'staff_id,currency,net_amount', ...rows].join('\n') + '\n';
   return {
     ok: true,
     export: {

@@ -1,0 +1,106 @@
+{
+  "verdict": "DONE for rounds 1 to 5, with the open points in out_of_lane and not_done; not independently verified",
+  "base": "44978dfb4c, then stacked on offline attention d1a109c550 (merge 46b527c007)",
+  "correction": "Earlier: in the production router /sync/conflicts and /sync/repair were unreachable for everyone, and my rounds 1-2 tests used a bare router and missed it. Fixed in round 3.",
+  "route_admission": {
+    "admitted_by_exact_name": [
+      "/sync/conflicts", "/sync/repair", "/offline", "/offline/attention", "/offline/support",
+      "/offline/side-state/unauthorized", "/offline/side-state/revoked", "/offline/side-state/profileDisabled",
+      "/offline/side-state/unsupportedAppVersion", "/offline/side-state/providerDegraded"
+    ],
+    "still_refused": ["/offline/preload", "/sync/conflicts/:conflictId"],
+    "clause": "features/feature-41-ux-journeys.md, FR-009, local custody screens",
+    "tests": "sync_routes_admission_test.dart, custody_links_test.dart"
+  },
+  "items": [
+    "One reset path, export before confirmation, row-id fence, delete failure announced: FULLY CODED",
+    "Way out of a conflict under the default deny policy: FULLY CODED",
+    "Queue publishes only after commit: FULLY CODED",
+    "Sync localisation set and tool/gen_l10n.sh with --check: FULLY CODED, six locales untranslated",
+    "School stamp at creation; a catalogued action with no school is still sent online, unjournaled: FULLY CODED",
+    "School-less rows already on the device: listed apart, copied, deleted after a warning, counted: FULLY CODED",
+    "Every link on the custody screens reaches a screen: FULLY CODED",
+    "FR-025 row: not credited by the Flutter tests"
+  ],
+  "spec_map": [
+    {"criterion": "rounds 1 to 3", "where": "this file at commit 888f5d62c9 (spec_map and changed_expectations_round_3)"},
+    {"criterion": "stamp or refuse at creation", "clause": "feature 27 FR-005 school binding", "test": "school_binding_test.dart", "red": "Expected: 'org-a' Actual: ''", "green": "+14: All tests passed!", "commit": "44e96ca8c6"},
+    {"criterion": "catalogued, no school: sent online, not journaled", "clause": "feature 27 FR-005 school binding", "test": "online_writers_test.dart (production queue and store)", "red": "file upload, no school: Expected: contains '/files/upload' Actual: {}", "green": "+15: All tests passed!", "commit": "7ee9a91c3e, narrowed by 8cdb247e1a"},
+    {"criterion": "no retry promised by an unkept upload", "clause": "feature 27 FR-005 school binding", "test": "online_writers_test.dart", "red": "Actual: 'File uploaded, but its download link is not ready. Retrying safely.'", "green": "+340: All tests passed!", "commit": "the commit holding this report"},
+    {"criterion": "school-less rows listed, copied, deleted, counted", "clause": "feature 27 FR-005 school binding", "test": "unmatched_work_test.dart", "red": "Found 0 widgets with text \"Cannot be matched to a school\"", "green": "+148: All tests passed!", "commit": "ceea8056e5"},
+    {"criterion": "school-less delete by owner-scoped removal", "clause": "feature 27 FR-005 school binding","test": "unmatched_work_test.dart", "red": "with an open editor that cannot reload, lost-conflict is kept: Expected <true> Actual <false>", "green": "+261: All tests passed!", "commit": "3068a5f5fd"},
+    {"criterion": "no dead link", "clause": "feature 41 FR-009", "test": "custody_links_test.dart, sync_routes_admission_test.dart", "red": "Actual: '/capability-unavailable'", "green": "+148: All tests passed!", "commit": "ceea8056e5"},
+    {"criterion": "AC5, no second caller of the queue delete", "status": "DROPPED by the CTO's 05:45 ruling: the census test is removed and no claim replaces it"},
+    {"criterion": "sync words registered", "clause": "feature 27 FR-005", "test": "reset_path_words_test.dart", "red": "delegate removed from both roots: +2 -2", "green": "+4: All tests passed!", "commit": "8069182cd0"},
+    {"criterion": "committed Dart is current", "clause": "CTO ruling", "test": "test/i18n/gen_l10n_freshness_test.dart", "red": "Expected: <0> Actual: <64> (no --check mode)", "green": "+7: All tests passed!", "commit": "8069182cd0"}
+  ],
+  "no_source_proof_marker": "explicit exemptions 26, as on dev; 3 debt files, all pre-existing. reset_path_census_test.dart and the appender census are removed and their claims dropped; no Semgrep rule or clause was kept",
+  "changed_expectations_round_4_and_5": [
+    {"test": "held_and_unbound_records_test, school-less case", "old": "counted and shown in neither", "new": "counted in neither; listed apart", "why": "ruling"},
+    {"test": "attention_school_scope_test", "old": "a school-less row is not listed; a session with no school is shown nothing", "new": "listed apart; only its own school-less row, apart", "why": "ruling"},
+    {"test": "sync_routes_admission_test", "old": "support and side states refused; school-less rows nowhere", "new": "admitted by exact name; on Needs attention only", "why": "ruling on the dead links and the school-less heading"},
+    {"test": "/sync/repair other-school count", "old": "included school-less rows", "new": "other schools only", "why": "they match no school"},
+    {"test": "deletion census", "old": "one caller of each delete", "new": "no census; the claim is dropped", "why": "05:45 ruling"},
+    {"test": "failed_send_words_test", "old": "cases for a transport record and transport and observation words", "new": "removed with round 4's edits to those writers", "why": "those writers are dev's again"}
+  ],
+  "runs": {
+    "whole_suite": "on 8069182cd0: 12:02 +5078: All tests passed!",
+    "after_the_last_change": "sync_repair, core services and shared widgets: +340: All tests passed!; flutter analyze: No issues found!",
+    "gates": "source proofs; behavioural proofs; spec traceability; masterpiece lifecycle; god files; async test waits; release calls; transport trust"
+  },
+  "review_fixes": [
+    {"fix": "sendsWithoutJournal held for any stamp refusal; now only the signed-in person's own record with no school", "test": "online_writers_test.dart", "red": "incident and file upload sent while the session belonged to another person or was restoring: Expected: false Actual: <true> (4 cases)", "green": "+16: All tests passed!"},
+    {"fix": "school-less row proven on the production store", "test": "unmatched_work_test.dart", "red": "mutant, delete removes nothing: Expected: no matching candidates", "green": "+16: All tests passed!"}
+  ],
+  "lane_additions": "sync queue files (sync_queue, _commit, _scoped_ops, _school_stamp), file_upload_service and parts, file_upload_models, image_picker widget and failure mapping, incident_save_service, offline_attention files, offline section wrapper, sync_repair and sync_conflicts files, capability_destination_rules, app_root and startup_recovery, l10n sync set, tool/gen_l10n.sh, features 27 and 41, the offline-attention evidence note and three of its tests, feature_42_credentials_test.dart, sync_status_indicator_test.dart",
+  "writer_sweep": {
+    "device queue": "every new record passes boundAtCreation (sync_queue_commit.dart)",
+    "offline_intents": "intent_partition.dart tryCreate returns null on an empty school; intent_author.dart author refuses",
+    "placement drafts": "placement_log_providers.dart gives no owner without a school; journey flag off",
+    "operation_outbox": "school from the admitted envelope's partition, no empty check of its own; no envelope is admitted in this release"
+  },
+  "commits": [
+    "rounds 1-3: 7dfa6d44f0 to 888f5d62c9",
+    "46b527c007 merge d1a109c550", "05ddce6f98 /offline fixtures", "44e96ca8c6 school binding and words",
+    "ceea8056e5 school-less rows and links", "f13dd315c7 evidence", "3068a5f5fd owner-scoped delete", "d27e355f59 evidence",
+    "7ee9a91c3e online-only, first reading", "8cdb247e1a transport and observation back to dev", "8069182cd0 markers replaced",
+    "plus the commit holding this report"
+  ],
+  "out_of_lane": [
+    "filed by the CTO: lib/features/messaging: a message is enqueued through the offline gate before it is sent, so none can be sent online (probed)",
+    "filed by the CTO: round saves and grade edits of an existing row need a typed intent the default gate refuses (read from the code)",
+    "lib/core/offline/native_operation_catalogue.dart: no entry for any transport action or observation; an admission decision, left as it is",
+    "lib/core/offline/sync_dio_failure_helper.dart (conflict modes): nothing records _conflict_id"
+  ],
+  "behaviour_to_know": [
+    "'Could not be sent' covers timeouts and 5xx answers, where the server may already have the request",
+    "An online record that can be kept but fails to be written (queue full, store error) still stops the send, as an existing incident test requires",
+    "The versioned conflict screen has no capability rule: a release that turns conflict resolution on must add one"
+  ],
+  "join_checks": [
+    "captureGenerationOf is now boundAtCreation, in sync_queue_commit.dart; sync_queue.dart is 174 lines",
+    "conflict modes: a held row makes requeueConflictById return false; that is the 'stays' case",
+    "conflict modes: fill server_version from op.conflict.server?.updatedAt in sync_conflict_discard.dart",
+    "conflict modes: SyncConflictSheet takes onReview, not onAcceptServer",
+    "notification inbox: take tool/gen_l10n.sh and test/i18n from this head (the tool gained --check and the freshness test changed)"
+  ],
+  "questions_for_the_owner": [
+    "Under the release policy a failed change of this school can be seen and retried but not deleted, while a school-less one can be deleted. Is that intended?"
+  ],
+  "untranslated_keys": "All 31 keys of lib/l10n/sync/sync_en.arb, in am, ar, fr, ha, sw and yo",
+  "not_done": [
+    "Device, emulator or release-build proof: none",
+    "Independent verification: not run by this builder",
+    "No orphan sweep of the upload staging area: an unkept upload killed mid-send leaves its staged copy",
+    "No test: the upload rate-limit branch, a server refusal or account change during an unkept upload, the localised line on the image picker",
+    "Older conflict-sheet words and row descriptions are hard-coded English",
+    "Test hosts outside this lane have no SyncLocalizations.delegate and rely on the English fallback"
+  ],
+  "lessons": [
+    "Screens tested on a bare router were unreachable in the app.",
+    "A test that closed a Drift database while a watch stream was live hung; close it in tearDown.",
+    "A Column used as a bottom bar took the whole screen; assert the size of anything placed in a bar.",
+    "A refusal read as a defect was an admission control; find the governing clause before widening what is sent.",
+    "Source sweeps were added without running the source-proof gate, then justified with a marker a ruling forbids."
+  ]
+}

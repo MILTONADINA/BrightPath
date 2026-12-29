@@ -64,7 +64,7 @@ export async function applyAuthoredVersion(
     );
   }
   // The resolver chose the authored content over the server version the
-  // conflict retained, so that version is the base (FR-030, PROVISIONAL). A
+  // conflict retained, so that version is the base (FR-032, PROVISIONAL). A
   // record changed since is a conflict again, never overwritten; the domain
   // write finds it by id or natural key.
   await deps.upsertService.upsert(

@@ -56,14 +56,14 @@ export function assertNoConflict(
   serverRecord: Record<string, unknown>,
 ): void {
   // Without a base there is nothing to compare, and this check admits nothing:
-  // every write over a stored row refuses a missing base itself (FR-030).
+  // every write over a stored row refuses a missing base itself (FR-032).
   if (!serverUpdatedAt || !baseUpdatedAt) return;
   if (serverUpdatedAt.getTime() > new Date(baseUpdatedAt).getTime()) {
     throwSyncConflict(serverRecord);
   }
 }
 
-/** FR-030: true only when the base names the stored version. A string that does
+/** FR-032: true only when the base names the stored version. A string that does
  *  not parse, or names any other instant (a later one included), is no base. */
 export function isStoredVersion(
   updatedAt: Date,

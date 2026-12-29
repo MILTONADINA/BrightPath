@@ -7,14 +7,19 @@ import 'offline_attention_card.dart';
 /// Choice made in the conflict review. There is no "discard" here: a status
 /// code never deletes work, and accepting the school's version belongs to the
 /// owning editor, which reloads its own state first.
-enum ConflictReviewChoice { keepMyChanges, copyDetails }
+enum ConflictReviewChoice { keepMyChanges, tryAgain, copyDetails }
 
 /// Shows the preserved local change beside a plain explanation. The server
 /// version is re-read by the owning editor; this sheet never discards.
+/// [blockedReason] replaces the send button when sending again cannot apply.
+/// [tryAgainReason] is set for a refused add-only record: nothing was changed
+/// by anyone, so it is offered again as it is, with the reason it was refused.
 Future<ConflictReviewChoice?> showConflictReviewSheet(
   BuildContext context,
-  SyncAttentionItem item,
-) {
+  SyncAttentionItem item, {
+  String? blockedReason,
+  String? tryAgainReason,
+}) {
   return showModalBottomSheet<ConflictReviewChoice>(
     context: context,
     isScrollControlled: true,
@@ -31,10 +36,11 @@ Future<ConflictReviewChoice?> showConflictReviewSheet(
               style: Theme.of(sheetContext).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Someone changed this record on the server after you recorded '
-              'yours. Your change is kept on this phone and is not yet saved '
-              'on the server.',
+            Text(
+              tryAgainReason ??
+                  'Someone changed this record on the server after you '
+                      'recorded yours. Your change is kept on this phone and '
+                      'is not yet saved on the server.',
             ),
             const SizedBox(height: 12),
             Text(
@@ -43,18 +49,36 @@ Future<ConflictReviewChoice?> showConflictReviewSheet(
             ),
             PreservedWorkSummary(work: item.preservedWork),
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const ValueKey('conflict-keep-mine'),
-                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: () => Navigator.pop(
-                  sheetContext,
-                  ConflictReviewChoice.keepMyChanges,
+            if (tryAgainReason != null)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('conflict-try-again'),
+                  style:
+                      FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => Navigator.pop(
+                    sheetContext,
+                    ConflictReviewChoice.tryAgain,
+                  ),
+                  child: const Text('Try again'),
                 ),
-                child: const Text('Send my change again'),
+              )
+            else if (blockedReason != null)
+              Text(blockedReason)
+            else
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('conflict-keep-mine'),
+                  style:
+                      FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => Navigator.pop(
+                    sheetContext,
+                    ConflictReviewChoice.keepMyChanges,
+                  ),
+                  child: const Text('Send my change again'),
+                ),
               ),
-            ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,

@@ -1,0 +1,57 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ad615c1c817bb2de354c5e5f0b6a91ea2377fb94",
+  "base_branch": "feature/cloud-platform-payments-egress-fix-fix1-20261222",
+  "ledger": "BM-226 (from the brief title; no BM-226 row was found under docs, scripts or .claude at this head)",
+  "piece": "outbound-call list entry for backend/src/platform-payments/platform-payment-transport.ts",
+  "egress_entry": {
+    "hosts": "Only api.stripe.com and sandbox.safaricom.co.ke, matched on URL origin, so another port, a trailing-dot host or a subdomain is refused (platform-payment-transport.ts:5-8, :15). api.safaricom.co.ke is refused (platform-payment-transport.spec.ts, refusal cases).",
+    "host_source": "Literal in source, not a request value, tenant setting or stored row: platform-payment-transport.ts:5-8; callers build the URL from a literal origin (stripe-platform-payment.adapter.ts:214, mpesa-platform-payment.adapter.ts:185, stripe-sandbox-subscription.ts:175). The only stored value placed in a URL is the payment intent id, URL-encoded into the path (stripe-platform-payment.adapter.ts:152); it cannot change the origin.",
+    "tls": "Both allowed origins are https and no TLS setting is overridden (platform-payment-transport.ts:5-8, :34-40). Redirects are refused (:38). The code checks origin, not protocol: see finding F1, which opens no connection.",
+    "timeout_and_retry": "One deadline of 1 to 15000 ms covers headers and body (platform-payment-transport.ts:19-21, :27-32, :61) and the body is capped at 65536 bytes (:51). No retry: one fetch per call (:34), and no retry loop in the three callers. A new attempt happens only when reconcile or a callback is invoked again.",
+    "url_and_query": "No secret or personal data. Paths are /v1/account, /v1/payment_intents/<intent id>, /oauth/v1/generate?grant_type=client_credentials and /mpesa/stkpushquery/v1/query (stripe-platform-payment.adapter.ts:152, :205, :214; mpesa-platform-payment.adapter.ts:147, :162; stripe-sandbox-subscription.ts:175). Keys travel in the Authorization header (stripe-platform-payment.adapter.ts:215; mpesa-platform-payment.adapter.ts:149, :164). Userinfo and fragments are refused (platform-payment-transport.ts:16-18).",
+    "body": "GETs send no body. The one POST is the Daraja status query with fields BusinessShortCode, Password (derived from shortcode, passkey and timestamp, as Daraja requires, so it is secret material, sent only to Safaricom over TLS), Timestamp and CheckoutRequestID (mpesa-platform-payment.adapter.ts:167-172). No name, phone number, tenant id or school id.",
+    "response_trust": "Every call is a server-initiated read and a non-200 status is refused (stripe-platform-payment.adapter.ts:221; mpesa-platform-payment.adapter.ts:193; stripe-sandbox-subscription.ts:179). Stripe money state needs intent id, livemode false, tenant, invoice and payment metadata, currency and amounts to match (stripe-platform-payment.adapter.ts:155-162, :177). M-Pesa needs CheckoutRequestID, MerchantRequestID and ResponseCode to match (mpesa-platform-payment.adapter.ts:136-138); an unsigned callback only triggers that query (platform-payment.service.ts:170; mpesa-platform-callback.ts:123), and a reference first learned from a callback is held, not paid (platform-payment-ledger.ts:280-282, :411). The Daraja query returns no amount; the amount rests on the server's own initiation.",
+    "result": "SAFE"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "blocks_entry": false,
+      "text": "platform-payment-transport.ts:15 checks url.origin only. A blob:https://api.stripe.com/... URL has that origin and passes. A local fetch of such a URL was rejected with 0 socket connections counted, and every caller hardcodes https, so nothing can leave the process. Suggested follow-up: also refuse url.protocol !== 'https:'."
+    },
+    {
+      "id": "F2",
+      "severity": "info",
+      "blocks_entry": false,
+      "text": "The transport restricts origin and time only, not method, path, headers or key mode. Test-key-only use of api.stripe.com is enforced by the adapters, not here. The census pins call-site lines per file, so a new caller of this class adds no site and would not fail it: review this entry again when the transport is wired or gets a new caller."
+    },
+    {
+      "id": "F3",
+      "severity": "info",
+      "blocks_entry": false,
+      "text": "Dormant at this head: outside spec files nothing constructs PlatformPaymentHttpTransport (git grep 'new PlatformPaymentHttpTransport')."
+    },
+    {
+      "id": "F4",
+      "severity": "info",
+      "blocks_entry": false,
+      "text": "Outside this entry: the STK push sends the callback URL, whose query carries the callback secret 's', a correlation value and reservation ids (mpesa-sandbox-subscription.ts:93-94; finance/subscription-mpesa-provider.helper.ts:94; platform-payment-custody.ts:27). It is sent through that already-listed helper, not through this transport."
+    }
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest src/platform-payments/platform-payment-transport.spec.ts --maxWorkers=2: Tests: 19 passed, 19 total"
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8462 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+  },
+  "inventory_at_head": "docs/security/inventories/egress-inventory.json:705-724 lists the file with 1 fetch site, the two hosts, no config keys, control UNLISTED.",
+  "six_point_bar": "Not applicable: this piece has no route or screen.",
+  "not_done": [
+    "Census entry not added (read-only). Join step: add the file to ALLOWLIST in scripts/lib/outbound-site-census.mjs as e(1, 'constant', ...) citing BM-226 and this report as the review file, then run node scripts/security-inventories.mjs --write.",
+    "Egress census and security-inventories tests not run; the builder's join report records them red on this unlisted file.",
+    "No type check (no product file changed). No hosted or provider call; docs/evidence/platform-payments*-database.mjs not run."
+  ]
+}

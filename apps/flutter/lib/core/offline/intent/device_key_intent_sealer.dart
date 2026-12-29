@@ -19,11 +19,22 @@ const _sealPrefix = 'v1.';
 /// exists and erasing that key erases these too. The partition is also the
 /// associated data. This class only reads the custodian: a missing or
 /// unreadable key refuses, and no key is ever created here.
+///
+/// Bound to a database open ([sealerForOpen]), the store key is read once for
+/// that open (ADR-011 "Use") and only the HKDF extract output is kept, which
+/// derives sealing keys but does not open the database.
 final class DeviceKeyIntentSealer implements IntentPayloadSealer {
   const DeviceKeyIntentSealer({LocalStoreKeyCustodian? custodian})
-      : _custodian = custodian;
+      : _custodian = custodian,
+        _open = null;
+
+  const DeviceKeyIntentSealer._(this._custodian, this._open);
 
   final LocalStoreKeyCustodian? _custodian;
+  final _OpenKey? _open;
+
+  /// Shared by every sealer over one open database, and collected with it.
+  static final _opens = Expando<_OpenKey>();
 
   @override
   Future<String> seal(
@@ -67,6 +78,36 @@ final class DeviceKeyIntentSealer implements IntentPayloadSealer {
       jsonEncode([_sealVersion, p.principalId, p.tenantId, p.schoolId]);
 
   Future<Uint8List> _partitionKey(String context) async {
+    final prk = await _extractedKey();
+    final derived = Uint8List(ConductDraftCipher.keyBytes);
+    HKDFKeyDerivator(SHA256Digest())
+      ..init(
+        HkdfParameters(
+          prk,
+          derived.length,
+          null,
+          Uint8List.fromList(utf8.encode(context)),
+          true,
+        ),
+      )
+      ..deriveKey(null, 0, derived, 0);
+    return derived;
+  }
+
+  Future<Uint8List> _extractedKey() async {
+    final open = _open;
+    if (open == null) return _readAndExtract();
+    final pending = open.extracted ??= _readAndExtract();
+    try {
+      return await pending;
+    } on Object {
+      // A refused read is retried by the next call.
+      if (identical(open.extracted, pending)) open.extracted = null;
+      rethrow;
+    }
+  }
+
+  Future<Uint8List> _readAndExtract() async {
     final Uint8List? storeKey;
     try {
       storeKey = await (_custodian ?? SecureLocalStoreKeyCustodian()).read();
@@ -76,17 +117,23 @@ final class DeviceKeyIntentSealer implements IntentPayloadSealer {
     if (storeKey == null) {
       throw const IntentSealFailure('no local store key');
     }
-    final derived = Uint8List(ConductDraftCipher.keyBytes);
-    HKDFKeyDerivator(SHA256Digest())
-      ..init(
-        HkdfParameters(
-          storeKey,
-          derived.length,
-          null,
-          Uint8List.fromList(utf8.encode(context)),
-        ),
-      )
-      ..deriveKey(null, 0, derived, 0);
-    return derived;
+    return HKDFKeyDerivator(SHA256Digest()).extract(null, storeKey).key;
   }
 }
+
+final class _OpenKey {
+  Future<Uint8List>? extracted;
+}
+
+/// [sealer] bound to the open [database]; other sealers are returned as they
+/// are.
+IntentPayloadSealer sealerForOpen(
+  IntentPayloadSealer sealer,
+  Object database,
+) =>
+    sealer is DeviceKeyIntentSealer
+        ? DeviceKeyIntentSealer._(
+            sealer._custodian,
+            DeviceKeyIntentSealer._opens[database] ??= _OpenKey(),
+          )
+        : sealer;

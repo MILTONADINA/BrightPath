@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=109 UNCATALOGUED=4507 NOT-ENABLED=621; unsuppressed failures=5128. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=109 UNCATALOGUED=4504 NOT-ENABLED=621; unsuppressed failures=5125. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -2831,8 +2831,6 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AssessmentDetail / /grades/assessment/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ClassGradeEntry / /grades/class-entry | AcademicAssessmentAssignmentsController_mine | GET /api/v1/academic/assessment-assignments | — | no | UNCATALOGUED | apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:65 |
-| ClassGradeEntry / /grades/class-entry | AcademicAssessmentReadController_list | GET /api/v1/academic/assessments | — | no | UNCATALOGUED | apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:76 |
 | ClassGradeEntry / /grades/class-entry | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
@@ -2844,7 +2842,6 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationDraftAssessmentsController_listDraftAssessments | GET /api/v1/academic-publication/grades/draft-assessments | publication.grade.draft.assessments.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:268 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ClassGradeEntry / /grades/class-entry | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:39 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |

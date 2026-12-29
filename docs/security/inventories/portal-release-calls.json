@@ -14,10 +14,10 @@
   "catalogue_entry_count": 205,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 4507,
+    "UNCATALOGUED": 4504,
     "NOT-ENABLED": 621
   },
-  "failures": 5128,
+  "failures": 5125,
   "screens": [
     {
       "route": "/teacher/home",
@@ -826,7 +826,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 27
+      "call_sites": 24
     },
     {
       "route": "/grades/manager",
@@ -66984,46 +66984,6 @@
     {
       "screen": "ClassGradeEntry",
       "route": "/grades/class-entry",
-      "operation": "AcademicAssessmentAssignmentsController_mine",
-      "binding": "GET /api/v1/academic/assessment-assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:65",
-      "column": 30,
-      "source_path": "/academic/assessment-assignments",
-      "expression": "backendApi.get<KeysetPage<AssessmentAssignment>>(",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
-        "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:60"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassGradeEntry",
-      "route": "/grades/class-entry",
-      "operation": "AcademicAssessmentReadController_list",
-      "binding": "GET /api/v1/academic/assessments",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:76",
-      "column": 30,
-      "source_path": "/academic/assessments",
-      "expression": "backendApi.get<KeysetPage<AssessmentDefinitionVersion>>(",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
-        "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:60"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassGradeEntry",
-      "route": "/grades/class-entry",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
       "catalogue_id": null,
@@ -67036,7 +66996,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -67058,7 +67018,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -67080,7 +67040,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -67102,7 +67062,7 @@
       "expression": "backendApi.put<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts:76",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:159"
@@ -67124,7 +67084,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts:39",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:176"
@@ -67146,7 +67106,7 @@
       "expression": "backendApi.post<BulkDraftPreview>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:192"
@@ -67168,7 +67128,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:204"
@@ -67190,7 +67150,7 @@
       "expression": "backendApi.get<GradeDraftCohort>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:246"
       ],
       "allowlist_reason": null
@@ -67210,7 +67170,7 @@
       "expression": "backendApi.get<{ items: DraftAssessment[]; next_cursor: string | null }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:41",
         "apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx:17",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:265"
       ],
@@ -67267,26 +67227,6 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassGradeEntry",
-      "route": "/grades/class-entry",
-      "operation": "AssessmentsReadController_findOne",
-      "binding": "GET /api/v1/assessments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
-      "column": 26,
-      "source_path": "/assessments/{*}",
-      "expression": "backendApi.get<Assessment>(`/assessments/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:53",
-        "apps/portal/src/lib/api/grades/assessments.ts:38"
       ],
       "allowlist_reason": null
     },

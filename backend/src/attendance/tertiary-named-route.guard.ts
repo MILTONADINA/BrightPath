@@ -57,12 +57,7 @@ export class TertiaryNamedRouteGuard extends RolesGuard {
       principalLivenessFailure(snapshot)
     )
       return false;
-    assertNoSuppliedTenantMismatch(
-      request,
-      tenantId,
-      userId,
-      this.refusals,
-    );
+    assertNoSuppliedTenantMismatch(request, tenantId, userId, this.refusals);
     const schools = grantSchools(
       await requestSchoolCapabilityGrants(this.store, request, {
         tenantId,

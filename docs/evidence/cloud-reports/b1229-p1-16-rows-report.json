@@ -1,6 +1,7 @@
 {
   "verdict": "PARTIAL",
   "verdict_line": "PARTIAL: the earlier P1 16 rows work is merged onto dev 76dd5762a5 and its spec tests pass, but the rows it covers stay PENDING and the six-point bar is not met.",
+  "head": "843833f8995a596ef4ddd27e28253fb38809a055 (code head; only this report is committed after it)",
   "base": "feature/cloud-p1-16-rows-joined-fix2-20261222 at 5d9561da16",
   "dev_head": "76dd5762a549d363c5c39f3279b58c0402346a57 (newer than the 663dc5a435 the brief names; dev moved during the session and was merged a second time)",
   "branch": "feature/cloud-b1229-p1-16-rows",
@@ -8,7 +9,7 @@
     "P1 16 (rows)": {
       "state": "PARTIAL. No row is proven in whole; G1.6 and G3.3 stay PENDING with their citations re-read.",
       "1_real_route_or_routed_screen": "NOT HELD as a whole. Some row tests run a real route with only the session stubbed; others run a build step, a single upload function or a dialog.",
-      "2_backend_admits_stored_holder": "NOT HELD. The G3.2, G3.5, G3.6 and G4.5 backend tests replace role or capability guards, which the admitting-case rule does not allow. The harnesses were not rebuilt.",
+      "2_backend_admits_stored_holder": "NOT HELD. Guards replaced, from git grep overrideGuard over the row-proof files: g16 and g33-g34 SupabaseGuard only (the session); g31 PasswordLoginBudgetGuard; g32, g35 and g36 SupabaseGuard and RolesGuard; g45 upload lifecycle SupabaseGuard, RolesGuard, FileIssuanceAdmissionGuard, DurableProcessAdmissionGuard and ProviderCustodyAdmissionGuard. Replacing RolesGuard or another authorization guard is not allowed by the admitting-case rule. The harnesses were not rebuilt.",
       "3_capability_ids": "NOT APPLICABLE: no screen or capability id was added.",
       "4_stored_record_written_by_product_chain": "NOT HELD: the row tests seed or double their stores.",
       "5_way_in": "NOT APPLICABLE: no screen was added.",
@@ -25,15 +26,16 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md lines 277, 305, 315"
     },
     {
-      "criterion": "Three row-proof titles claim only what they assert (follow-up and title notes of cloud-verify-p1-16-rows-joined-report.json)",
+      "criterion": "Four row-proof titles claim only what they assert",
       "clause": "Same ledger rules; a title is a claim about its test",
-      "test": "the g31, g32 and g45 portal files",
-      "red": "none: title-only change, no assertion changed",
-      "green": "each file passes (see spec_tests)",
+      "test": "the g31, g32, g12 and g45 portal files",
+      "red": "git grep -nE \"opaque HttpOnly cookie|legacy password, TOTP|sends the bytes only|UNKNOWN_OPERATION at manifest admission and nothing is stored\" over backend/src and apps/portal/src/tests at 5d9561da16: 4 lines",
+      "green": "the same command after the edit: 0 lines; each of the four files passes",
       "code": [
         "backend/src/auth/g31-bff-boundary.row-proof.spec.ts:284 ('opaque' removed)",
-        "backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts ('password' removed)",
-        "apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts ('sends the bytes' now 'sends one PUT')"
+        "backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts:101 ('password' removed)",
+        "apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts:67 ('sends the bytes' is now 'sends one PUT')",
+        "backend/src/release-control/g12-family-label-admission.row-proof.spec.ts:121 (no longer reads as if a catalogued id is stored)"
       ]
     }
   ],
@@ -71,7 +73,7 @@
   "changed_assertions": [],
   "changed_records": [
     "G1.6: citation moved to separation-of-duty.census.spec.ts:177. Gap text unchanged; the census still lists 5 open findings.",
-    "G3.3 gap text, old: 'Positive, negative and revocation-between-requests proofs do not cover every enabled operation.' New: 'Positive, negative and revocation-between-requests scenarios do not cover every enabled operation: the closed NOT_PROVEN list has none, and unmapped route bindings have no scenario row.' Cited line is now 'const NOT_PROVEN' (:441). The row stays PENDING, closer ENG."
+    "G3.3 gap text, old: 'Positive, negative and revocation-between-requests proofs do not cover every enabled operation.' New: 'Positive, negative and revocation-between-requests scenarios do not cover every enabled operation: the closed NOT_PROVEN list has none.' Cited line is now 'const NOT_PROVEN' (:441). The row stays PENDING, closer ENG."
   ],
   "design_choices": [
     "Only G1.6 and G3.3 are marked as re-read at 76dd5762a5. The map's base commit is unchanged because the other rows were not re-read.",
@@ -100,6 +102,9 @@
     "101f1438f0 style(p1-16): format the upload client test",
     "2310e5b026 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p1-16-rows",
     "cd930fa460 docs(p1-16): re-point rows G1.6 and G3.3 after the newer dev head",
+    "2f9566766c docs(p1-16): report for the rows work joined onto current dev",
+    "7b062d519c test(p1-16): say what the family-label admission test refuses",
+    "843833f899 docs(p1-16): keep the G3.3 gap text to what the cited list shows",
     "this report"
   ],
   "owner_must_add": [],
@@ -107,6 +112,7 @@
     "Product findings, left to the other P1 16 builder and not re-checked at this head: M1 (apps/portal/src/components/fees/RecordPaymentDialog.tsx, money) in cloud-verify-p1-16-product-report.json; U1 to U5 (ManageRolesDialog.tsx, queryClient.ts, StaffTable.tsx) in cloud-verify-manage-roles-dialog-recheck-report.json.",
     "F1 of the fix2 verification: most rows still have no counting title; several wait on Docker, a host, a reviewer or the owner.",
     "Defects left open from the row builds: family labels accepted as requirement_id (G1.2) and the G3.6 sanitize-then-slice defect.",
+    "Verifier reports not read: cloud-verify-auto-build-p1-16-20261222, its fix1 branch, and the manage-roles-f1-dev-recheck branches.",
     "Prettier reports PREFLIGHT_CHECKLIST.md and cloud-build-p1-16-report.json as unformatted, as they were before this session; not reformatted because rows cite line numbers.",
     "No Docker, browser, device, whole suite, lint script or other gate section was run. The /verify battery was not run (owner order: spec tests only)."
   ],
@@ -115,5 +121,6 @@
     "Before the first edit the tree was switched once, detached, to 5d9561da16 to run the ledger test there (74 pass), then switched back.",
     "Some commands were chained, looped or scripted, against the one-plain-command rule. The row and title edits were applied by script, so the repository's edit hooks did not run on them.",
     "No MCP tool or connector was called. No pull request."
-  ]
+  ],
+  "merges": "Both merges of origin/dev (to 663dc5a435, then to 76dd5762a5) had no conflicts."
 }

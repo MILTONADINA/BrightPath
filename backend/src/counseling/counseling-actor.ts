@@ -1,5 +1,5 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { requireActorId } from '../common/require-actor-id';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireCounselingScope } from './counseling-organization-scope.helper';
 
@@ -10,14 +10,20 @@ export interface CounselingActor {
 
 /**
  * The verified caller of a counseling request. Tenant and actor come only from
- * the verified JWT (never the body); both fail closed when absent.
+ * the verified JWT (never the body); both fail closed when absent, and an
+ * impersonated request is refused (403), so no grant of the target is lent.
  */
 export function counselingActor(req: {
-  user?: { sub?: string; tenant_id?: string };
+  user?: {
+    sub?: string;
+    tenant_id?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
 }): CounselingActor {
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
-    actorId: requireActorId(req.user?.sub),
+    actorId: requestGrantPrincipalId(req),
   };
 }
 

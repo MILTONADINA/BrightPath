@@ -1,0 +1,98 @@
+{
+  "verdict": "FIX",
+  "head": "ec87535bcdadbc7e76d9921b497a22496617afa3",
+  "head_note": "The brief pins 8f24197567, but the base branch has moved two commits on (8925769c4f, ec87535bcd). They change one spec file (tertiary-lifecycle-chain.route.spec.ts: titles, comments, one added refusal assertion) and the builder report; no product code. The current head was judged and this branch is cut from it.",
+  "summary": "Every finding of the repaired verdict is answered as ruling BM-220 directs, and the spec tests and type check pass. The verdict is FIX only because ratchet [44] is red on this head (a red one is a FIX under the rules).",
+  "criteria": [
+    {
+      "item": "Repaired HIGH: J149 admitted through a seeded role label",
+      "result": "CLOSED AS RULED (retitle, BM-220), not by a binding",
+      "evidence": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts:6 and :150 say it is not an admitting case; assertions unchanged. A grant-only person is still refused by RolesGuard (tertiary-lifecycle-chain.route.spec.ts:349-360, passes)."
+    },
+    {
+      "item": "Repaired MEDIUM: J149 records written straight into the double",
+      "result": "CLOSED for the new chain spec; the older spec keeps its seeds and says so",
+      "evidence": "Model and grant are written through routes at tertiary-lifecycle-chain.route.spec.ts:278-325; role labels are still seeded at :76."
+    },
+    {
+      "item": "Repaired MEDIUM: no J147 or J148 route test",
+      "result": "CLOSED as successful writes, NOT as admitting cases",
+      "evidence": "tertiary-lifecycle-chain.route.spec.ts:278 (J148) and :313 (J147) pass; both families are listed at backend/src/approver-grants/approver-families.ts:87-88; callers hold seeded role labels."
+    },
+    {
+      "item": "Repaired MEDIUM: grantee membership check reads user_roles",
+      "result": "OPEN BY RULING (not rebound); refusal test is honest today",
+      "evidence": "tertiary-grant-lifecycle.service.ts:68-75. With it.failing changed to it in a temporary copy (deleted after the run): RP-5 'Expected: 201 Received: 404', RP-6 'Expected: 404 Received: 201', the other 4 pass (spec lines :365 and :372)."
+    },
+    {
+      "item": "Repaired LOW: no other-tenant or other-school grant row seeded",
+      "result": "NOT DONE (builder says so)",
+      "evidence": "docs/evidence/cloud-wave-f-route-tests-report.json, repair_round_1.not_done."
+    },
+    {
+      "item": "Repair report: tests, type check, two required checks, [36], [43]",
+      "result": "CONFIRMED",
+      "evidence": "6/6 and 1/1 passed; tsc exit 0; unbounded-queries 'PASS: 8593 backend files, 1770 findMany calls, zero unbounded'; god-files 'PASS: 8359 source files scanned with four per-tree floors'; [36] exit 0; [43] 'PASS'."
+    },
+    {
+      "item": "Repair report: [44] is red and predates the repair",
+      "result": "CONFIRMED",
+      "evidence": "check-cross-surface-source-proofs.mjs: 'backend backend/src/common/errors/error-contract-wave-f.spec.ts: 1 > 0'. The repair did not change that file and it is not on origin/dev. check-behavioural-proofs.mjs passes."
+    },
+    {
+      "item": "Repair report: merge conflict resolutions",
+      "result": "CONFIRMED, no new release catalogue failure",
+      "evidence": "Remerge diffs show only markers and a closing block in release-catalogue.entries.ts and schema.prisma. The release catalogue check's failure lines at this head equal the union of those at e6a74c638a and origin/dev 6044e217d4."
+    },
+    {
+      "item": "Repair report: feature-85 rows RP-1 to RP-6 and the grantor/grantee question",
+      "result": "CONFIRMED",
+      "evidence": "features/feature-85-tertiary-attendance-capture.md:404-417. The cited line judges the grantee, so RP-6 tests the grantee."
+    },
+    {
+      "item": "Tenant and school boundary; permission and sign-in checks against dev",
+      "result": "NO CROSSING OR WEAKENING FOUND, by reading, in the repair and the grant, rule and compute services its tests drive",
+      "evidence": "Since e6a74c638a the repair's own commits change specs, the builder report and feature-85, plus the conflict resolutions; no guard. Grant, revoke, rule publish and compute reads and writes carry tenant_id and organization_id. The rest of the wave f diff against dev was not judged."
+    },
+    {
+      "item": "Admitting cases over the real route with access_grants only",
+      "result": "NOT MET: no admitting case exists for J147, J148 or J149",
+      "evidence": "RP-1 to RP-3 use role-label holders and say so; RP-4 shows the grant-only refusal. BM-220 allows the retitle for J149 and defers the rebind that all three need."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "Ratchet [44] (cross-surface source-only proof) is red on this head",
+      "file": "backend/src/common/errors/error-contract-wave-f.spec.ts",
+      "what": "Debt 1 against a baseline of 0. It predates this repair but belongs to the wave f branch and would arrive with a join. The builder reported it and left it. Fix the spec; do not raise the baseline."
+    }
+  ],
+  "follow_ups": [
+    "J147, J148 and J149 are not finished under the six-point bar (points 2 and 4) until the tertiary controllers declare the staff admission and the grantee check is rebound.",
+    "RP-5 and RP-6 are it.failing, which accepts any failure. The database double answers unknown raw SQL with no rows (tertiary-lifecycle-chain.route.spec.ts:128), so a rebind that reads grants by raw SQL would leave RP-5 quietly failing. The rebind piece should confirm both flip.",
+    "RP-4's person holds a staff grant but no tertiary capability grant, so after the staff admission is declared it needs a capability grant before it can be inverted to an admitting case.",
+    "The chain spec's cases depend on order (RP-3 uses the records of RP-1 and RP-2).",
+    "Join step: scripts/check-release-catalogue.mjs exits 1 at this head with 82 failures (entries=265), 76 already at e6a74c638a and 6 also on origin/dev. The repair report does not mention it."
+  ],
+  "owner_questions": [
+    "BM-220 names J149 for the retitle. The builder applied the same non-admitting wording to J147 and J148 because the deferred rebind blocks them too. Default taken here: accepted, not raised as a finding."
+  ],
+  "checks": {
+    "spec_tests": [
+      "tertiary-lifecycle-chain.route.spec.ts: Tests: 6 passed, 6 total",
+      "tertiary-engagement-compute.route.spec.ts: Tests: 1 passed, 1 total"
+    ],
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "gate_36": "PASS",
+    "gate_43": "PASS",
+    "gate_44": "FAIL",
+    "unbounded_queries": "PASS: 8593 backend files, 1770 findMany calls, zero unbounded",
+    "god_files": "PASS: 8359 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Current origin/dev (6044e217d4) was not merged and nothing was re-run on a merged tree; git merge-tree reports no conflict.",
+    "The rest of the wave f build (its other routes, migrations and catalogue rows) was not judged.",
+    "Gate [72], the migration RLS, restore-note and wire-contract checks were not run; the repair adds no migration, route or money column."
+  ]
+}

@@ -202,6 +202,10 @@ Acceptance of the placement route (PROVISIONAL, ledger BM-152):
 - **AS-PR-AC6**: A staff member without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for a placed learner, an unknown learner, a placeable learner and a replayed intent, and no placement is returned.
 - Every refusal above writes nothing.
 
+Acceptance of the welfare event write order (BP-BOARDING-WELFARE-001; PROVISIONAL, ledger BM-185):
+
+- **AS-WE-AC1**: A caller who holds no `WELFARE_WRITE` in scope gets the same 403 "Welfare capability required for this learner" for an unknown learner and a real one, and nothing is written; the duty is asked before the learner is read.
+
 ## Assumptions
 
 - FIRST_SCHOOL_PORTAL_V1 (draft) lists none of the nine boarding rows; the LB-04 planning default is a fee-charging day school with "no boarding, transport or clinic". The family is specified in full but ships disabled.

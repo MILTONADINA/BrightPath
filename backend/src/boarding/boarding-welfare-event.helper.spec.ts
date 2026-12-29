@@ -375,11 +375,22 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     expect(typeof page.meta.nextCursor).toBe('string');
   });
 
-  it('US-06.9 / FR-009 answers an out-of-school learner or a foreign-school read with the same not-found (INV-AUTHZ-025)', async () => {
+  it('US-06.9 / FR-009 tells nothing apart about an out-of-school learner and an unknown one (INV-AUTHZ-025)', async () => {
     const db = makeDb();
-    await expect(
-      recordWelfareEvent(db.prisma, TENANT, MATRON, dto(), OTHER_SCOPE),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    // No duty in that scope: the record refusal comes before any learner read.
+    for (const changes of [{}, { learner_id: 'unknown-learner' }]) {
+      await expect(
+        recordWelfareEvent(
+          db.prisma,
+          TENANT,
+          MATRON,
+          { ...dto(), ...changes },
+          OTHER_SCOPE,
+        ),
+      ).rejects.toMatchObject({
+        message: 'Welfare capability required for this learner',
+      });
+    }
     await expect(
       listWelfareEvents(
         db.prisma,

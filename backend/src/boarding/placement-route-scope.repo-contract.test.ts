@@ -338,3 +338,63 @@ describe('BP-BOARDING-PLACE-001 placement route admission', () => {
     await expect(placed()).resolves.toBe(1);
   });
 });
+
+// RolesGuard still asks this route for a role label, so these callers hold one.
+describe('BP-BOARDING-WELFARE-001 welfare event write order', () => {
+  const label = (person: string) =>
+    prisma.user_roles.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: school,
+        user_id: person,
+        role: 'teacher',
+      },
+    });
+  const record = (learnerId: string) =>
+    request(app.getHttpServer()).post('/api/v1/boarding/welfare-events').send({
+      intent_id: randomUUID(),
+      learner_id: learnerId,
+      category: 'WELFARE_SUPPORT',
+      detail: 'Proof note',
+    });
+  const events = () =>
+    prisma.boarding_welfare_events.count({ where: { tenant_id: tenant } });
+
+  beforeAll(async () => {
+    await label(placer);
+    await label(other);
+    await prisma.boarding_welfare_assignments.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: school,
+        dormitory_id: home.dormitory,
+        staff_user_id: placer,
+        capability: 'WELFARE_WRITE',
+        granted_by: other,
+        granted_at: new Date('2026-01-01Z'),
+      },
+    });
+  });
+
+  it('AS-WE-AC1: without WELFARE_WRITE an unknown and a real learner answer alike', async () => {
+    caller = other;
+    const answers: unknown[] = [];
+    for (const id of [learner, ref(35)]) {
+      const res = await record(id);
+      answers.push(answer(res));
+    }
+    expect(answers).toEqual(
+      [learner, ref(35)].map(() => ({
+        status: 403,
+        refusal: 'Welfare capability required for this learner',
+      })),
+    );
+    await expect(events()).resolves.toBe(0);
+  });
+
+  it('AS-WE-AC1: the holder of WELFARE_WRITE still records', async () => {
+    caller = placer;
+    expect((await record(learner)).status).toBe(201);
+    await expect(events()).resolves.toBe(1);
+  });
+});

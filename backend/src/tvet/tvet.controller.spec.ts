@@ -759,7 +759,9 @@ describe('TvetController', () => {
 
   describe('getPendingLogbooksCount', () => {
     it('should call service with tenant_id', () => {
-      controller.getPendingLogbooksCount(mockReq());
+      controller.getPendingLogbooksCount(
+        Object.assign(mockReq(), { authorizedRoles: ['admin'] }),
+      );
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
@@ -1595,7 +1597,9 @@ describe('TvetController', () => {
     });
 
     it('getPendingLogbooksCount with tenant present', () => {
-      controller.getPendingLogbooksCount(mockReq());
+      controller.getPendingLogbooksCount(
+        Object.assign(mockReq(), { authorizedRoles: ['admin'] }),
+      );
       expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
         undefined,

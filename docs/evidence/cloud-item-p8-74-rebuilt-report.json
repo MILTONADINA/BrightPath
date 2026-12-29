@@ -1,0 +1,122 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "The branch is rebuilt on dev without a74753b017 and 779ddfecb9, the proposal is a new file under docs/evidence/proposals, and docs/product is unchanged. The proposal itself still covers 28 rows only (see not_done).",
+  "branch": "feature/cloud-item-p8-74-rebuilt-20261222",
+  "base": "b197fcd8c6384614a494c0d48f9e8d64579ac529",
+  "head_before_report": "5a73dc3b82a674f60f504d8a49537d04643188c2",
+  "docs_product_diff": {
+    "command": "git diff --stat origin/dev...HEAD -- docs/product",
+    "output": ""
+  },
+  "cherry_picked": [
+    { "from": "152bf23148", "to": "cde4be2930" },
+    { "from": "78c7a37464", "to": "c7b31e26ad" },
+    { "from": "4d9566bc", "to": "40df826137" },
+    { "from": "59f82c83", "to": "36a224e8d4" }
+  ],
+  "dropped": ["a74753b017", "779ddfecb9"],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "PROPOSED-F61-FP-01 (features/feature-61-full-platform-coverage.md:56)",
+      "test": "backend/src/common/full-platform-release-profile.repo-contract.test.ts 'FP-01 is an unapproved, unlisted, unsigned draft'",
+      "red": "Expected: \"DRAFT, PROVISIONAL, unapproved\" / Received: undefined",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:14"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "PROPOSED-F61-FP-02 (features/feature-61-full-platform-coverage.md:57)",
+      "test": "same file 'FP-02 carries every commercial and dependency row once, none enabled'",
+      "red": "- Expected  - 30 / + Received  +  1",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:74"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "PROPOSED-F61-FP-03 (features/feature-61-full-platform-coverage.md:58)",
+      "test": "same file 'FP-03 cites a defined source with a stated authority for every term'",
+      "red": "Matcher error: received value must not be null nor undefined / Received has value: undefined",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:28"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "PROPOSED-F61-FP-04 (features/feature-61-full-platform-coverage.md:59)",
+      "test": "same file 'FP-04 lists every known conflict and each named row cites it'",
+      "red": "Expected: true / Received: false",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:112"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "PROPOSED-F61-FP-05 (features/feature-61-full-platform-coverage.md:60)",
+      "test": "same file 'FP-05 cites only code that exists at this revision'",
+      "red": "Matcher error: received value must not be null nor undefined / Received has value: undefined",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:74"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "PROPOSED-F61-FP-06 (features/feature-61-full-platform-coverage.md:61), feature 61 FR-004",
+      "test": "same file 'FP-06 makes no availability claim while nothing is enabled'; backend/src/common/full-platform-coverage-claims.scan.spec.ts (scans feature 61, which this branch edits)",
+      "red": "Expected: > 0 / Received: 0",
+      "green": "Tests: 6 passed, 6 total; claim scan: Tests: 7 passed, 7 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:1"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "test": "full-platform-release-profile.repo-contract.test.ts, PROFILE_PATH (all six tests)",
+      "old": "docs/product/release-profiles/FULL_PLATFORM_V1.md",
+      "new": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md"
+    },
+    {
+      "test": "FP-01",
+      "old": "fields.get('Status') is 'DRAFT, unapproved'",
+      "new": "fields.get('Status') is 'DRAFT, PROVISIONAL, unapproved'; fields.get('For') is 'The owner'; the text contains 'is not a release profile'"
+    }
+  ],
+  "checks": {
+    "tsc_backend": "exit 0, no output",
+    "prettier": "--check on the repointed test file: All matched files use Prettier code style!",
+    "unbounded_queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors",
+    "repo_contract_test": "Tests:       6 passed, 6 total (run with -c jest.repo-contract.config.js; the default backend config does not match *.repo-contract.test.ts)",
+    "claim_scan_spec": "Tests:       7 passed, 7 total"
+  },
+  "commits": [
+    "cde4be2930 docs(features): propose full-platform release profile clauses in feature 61",
+    "c7b31e26ad test(release): specify the unsigned full-platform release profile (red)",
+    "40df826137 docs(evidence): report for the full-platform release profile redraft",
+    "36a224e8d4 docs(evidence): mark the redraft partial and record the review fixes",
+    "2612e3195a docs(features): point the full-platform profile clauses at an evidence proposal",
+    "d0518aaf94 test(release): read the full-platform proposal from docs/evidence (red)",
+    "5a73dc3b82 docs(evidence): propose the full-platform release profile as a provisional draft for the owner",
+    "this report"
+  ],
+  "design_choices": [
+    "The proposal is the text of 779ddfecb9 with a new title, header and field table that mark it DRAFT, PROVISIONAL, for the owner and not a release profile; Q-1 says 'the proposed profile'. Terms, rows and questions are otherwise unchanged.",
+    "The tests are repointed, not dropped, so every clause keeps its proof. The clauses in feature 61 now name the new path.",
+    "The test file keeps its name, so the earlier report and the clauses still point at it.",
+    "The cherry-picked docs/evidence/cloud-item-p8-74-report.json is left as brought over. It is historical: it describes the old branch, its profile path under docs/product and its join steps. This report supersedes it.",
+    "No migration, module, route, DTO or catalogue entry. Migration version: none."
+  ],
+  "owner_questions": {
+    "where": "Q-1 to Q-13 in section 5 of the proposal",
+    "default_taken": "For all of them: nothing enabled, nothing charged, nobody admitted."
+  },
+  "owner_must_add": [
+    "Answers to Q-1 to Q-13.",
+    "A decision on whether the proposal becomes a release profile; only then does a file go under docs/product/release-profiles.",
+    "A signed decision record of the trial and payment orders of 2026-12-22."
+  ],
+  "not_done": [
+    "The register rows outside the 28 are not partitioned.",
+    "The SMS terms (T-09, T-10) name no communication-provider row such as BP-COMMS-PROVIDER-CHANNEL-001.",
+    "No independent subset review, no global acceptance cell dispositions, no signature.",
+    "The term and source wording was carried over from 779ddfecb9 and was not re-read against the cited orders.",
+    "Join step, not done here: the optional CLAIM_SCAN_DOC_PATHS entry for the proposal (backend/src/common/full-platform-coverage-claims.scan.ts with scripts/vendor-backend-jest-inputs.mjs), so the FR-004 scan spec covers it in the canonical mount. Today only the repo-contract test scans it.",
+    "Not run, per the owner order of 05:45: gate sections, features/check_specs.py, the canonical backend verification, /verify."
+  ]
+}

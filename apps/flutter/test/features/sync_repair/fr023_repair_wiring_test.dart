@@ -26,6 +26,7 @@ SyncOperation _op(
       entityId: 'entity-$id',
       data: {'id': 'entity-$id'},
       tenantId: tenantId,
+      organizationId: 'org-a',
       userId: userId,
       status: status,
       timestamp: timestamp,
@@ -53,8 +54,19 @@ class _FakeRepairApi implements SyncRepairApi {
 
 const _allow = SyncRepairPolicy(resetFailed: true);
 
+SyncRepairDeviceState _device(List<SyncOperation> ops) => (
+      operations: ops,
+      tenantId: 'tenant-1',
+      userId: 'user-a',
+      schoolId: 'org-a',
+    );
+
 SyncRepairScope _scope(List<SyncOperation> ops) => buildSyncRepairScope(
-    operations: ops, tenantId: 'tenant-1', userId: 'user-a',);
+      operations: ops,
+      tenantId: 'tenant-1',
+      userId: 'user-a',
+      schoolId: 'org-a',
+    );
 
 void main() {
   final ops = [
@@ -70,8 +82,10 @@ void main() {
       final scope = _scope(ops);
       expect(scope.unsyncedCount, 2);
       expect(scope.lockedForeignCount, 2);
-      expect(scope.ownUnsynced.map((op) => op.id),
-          isNot(contains('foreign-user')),);
+      expect(
+        scope.ownUnsynced.map((op) => op.id),
+        isNot(contains('foreign-user')),
+      );
     });
 
     test('recovery point is the oldest own unsynced intent', () {
@@ -87,6 +101,7 @@ void main() {
         operations: ops,
         tenantId: 'tenant-1',
         userId: null,
+        schoolId: 'org-a',
       );
       expect(scope.unsyncedCount, 0);
       expect(scope.lockedForeignCount, 4);
@@ -109,6 +124,7 @@ void main() {
         policy: SyncRepairPolicy.denyAll,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: api,
         discardOwnFailed: (_, __) async => ++deletes,
         tenantId: 'tenant-1',
@@ -126,6 +142,7 @@ void main() {
         policy: _allow,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: _FakeRepairApi(acknowledged: false),
         discardOwnFailed: (_, __) async => ++deletes,
         tenantId: 'tenant-1',
@@ -145,6 +162,7 @@ void main() {
         policy: _allow,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: api,
         discardOwnFailed: (userId, tenantId) async {
           deletedUser = userId;
@@ -168,6 +186,7 @@ void main() {
         policy: _allow,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: _FakeRepairApi(),
         discardOwnFailed: (_, __) async => fail('must not delete'),
         tenantId: 'tenant-1',

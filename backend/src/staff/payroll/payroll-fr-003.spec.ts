@@ -33,7 +33,7 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-003: export bytes bind the approved cohort, calculation, currency and masked payee projection', async () => {
+  it('FR-003: export bytes bind the approved cohort, calculation, currency and staff ids only', async () => {
     const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
@@ -51,7 +51,8 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
       `calculation=${calc.run.calculationDigest}`,
     );
     expect(retrieved.bytes).toContain('ZAR');
-    expect(retrieved.bytes).toContain('****7777');
+    expect(retrieved.bytes).toContain('\nstaff_id,currency,net_amount\n');
+    expect(retrieved.bytes).not.toContain('****');
     expect(meta.employeeCount).toBe(2);
     expect(meta.currency).toBe('ZAR');
   });
@@ -132,22 +133,18 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
       employeeCount: 2,
     });
 
-    // The payee projection binds each frozen payee account, its masked display value and the
-    // approved net in the run's currency; nothing in the bytes claims payment.
-    const payeeRows = file.bytes
-      .split('\n')
-      .filter((line) => line.startsWith('emp-'));
-    expect(payeeRows).toHaveLength(2);
-    for (const row of payeeRows) {
-      const [employeeId, payeeAccountId, accountMask, currency, net] =
-        row.split(',');
+    // Each person is named by staff id only, with the approved net in the run's
+    // currency; nothing in the bytes claims payment (D29-NOPAYEE-004).
+    const [, columns, ...staffRows] = file.bytes.trimEnd().split('\n');
+    expect(columns).toBe('staff_id,currency,net_amount');
+    expect(staffRows).toHaveLength(2);
+    for (const row of staffRows) {
+      const [employeeId, currency, net] = row.split(',');
       const approvedNet = calc.result.lines.find(
         (l) => l.employeeId === employeeId && l.kind === 'NET',
       );
       expect(currency).toBe('ZAR');
       expect(net).toBe(approvedNet?.amount);
-      expect(accountMask).toBe(`****${payeeAccountId.slice(-4)}`);
-      expect(accountMask).not.toBe(payeeAccountId);
     }
     expect(file.bytes).not.toMatch(/\b(paid|settled|accepted)\b/i);
 

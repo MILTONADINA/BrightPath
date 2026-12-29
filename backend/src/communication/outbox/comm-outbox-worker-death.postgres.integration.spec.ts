@@ -247,6 +247,7 @@ describeGuardedHistory(
         effect_id: expect.any(String),
         message_id: null,
         recipient_operation_id: null,
+        budget_version: 1,
       });
       worker.kill();
       expect(await worker.exit).toEqual({ code: null, signal: 'SIGKILL' });

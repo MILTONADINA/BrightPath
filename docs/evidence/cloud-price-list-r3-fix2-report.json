@@ -1,0 +1,310 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: F5 (money) is closed. F1 (blocker), F2, F3, F4 and F6 are open: each needs a file outside the lane, an edit to an existing migration, or an owner decision. A verified patch for the migration checks of F1 is committed as docs/evidence/platform-price-list-f1-owner.patch. Gate sections [72] and [93] are also red from this piece (O10, O11), as are [6], [62] and [73].",
+  "task": "lead-repair-price-list-r3-fix1 (repair round 2 of 2)",
+  "base": "fff39c4fcb7b04d50a4e17adeb59e5bb1e2d5677",
+  "branch": "feature/cloud-price-list-r3-fix2-20261222",
+  "enabled_or_activated": "nothing: no release catalogue, profile, capability, role, flag, module registration or seed change. No pull request, no merge.",
+  "migrations": [
+    "supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql (functions only)"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "status": "left",
+      "test": "node scripts/check-migration-rls.mjs; check-migration-review.mjs; check-restore-note-dependencies.mjs --check; generate-operation-catalogue.mjs --check",
+      "failing_line": "RLS: FAIL: migration RLS lint (dynamic EXECUTE in 20261223231700; six unclassified tables). Review: FAIL, 6 SCOPE_INVALID. Restore notes: 292 notes, 3 problems (1 inherited).",
+      "passing_line": "Closed part only, operation catalogue: generate-operation-catalogue --check: count=3332 unclassified=67 check",
+      "commit": "60a0ad17 (catalogue)",
+      "why_left": "The lint reads each migration file's own text, the scope-class header is read only in the file that creates the table, and the allowlist is pinned by size and hash. Closing these needs edits to existing migrations and to scripts. owner_must_add O1 is a patch tried in a throwaway worktree."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "left",
+      "test": "git grep for platform-price-list in scripts, .github and the package manifests",
+      "failing_line": "no gate, CI job or package script runs any platform-price-list proof",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Registration is scripts/ci-local-gates.sh. No gate globs docs/evidence, and a backend jest wrapper would read outside backend/ (gate [84])."
+    },
+    {
+      "id": "F3",
+      "severity": "low-medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Recount at approval, activation after a price is superseded and a maximum validity are owner decisions (needs_decision). Activation of an offer approved before its school was archived belongs to tenancy-lifecycle (owner_must_add O5). A database guard on tenant_subscription_terms inside the lane is possible and was not built: it cannot close this finding, it changes another module's activation path (answering 500 there), and it adds a restore-note dependency."
+    },
+    {
+      "id": "F4",
+      "severity": "low-medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "backend/src/tenancy-lifecycle, apps/portal and packages are outside the lane (owner_must_add O6)."
+    },
+    {
+      "id": "F5",
+      "severity": "medium (money)",
+      "status": "closed",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: R2F5 an approval that would cancel a scheduled price is refused until the approver names it (also R2F5 only the versions still scheduled are named..., R2F5 naming a version an approval would not replace...); price-list.controller.spec.ts :: passes the scheduled versions an approver names; price-list.service.spec.ts :: binds the named versions; platform-price-list-lifecycle.test.mjs :: the service passes the named scheduled versions to the database and reports the ones not named (failed with the service sending an empty list, passes restored)",
+      "failing_line": "R2F5 test 10 on fff39c4f: the three-argument approval answered ok:true and published the earlier price. Controller: expected 201 \"Created\", got 400 \"Bad Request\". Service: Expected constructor: DomainException, Received constructor: Error. Tests 11 and 12 failed on fff39c4f only because the function did not exist; their real red lines come from mutants r2f5_replaced_counted and r2f5_unreplaced_name_allowed.",
+      "passing_line": "ok 10, ok 11, ok 12; # tests 30 # pass 30 # fail 0; jest src/platform-pricing: Tests: 80 passed, 80 total",
+      "commit": "f9b6ffe7, 05e54f03 (service-to-database proof)",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "join step",
+      "status": "left",
+      "test": "backend/src/common/validation/openapi-projected-response.spec.ts",
+      "failing_line": "FR-008 publishes the schema of every @ProjectedResponse DTO: expect(received).toBeDefined(), Received: undefined (backend/openapi.json holds none of the pricing DTOs)",
+      "passing_line": "",
+      "commit": "60a0ad17 (operation catalogue entries only)",
+      "why_left": "backend/src/app.module.ts is outside the lane and the verifier recorded this as not builder work. The catalogue check does not need the import. Importing would add six operations to openapi.json and make the shared projection and both Dart SDKs stale; the legacy Dart SDK check already fails in this environment, so it could not be regenerated here. owner_must_add O2."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F5",
+      "clause": "FR-031 (features/feature-36-tenancy-lifecycle.md), amended first: the approver names every scheduled version the approval replaces",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: R2F5 (3 tests); 6 new mutants r2f5_*",
+      "red": "ok:true where {ok:false, reason:'supersedes_not_stated', would_supersede:[...]} was expected",
+      "green": "# tests 30 # pass 30 # fail 0; MUTANTS: 58; SURVIVORS: 0",
+      "code": "supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql; backend/src/platform-pricing/price-list.service.ts (approve); dto/price-list.dto.ts (PriceListVersionApproveDto); price-list-outcome.helper.ts; price-list.controller.ts"
+    }
+  ],
+  "design_choices": [
+    "F5: of the verifier's two options, the approver must state what is cancelled (fail closed). Which version is in force is unchanged. The approve body takes supersedes_version_ids; it must equal the set of scheduled approved versions dated after the draft, or the approval is refused with SAAS.OFFER.APPROVAL_CONFLICT, reason supersedes_not_stated and the ids in would_supersede. The older three-argument database function now names nothing, so it can never cancel a version.",
+    "F5 sweep: the same function serves price list, region map and trial terms; test 10 runs all three. The school offer approval replaces no version and refuses the new field.",
+    "Replaying an approval key with a different named list answers the first result. Nothing is written, and the named list is not stored.",
+    "F6: the module is not imported into AppModule (see the finding). The cost is one red backend spec, listed above."
+  ],
+  "needs_decision": [
+    {
+      "question": "Which approved price is in force (carried from round 1, now with the interim-correction case). Approving an earlier-dated correction cancels a scheduled rise; the approver now has to name it, so it is no longer silent.",
+      "option_a": "Keep supersession (built): the highest approved version number in force wins; the cancelled rise is drafted again if still wanted.",
+      "option_b": "Dates increase among approved versions, with a horizon the owner names and a two-operator withdraw."
+    },
+    {
+      "question": "A stale draft dated LATER than a correction can still be approved after it and takes over from its date (older than these repairs, verifier follow-up).",
+      "option_a": "Keep (current).",
+      "option_b": "Refuse a draft written before any later approval of its kind."
+    },
+    {
+      "question": "Should school offer approval recount students?",
+      "option_a": "Keep the drafted count (current).",
+      "option_b": "Recount and refuse when the amount differs."
+    },
+    {
+      "question": "May an approved offer be activated after its price is superseded?",
+      "option_a": "Yes (current).",
+      "option_b": "Activation refuses it (tenancy-lifecycle change)."
+    },
+    {
+      "question": "Is there a maximum offer validity?",
+      "option_a": "No bound (current).",
+      "option_b": "A bound the owner names."
+    }
+  ],
+  "changed_assertions": [
+    "platform-price-list-repair.test.mjs, 'F2 a far-future approved version is superseded...' and 'F2 a corrected version is what billing reads...': the correction was approved naming nothing; it now names the mistaken version. Same expected outcomes.",
+    "price-list.controller.spec.ts, 'drafts, approves, lists and reads in force': approve called with (ACTOR, ID, 'intent-3') became (ACTOR, ID, 'intent-3', undefined).",
+    "price-list.service.spec.ts, 'asks the approve capability for both approvals': bound values ['draft-1','actor-2','intent-3'] became ['draft-1','actor-2','intent-3','[]'].",
+    "platform-price-list-lifecycle.test.mjs and platform-price-list-repair-mutations.mjs: mutation anchors follow the approval body to the four-argument function.",
+    "platform-price-list-lifecycle.test.mjs: one test added (11 to 12); no existing expectation changed by it."
+  ],
+  "owner_must_add": [
+    "O1 (F1) Apply docs/evidence/platform-price-list-f1-owner.patch, then recompute ALLOWLIST_SIZE and ALLOWLIST_SHA256 at the join head. It edits existing migrations (header lines and static SQL in 20261223231700, header lines in 20261223231900, generated comment blocks in 20261110124439 and 20261110124452, one of which also repairs the inherited note for 20261222091000): do this only if none was applied to a tracked database (not verified). Tried in a throwaway worktree: RLS lint PASS (129 exemptions), migration review PASS, restore notes 0 problems, declarations 0 differ, check-migration-rls.test.mjs 71/71, shrink-only-ratchet.test.mjs 17/17. Gate [31] was not tried.",
+    "O2 (F6) backend/src/app.module.ts: import { PlatformPricingModule } from './platform-pricing/platform-pricing.module' and add PlatformPricingModule to imports. Then pnpm --filter backend swagger:export, node scripts/shared-ts-projection.mjs --write, bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write and bash scripts/mobile-dart-sdk.sh --write.",
+    "O3 Release catalogue (a red this piece causes since the catalogue was regenerated): node scripts/check-release-catalogue.mjs reports unmapped_new=6 for GET /api/v1/platform/pricing/versions, GET .../versions/in-force, POST .../versions, POST .../versions/:draftId/approve, POST .../schools/:schoolId/offers, POST .../school-offers/:offerId/approve. Each needs a typed entry under backend/src/release-catalogue. No baseline line was added.",
+    "O4 backend/src/auth/role-grants/role-grant-rebinding.spec.ts (a red this piece causes, present before this round): add \"platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority\" to DENY_ALL_INVENTORY.",
+    "O5 (F3) backend/src/tenancy-lifecycle/activation-offers.service.ts:64-65 and the activation path: do not offer or activate a price-list offer whose school is archived or inactive.",
+    "O6 (F4) backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts:22 add 'term' to the read enum, regenerate OpenAPI and clients; apps/portal/src/components/tenancy-lifecycle/TenantOffersPanel.tsx:42-46 add term: 'per term'.",
+    "O7 (F2) scripts/ci-local-gates.sh: run with floors node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs (30), and with TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx: platform-price-list-lifecycle.test.mjs (12) and platform-price-list-persistence.test.mjs (26).",
+    "O8 backend/src/tenancy-lifecycle/commercial-offer.service.ts:127: map the database refusal of a price list offer (42501) to SAAS.OFFER.APPROVAL_CONFLICT (carried from round 1).",
+    "O9 When SAAS.OFFER.APPROVAL_CONFLICT is registered in error-contract.registry.ts, allowlist the detail keys reason and would_supersede, or the approver no longer sees which versions to name.",
+    "O10 (gate [72], green at base 1ff0723bee, red from this piece) 15 new findings. Six FR-014: each pricing table without tenant_id needs a header block '-- Scope classes (...):' with lines '--   <table>   PLATFORM_CATALOGUE or CONTROL_PLANE   owner: <owner>; <notes>', and an independently reviewed entry in REVIEWED_CLOSED_CATALOGUE_CONTRACTS (backend/src/common/domain-persistence-contract/scope-class.helper.ts). Nine FR-008: a JSON_EXTENSION_REGISTRY entry (validator, index plan, migration cases) in json-boundary.helper.ts for platform_accepted_quotes.quote, platform_price_drafts.payload, platform_price_list_versions.payload and .tax, platform_region_map_versions.payload and .tax, platform_school_offers.request, platform_trial_term_versions.payload and .tax. The F1 patch does not clear [72]: the same 15 findings remain with it applied, because this check reads a different header form and different class names from the RLS lint. The -- Scope classes block may sit in a new, later migration: the parser takes the last declaration.",
+    "O11 (gate [93], red from this piece) platform_school_offers.amount_minor is an unmapped money field in the wire-contract inventory and scripts/wire-contract-inventory.json is stale. Map the field to its OpenAPI property (this needs the F6 import and regenerated openapi.json first; not tried), then node scripts/check-wire-contract-roundtrip.mjs --write. A new unmapped baseline line would grow a shrink-only list. The inventory is already reported stale at the base."
+  ],
+  "commits": [
+    "f9b6ffe7 fix(pricing): refuse an approval that would cancel a scheduled price the approver did not name",
+    "60a0ad17 chore(regen): operation catalogue with the price list and school offer routes",
+    "8344fa4b docs(pricing): verified patch for the migration checks an owner must apply",
+    "8719f034 docs(pricing): report of repair round 2",
+    "05e54f03 test(pricing): the named replacements reach the database through the real service",
+    "66e65a0e docs(pricing): report the added service proof, coverage and the two further gate reds",
+    "5ada466b docs(pricing): record the lifecycle mutant result after the added service test",
+    "5a403fe7 docs(pricing): every gate section's last line, with what is inherited and what this piece causes",
+    "(later commit) the last sections and report corrections"
+  ],
+  "checks": {
+    "repair proof": "# tests 30 # pass 30 # fail 0; MUTANTS: 58; SURVIVORS: 0; UNMUTATED EXIT: 0",
+    "lifecycle proof": "# tests 12 # pass 12 # fail 0; 20 mutants, SURVIVORS: 0; UNMUTATED EXIT: 0",
+    "persistence proof": "# tests 26 # pass 26 # fail 0; 39 mutants, SURVIVORS: 0",
+    "jest src/platform-pricing": "Tests: 80 passed, 80 total",
+    "jest src/common/errors": "Tests: 88 passed, 88 total",
+    "tsc --noEmit (backend)": "exit 0",
+    "eslint on the changed backend files": "exit 0 (one synckit environment warning)",
+    "backend build": "PASS: operation catalogue matches the built artifact (count=3332 built_routes=2916 withheld=332)",
+    "operation-catalogue script tests": "135 tests, 1 failed only because backend was not built; after the build backend-build-catalogue.test.mjs: # pass 12 # fail 0",
+    "openapi freshness (before the last commit, openapi.json untouched)": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "shared projection": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "mobile Dart SDK (inherited)": "FAIL: packages/dart-sdk/mobile is stale or was not generated from backend/openapi.json (paging_mode on CommittedMarkVersionPageDto; git diff 1ff0723bee..HEAD on backend/openapi.json and packages is empty)",
+    "legacy Dart SDK (inherited inputs)": "exit 1 at the analyze step: 214 issues found; the error lines were outside the retained tail",
+    "jest over the suites that read the catalogue": "Test Suites: 11 failed, 1603 passed, 1614 total; Tests: 13 failed, 20638 passed. 11 of the failing test names also fail at the piece base 1ff0723bee; 2 are this piece's (F6 failing_line and O4).",
+    "module coverage, platform-pricing (fix1: 266/266 statements, 79/95 branches)": "statements 269/269, branches 82/98 (83.67%), functions 45/45, lines 248/248"
+  },
+  "tools": "Dart SDK 3.14.0 linux-x64 from storage.googleapis.com/dart-archive (official release channel, sha256sum OK, BSD-3-Clause), unpacked in the session scratchpad for the freshness checks only. No MCP tool or connector was called.",
+  "not_done": [
+    "No Docker: no real PostgreSQL regression and no multi-connection concurrency proof.",
+    "Nothing hosted was touched."
+  ],
+  "gate_sections": {
+    "method": "Each section run verbatim from scripts/ci-local-gates.sh. Reds were run again in a worktree at the piece base 1ff0723bee. For [6], [38] and [93] that worktree had its own installed dependencies; for the others it borrowed this checkout's node_modules, including a Prisma client generated from the new schema.",
+    "red_from_this_piece": {
+      "6": {
+        "last_line": "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/versions/:draftId/approve",
+        "note": "From this piece: two release-catalogue ratchet tests (the six unmapped pricing routes, O3). The other failing tests in this section (operator bootstrap, signing tools, owner cells, artifact HTTP census, portal release-call census) fail with the same names at the base."
+      },
+      "62": {
+        "last_line": "new violation platform_trial_term_versions: unclassified-no-tenant-id",
+        "note": "F1 (O1)."
+      },
+      "72": {
+        "last_line": "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header",
+        "note": "Green at the base. Fifteen pricing-table findings (O10). Predates this round: it adds no table or Json column."
+      },
+      "73": {
+        "last_line": "20261223231900_platform_price_list_lifecycle.sql: platform_price_approvals: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS",
+        "note": "F1 (O1)."
+      },
+      "93": {
+        "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+        "note": "The stale inventory is already reported at the base; this piece adds the unmapped platform_school_offers.amount_minor and the inventory floor line (O11). Predates this round: it changes no schema.prisma."
+      }
+    },
+    "red_also_at_base": {
+      "8": {
+        "last_line": "# duration_ms 36199.937367",
+        "note": "Same failing portal test at the base (no CSV row join outside shared encoding). semgrep is not installed, so that ratchet was skipped."
+      },
+      "11": {
+        "last_line": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+        "note": "Same line at the base."
+      },
+      "15a": {
+        "last_line": "✖ 1 problem (1 error, 0 warnings)",
+        "note": "Same scripts lint error at the base (scripts/lib/node-test-count.mjs:64)."
+      },
+      "38": {
+        "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\".",
+        "note": "Same SEC-046 statement test fails at the base."
+      },
+      "41": {
+        "last_line": "Stale Flutter call census: docs/security/inventories/flutter-release-calls.json",
+        "note": "Same FAIL lines at the base."
+      },
+      "44": {
+        "last_line": "flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0",
+        "note": "Same five files at the base."
+      },
+      "48": {
+        "last_line": "ERROR: /home/user/BrightPath/scripts/masterpiece/reachable_files.json is stale before bootstrap: backend/src/assets/journeys/asj-reports-stock-route.helper.ts is missing",
+        "note": "The reachable-file manifest is already stale at the base (36 paths missing, 28 extra); this piece's new files add 12 missing paths. Regenerating it is a scripts/ change for the join."
+      },
+      "51": {
+        "last_line": "FAIL: trim materialisation sites 1 > baseline 0",
+        "note": "Same two counts at the base."
+      },
+      "63": {
+        "last_line": "FAIL: 8 breaking API change(s) against backend/openapi.released.json; add a reviewed entry to scripts/openapi-breaking-exceptions.json only for an intentional break. 1 problem(s) in scripts/openapi-breaking-exceptions.js",
+        "note": "Same eight breaking changes and stale exception at the base."
+      },
+      "66": {
+        "last_line": "PASS (27/27, floor 27)",
+        "note": "The ledger names spec files and state under scripts/, none of which differs from the base."
+      },
+      "68": {
+        "last_line": "FAIL: 2 findings (INV-STRUCT-011) in docs/evidence/portal-unsaved-a11y-lessons-20261221.md:66 and portal-unsaved-a11y-report-20261222-r2.json:1026 (line text not quoted here, so this report does not repeat it).",
+        "note": "Both findings are portal unsaved-a11y evidence documents this piece does not touch."
+      },
+      "84": {
+        "last_line": "Ran all test suites within paths \"src/files/upload-content-contract.spec.ts\", \"src/files/lifecycle/upload-content-contract.spec.ts\", \"src/files/files-proxy.controller.spec.ts\".",
+        "note": "Same three test names fail at the base (Dart tree digest, two G3.3)."
+      },
+      "89": {
+        "last_line": "backend/src/finance/finance-student-statement.guard.ts is a guard with no admission proof and is NOT in scripts/.guard-preservation-baseline.json. Add a test that declares and asserts the admitting path — the debt set ma",
+        "note": "Same finance guard at the base."
+      }
+    },
+    "red_needs_docker": {
+      "17": {
+        "last_line": "}",
+        "note": "Docker proofs could not run. The portable tests are 992/997 with the same five failing names at the base (G3.4 x3 at 316 against a pin of 307, restore notes x2); in the two restore-note failures this piece adds two lines (F1)."
+      },
+      "60": {
+        "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+        "note": "Docker daemon not reachable."
+      },
+      "71": {
+        "last_line": "FAIL proof: Docker command failed: info exit=1; raw output withheld to protect credentials",
+        "note": "Self-host trials need Docker. Nothing under deploy/ or scripts/ differs from the base."
+      },
+      "98": {
+        "last_line": "# duration_ms 833.531134",
+        "note": "Only the Docker limiter proof failed."
+      }
+    },
+    "green": {
+      "1": "PASS (1332 files)",
+      "2": "PASS: 8235 source files scanned with four per-tree floors",
+      "5": "PASS (1/1, floor 1)",
+      "5a": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "10": "PASS (15448 backend, 8407 portal, 797 flutter, 605 edge files scanned)",
+      "14": "PASS",
+      "16": "PASS",
+      "22": "PASS (1/1, floor 1)",
+      "31": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
+      "34": "(87 detector selftest cases green)",
+      "34b": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "35": "PASS: all 109 gates parsed and 538 active gate sources scanned (424 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+      "36": "PASS: 627 Flutter test files — 0 orphans",
+      "37": "PASS: 19826 source files — every role-rank call site is declared (16 allowed, all others use capabilities)",
+      "42": "PASS: 94 DTO->column bounds across 1195 DTO files, 4089 bounded decorators, and 1312 Prisma models",
+      "43": "PASS",
+      "46": "PASS: 2229 whole request-object bindings across 1098 controllers use validated DTO classes",
+      "47": "PASS: 3106 Prisma date/money native types match 474 applied tables",
+      "52": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+      "53": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+      "54": "OK: 0 unvalidated binding(s) (baseline 0)",
+      "55": "PASS: 14583 executable sources contain no direct schema/privilege execution bypass",
+      "56": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+      "57": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "64": "PASS (11/11, floor 11)",
+      "67": "PASS (17 tests, floor 17)",
+      "69": "check-migration-order: PASS (742 migrations at HEAD, 7 added vs merge base, base newest 20261222091000)",
+      "75": "Ran all test suites within paths \"src/common/deployment-cron-readiness.spec.ts\", \"src/common/deployment-cron-routes.spec.ts\".",
+      "82": "PASS evidence-records.cli",
+      "83": "PASS (2/2, floor 2)",
+      "85": "PASS: INV-VERIFY-010 — 488 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+      "86": "PASS: INV-VERIFY-001 — 107 gates, 190 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+      "87": "PASS (8/8, floor 8)",
+      "88": "PASS: 742 migrations replayed; 1481 public tables, 1940 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)",
+      "90": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+      "91": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+      "92": "PASS (1/1, floor 1)",
+      "94": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact",
+      "96": "PASS (15/15, floor 15)",
+      "97": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+      "99": "GATES: ALL PASS"
+    },
+    "not_run": "3, 4, 7, 7b, 7c, 9, 12, 13, 18, 19, 19b, 20, 23, 24, 28b, 29, 30, 32, 33, 39, 40, 45, 45a, 49, 50, 58, 59, 65, 70, 74, 76-81, 95: judged not fed by the changed files (portal, Flutter, edge, workflow, tooling, supply chain). 21: only its outcome-claims check reads changed files (docs/evidence); run alone, PASS. 25-27: their generators were checked directly (checks). 28: needs Docker."
+  }
+}

@@ -195,22 +195,6 @@ export {
 export type { GradeScaleItem } from './grade-scale';
 
 // ============================================================================
-// GRADES LIST WITH RELATIONS (for table views)
-// ============================================================================
-
-export async function fetchGradesWithRelations(
-  searchQuery?: string
-): Promise<Record<string, unknown>[]> {
-  const { data } = await backendApi.get<
-    Record<string, unknown>[] | { data?: Record<string, unknown>[] }
-  >('/grades/list', { params: searchQuery ? { search: searchQuery } : undefined });
-  // GET /grades/list returns a paginated { data, meta } envelope, not a bare
-  // array — returning it raw made GradesTable's .map() crash (object.map is not
-  // a function). Unwrap to the inner array (guard for either shape).
-  return Array.isArray(data) ? data : (data?.data ?? []);
-}
-
-// ============================================================================
 // STUDENT LOOKUP BY PROFILE ID
 // ============================================================================
 

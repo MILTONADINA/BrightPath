@@ -365,9 +365,9 @@ describe('BackupRestoreService — destructive-restore guards', () => {
     });
   });
 
-  // INV-TENANCY-001: the envelope's tenantId is only a cross-check. Without it
-  // every delete and every row must still carry the caller's tenant.
-  describe('envelope with no top-level tenantId', () => {
+  // INV-TENANCY-001: naming the caller's tenant only passes the cross-check.
+  // Every delete and every row must still carry the caller's tenant.
+  describe('tenant scoping of the restore writes', () => {
     type Row = Record<string, unknown>;
 
     /** Tables that behave like the database: an absent filter matches all. */
@@ -399,6 +399,47 @@ describe('BackupRestoreService — destructive-restore guards', () => {
       return { exportedAt, metadata, tables } as BackupExportResult;
     };
 
+    // INV-TENANCY-012: an envelope that names no tenant is refused outright.
+    it('refuses an envelope with no tenantId field and changes no row', async () => {
+      const { prisma, store } = seeded();
+      const service = await build(prisma);
+      const before = structuredClone(store);
+      const tables = Object.fromEntries(
+        RESTORABLE.map((t) => [t, [{ id: `new-${t}`, tenant_id: 'other' }]]),
+      );
+
+      await expect(
+        service.restoreData('t1', noTenantId(tables)),
+      ).rejects.toThrow(/Cross-tenant restore/);
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      for (const table of RESTORABLE) {
+        expect(prisma[table].deleteMany).not.toHaveBeenCalled();
+        expect(prisma[table].createMany).not.toHaveBeenCalled();
+      }
+      expect(store).toEqual(before);
+    });
+
+    it('refuses an unnamed envelope before looking up its parents', async () => {
+      const { prisma, store } = seeded();
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData(
+          't1',
+          noTenantId({
+            terms: [
+              { id: 'new-term', academic_year_id: 'foreign-academic_years' },
+            ],
+          }),
+        ),
+      ).rejects.toThrow(/Cross-tenant restore/);
+      expect(prisma.academic_years.findMany).not.toHaveBeenCalled();
+      expect(prisma.terms.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.terms.createMany).not.toHaveBeenCalled();
+      expect(store.terms).toHaveLength(2);
+    });
+
     it('writes only the caller tenant and leaves every foreign row in place', async () => {
       const { prisma, store } = seeded();
       const service = await build(prisma);
@@ -407,7 +448,7 @@ describe('BackupRestoreService — destructive-restore guards', () => {
       );
 
       await expect(
-        service.restoreData('t1', noTenantId(tables)),
+        service.restoreData('t1', envelope(tables)),
       ).resolves.toMatchObject({ success: true, totalRecords: 4 });
 
       for (const table of RESTORABLE) {
@@ -435,7 +476,7 @@ describe('BackupRestoreService — destructive-restore guards', () => {
       await expect(
         service.restoreData(
           't1',
-          noTenantId({
+          envelope({
             terms: [
               { id: 'new-term', academic_year_id: 'foreign-academic_years' },
             ],

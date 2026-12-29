@@ -72,16 +72,12 @@ export async function createEnrolmentInTransaction(
     dto.cohort_version_id,
   );
   // FR-023: the year's lock before anything that writes or locks a row.
-  const academicYearId = await academicYearOfCalendar(
-    tx,
+  const academicYearId = await lockMembershipYear(tx, {
     tenantId,
-    dto.organization_id,
-    cohort.calendar_version_id,
-  );
-  if (academicYearId)
-    await lockLearnerYears(tx, tenantId, [
-      { learnerId: dto.learner_id, academicYearId },
-    ]);
+    organizationId: dto.organization_id,
+    learnerId: dto.learner_id,
+    calendarVersionId: cohort.calendar_version_id,
+  });
   await assertPrerequisiteAuthorized(
     tx,
     tenantId,
@@ -118,6 +114,28 @@ export async function createEnrolmentInTransaction(
   } catch (error) {
     throw mapConcurrentWriteError(error);
   }
+}
+
+/** FR-023: takes the learner-year lock of a calendar; answers its year. */
+export async function lockMembershipYear(
+  tx: EnrolmentTx,
+  target: {
+    tenantId: string;
+    organizationId: string;
+    learnerId: string;
+    calendarVersionId: string;
+  },
+): Promise<string | null> {
+  const { tenantId, learnerId } = target;
+  const academicYearId = await academicYearOfCalendar(
+    tx,
+    tenantId,
+    target.organizationId,
+    target.calendarVersionId,
+  );
+  if (academicYearId)
+    await lockLearnerYears(tx, tenantId, [{ learnerId, academicYearId }]);
+  return academicYearId;
 }
 
 /** Null when the calendar is unreadable; the period check then refuses. */

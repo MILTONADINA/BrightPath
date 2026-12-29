@@ -141,10 +141,6 @@ async function decideItem(
   item: ItemRow,
 ): Promise<LearnerBatchItemDecision> {
   const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
-  const section = await lockTargetSection(tx, ctx, item);
-  if (!section || !item.grade_level_id)
-    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
-
   const learner = await tx.students.findFirst({
     where: {
       tenant_id: ctx.tenantId,
@@ -158,6 +154,16 @@ async function decideItem(
       deleted_at: true,
     },
   });
+  // FR-023: the learner-year lock comes before the section row lock.
+  if (learner) {
+    await lockLearnerYears(tx, ctx.tenantId, [
+      { learnerId: learner.id, academicYearId: ctx.academicYearId },
+    ]);
+  }
+  const section = await lockTargetSection(tx, ctx, item);
+  if (!section || !item.grade_level_id)
+    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+
   if (
     learner &&
     (learner.organization_id !== ctx.organizationId ||
@@ -177,9 +183,6 @@ async function decideItem(
     organizationId: ctx.organizationId,
   };
   if (learner) {
-    await lockLearnerYears(tx, ctx.tenantId, [
-      { learnerId: learner.id, academicYearId: ctx.academicYearId },
-    ]);
     const year = await currentEnrolmentOfLearner(
       tx,
       school,

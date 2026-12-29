@@ -20782,51 +20782,64 @@ names and e-mail addresses. The role is defined as metrics access with no school
 data.
 
 **Enforced by:** `backend/src/auth/platform-vendor-authority.INV-AUTHZ-353.spec.ts`,
+discovered by backend Jest.
 
-### INV-AUTHZ-355 — A platform grant MUST admit only a principal with no tenant
+### INV-AUTHZ-355 — A platform grant MUST confer authority only on an account with no tenant
 
-**Applies to:** exactly two deciding points, `PlatformOperatorGrantGuard` and
-`RoleGrantResolver.holdsOnPlatform`. The second carries `TenancyLifecycleAuthority`
-(activation and its offer read) and the cohort-profile operator reads.
+**Applies to:** every NestJS decision in which a live PLATFORM `platform_operator`
+grant, or a `platform_release_owner` grant anchored on one, would admit its holder
+or widen what the holder may do. Each path is under `backend/src/`:
 
-**NOT yet covered (ledger BM-177):** these also admit on the grant read alone, so a
-school-bound account holding a platform row still passes them. Each path is under
-`backend/src/`:
+- admission: `platform/platform-operator-grant.guard.ts`;
+  `auth/role-grants/role-grant.resolver.ts` (`holdsOnPlatform`);
+  `auth/platform-operator-authority.helper.ts` (platform role labels, and through it
+  `finance/credit-note-apply.helper.ts` and `platform/platform-hod-audit.service.ts`);
+  `audit/audit-search-authority.guard.ts`;
+  `domain-persistence/tenant-provisioning-operator.helper.ts`;
+  `identity/platform-administrator-invitation.helper.ts`;
+- grant issue, revoke and the ceilings built on them:
+  `auth/role-grants/role-grant-rules.helper.ts` (`grantorAuthorized`: school grant
+  issue and revoke, invitation issue and acceptance, staff exit, and the
+  recovery-assist actor ceiling);
+  `auth/role-grants/platform-grant-issue.helper.ts`;
+  `auth/role-grants/platform-grant-revoke.helper.ts` (the revoker, and who counts
+  as another live operator);
+  `auth/role-grants/release-owner-grant.helper.ts`;
+- reads: `auth/role-grants/role-grant-list-helper.ts`;
+  `auth/role-grants/role-grant-candidates-helper.ts`;
+  `ux-journeys/platform-operator-operations.helper.ts`;
+- step-up and release control: `auth/web-ceremonies/web-ceremonies.runtime.ts`;
+  `auth/web-credentials/release-control-elevation.helper.ts`;
+  `release-authority/release-authority-operator-session.source.ts`;
+  `release-authority/control-plane-prerequisite-admission.helper.ts`.
 
-- `auth/role-grants/role-grant-rules.helper.ts` (the school role grantor)
-- `auth/role-grants/role-grant-candidates-helper.ts`
-- `auth/role-grants/role-grant-list-helper.ts`
-- `auth/role-grants/platform-grant-issue.helper.ts`
-- `auth/role-grants/platform-grant-revoke.helper.ts` (the revoker's own authority)
-- `auth/role-grants/release-owner-grant.helper.ts`
-- `audit/audit-search-authority.guard.ts`
-- `domain-persistence/tenant-provisioning-operator.helper.ts`
-- `auth/web-ceremonies/web-ceremonies.runtime.ts`
-- `auth/web-credentials/release-control-elevation.helper.ts`
-- `release-authority/release-authority-operator-session.source.ts`
-- `release-authority/control-plane-prerequisite-admission.helper.ts`
-- `identity/platform-administrator-invitation.helper.ts`
+**Normative:** A principal whose profile names a tenant, or who has no profile,
+MUST hold no platform authority whatever grant rows exist: at every decision above
+it gets what it would get without the row. One function states this,
+`platformOperatorAuthorityRead` (its yes/no form is `holdsLivePlatformOperator`).
+A site above MUST ask it and MUST NOT decide on a grant read of its own.
+Stored rows are kept; none is deleted or rewritten.
 
-**Deliberately un-narrowed (INV-AUTHZ-174):** a read that counts a platform grant to
-protect its holder or to demand more of them MUST keep seeing it: the
-recovery-assist ceiling, the last-operator check and the second-factor
-requirement.
+**Reads that keep seeing the row,** because a yes only refuses or demands more
+(INV-AUTHZ-174): the second-factor requirement (`principalHoldsMfaRequiredRole`);
+the join refusal (INV-AUTHZ-356); the duplicate-grant refusal at issue; and the
+recovery-assist target ceiling, under which an account that holds a platform
+operator row, with or without a tenant, can be sent no reset link by a school
+actor.
 
-**Normative:** At the two deciding points a live platform grant MUST admit only a
-principal whose profile has no tenant. A school-bound account, or a principal with
-no profile, MUST be refused whatever grant row exists. One function states this,
-`holdsLivePlatformOperator`; a new platform admission MUST call it and MUST NOT
-decide on the grant read alone.
-
-**Falsified by:** a principal whose profile names a tenant being admitted to a
-platform act on a grant row; a second definition of the rule.
+**Falsified by:** a principal whose profile names a tenant being admitted to, or
+widened by, any decision above on a grant row; a site above deciding on its own
+grant read; a school-bound holder counted as the other live operator.
 
 **Why:** the issue writer refuses a grant to a school-bound profile
-(INV-AUTHZ-174), but the read side checked only that the profile was active. A grant
-can precede the school: a product route that gives a tenant to a tenant-less profile
-(organization initialization, invitation acceptance) does not pass through the issue
-writer, and neither does a direct write.
+(INV-AUTHZ-174), but a grant can precede the school: a product route that gives a
+tenant to a tenant-less profile does not pass through the issue writer, and neither
+does a direct write. A school administrator holding such a row could reset another
+administrator's password, manage school administrators of another tenant and issue
+platform grants.
 
 **Enforced by:**
 `backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,
+`backend/src/auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts`
+and `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
 discovered by backend Jest.

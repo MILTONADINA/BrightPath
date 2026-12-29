@@ -7,6 +7,12 @@ import type { TertiaryAttendanceActor } from './tertiary-attendance-sessions-flo
 import { TertiaryAttendanceSessionsService } from './tertiary-attendance-sessions.service';
 import type { TertiaryAttendanceStore } from './tertiary-attendance-store.port';
 
+jest.mock('./tertiary-attendance-evidence-flow.helper', () => ({
+  ...jest.requireActual('./tertiary-attendance-evidence-flow.helper'),
+  // Simulates every biometric prerequisite approved, to reach the lecturer rule.
+  assertBiometricActivation: jest.fn(),
+}));
+
 /**
  * features/feature-85, "Assigned-lecturer binding". The admission double stands in
  * for the capability (nobody holds it yet), so each refusal below is the
@@ -193,12 +199,23 @@ describe('assigned-lecturer binding', () => {
     );
   });
 
-  it('biometric match: the assigned lecturer passes the rule and meets the prerequisite denial', async () => {
+  it('biometric match: the assigned lecturer passes the rule', async () => {
     await expect(
       evidenceService(stores(true)).matchBiometric(evidenceActor, match, KEY),
-    ).rejects.toMatchObject({
-      code: ErrorCode.TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING,
-    });
+    ).resolves.toMatchObject({ commits_attendance: false });
+  });
+
+  it('publish: a batch that does not exist in the school answers 404', async () => {
+    const s = stores(true);
+    s.store.findBatch.mockResolvedValue(null);
+    await expect(
+      sessions(s).publishBatch(
+        actor,
+        BATCH,
+        { intent_id: 'i', organization_id: ORG, timetable_version: 1 } as never,
+        KEY,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
   });
 
   it('biometric enrolment names no session, so every caller is refused', async () => {

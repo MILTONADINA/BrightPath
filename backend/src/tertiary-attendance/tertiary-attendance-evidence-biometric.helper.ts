@@ -33,6 +33,7 @@ export function enrolBiometricEvidence(
     });
     requireEvidenceIdempotencyKey(key);
     void dto; // never logged or forwarded: the DTO has no template field and nothing is stored
+    assertBiometricActivation();
     // An enrolment names no session or offering, so no lecturer is assigned to it.
     throw notAssignedLecturer();
   });
@@ -51,9 +52,9 @@ export async function matchBiometricEvidence(
     roles: actor.roles,
   });
   requireEvidenceIdempotencyKey(key);
+  assertBiometricActivation();
   const scope = evidenceScope(actor, dto.organization_id);
   await assertSessionLecturer(store, scope, dto.session_id, actor.actorId);
-  assertBiometricActivation();
   // Fail closed: no enrolment, session or scope source is approved, so none is current.
   const outcome = evaluateBiometricMatch({
     matched: dto.matched,

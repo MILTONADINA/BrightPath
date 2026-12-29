@@ -117,7 +117,7 @@ describe('TertiaryAttendanceEvidenceService (approved configuration)', () => {
     expect(s.evidence.revokeNfcCard).not.toHaveBeenCalled();
   });
 
-  it('biometric enrolment fails closed: no lecturer is assigned to an enrolment', async () => {
+  it('biometric enrolment still fails closed: no lecturer is assigned to an enrolment', async () => {
     await expect(
       setup().svc.enrolBiometric(lecturer, {} as never, KEY),
     ).rejects.toMatchObject({

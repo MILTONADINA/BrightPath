@@ -42,6 +42,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Add Learner", href: "/students/onboard", icon: HowToRegIcon },
   { label: "Grading Policy", href: "/academic/assessment-policies", icon: GradingIcon },
   { label: "Assessment Definitions", href: "/academic/assessment-definitions", icon: AssignmentTurnedInIcon },
+  { label: "Grades", href: "/grades/manager", icon: MenuBookIcon },
   { label: "Attendance Policy", href: "/attendance/policy", icon: EventAvailableIcon },
   { label: "Staff Invitations", href: "/identity/invitations", icon: PersonAddIcon },
   { label: "Fee Items", href: "/finance/collection/fee-items", icon: ListAltIcon },

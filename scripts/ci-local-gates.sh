@@ -3300,7 +3300,7 @@ echo "     The repo-contract jest then passes a real Prisma.Decimal / Date throu
 echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
 echo "     compares the wire type and format with the declared one; known mismatches are the"
 echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
-node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 23
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 36
 [ $? -ne 0 ] && fail=1
 node scripts/check-wire-contract-roundtrip.mjs --selftest && node scripts/check-wire-contract-roundtrip.mjs
 [ $? -ne 0 ] && fail=1

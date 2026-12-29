@@ -5,7 +5,6 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
-import { UserRole } from '../auth/roles.decorator';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { RecordOutcomeApprovalDto } from './dto/institution-model.dto';
@@ -16,6 +15,7 @@ import {
   SCHOOL,
   TENANT,
 } from './institution-model.spec-fixture';
+import { guardFor } from './institution-model-guard.spec-fixture';
 
 const registration = (
   intent: string,
@@ -179,18 +179,14 @@ describe('FR-001 per-outcome approval separation', () => {
     expect(errors.map((e) => e.property)).toContain('outcome');
   });
 
-  it('BP-BLUEPRINT-0493-AC-001: a school-scoped role for another school cannot approve here', async () => {
-    const model = buildInstitutionModel({
-      roles: [{ role: UserRole.PRINCIPAL, organization_id: OTHER_SCHOOL }],
-    });
-    const ctx = {
-      tenantId: TENANT,
-      userId: '44444444-4444-4444-8444-444444444444',
-      organizationId: SCHOOL,
-    };
+  it('BP-BLUEPRINT-0493-AC-001: a named grant at another school cannot approve here', async () => {
+    const capability = 'institution_model.outcome_approval.record';
+    // REQUIRED capability: a holder is asked to step up, a non-holder is refused.
     await expect(
-      model.approvals.recordApproval(ctx, registration(INTENT_1)),
+      guardFor(capability, OTHER_SCHOOL, SCHOOL),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(model.rowsOf('institution_outcome_approvals')).toHaveLength(0);
+    await expect(guardFor(capability, SCHOOL, SCHOOL)).rejects.toMatchObject({
+      code: 'SECURITY.STEP_UP.REQUIRED',
+    });
   });
 });

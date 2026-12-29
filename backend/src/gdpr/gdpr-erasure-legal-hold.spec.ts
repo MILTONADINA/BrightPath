@@ -141,6 +141,8 @@ function world() {
     );
   const tx = {
     privacy_legal_holds: register,
+    // No approver nomination is held, so erasure's nomination ending is a no-op.
+    access_grants: reader(noRows()),
     rights_cases: reader(data.cases),
     students: {
       ...reader(data.students),

@@ -30,6 +30,8 @@ import {
   PaginatedMessagesResponseDto,
 } from './dto/message-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { messageReplayView } from './message-replay-view.helper';
 
 interface AuthenticatedRequest {
   user: {
@@ -68,6 +70,7 @@ export class RealTimeMessagesController {
     description: 'Not a participant of the conversation',
   })
   @ApiResponse({ status: 404, description: 'Conversation not found' })
+  @ReplayedThrough(messageReplayView)
   async sendMessage(
     @Body() dto: CreateMessageDto,
     @Request() req: AuthenticatedRequest,

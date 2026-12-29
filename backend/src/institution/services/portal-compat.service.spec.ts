@@ -10,6 +10,12 @@ describe('PortalCompatService', () => {
     profiles: { findUnique: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    // The caller: tenant-wide staff, so every school predicate is empty.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: null }]),
+    },
     developmental_milestones: { findFirst: jest.fn() },
     daily_activity_reports: { upsert: jest.fn(), updateMany: jest.fn() },
     child_milestone_progress: { upsert: jest.fn() },
@@ -195,8 +201,8 @@ describe('PortalCompatService', () => {
       });
       const arg = mockPrisma.child_milestone_progress.upsert.mock.calls[0][0];
       // EAT date, NOT the UTC '2026-06-15'.
-      expect(arg.create.observed_date).toBe('2026-06-16');
-      expect(arg.update.observed_date).toBe('2026-06-16');
+      expect(arg.create.observed_date).toEqual(new Date('2026-06-16'));
+      expect(arg.update.observed_date).toEqual(new Date('2026-06-16'));
     } finally {
       jest.useRealTimers();
     }
@@ -214,7 +220,7 @@ describe('PortalCompatService', () => {
       });
 
       const arg = mockPrisma.reading_levels.create.mock.calls[0][0];
-      expect(arg.data.assessment_date).toBe('2026-06-16');
+      expect(arg.data.assessment_date).toEqual(new Date('2026-06-16'));
     } finally {
       jest.useRealTimers();
     }
@@ -324,7 +330,7 @@ describe('PortalCompatService', () => {
       expect(arg.where).toEqual({
         tenant_id: 't-1',
         student_id: 's-1',
-        assessment_date: '2026-06-16',
+        assessment_date: new Date('2026-06-16'),
         reading_level: 'fluent',
       });
       expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();

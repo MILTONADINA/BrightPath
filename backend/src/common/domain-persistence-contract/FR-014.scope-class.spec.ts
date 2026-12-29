@@ -9,6 +9,7 @@ import { parsePrismaModels } from './prisma-schema-parser.helper';
 import {
   REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
   LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
+  LOCALE_SCHEMA_VARIANT_CONTRACTS,
   RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
   reviewModelScope,
   reviewSchemaScopes,
@@ -223,6 +224,28 @@ describe('FR-014 scope classes', () => {
     expect(
       reasons('fixture_nullable', declare('fixture_nullable', 'CONTROL_PLANE')),
     ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+  });
+
+  it('admits the three reviewed schema-variant tables only under the class each was reviewed as', () => {
+    const reviewedAs = LOCALE_SCHEMA_VARIANT_CONTRACTS.map(
+      (entry) => [entry.table, entry.scopeClass] as const,
+    );
+    expect(reviewedAs).toEqual([
+      ['institution_schema_variant_drafts', 'PLATFORM_CATALOGUE'],
+      ['institution_schema_variant_publications', 'PLATFORM_CATALOGUE'],
+      ['locale_policy_control_intents', 'CONTROL_PLANE'],
+    ]);
+    for (const [table, scopeClass] of reviewedAs) {
+      const [model] = parsePrismaModels(
+        `model ${table} {\n id String @id @db.Uuid\n @@schema("public")\n}`,
+      );
+      expect(reviewModelScope(model, declare(table, scopeClass))).toEqual([]);
+      expect(
+        reviewModelScope(model, declare(table, 'PROVISIONING')).map(
+          (f) => f.reason,
+        ),
+      ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+    }
   });
 
   it('admits control_plane_pending_elevations as CONTROL_PLANE only through its independently reviewed contract', () => {

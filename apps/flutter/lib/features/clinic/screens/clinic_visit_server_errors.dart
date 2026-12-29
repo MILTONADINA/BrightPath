@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/offline/error_preserves_work.dart';
-import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/validation/sync_text_constraints.dart';
 import '../../../l10n/l10n_context.dart';
 import 'clinic_visit_save_service.dart' show ClinicVisitSaveResult;
@@ -34,8 +33,6 @@ const Map<String, String> clinicFieldByWirePath = {
 const List<String> _localGuardPrefixes = [
   'Select a student',
   'Temperature must',
-  'Sync queue is full',
-  syncOwnerUnavailableMessage,
 ];
 
 const Map<String, String> _noticeOnlyLabels = {
@@ -70,13 +67,14 @@ class ClinicVisitFormErrors {
     lastWork = work;
     final outcome = result.outcome;
     if (outcome == null) {
-      // Only the save service's own guard copy is shown; any other text (an
+      // Only the save service's own words are shown; any other text (an
       // exception string) is never rendered.
       _fields = const {};
       final local = result.errorMessage;
-      _formMessage = local != null && _localGuardPrefixes.any(local.startsWith)
-          ? local
-          : clinicSaveRejectedMessage;
+      _formMessage = result.notice ??
+          (local != null && _localGuardPrefixes.any(local.startsWith)
+              ? local
+              : clinicSaveRejectedMessage);
       return;
     }
     if (isUnknownProviderOutcome(outcome)) {
@@ -100,8 +98,8 @@ class ClinicVisitFormErrors {
     _formMessage = _fields.isEmpty
         ? clinicSaveRejectedMessage
         : unmarked.isEmpty
-        ? clinicFixFieldsMessage
-        : '$clinicFixFieldsMessage Also check: ${unmarked.join(', ')}.';
+            ? clinicFixFieldsMessage
+            : '$clinicFixFieldsMessage Also check: ${unmarked.join(', ')}.';
   }
 }
 
@@ -110,12 +108,13 @@ String? clinicLongText(
   BuildContext context,
   String? value, {
   bool required = false,
-}) => validateBoundedSyncText(
-  value,
-  maxLength: syncLongTextMaxLength,
-  requiredMessage: required ? context.l10n.complaintRequired : null,
-  maxLengthMessage: context.l10n.maximumCharacters(syncLongTextMaxLength),
-);
+}) =>
+    validateBoundedSyncText(
+      value,
+      maxLength: syncLongTextMaxLength,
+      requiredMessage: required ? context.l10n.complaintRequired : null,
+      maxLengthMessage: context.l10n.maximumCharacters(syncLongTextMaxLength),
+    );
 
 /// Inline, announced form-level notice. Icon plus text; never colour alone.
 class ClinicFormErrorNotice extends StatelessWidget {

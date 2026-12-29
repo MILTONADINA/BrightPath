@@ -355,12 +355,18 @@ describe('US-83.8 a verified subject with a legal hold gets a copy-by-copy lawfu
           case_type: 'ACCESS',
           version: 2,
           organization_id: SCHOOL,
+          subject_ref: SUBJECT,
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirstOrThrow: jest.fn().mockResolvedValue({ id: CASE }),
       },
       rights_work_items: { upsert: jest.fn().mockResolvedValue({}) },
+      students: { findMany: jest.fn().mockResolvedValue([]) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      privacy_legal_holds: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn(
+        async (fn: (t: unknown) => unknown): Promise<unknown> => fn(db),
+      ),
     };
     const prisma = {
       $transaction: jest.fn(async (fn: (t: typeof db) => unknown) => fn(db)),

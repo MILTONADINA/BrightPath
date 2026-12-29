@@ -88,8 +88,8 @@ describe("W002 bursar-authorized reads", () => {
         meta: {
           total: 3,
           limit: 100,
-          hasMore: false,
-          nextCursor: null,
+          has_more: false,
+          next_cursor: null,
           generation,
         },
       },

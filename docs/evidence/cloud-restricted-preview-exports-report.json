@@ -1,0 +1,92 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: no reader found returns the preview of a restricted message, including a same-key retry of either export (fixed here). Not done: the withholding stays at read time and was not moved to the producer or the restriction step.",
+  "base": "feature/cloud-restricted-notification-preview-20261222 at 125958100161e74170488b6dc31e238e26c93b21 (not the base the rules file names; the brief overrides it)",
+  "branch": "feature/cloud-restricted-preview-exports-20261222",
+  "code_head": "f316e8b5688ea4ad6e794fdd884d1156a5915adb",
+  "finding": "F1 of origin/feature/cloud-verify-moderation-leaks-20261222:docs/evidence/cloud-verify-moderation-leaks-report.json",
+  "spec_map": [
+    {
+      "criterion": "Reader 1: GET /api/v1/notifications returns no text of a restricted message",
+      "clause": "features/feature-09-communication-moderation.md, \"FR-006 every reader of a restricted message 2026-12-23\"",
+      "test": "backend/src/notifications/restricted-message-preview.spec.ts :: \"restricted message preview: the notification list\" (from the base branch, kept unchanged)",
+      "red": "recorded by the base build at bb76077d, not rerun here: \"Tests: 20 failed, 20 total\"",
+      "green": "this session: \"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/notifications/notification-records.service.ts:40"
+    },
+    {
+      "criterion": "Reader 2: the self data export returns no text of a restricted message",
+      "clause": "same section",
+      "test": "same file :: \"restricted message preview: the self data export\" (base, kept)",
+      "red": "recorded by the base build at bb76077d, not rerun here: \"Tests: 20 failed, 20 total\"",
+      "green": "this session: \"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/gdpr/gdpr-export-notifications.helper.ts:14"
+    },
+    {
+      "criterion": "Reader 3: the staff data export returns no text of a restricted message",
+      "clause": "same section",
+      "test": "same file :: \"restricted message preview: the staff data export\" (base, kept)",
+      "red": "recorded by the base build at bb76077d, not rerun here: \"Tests: 20 failed, 20 total\"",
+      "green": "this session: \"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/gdpr/gdpr-export-notifications.helper.ts:14"
+    },
+    {
+      "criterion": "Further reader, not in the brief: a same-key retry of either export answered the stored response with the preview after the message was restricted",
+      "clause": "same section, new paragraph \"An export answered again from a stored idempotent response\"; also its \"A stored idempotent response is projected when it is read back\"",
+      "test": "backend/src/gdpr/restricted-export-replay.spec.ts :: \"replayed the self data export\" and \"replayed the staff data export\" (real IdempotencyInterceptor and ResponseInterceptor over HTTP)",
+      "red": "before the code: \"Tests: 6 failed, 2 passed, 8 total\"; Expected \"\" Received \"short secret\"; failed lookup Expected: 500 Received: 201. The 2 that passed assert that an unrestricted replay is unchanged.",
+      "green": "\"Tests: 8 passed, 8 total\"",
+      "code": "backend/src/gdpr/gdpr-export-replay-view.helper.ts:54; backend/src/gdpr/gdpr.controller.ts and gdpr-me.controller.ts (@ReplayedThrough on data-export)"
+    }
+  ],
+  "readers_covered": [
+    "GET /api/v1/notifications (backend/src/notifications/notification.controller.ts) -> notification-records.service.ts:40",
+    "GET communication notifications (backend/src/communication/communication.service.ts:167) -> the same service method",
+    "POST gdpr/me/data-export, first answer and same-key retry",
+    "POST gdpr/data-export (ADMIN or PRINCIPAL), first answer and same-key retry",
+    "Phone inbox (reader 4): not on this base. On origin/feature/flutter-notification-inbox-20261222, notification.controller.ts:76 reads through getUserNotifications and notification-inbox.helper.ts:49 shows record.message, so the base rule sits under it once joined (read of the code, not run)."
+  ],
+  "readers_checked_no_message_text": [
+    "Parent message notification stores the subject line, not the message body (backend/src/communication/communication-extended-messages.service.ts:134)",
+    "Broadcast announcements carry broadcast text, which no message restriction targets (communication-broadcast-dispatch.service.ts:133)",
+    "System notification readers select type 'system' (notifications-system.service.ts:102 and :123, principal/principal.service.ts:110)",
+    "markAsRead and deleteNotification read the row but answer no body (notification-records.service.ts)",
+    "No raw SQL or relation include of notifications found in backend/src"
+  ],
+  "changed_assertions": [],
+  "commits": [
+    { "sha": "c7646168", "subject": "docs(feature-09): a replayed data export projects its notification bodies" },
+    { "sha": "57a9b138", "subject": "test(gdpr): a same-key export retry gives no restricted preview (failing first)" },
+    { "sha": "f316e8b5688ea4ad6e794fdd884d1156a5915adb", "subject": "fix(gdpr): project a replayed data export through the preview restriction" },
+    { "sha": "(this commit)", "subject": "docs(evidence): report the restricted preview export build" }
+  ],
+  "design_choices": [
+    "Kept the base branch's read-time rule (one shared function, withholdRestrictedPreviews). The brief asks to move it to the producer or the restriction step, but no write-time form meets its other constraints: stored rows are not rewritten, an unrestricted message keeps its preview, and lifting or expiry restores it. A fixed text at the producer drops every preview; blanking the body in the restriction step rewrites stored rows, and an expiry writes nothing that could restore them.",
+    "The export replay uses the existing ReplayedThrough view, as the message routes do. The export does not run again and the stored response is not changed.",
+    "The replay view only removes text, never adds it: the stored item keeps its body only while the current row still shows one.",
+    "A notification that can no longer be found is answered with an empty body, because whether it previews a restricted message cannot be decided.",
+    "A failed lookup fails the retry (500), the same rule as the base branch."
+  ],
+  "owner_questions": [
+    "Should the withholding still move to write time? Default taken: no. Ordering it means: in comm-moderation-restrict.helper.ts, inside the step transaction, blank notifications.body for the restricted message (tenant and messageId predicate); rebuild the preview from conversation_messages.content on RESTORATION; add a job for expiry; and decide what happens to earlier rows without messageId. That rewrites stored rows."
+  ],
+  "owner_must_add": [],
+  "join_steps": [
+    "When joining the phone inbox branch, keep the withholdRestrictedPreviews call in notification-records.service.ts; that branch also edits this file."
+  ],
+  "not_done": [
+    "Moving the withholding to the producer or the restriction step (see design_choices and owner_questions).",
+    "The preview stays at rest in notifications.body and in any stored idempotent export response; only answers are projected.",
+    "Tests use in-memory doubles. No database, Docker, integration or e2e run.",
+    "Existing gdpr controller and service specs were not rerun (owner order: only this piece's tests).",
+    "An export file already downloaded, or a client cache, is not recalled."
+  ],
+  "checks": {
+    "base_tests": "pnpm --filter backend exec jest src/notifications/restricted-message-preview.spec.ts --maxWorkers=2 => Tests: 20 passed, 20 total",
+    "new_tests": "pnpm --filter backend exec jest src/gdpr/restricted-export-replay.spec.ts --maxWorkers=2 => Tests: 8 passed, 8 total",
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false => exit 0, no output",
+    "unbounded-queries": "PASS: 8278 backend files, 1697 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "lane": "Changed: two controllers and one new helper and spec in backend/src/gdpr, one paragraph in features/feature-09-communication-moderation.md, and this report. No route was added or changed, so no operation catalogue or OpenAPI regeneration. No generated file, pin, baseline, script or migration changed. No pull request. No MCP tool or connector was called."
+}

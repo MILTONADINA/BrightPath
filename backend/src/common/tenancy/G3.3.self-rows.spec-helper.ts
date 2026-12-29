@@ -1,0 +1,197 @@
+/**
+ * INV-TENANCY-099: rows a session decides for its own account. The guard half
+ * is the real BFF intake and SupabaseGuard (controlAuthorityMatrix 'SESSION');
+ * the handler half proves it reads only the session's own rows.
+ */
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { AuthController } from '../../auth/auth.controller';
+import { SecurityService } from '../../security/security.service';
+import { UsersProfileService } from '../../users/users-profile.service';
+import { UsersController } from '../../users/users.controller';
+import { UsersService } from '../../users/users.service';
+import { table } from '../../auth/role-grants/role-grants.spec-helper';
+import {
+  ADMIN_A,
+  LEAF_A1,
+  PRINCIPAL_A1,
+  TENANT_A,
+  TENANT_B,
+} from '../../tenancy-lifecycle/testing/two-tenant.fixture';
+import { controlAuthorityMatrix } from '../testing/control-authority-matrix.spec-helper';
+import { prismaPromise } from '../testing/prisma-sql.spec-helper';
+import type { CompiledRoute } from '../testing/app-module-routes.spec-helper';
+import {
+  fromModule,
+  grantWorld,
+  IMPERSONATED,
+  NAMES_SIBLING,
+  requireHandler,
+  same,
+  sessionRequest,
+  type Extra,
+  type Prover,
+  type RowResult,
+} from './G3.3.row-kit.spec-helper';
+
+async function sessionGuard(route: CompiledRoute): Promise<RowResult> {
+  const answers = await controlAuthorityMatrix(route, 'SESSION');
+  return {
+    actual: Object.fromEntries(
+      Object.entries(answers).map(([k, v]) => [`guard.${k}`, v]),
+    ),
+    expected: {
+      'guard.positive': 'ADMIT',
+      'guard.sibling': 'ADMIT',
+      'guard.foreignTenant': '401',
+      'guard.impersonated': '401',
+      'guard.beforeRevocation': 'ADMIT',
+      'guard.afterRevocation': '401',
+    },
+  };
+}
+
+/** In-memory PostgreSQL (Jest cannot load PGlite, so an owned child does). */
+const WORKER = `
+import { PGlite } from '@electric-sql/pglite';
+const db = new PGlite();
+let queue = db.exec(\`
+  CREATE TABLE user_roles (user_id uuid, tenant_id uuid, role text,
+    organization_id uuid, department text, title text);
+  CREATE TABLE profiles (id uuid, tenant_id uuid, organization_id uuid);
+  CREATE TABLE students (id uuid, profile_id uuid, tenant_id uuid,
+    organization_id uuid);
+  CREATE TABLE guardians (id uuid, user_id uuid, tenant_id uuid);
+  CREATE TABLE student_guardians (guardian_id uuid, student_id uuid,
+    tenant_id uuid)\`);
+process.on('message', (message) => {
+  queue = queue.then(async () => {
+    if (message.close) { await db.close(); process.disconnect(); return; }
+    try {
+      const result = await db.query(message.text, message.values);
+      process.send({ rows: result.rows });
+    } catch (error) {
+      process.send({ error: String(error.message) });
+    }
+  });
+});
+`;
+
+function postgres() {
+  const child = spawn(process.execPath, ['--input-type=module', '-e', WORKER], {
+    cwd: resolve(__dirname, '../../..'),
+    env: {},
+    stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+  });
+  return {
+    query: async (text: string, values: readonly unknown[] = []) => {
+      const reply = once(child, 'message');
+      child.send({ text, values });
+      const [message] = (await reply) as [{ rows?: unknown[]; error?: string }];
+      if (message.error) throw new Error(message.error);
+      return message.rows ?? [];
+    },
+    close: async () => {
+      const exited = once(child, 'exit');
+      child.send({ close: true });
+      await exited;
+    },
+  };
+}
+
+/** GET current roles: the handler's own SQL runs on PostgreSQL. */
+export const proveSelfRoles: Prover = async (route) => {
+  requireHandler(route, AuthController, 'getCurrentUserRoles');
+  const guard = await sessionGuard(route);
+  const db = postgres();
+  try {
+    const role = (user: string, tenant: string, name: string) =>
+      db.query(
+        'INSERT INTO user_roles (user_id, tenant_id, role) VALUES ($1, $2, $3)',
+        [user, tenant, name],
+      );
+    await role(PRINCIPAL_A1, TENANT_A, 'teacher');
+    await role(PRINCIPAL_A1, TENANT_B, 'own_role_in_another_tenant');
+    await role(ADMIN_A, TENANT_A, 'another_account');
+    const w = grantWorld();
+    const grant = w.grant(TENANT_A, LEAF_A1, 'teacher');
+    w.grant(TENANT_B, LEAF_A1, 'teacher');
+    const prisma = {
+      ...w.prisma,
+      $queryRaw: (sql: TemplateStringsArray, ...values: unknown[]) =>
+        prismaPromise(() =>
+          db.query(
+            sql.reduce((text, part, i) => `${text}$${i}${part}`),
+            values,
+          ),
+        ),
+    };
+    const controller = await fromModule(AuthController, prisma, [
+      { provide: SecurityService, useValue: {} },
+    ]);
+    const read = async (extra: Extra = {}) => {
+      const answer = await controller.getCurrentUserRoles(
+        sessionRequest(route, extra) as never,
+      );
+      return `roles=${answer.roles.join(',')} schools=${answer.grant_schools.join(',')}`;
+    };
+    const own = `roles=teacher schools=${LEAF_A1}`;
+    const actual: Record<string, string> = { positive: await read() };
+    for (const [name, extra] of Object.entries(NAMES_SIBLING))
+      actual[name] = await read(extra);
+    actual.impersonated = await read(IMPERSONATED);
+    w.revoke(TENANT_A, grant);
+    actual.afterGrantRevocation = await read();
+    await db.query('DELETE FROM user_roles WHERE tenant_id = $1', [TENANT_A]);
+    actual.afterRoleRemoval = await read();
+    return {
+      actual: { ...guard.actual, ...actual },
+      expected: {
+        ...guard.expected,
+        positive: own,
+        ...same(Object.keys(NAMES_SIBLING), own),
+        impersonated: 'roles=teacher schools=',
+        afterGrantRevocation: 'roles=teacher schools=',
+        afterRoleRemoval: 'roles= schools=',
+      },
+    };
+  } finally {
+    await db.close();
+  }
+};
+
+/** GET password status: the handler reads the session's own profile only. */
+export const proveSelfPasswordStatus: Prover = async (route) => {
+  requireHandler(route, UsersController, 'getPasswordStatus');
+  const guard = await sessionGuard(route);
+  const profiles = table(
+    [
+      { id: PRINCIPAL_A1, must_change_password: false },
+      { id: ADMIN_A, must_change_password: true },
+    ],
+    [],
+  );
+  const users = await fromModule(UsersService, { profiles }, [
+    { provide: UsersProfileService, useValue: {} },
+    { provide: 'SUPABASE_CLIENT', useValue: {} },
+  ]);
+  const controller = await fromModule(UsersController, {}, [
+    { provide: UsersService, useValue: users },
+    { provide: SecurityService, useValue: {} },
+  ]);
+  const read = async (sub: string) =>
+    String((await controller.getPasswordStatus({ sub })).must_change_password);
+  return {
+    actual: {
+      ...guard.actual,
+      ownFlag: await read(PRINCIPAL_A1),
+      otherAccountsOwnFlag: await read(ADMIN_A),
+    },
+    expected: {
+      ...guard.expected,
+      ownFlag: 'false',
+      otherAccountsOwnFlag: 'true',
+    },
+  };
+};

@@ -175,12 +175,14 @@ void main() {
       expect(restored.tenantId, 't-99');
       expect(restored.type, SyncOperationType.create);
       expect(restored.status, SyncStatus.pending);
-      expect(restored.conflictStrategy, ConflictStrategy.manual);
+      expect(restored.toJson()['conflictStrategy'], 'held');
     });
 
-    test('default conflict strategy is manual', () {
+    test('a new operation is held for review', () {
       final op = _makeOp();
-      expect(op.conflictStrategy, ConflictStrategy.manual);
+      expect(op.conflict.server, isNull);
+      expect(op.conflict.resolution, isNull);
+      expect(op.toJson()['conflictStrategy'], 'held');
     });
   });
 }

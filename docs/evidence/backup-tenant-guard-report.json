@@ -1,0 +1,124 @@
+{
+  "head": "e970576e471aed68ed1acc49e2f8f8f089db692d",
+  "base": "584e3b74ee",
+  "branch": "fix/backup-restore-tenant-guard-20261222",
+  "commits": [
+    "8d7626c1b5ee5ae59a5057f9eb6e34e0bb7db64c fix: refuse a missing tenant in the backup services",
+    "826cc56c1a docs: first version of this report",
+    "e970576e471aed68ed1acc49e2f8f8f089db692d fix: close the empty-string pass in the cross-tenant restore check"
+  ],
+  "refusal": "missing caller tenant: requireTenantId (backend/src/common/require-tenant-id.ts:7), 403 'Tenant context required'. Foreign backup tenant: the existing 400 'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.'",
+  "caller_trace": "git grep over backend/src outside backend/src/backup: app.module.ts imports BackupModule, and no other production file uses a backup service or helper. BackupController is the only caller of BackupService, which is the only caller of the export service, the restore service and the reconcile helper. One outside spec, common/graph-security-operations-incidents-acceptance.spec.ts, imports reconcileAfterRestore. BackupController already called requireTenantId, so no HTTP path reached the services without a caller tenant; that gap was the service layer for any other caller. The empty-string pass below was reachable through the request DTO.",
+  "method_table": [
+    { "method": "BackupRestoreService.restoreData", "before": "did not refuse a missing caller tenant", "would_reach": "$transaction, parent row lock, cascade counts, deleteMany and createMany (recording double). By reading, not run on PostgreSQL: the ORM drops an undefined tenant from a filter, and the __clear_tables path has no createMany that could fail and roll the delete back", "now": "refuses" },
+    { "method": "BackupExportService.exportData", "before": "did not refuse", "would_reach": "$transaction and 14 findMany with no tenant predicate when undefined", "now": "refuses" },
+    { "method": "BackupExportService.getLastBackup", "before": "did not refuse", "would_reach": "in-memory map only, no database call", "now": "refuses" },
+    { "method": "BackupService.getStatus", "before": "did not refuse", "would_reach": "four counts with no tenant predicate when undefined", "now": "refuses" },
+    { "method": "BackupService.exportData", "before": "did not refuse", "would_reach": "BackupExportService.exportData", "now": "refuses; now async so the refusal is a rejection" },
+    { "method": "BackupService.restoreData", "before": "did not refuse", "would_reach": "restore service, then the effect ledger read", "now": "refuses" },
+    { "method": "lockRestoreParents", "before": "did not refuse", "would_reach": "raw SELECT FOR UPDATE", "now": "refuses" },
+    { "method": "assertNoCascadeWipe", "before": "did not refuse", "would_reach": "19 counts for a subjects parent in the recording double", "now": "refuses" },
+    { "method": "assertRestoreFksInTenant", "before": "did not refuse", "would_reach": "parent findMany", "now": "refuses" },
+    { "method": "buildRestoreRow", "before": "did not refuse", "would_reach": "no query; would stamp the missing tenant on the row", "now": "refuses" },
+    { "method": "reconcileRestoredEffects", "before": "did not refuse", "would_reach": "idempotency_keys.findMany with no tenant predicate when undefined, returning other tenants' keys", "now": "refuses" },
+    { "method": "reconcileAfterRestore", "before": "did not refuse", "would_reach": "provider lookup with a missing tenant", "now": "refuses" },
+    { "method": "BackupController.getStatus, exportData, restoreData", "before": "already refused", "now": "unchanged" },
+    { "method": "private: exportTable, exportAll, validateEnvelope, buildPlan, readLedger, rawTenantCount, assertColumnInTenant", "before": "no caller-tenant refusal of their own; reached only through a refusing export", "now": "validateEnvelope and assertColumnInTenant changed as described under cross-tenant restore" },
+    { "method": "no tenant argument: getExportableTables, formatBytes, cascadeExposure, parseClearDirective, requireRestoreIdempotencyKey, describeRestoreNotUndone, BackupProfileGuard.canActivate, UnconfiguredProviderEffectLookup.findByIdempotencyKeys", "before": "not applicable", "now": "unchanged" }
+  ],
+  "cross-tenant restore": {
+    "hole": "The check was `backup.tenantId && backup.tenantId !== tenantId` and the DTO accepted \"\", so a payload naming \"\" (and, at service level, null) skipped it and restored into the caller's tenant.",
+    "service": "assertBackupNamesCaller (backup-restore-guard.helper.ts): \"\", spaces, null and any tenant other than the caller's are refused before any database call. UUIDs are compared without regard to letter case, so the caller's own id in upper case is now accepted (it was refused before).",
+    "decision_to_confirm": "A payload with no tenantId field at all still passes at service level. backup-restore.service.spec.ts ('envelope with no top-level tenantId') requires it, every delete and row carries the caller's tenant, and HTTP refuses it through the DTO. Refusing it too is a one-line change plus a rewrite of those two tests.",
+    "dto": "RestoreBackupDto.tenantId now has @IsNotEmpty and @IsUUID (tenants.id is @db.Uuid). gen_random_uuid ids pass; hand-written seed ids were not checked against this validator.",
+    "sweep_of_id_fields": [
+      "RestoreBackupDto.tenantId: had the pass; fixed.",
+      "tables rows departments.school_id, organization_id, head_of_department_id and terms.academic_year_id: \"\" skipped the ownership lookup. All four columns are @db.Uuid, so by reading the write would have failed, not crossed tenants. Now refused with the foreign-record 400 before the lookup. The refusal is inside the restore transaction, so it rolls back (not run on PostgreSQL).",
+      "tables rows tenant_id: overwritten with the caller's tenant. Row id: a primary key, not a tenant reference; unchanged.",
+      "__clear_tables[].table: checked against the closed table list. exportedAt: IsDateString. metadata: no id field. Idempotency-Key: a blank value was already refused."
+    ]
+  },
+  "spec_map": [
+    { "criterion": "AC1", "clause": "INV-TENANCY-012, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "test": "backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts :: AC1 BackupRestoreService.restoreData > refuses tenant %p (undefined, null, '')", "red": "before the code: expect(calls).toEqual([]) received [$transaction, $queryRaw, ...counts, subjects.deleteMany, subjects.createMany]. Mutant with only the service guard removed: received [$transaction], 3 failed", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupExportService.exportData", "red": "received [$transaction, students.findMany, ...] (3 of 3 failed)", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-export.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupExportService.getLastBackup", "red": "Expected constructor: ForbiddenException, Received value: null", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-export.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupService.getStatus", "red": "received [students.count, staff.count, ...]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupService.exportData", "red": "received [export.exportData]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupService.restoreData", "red": "received [restore.restoreData, idempotency_keys.findMany]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 lockRestoreParents", "red": "received [$queryRaw]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-lock.helper.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 assertNoCascadeWipe", "red": "received [assessment_definitions.count, assignment_submissions.count, ...]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-guard.helper.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 assertRestoreFksInTenant", "red": "received [organizations.findMany]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-fk-guard.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 buildRestoreRow", "red": "Expected constructor: ForbiddenException, Received value: null", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-allowlist.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 reconcileRestoredEffects", "red": "received [idempotency_keys.findMany]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-reconcile.helper.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 reconcileAfterRestore", "red": "received [provider.findByIdempotencyKeys]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-effect-reconciliation.helper.ts" },
+    { "criterion": "AC3", "clause": "features/feature-81-security-operations-incidents.md:146 (Tenant restore scope)", "test": "same file :: AC3 cross-tenant restore > refuses a payload naming an empty string / null", "red": "before the code: Received promise resolved instead of rejected, restoredTables [subjects]", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-guard.helper.ts" },
+    { "criterion": "AC3", "clause": "feature-81:146", "test": "same file :: refuses a payload naming another tenant / another tenant in upper case / only spaces", "red": "already refused before this round; with the comparison disabled: 5 failed, Received promise resolved instead of rejected", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-guard.helper.ts" },
+    { "criterion": "AC3", "clause": "feature-81:146", "test": "same file :: accepts the caller tenant written in upper case (same UUID)", "red": "before the code: Received promise rejected instead of resolved, BadRequestException", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-guard.helper.ts" },
+    { "criterion": "AC3", "clause": "feature-81:146", "test": "same file :: the request DTO rejects tenant id %p ('', '   ', 'tenant-1')", "red": "before the code: expected [tenantId], received [] (3 failed)", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/dto/restore-backup.dto.ts" },
+    { "criterion": "AC3", "clause": "feature-81:146", "test": "same file :: refuses an empty or blank %s.%s in a row (4 columns)", "red": "before the code: Received promise resolved instead of rejected (4 failed)", "green": "Tests: 51 passed, 51 total", "code": "backend/src/backup/backup-restore-fk-guard.ts" },
+    { "criterion": "AC4", "clause": "INV-TENANCY-012 (valid-tenant behaviour unchanged)", "test": "the 15 existing backup spec files; backup.service.spec.ts :: should throw BadRequestException for cross-tenant restore", "red": "comparison removed: backup.service.spec.ts Tests: 1 failed, 23 passed, 24 total. After the file-tool restore, git status --short was empty and that spec had passed 24 of 24 on the committed tree", "green": "every existing backup spec passes; two of them after a fixture value change, see existing_specs_edited", "code": "backend/src/backup" }
+  ],
+  "existing_specs_edited": "The new @IsUUID refuses the fixture 'tenant-1'. In dto/restore-backup.dto.spec.ts (2 lines) and backup-restore-hardening.FR-003.spec.ts (1 line) that value became a UUID; no assertion changed. Without the edit: 2 failed and 1 failed, 'tenantId must be a UUID'. scripts/masterpiece/state.json names neither file. AC4's 'unchanged' is therefore not literally met for those three lines.",
+  "tests": {
+    "command_form": "nice -n 15 pnpm --dir /Users/milton/Projects/BrightPath-runtime/work/w-fix-backup-guard-1222 --filter backend exec jest <path> --maxWorkers=2 --silent",
+    "last_lines_on_final_code": {
+      "src/backup/backup-tenant-refusal": "Tests: 51 passed, 51 total",
+      "src/backup/dto/restore-backup.dto.spec.ts": "Tests: 12 passed, 12 total",
+      "src/backup/backup-restore-hardening.FR-003.spec.ts": "Tests: 3 passed, 3 total",
+      "src/backup/backup-restore.service.spec.ts": "Tests: 30 passed, 30 total",
+      "src/backup/backup.service.spec.ts": "Tests: 24 passed, 24 total",
+      "src/backup/backup-restore-fk-guard.spec.ts": "Tests: 11 passed, 11 total",
+      "src/backup/backup-restore-guard.helper.spec.ts": "Tests: 35 passed, 35 total",
+      "src/backup/backup-recovery-requirement.BP-BLUEPRINT-0436-001.spec.ts": "Tests: 11 passed, 11 total",
+      "src/backup/backup.controller.spec.ts": "Tests: 11 passed, 11 total",
+      "src/backup/backup-profile-disabled.FR-003.spec.ts": "Tests: 12 passed, 12 total",
+      "src/common/graph-security-operations-incidents-acceptance.spec.ts": "Tests: 11 passed, 11 total",
+      "src/common/raw-sql-identifier-guards.spec.ts": "Tests: 34 passed, 34 total",
+      "src/common/validation/dto-invariants.spec.ts": "Tests: 7 passed, 7 total",
+      "src/departments/FR-004.family-surface-sweep.spec.ts": "Tests: 1 passed, 1 total"
+    },
+    "last_lines_from_the_first_round_files_not_touched_since": {
+      "src/backup/backup-effect-reconciliation.FR-001.spec.ts": "Tests: 3 passed, 3 total",
+      "src/backup/backup-export.service.spec.ts": "Tests: 7 passed, 7 total",
+      "src/backup/backup-request-identity.controllers.spec.ts": "Tests: 4 passed, 4 total",
+      "src/backup/backup-restore-allowlist.spec.ts": "Tests: 4 passed, 4 total",
+      "src/backup/backup-restore-lock.helper.spec.ts": "Tests: 6 passed, 6 total",
+      "src/backup/backup-restore-reconcile.US-81.1.spec.ts": "Tests: 6 passed, 6 total",
+      "src/backup/backup.module.spec.ts": "Tests: 2 passed, 2 total",
+      "src/common/raw-sql-identifier-callsites.spec.ts": "Tests: 10 passed, 10 total"
+    },
+    "failing_runs": "first round, before the code: Tests: 36 failed, 2 passed, 38 total. Cross-tenant round, before the code (-t AC3): Tests: 10 failed, 37 skipped, 4 passed, 51 total",
+    "coverage_of_changed_lines": "all added statements hit by the new spec except the absent-field return in assertBackupNamesCaller, hit twice by backup-restore.service.spec.ts",
+    "eslint": "backend eslint --max-warnings=0 on every changed file, both rounds: exit 0, no output",
+    "tsc": "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false in backend, run after each round: exit 0, no output (tsconfig.json excludes spec files)",
+    "check-backend-jest-mount-scope": "PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "check-tenancy-invariants": "436 findings; 114 current / 114 recorded identities (exit 0)",
+    "security-inventories --check": "security inventories: current"
+  },
+  "mutation_edits": "The 19:58 security-review flag was a mutation-proof edit of the cross-tenant check; it was restored before the first commit. One further temporary edit in the second round (an early return in the helper) was restored with the file tool and re-read before the commit. After the last code commit: `git grep -n -i mutant -- backend/src/backup` printed nothing, and `git status --porcelain` printed nothing.",
+  "notes": [
+    "The new spec passes undefined, null and '' through Reflect.apply so that no signature is widened and no cast or suppression is written. Signatures stay string.",
+    "backup-restore.service.ts is 196 lines (limit 200).",
+    "backend/mutation-allowlist.json names no backup file."
+  ],
+  "reds_left": [],
+  "for_the_wiring_owner": [
+    "Confirm or overrule cross-tenant restore.decision_to_confirm.",
+    "INV-TENANCY-012 does not spell out a service-layer refusal for an undefined value, and its Enforced by field does not cite the new spec. The spec file was read only for this job.",
+    "Services outside backend/src/backup were not swept for the same controller-only refusal or for truthiness comparisons of tenant ids."
+  ],
+  "not_done": [
+    "Independent verification-gatekeeper review asked for by the verify skill: this job may start no agent.",
+    "Canonical Docker backend verification and whole-backend coverage: merge path.",
+    "Module coverage percentage on base against tree: needs a folder-wide run, and this round was limited to one spec file per command.",
+    "OpenAPI export and client projections not regenerated or checked by running them: nest-cli.json declares no compiler plugin, so by reading the two new validators do not change the document.",
+    "scripts/script-tests-registered.test.mjs not run: no script test was added.",
+    "LESSONS lines were not appended to agent-lessons.jsonl: it is outside the one place this job may change files."
+  ],
+  "lessons": [
+    "anomaly: the tenant refusal lived only in the controller | instance fix: every exported backup entry point refuses | tool cause: the gates for INV-TENANCY-012 look for empty-string coercion, not for a service that takes a tenant and never checks it | class check: the new spec for this module; a repository-wide check is outside this lane | proof: 36 failed before, all pass after",
+    "anomaly: the first round's own test used a payload tenantId of \"\" to get past the check and did not treat that as the defect it was | instance fix: \"\", spaces and null refused, DTO tightened | tool cause: a truthiness shortcut in a security comparison (backup-restore.service.ts, validateEnvelope) | class check: empty, blank and null cases in the new spec; a lint for `x && x !== tenantId` is outside this lane | proof: 10 failed before, 51 passed after",
+    "anomaly: a mutation-proof edit of a security check was seen by the commit security review | instance fix: restored and re-read before commit | tool cause: the job rules ask for mutation proofs but do not say to use a copy | class check: git grep and git status --porcelain at the end; outside this lane to enforce | proof: both printed nothing",
+    "anomaly: the commit step asks for a verify skill that requires a second agent, which builder rules forbid | instance fix: ran the local checks and recorded the review as not done | tool cause: .claude/skills/verify/SKILL.md has no builder-job path | class check: none added, outside this lane | proof: not_done entry above"
+  ]
+}

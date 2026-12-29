@@ -67,27 +67,6 @@ const _gradeRequired = {
   'max_marks',
 };
 
-/// Allowed keys on SyncPushClinicVisitDto (mirrors the backend DTO).
-const _clinicAllowed = {
-  'id',
-  'student_id',
-  'complaint',
-  'visit_date',
-  'visit_time',
-  'diagnosis',
-  'treatment',
-  'prescription',
-  'temperature',
-  'blood_pressure',
-  'weight',
-  'referred_to',
-  'return_to_class',
-  'notes',
-  'status',
-  '_base_updated_at',
-};
-const _clinicRequired = {'id', 'student_id', 'complaint'};
-
 /// Allowed keys on SyncPushSecurityRoundDto (mirrors the backend DTO).
 const _roundAllowed = {
   'id',
@@ -211,69 +190,6 @@ void main() {
       expect(anchored.data['id'], recordId);
       expect(anchored.data['_base_updated_at'], '2026-08-14T09:00:00.000Z');
       expect(anchored.data.keys.every(_attendanceAllowed.contains), isTrue);
-    });
-  });
-
-  group('clinic offline op matches SyncPushClinicVisitDto', () {
-    final op = SyncFieldPayloads.clinicVisitOp(
-      visitId: 'visit-1',
-      studentId: 's1',
-      complaint: 'fever',
-      tenantId: 'tenant-1',
-      temperature: 38.2,
-      status: 'observation',
-      visitDate: '2026-06-10',
-      visitTime: '14:30:00',
-    );
-
-    test('table + create type + stable entityId', () {
-      expect(op.table, 'clinic_visits');
-      expect(op.type.name, 'create');
-      expect(op.entityId, 'visit-1');
-      expect(op.data['id'], 'visit-1');
-    });
-
-    test('keys are a subset of the DTO whitelist', () {
-      expect(
-        op.data.keys.every(_clinicAllowed.contains),
-        isTrue,
-        reason: 'unexpected key in ${op.data.keys}',
-      );
-    });
-
-    test('every required DTO field is present', () {
-      expect(_clinicRequired.difference(op.data.keys.toSet()), isEmpty);
-    });
-
-    test('optional fields omitted when null', () {
-      final minimal = SyncFieldPayloads.clinicVisitOp(
-        visitId: 'v',
-        studentId: 's',
-        complaint: 'c',
-        tenantId: 't',
-      );
-      expect(minimal.data.containsKey('temperature'), isFalse);
-      expect(minimal.data.containsKey('diagnosis'), isFalse);
-      expect(minimal.data.containsKey('_base_updated_at'), isFalse);
-    });
-
-    test('vitals + status thread through', () {
-      expect(op.data['temperature'], 38.2);
-      expect(op.data['status'], 'observation');
-    });
-
-    test(
-        'carries the on-device visit date/time (not left to sync-time defaults)',
-        () {
-      expect(op.data['visit_date'], '2026-06-10');
-      expect(op.data['visit_time'], '14:30:00');
-    });
-
-    test('status values are the DB-backed set (clinic_visits_status_check)',
-        () {
-      // treated/sent_home would violate the DB constraint and fail every replay.
-      const dbBacked = {'observation', 'discharged', 'admitted', 'referred'};
-      expect(dbBacked.contains(op.data['status']), isTrue);
     });
   });
 

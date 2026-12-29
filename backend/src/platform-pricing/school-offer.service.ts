@@ -47,8 +47,7 @@ export class SchoolOfferService {
       entitlements: input.entitlements,
       terms_ref: input.terms_ref,
     });
-    return pricingWrite(
-      this.prisma,
+    return this.published(
       Prisma.sql`SELECT public.platform_school_offer_draft(${schoolId}::uuid, ${actorId}::uuid, ${input.intent_id}, ${request}::jsonb) AS document`,
     );
   }
@@ -59,9 +58,22 @@ export class SchoolOfferService {
     intentId: string,
   ): Promise<SchoolOfferView> {
     await this.authority.assert(actorId, 'saas.catalog.approve');
-    return pricingWrite(
-      this.prisma,
+    return this.published(
       Prisma.sql`SELECT public.platform_school_offer_approve(${offerId}::uuid, ${actorId}::uuid, ${intentId}) AS document`,
     );
+  }
+
+  /** The offer's money is published from its stored column, in its own scope. */
+  private async published(statement: Prisma.Sql): Promise<SchoolOfferView> {
+    const view = await pricingWrite<SchoolOfferView>(this.prisma, statement);
+    const stored = await this.prisma.platform_school_offers.findFirstOrThrow({
+      where: {
+        offer_id: view.offer_id,
+        tenant_id: view.tenant_id,
+        school_id: view.school_id,
+      },
+      select: { amount_minor: true },
+    });
+    return { ...view, amount_minor: stored.amount_minor.toFixed(0) };
   }
 }

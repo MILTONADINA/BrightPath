@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -11,7 +11,11 @@ import { SchoolOfferService } from './school-offer.service';
 function setup(document: unknown = { ok: true, document: { id: 'row-1' } }) {
   const sent: Array<{ text: string; values: unknown[] }> = [];
   const state = { document };
+  const findOffer = jest.fn().mockResolvedValue({
+    amount_minor: new Prisma.Decimal('750000'),
+  });
   const prisma = {
+    platform_school_offers: { findFirstOrThrow: findOffer },
     $queryRaw: (statement: Prisma.Sql) => {
       sent.push({ text: statement.text, values: statement.values });
       return Promise.resolve([{ document: state.document }]);
@@ -25,6 +29,7 @@ function setup(document: unknown = { ok: true, document: { id: 'row-1' } }) {
     sent,
     state,
     authority,
+    findOffer,
     prisma,
     reader,
     list: new PriceListService(prisma, reader, authority),
@@ -109,6 +114,21 @@ describe('price list services (FR-031..FR-034)', () => {
     const { intent_id, ...terms } = offerInput;
     expect(intent_id).toBe('intent-9');
     expect(JSON.parse(String(sent[0].values[3]))).toEqual(terms);
+  });
+
+  it('publishes the offer amount from the stored column of that tenant and school', async () => {
+    const view = { offer_id: 'o-1', tenant_id: 't-1', school_id: 's-1' };
+    const { offers, findOffer } = setup({ ok: true, document: view });
+    for (const answer of [
+      await offers.draft('actor-1', 's-1', offerInput),
+      await offers.approve('actor-2', 'o-1', 'intent-4'),
+    ]) {
+      expect(answer).toEqual({ ...view, amount_minor: '750000' });
+    }
+    expect(findOffer).toHaveBeenCalledWith({
+      where: view,
+      select: { amount_minor: true },
+    });
   });
 
   it('a refusing authority stops every operation before the database', async () => {

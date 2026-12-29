@@ -136,6 +136,7 @@ function world(elevated: boolean) {
       { id: FACULTY, tenant_id: TENANT, organization_id: SCHOOL },
     ]),
     faculty_versions: table([]),
+    academic_departments: table([]),
     tertiary_workload_rule_versions: table([
       {
         tenant_id: TENANT,

@@ -31,6 +31,9 @@ export interface TertiaryCapabilityRequest {
   organizationId: string;
   actorId: string;
   capability: InstitutionModelTertiaryCapability;
+  /** From the request's session only (FR-072c); absent means none. */
+  secondFactorVerified?: boolean;
+  impersonated?: boolean;
 }
 
 export interface TertiaryCapabilityGrantSource {

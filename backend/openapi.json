@@ -162936,11 +162936,10 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 25,
               "type": "integer"
             }
           },
@@ -162948,40 +162947,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "user_id of the last row held (meta.nextCursor)",
             "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -326522,6 +326490,12 @@
       "AssignableTeacherPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -326533,6 +326507,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]

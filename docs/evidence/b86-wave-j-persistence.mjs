@@ -210,7 +210,8 @@ try {
     const row = {
       tenant_id: T, organization_id: S, version: 2, signed_by: signer, grant_id: grantId,
       signoff_ref: 'raw', intent_id: `raw-${randomUUID()}`, reason: 'raw', effective_from: '2026-12-22T00:00:00Z',
-      evidence_provenance: JSON.stringify([{ reference: 'a', source_ref: 'b', recorded_by: AUTHOR, recorded_at: '2026-12-21T00:00:00.000Z' }]),
+      evidence_references: ['a'], evidence_source_refs: ['b'], evidence_recorded_by: [AUTHOR],
+      evidence_recorded_at: ['2026-12-21T00:00:00.000Z'],
       ...VALUES[kind],
       ...(kind === 'EVIDENCE_CRITERIA' || kind === 'OFFER_TERMS' ? { policy_kind: kind } : {}),
       ...overrides,
@@ -239,6 +240,12 @@ try {
   ])
     await assert.rejects(seedRecord(T, S, kind, values, AUTHOR), /admission_publication_authorships_values_check/);
   console.log('PASS authorship record: typed columns, no JSON column, one shape for each kind');
+  const versionJson = await admin.query(
+    `SELECT table_name, column_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = ANY($1) AND data_type IN ('json','jsonb')`,
+    [[...new Set(Object.values(TABLE))]],
+  );
+  assert.deepEqual(versionJson.rows, [], 'the published versions must hold no JSON column');
 
   const nominations = {};
   const authorNominations = {};
@@ -272,8 +279,29 @@ try {
     await assert.rejects(publisherFor(AUTHOR).publish(actor(AUTHOR), { ...dto, grant_id: ownGrant }), (e) => e.response?.code === 'APPROVER_OWN_WORK');
     await assert.rejects(rawInsert(kind, ownGrant, AUTHOR, { version: 1 }), /author cannot publish own values/);
     await assert.rejects(publisherFor(ADMIN).publish(actor(ADMIN), dto), (e) => e.response?.code === 'APPROVER_NOT_NAMED');
+    // Direct SQL: an incomplete evidence set is refused, whichever column is wrong.
+    for (const [wrong, refusal] of [
+      [{ evidence_references: [], evidence_source_refs: [], evidence_recorded_by: [], evidence_recorded_at: [] }, /requires recorded evidence/],
+      [{ evidence_references: Array(101).fill('a'), evidence_source_refs: Array(101).fill('b'), evidence_recorded_by: Array(101).fill(AUTHOR), evidence_recorded_at: Array(101).fill('2026-12-21T00:00:00Z') }, /requires recorded evidence/],
+      [{ evidence_references: ['a', 'a2'] }, /provenance is incomplete/],
+      [{ evidence_source_refs: [] }, /provenance is incomplete/],
+      [{ evidence_recorded_by: [AUTHOR, AUTHOR] }, /provenance is incomplete/],
+      [{ evidence_recorded_at: [] }, /provenance is incomplete/],
+      [{ evidence_references: [' '] }, /provenance is incomplete/],
+      [{ evidence_source_refs: [null] }, /provenance is incomplete/],
+      [{ evidence_recorded_by: [null] }, /provenance is incomplete/],
+      [{ evidence_recorded_at: [null] }, /provenance is incomplete/],
+      [{ evidence_recorded_at: ['infinity'] }, /provenance is incomplete/],
+      [{ evidence_references: ['x'.repeat(241)] }, /value too long/],
+      [{ evidence_source_refs: ['x'.repeat(241)] }, /value too long/],
+    ])
+      await assert.rejects(rawInsert(kind, nominations[kind], APPROVER, { version: 1, ...wrong }), refusal, `${kind} ${JSON.stringify(wrong).slice(0, 80)}`);
     const row = await publisherFor(APPROVER).publish(actor(APPROVER), dto);
     assert.equal(row.version, 1);
+    assert.deepEqual(row.evidence_references, ['approval-1']);
+    assert.deepEqual(row.evidence_source_refs, ['school-record-1']);
+    assert.deepEqual(row.evidence_recorded_by, [AUTHOR]);
+    assert.deepEqual(row.evidence_recorded_at.map((t) => t.toISOString()), ['2026-12-21T00:00:00.000Z']);
     assert.equal((await publisherFor(APPROVER).publish(actor(APPROVER), dto)).id, row.id);
     console.log(`PASS ${kind}: author and un-named refused; named approver published; replay returned version 1`);
   }

@@ -132,6 +132,29 @@ describe('createPrismaGrantStore', () => {
     });
   });
 
+  it('FR-037: locks the person through the client it was built on', async () => {
+    const c = makeClient(false);
+    c.$executeRaw = jest.fn().mockResolvedValue(1);
+    await createPrismaGrantStore(c as never).lockPerson('T1', 'P1');
+    expect(c.$executeRaw.mock.calls[0][0].values).toEqual([
+      'access-duty:t1:p1',
+    ]);
+  });
+
+  it('FR-038: a duty-rule read past its cap refuses instead of answering with part', async () => {
+    const c = makeClient(false);
+    c.access_duty_conflicts.findMany.mockResolvedValue(
+      Array.from({ length: 201 }, () => ({
+        operation_a: 'a',
+        operation_b: 'b',
+      })),
+    );
+    await expect(
+      createPrismaGrantStore(c as never).dutyConflicts('t', 'o'),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.DUTY_CONFLICT' });
+    expect(c.access_duty_conflicts.findMany.mock.calls[0][0].take).toBe(201);
+  });
+
   it('dutyConflicts reads tenant-wide and school rules', async () => {
     const c = makeClient();
     await createPrismaGrantStore(c as never).dutyConflicts('t', 'o');

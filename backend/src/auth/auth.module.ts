@@ -60,6 +60,8 @@ import {
   WEB_NATIVE_CREDENTIALS_RUNTIME,
   createWebNativeCredentialsRuntime,
 } from './web-native-credentials.helper';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
 // Decided here, at module construction, so a disabled switch leaves no route.
@@ -184,6 +186,7 @@ const authDevRoutes =
         EmailService,
         SystemEmailLinkCustody,
         ModuleRef,
+        { token: RELEASE_ADMISSION_SET, optional: true },
       ],
       useFactory: (
         bff: BffWebSessionRuntime | null,
@@ -192,6 +195,7 @@ const authDevRoutes =
         email: EmailService,
         custody: SystemEmailLinkCustody,
         moduleRef: ModuleRef,
+        release?: ReleaseAdmissionSet,
       ) =>
         createWebCeremoniesRuntime(
           process.env,
@@ -201,6 +205,7 @@ const authDevRoutes =
           strategy,
           new EmailCeremonyLinkMailer(email, custody),
           (operationId) => admittedBeyondBaseline(moduleRef, operationId),
+          release,
         ),
     },
     {

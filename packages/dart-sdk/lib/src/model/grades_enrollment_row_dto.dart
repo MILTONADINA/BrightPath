@@ -21,6 +21,7 @@ part 'grades_enrollment_row_dto.g.dart';
 /// * [gradePoints]
 /// * [status]
 /// * [enrolledAt]
+/// * [academicPeriodVersionId]
 @BuiltValue()
 abstract class GradesEnrollmentRowDto
     implements Built<GradesEnrollmentRowDto, GradesEnrollmentRowDtoBuilder> {
@@ -53,6 +54,9 @@ abstract class GradesEnrollmentRowDto
 
   @BuiltValueField(wireName: r'enrolled_at')
   DateTime get enrolledAt;
+
+  @BuiltValueField(wireName: r'academic_period_version_id')
+  String? get academicPeriodVersionId;
 
   GradesEnrollmentRowDto._();
 
@@ -142,6 +146,13 @@ class _$GradesEnrollmentRowDtoSerializer
       object.enrolledAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.academicPeriodVersionId != null) {
+      yield r'academic_period_version_id';
+      yield serializers.serialize(
+        object.academicPeriodVersionId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -236,6 +247,13 @@ class _$GradesEnrollmentRowDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.enrolledAt = valueDes;
+          break;
+        case r'academic_period_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.academicPeriodVersionId = valueDes;
           break;
         default:
           unhandled.add(key);

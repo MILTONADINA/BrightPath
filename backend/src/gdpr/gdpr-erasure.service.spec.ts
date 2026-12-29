@@ -945,6 +945,21 @@ describe('GdprErasureService', () => {
       },
     );
   });
+
+  // feature-30 FR-036: erasure pages every nomination in this one transaction,
+  // so the client's 5 s default would roll a large set back on every retry.
+  it('gives the erasure transaction a long timeout', async () => {
+    await service.requestDataErasure(
+      'u1',
+      'GDPR',
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 60_000,
+    });
+  });
 });
 
 // Declared here, hoisted, so no line above the allowlisted test names moves

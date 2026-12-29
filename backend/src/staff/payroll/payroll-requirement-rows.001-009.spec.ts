@@ -24,7 +24,7 @@ function preparerCanApproveDto() {
 
 const changedMembers = () =>
   createRunDto().members.map((m) =>
-    m.employeeId === 'emp-1'
+    m.employeeId === 'e1111111-1111-4111-8111-111111111111'
       ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
       : m,
   );
@@ -82,7 +82,7 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
     });
   });
 
-  it('BP-PAYROLL-BANK-EXPORT-001 FR-003: export bytes bind the approved cohort, account and currency, and producing or downloading them pays nothing', async () => {
+  it('BP-PAYROLL-BANK-EXPORT-001 FR-003: export bytes bind the approved cohort and currency by staff id, and producing or downloading them pays nothing', async () => {
     const { runId, calc } = await calculatedRun();
     await f.controller.approve(f.req(APPROVER), runId);
     const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
@@ -94,15 +94,12 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
     );
     expect(file.bytes).toContain(`cohort=${calc.result.cohortDigest}`);
     expect(file.bytes).toContain(`calculation=${calc.result.contentDigest}`);
-    const rows = file.bytes.split('\n').filter((l) => l.startsWith('emp-'));
+    const [, columns, ...rows] = file.bytes.trimEnd().split('\n');
+    expect(columns).toBe('staff_id,currency,net_amount');
     expect(rows).toHaveLength(2);
     for (const row of rows) {
-      const [, accountId, mask, currency] = row.split(',');
+      const [employeeId, currency, net] = row.split(',');
       expect(currency).toBe('ZAR');
-      expect(mask).toBe(`****${accountId.slice(-4)}`);
-    }
-    for (const row of rows) {
-      const [employeeId, , , , net] = row.split(',');
       expect(net).toBe(
         calc.result.lines.find(
           (l) => l.employeeId === employeeId && l.kind === 'NET',
@@ -154,8 +151,8 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
       (m) => m.run_id === run.runId,
     );
     expect(members.map((m) => m.employee_id).sort()).toEqual([
-      'emp-1',
-      'emp-2',
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
     ]);
     for (const m of members) {
       expect(m.employment_version_id).toBe(`emp-ver-${m.employee_id}`);
@@ -188,8 +185,8 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
       (m) => m.run_id === changed.run?.runId,
     );
     expect(successorMembers.map((m) => m.employee_id).sort()).toEqual([
-      'emp-1',
-      'emp-2',
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
     ]);
   });
 
@@ -295,7 +292,7 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
       runId,
       INITIATE_BODY,
     );
-    const listed = [`${runId}:emp-1`];
+    const listed = [`${runId}:e1111111-1111-4111-8111-111111111111`];
     const body = {
       batchId: 'batch-row009',
       evidenceRef: 'bank-ack-row009',
@@ -308,8 +305,8 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
     });
     const state = (e: string) =>
       summary.instructions.find((i) => i.employeeId === e)?.state;
-    expect(state('emp-1')).toBe('ACCEPTED');
-    expect(state('emp-2')).toBe('INDETERMINATE');
+    expect(state('e1111111-1111-4111-8111-111111111111')).toBe('ACCEPTED');
+    expect(state('e2222222-2222-4222-8222-222222222222')).toBe('INDETERMINATE');
     expect(f.db.__tables.payroll_settlements).toHaveLength(0);
   });
 });

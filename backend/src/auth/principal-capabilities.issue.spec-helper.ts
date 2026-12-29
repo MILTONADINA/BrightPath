@@ -65,6 +65,22 @@ export function exitPrisma(store: MemoryGrantStore) {
         (g.effective_to === null || g.effective_to > at),
     );
 
+  /**
+   * The role and scope a grant page asks for, as the database applies them.
+   * The effective_to clauses are already answered by `liveGrants`.
+   */
+  const scoped = (row: object, clause: object): boolean =>
+    Object.entries(clause).every(([key, want]: [string, unknown]) => {
+      if (key === 'AND')
+        return (want as object[]).every((part) => scoped(row, part));
+      if (key === 'OR')
+        return (want as object[]).some((part) => scoped(row, part));
+      if (!['scope_kind', 'organization_id', 'role'].includes(key)) return true;
+      const have = (row as Record<string, unknown>)[key] ?? null;
+      const list = (want as { in?: unknown[] } | null)?.in;
+      return list ? list.includes(have) : have === want;
+    });
+
   const items: Record<string, unknown>[] = [];
   const match = (r: Record<string, unknown>, where: Record<string, unknown>) =>
     Object.entries(where).every(([k, v]) => r[k] === v);
@@ -95,7 +111,17 @@ export function exitPrisma(store: MemoryGrantStore) {
       ),
       findMany: jest.fn(
         ({ where }: { where: { tenant_id: string; principal_id: string } }) =>
-          Promise.resolve(liveGrants(where).map((g) => ({ id: g.id }))),
+          Promise.resolve(
+            liveGrants(where)
+              .filter((g) => scoped(g, where))
+              .map((g) => ({
+                id: g.id,
+                organization_id: g.organization_id,
+                role: (g as { role?: string | null }).role ?? null,
+                version: g.version,
+                effective_from: g.effective_from,
+              })),
+          ),
       ),
     },
     access_grant_revocations: {

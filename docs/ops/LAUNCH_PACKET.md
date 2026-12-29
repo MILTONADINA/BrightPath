@@ -13,23 +13,23 @@
 >
 > **Legal items are a checklist for counsel, not legal advice.**
 >
-> **Read this first: the host is not decided.** On 2026-11-07 the owner wrote:
-> "Where production runs is an open question. No production host, provider
-> account, DNS, tunnel or deployment is set up now"
-> (`docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md:72`). ADR-002
-> (Vercel) says it is "Superseded for production by ADR-009"
-> (`docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md:3`). ADR-009 (free
-> self-host) says "Accepted, conditional"
-> (`docs/architecture/ADR/ADR-009-SELF-HOSTED-FREE-TARGET.md:3`), but the
-> 11-07 record keeps it only as a candidate analysis. **All totals below assume
-> the recommended path (a): Vercel Pro plus Supabase Pro.** Path (b) has its
-> own short total.
+> **Read this first: buy no hosting yet.** The CTO record of the owner's chat
+> says the destination is managed services (OWNER-2026-11-19-A) and that no
+> hosted Supabase or Vercel is paid for before the platform is ship-ready
+> (OWNER-2026-11-27-A). That record is headed "DRAFT — NOT SIGNED"
+> (`docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md:3,39-70`).
+> It is later than the 2026-11-07 entry that left the host open
+> (`OWNER_DECISIONS_2026-11-07.md:72`). ADR-002 still says it is "Superseded
+> for production by ADR-009" (`ADR-002-BACKEND-HOSTING-VERCEL.md:3`), so the
+> ADR text needs the same correction. **All totals below assume path (a):
+> Vercel Pro plus Supabase Pro.** Path (b) has its own short total. Section 6
+> lists what this packet did not carry.
 >
-> **"Recorded" is not "approved".** Many choices below come from the
-> 2026-10-07 decision record. That record says a decision in it "is not an owner
-> approval and enables nothing by itself"; it becomes the owner's own only
-> through the signed receipts it names (`docs/product/owner-decisions/OWNER_DECISION_QUEUE.md:13-17`).
-> This packet therefore calls them *recorded* decisions.
+> **"Recorded" and signed.** Many choices below come from the 2026-10-07
+> decision record. The owner ratified that record by signed receipt on
+> 2026-12-11; the receipt "activates nothing"
+> (`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md:3-12`).
+> A later signed receipt or record still wins where the two differ.
 >
 > **What "v1" means here.** The first release profile is the web portal only,
 > for school staff. Native apps and the App Store are out of v1
@@ -46,14 +46,14 @@
 | | |
 |---|---|
 | **Monthly run-rate (v1, path a)** | **About $99 to $233 a month**, plus usage-based charges (see below). $99 = Vercel Pro $20 + Supabase Pro $25 + staging project about $10 + Resend Pro $20 + Checkly Starter $24 (annual price, monthly equivalent). $233 adds every listed optional upgrade: point-in-time recovery +$100, Small database compute +$5, Sentry Team +$29 (monthly billing). If the Checkly test fails, the fallback Better Stack Responder costs $34 monthly instead of $24, so +$10. Prices exclude VAT/GST. |
-| **First-month cost range (cash out)** | **About $363 to $497**, plus usage-based charges. $363 = the $99 lines with Checkly's annual charge (about $288) paid upfront instead of $24; $497 adds the optional upgrades (+$134). With the Better Stack fallback billed monthly instead of Checkly, the range would be about $109 to $243. |
+| **First-month cost range (cash out)** | **About $363 to $497**, plus usage-based charges. $363 = the $99 lines with Checkly's annual charge (about $288) paid upfront instead of $24; $497 adds the optional upgrades (+$134). With the Better Stack fallback billed monthly instead of Checkly, the range would be about $109 to $243. Five hardware tokens (recorded estimate $275–375, vendor price not verified; §6.2) are outside that range; with them it is about $638 to $872. |
 | **Usage-based (not in the totals)** | Vercel use beyond the $20 monthly credit (the scheduled jobs alone cost about $0.10; CPU, memory, data transfer and build minutes are NOT ESTABLISHED). GitHub-hosted CI minutes beyond the included amount (NOT ESTABLISHED). Supabase use beyond the included quotas (the spend cap blocks most of it). Resend beyond 50,000 emails ($0.90 per 1,000). |
-| **Unknown monthly items** | GitHub plan: $0 if the account already has a plan that enforces branch rules on a private repository. The GitHub Pro price is NOT ESTABLISHED from an official page. |
-| **One-time cost (v1)** | **$4.99** (Pushover phone alerts), the only one-time price established. Yearly: domain about $10.46–11.17 a year (third-party listings only; the official Cloudflare price is NOT ESTABLISHED). NOT ESTABLISHED: counsel fees, company registration, data-protection registration (Kenya would be KSh 4,000 at the smallest tier; not converted), release-signing hardware keys. |
+| **Unknown monthly items** | GitHub plan: $0 if the account already has a plan that enforces branch rules on a private repository. The GitHub Pro price is NOT ESTABLISHED from an official page. A password manager, if the chosen one is paid: NOT ESTABLISHED (§6.2). |
+| **One-time cost (v1)** | **$4.99** (Pushover phone alerts) is the only established one-time price. Recorded estimate, to verify at checkout: about $275–375 for five hardware release tokens (§6.2). Yearly: domain about $10.46–11.17 a year (third-party listings only; the official Cloudflare price is NOT ESTABLISHED). NOT ESTABLISHED: counsel fees, company registration, data-protection registration (Kenya would be KSh 4,000 at the smallest tier; not converted), FIDO2 account keys. |
 | **Release 2 (native apps), not in v1** | Google Play $25 one-time (an account is already registered: `docs/LAUNCH_STATUS.md:156`). Apple Developer $99 a year. |
 | **Path (b) self-host, for comparison** | Oracle Always Free $0 inside its limits, plus Resend $20 and Checkly $24, so about **$44 a month**, plus Cloudflare Tunnel and R2 costs (NOT ESTABLISHED). The paid-server fallback is Hetzner CPX42 at €59.49–69.99 a month excl. VAT (not converted). ADR-009 estimates 8–15 hours of owner time a month (`ADR-009:113`, an estimate). |
 | **Longest lead time** | **Local counsel, and the legal company counsel works for.** No published duration; both are paced by outside parties, and no real school data may be entered until counsel signs off (`docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md:111-115`). Longest **published** wait: a D-U-N-S number, "can take up to 30 days" (Google), needed for organisation app-store accounts (release 2). For v1 the longest published wait is the two-week clean DMARC reporting window before email policy is tightened (`OWNER_DECISIONS_2026-10-07.md:1524`). |
-| **First three things to do** | 1. Record two decisions: the production host and the first school's country (rows 1–2). 2. Confirm or create the legal company, then send the counsel request for quotation (rows 3–4). 3. Register the domain at Cloudflare (row 6). It starts the DNS, email-verification and DMARC clocks. |
+| **First three things to do** | 1. Sign or correct the record that names managed services (OWNER-2026-11-19-A) and record the first school's country (rows 1–2). 2. Confirm or create the legal company, then send the counsel request for quotation (rows 3–4). 3. Register the domain at Cloudflare (row 6). It starts the DNS, email-verification and DMARC clocks. |
 
 ---
 
@@ -65,7 +65,7 @@ portal launch. Costs are USD unless marked. "NE" = NOT ESTABLISHED.
 
 | # | What | Why | Recommended option | Monthly | One-time | Lead time | Depends on | Exactly what the owner does |
 |---|---|---|---|---|---|---|---|---|
-| 1 | **Decide the production host** (v1) | Nothing in hosting can be bought until a host is chosen (`OWNER_DECISIONS_2026-11-07.md:72`) | (a) Vercel Pro + Supabase Pro | 0 | 0 | Owner time | — | Write a dated owner decision in `docs/product/owner-decisions/` choosing (a), (b) or (c), in the format of `LB-28-HOSTING.md:51-53`. If (a), mark ADR-009 as not the production target or write a new ADR. |
+| 1 | **Confirm the production host** (v1) | The destination is recorded as managed services but unsigned (`OWNER_DECISIONS_2026-11-19.md:39-50`) | (a) Vercel Pro + Supabase Pro | 0 | 0 | Owner time | — | Sign or correct OWNER-2026-11-19-A, and correct the ADR-002 and ADR-009 status lines. Buy nothing hosted before ship-ready (OWNER-2026-11-27-A). |
 | 2 | **Decide the first school's country** (v1) | Sets which laws apply, the database region, registrations and any payment rail (`LB-04-FIRST-SCHOOL-TOPOLOGY.md:7`; `OWNER_DECISIONS_2026-11-07.md:35,60`) | Owner's choice. The code's payment and SMS defaults point to Kenya, but that is not a decision (CLAUDE.md rule 7) | 0 | 0 | Owner time | — | Record the country as a dated decision. Until real data, production holds synthetic data only (`OWNER_DECISIONS_2026-11-07.md:61`). |
 | 3 | **Legal company and local bank account** (v1) | Schools, counsel, stores and every payment account need a contracting company. It is still open whether the company named on the privacy page exists (`OWNER_DECISION_QUEUE.md:47`) | A registered company in the first school's country, or an existing company | NE | NE | NE | 2 | Confirm the company exists or incorporate it. Get the tax registration and company documents. Open a business bank account. Put up a real website and a work email on the company domain. |
 | 4 | **Engage local counsel** (v1, legal checklist) | Recorded decision LB-08 Option A: local counsel, memo first. No real data until then (`OWNER_DECISION_QUEUE.md:47`; `LB-08-LEGAL-PRIVACY.md:111-115`) | Counsel in the first school's country | NE | NE | NE (externally paced) | 2, 3 | Send the request for quotation with `LB-08-LEGAL-PRIVACY.md` attached. Sign the engagement letter. Ask the questions in §3.6. |
@@ -76,10 +76,10 @@ portal launch. Costs are USD unless marked. "NE" = NOT ESTABLISHED.
 | 9 | **Role mailboxes (contact@, privacy@, security@, dmarc@)** (v1) | Replace the personal email address shown on the public site (`LB-29-DOMAIN-DNS.md:31`; `OWNER_DECISIONS_2026-10-07.md:1524`) | Cloudflare Email Routing, forwarding to the owner | 0 (price NE) | 0 | Minutes | 7 | Create the four routes and confirm the destination address. Approve the marketing change that removes the personal address. |
 | 10 | **DMARC policy** (v1) | Recorded plan: start at `p=none` with reports, move to `p=quarantine` after two clean weeks (`OWNER_DECISIONS_2026-10-07.md:1524`) | DMARC TXT record, reports to a routed mailbox | 0 | 0 | 2 weeks of reports | 8, 9 | Publish the DMARC record. Read the reports for two weeks, or have ops read them, then tighten the policy. |
 | 11 | **GitHub plan check** (v1) | The branch ruleset on the private repository needs a qualifying plan (`docs/ops/BRANCHING_STRATEGY.md:72,105`) | Keep the current plan if it qualifies; otherwise GitHub Pro | NE (0 if it qualifies) | 0 | Minutes | — | Open GitHub billing settings and note the plan name. If Free, upgrade. Confirm the "BrightPath protected branches" ruleset shows as enforced. |
-| 12 | **GitHub Actions budget for hosted runners** (v1) | Hosted minutes are exhausted (`docs/ops/LOCAL_ACTIONS_RUNNER.md:5`). Deploy, backup and app builds need hosted runners (`:129-176`) | Included amount plus a small budget that stops at its limit | Usage-based (NE) | 0 | Minutes | 11 | Check Actions usage and the reset date. Add a payment method if overage is wanted. Create a product-level Actions budget with "Stop usage when budget limit is reached" on. |
+| 12 | **GitHub Actions budget for hosted runners** (v1) | Hosted minutes are exhausted (`docs/ops/LOCAL_ACTIONS_RUNNER.md:5`). Deploy, backup and app builds need hosted runners (`:129-176`) | Recorded (G-16): included amount plus a USD 40 monthly budget with stop-usage on | Usage-based, budget USD 40 | 0 | Minutes | 11 | Check Actions usage and the reset date. Keep a valid payment method. Set the product-level Actions budget to USD 40, alerts at 50, 75 and 90 percent, "Stop usage when budget limit is reached" on (`OWNER_DECISIONS_2026-10-07.md:1745`). |
 | 13 | **Self-hosted CI runner on the owner's Mac** (already in place) | Runs most non-privileged pull-request checks (`docs/ops/LOCAL_ACTIONS_RUNNER.md:1-8`) | Keep it | 0 | 0 | None | 11 | Keep the Mac awake during CI hours. Keep forking disabled. Never make the repository public while the runner variable is set (`:251-257`). |
 | 14 | **Vercel Pro team, one deploying seat** (v1, path a) | Ten scheduled backend jobs run every 1–60 minutes (`backend/vercel.json:11-52`). Hobby allows only daily schedules and is for non-commercial use | Vercel Pro, paid, not the trial | 20 | 0 | Self-serve, minutes | 1, 6 | Upgrade the existing team with a card. Turn off auto-adding committers as paid seats. Create the 3 production projects (from `main`) and 2 staging projects (from `dev`). Set the region (row 17). Fill environment values from the `.env.example` files. |
-| 15 | **Vercel spend budget with hard pause** (v1, path a) | Pro usage beyond the $20 credit is uncapped by default | Low budget, pause projects at 100% | Usage-based | 0 | Minutes | 14 | In Billing > Spend Management, set the budget and turn on the pause action. After a month on staging, read Usage and record the real figures. A pause takes production offline, so set the budget above expected use. |
+| 15 | **Vercel spend management** (v1, path a) | Pro usage beyond the $20 credit is uncapped by default | Recorded (LB-28): USD 40 a month, alerts at 50, 75 and 100 percent, project auto-pause off during the observation window | Usage-based | 0 | Minutes | 14 | In Billing > Spend Management, set USD 40 with the three alerts and leave auto-pause off. A pause on a school day is an outage, so this is an alert and not a cap (`OWNER_DECISIONS_2026-10-07.md:1505`). After a month on staging, read Usage and record the real figures. |
 | 16 | **Supabase Pro organisation** (v1, path a) | Database and sign-in. Free projects pause after a week idle and have no backups | Supabase Pro, spend cap on | 25 | 0 | Self-serve (NE) | 1 | Create the account with MFA and a backup factor. Create the organisation, upgrade to Pro, add a card, leave the spend cap on. |
 | 17 | **Database region and Supabase DPA** (v1, legal checklist) | Region is not recorded; a cross-border transfer analysis is needed (`LB-08-LEGAL-PRIVACY.md:46,57-58`). Supabase lists no African region | Recorded default: London `eu-west-2`, backend in Vercel `lhr1` (`OWNER_DECISIONS_2026-10-07.K14-EXTRACT.md:446`), pending counsel | 0 | 0 | Counsel answer (NE) | 2, 4, 16 | Get counsel's transfer analysis. Record the region. Accept the Supabase DPA and file a copy. Name Supabase and its region in the subprocessor list. |
 | 18 | **Supabase staging project (Micro)** (v1, path a) | Staging must mirror production settings (`LB-28-HOSTING.md:34`) | Second Pro project on Micro | ~10 | 0 | Minutes | 16, 17 | Create it in the same region as production and apply the settings in `LB-28-HOSTING.md:34`. |
@@ -96,12 +96,12 @@ portal launch. Costs are USD unless marked. "NE" = NOT ESTABLISHED.
 | 29 | **Data-protection registration** (v1, legal checklist) | Registration duties depend on the country (see §3.6) | As counsel directs | 0 | Kenya KSh 4,000 (micro/small); others NE | NE | 2, 3, 4 | File the registration counsel confirms, pay the fee and diarise the renewal. |
 | 30 | **First-school controlled-release agreement** (v1) | One written agreement on scope, data, support, the observation window and exit (`OWNER-COMMERCIAL-001.md:19`) | No-charge agreement reviewed by counsel | 0 | Counsel fees NE | NE | 4, 28 | Send the term sheet to counsel. Sign before any real data. |
 | 31 | **Pause the marketing contact form** (v1) | The form posts personal data to an endpoint that will refuse it (`LB-08-LEGAL-PRIVACY.md:88-102`) | Replace with email links | 0 | 0 | Same day | 9 | Approve the prepared marketing change. |
-| 32 | **Release-signing keys** (v1) | Activation needs an offline root key and a non-exportable online key (`OWNER-RELEASE-001.md:56-61`; `ADR-007-SIGNED-RELEASE-AUTHORITY.md:10`) | Hardware tokens or a cloud key service | NE | NE | NE | 1 | Buy the tokens or set up the key service. Run the key ceremony offline. Record one owner receipt per release step. |
-| 33 | **Profile approval receipts (PROFILE-R1, PROFILE-R2)** (v1) | Owner-signed record of the exact profile digests (`OWNER-DOC-001.md:15-17`) | — | 0 | 0 | Owner time | 32 | Sign PROFILE-R1 before the governed rebind and PROFILE-R2 after it, on a day other than the TRUST-R1 signing day. |
+| 32 | **Release-signing keys** (v1) | Activation needs an offline root key and a non-exportable online key (`OWNER-RELEASE-001.md:56-61`; `ADR-007-SIGNED-RELEASE-AUTHORITY.md:385-392`) | Five YubiKey 5-series tokens (LB-10-D10-2). No AWS KMS key: superseded (§6.2) | 0 | About 275-375 (recorded estimate, verify) | NE | 1 | Buy the tokens, run the acceptance test and the key ceremony offline, and record one owner receipt per release step. |
+| 33 | **Profile approval receipts** (v1) | Owner-signed record of the exact profile digests (`OWNER-DOC-001.md:15-17`) | — | 0 | 0 | Owner time | 32 | PROFILE-R1 is signed (`docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md:3`). PROFILE-R2 is not: sign it only after the governed rebind, on the final bytes (§6.4). |
 | 34 | **School facts and written policies** (v1) | BrightPath encodes the school's rules and "must not invent them" (`LB-07-SCHOOL-POLICY.md:14-15`) | Captured at onboarding | 0 | 0 | NE | 2 | At onboarding, collect the legal name, country, term dates and contacts, then the written assessment, attendance and finance policies. |
 | 35 | **On-call confirmation** (v1) | Option A: solo on-call in school hours with paper registers kept in parallel (`OWNER-OPS-001.md` Recommendation) | — | 0 | 0 | Owner time | 26 | Confirm in writing that you can be reached by phone in school hours. |
 | 36 | **Launch-day key rotation** (v1) | A remote database connection string was committed in `.claude/settings.local.json` history, 2026-06-03 to 2026-06-23 (`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:7519`, INV-SEC-086) | — | 0 | 0 | Same day | 14, 19 | Rotate the database password and every provider key, then confirm the old ones are refused. |
-| 37 | **Reply to the remaining open decision packets** (v1) | Packets marked OPEN at HEAD (line 7 of each, in `docs/product/owner-decisions/`): `LB-04-FIRST-SCHOOL-TOPOLOGY.md`, `LB-07-SCHOOL-POLICY.md`, `LB-08-LEGAL-PRIVACY.md`, `LB-26-TELEMETRY.md`, `LB-28-HOSTING.md`, `LB-29-DOMAIN-DNS.md`, `OWNER-API-001.md`, `OWNER-ARTIFACT-001.md`, `OWNER-COMMERCIAL-001.md`, `OWNER-DOC-001.md`, `OWNER-EXPORT-001.md`, `OWNER-FILE-001.md`, `OWNER-OPS-001.md`, `OWNER-PROVIDER-001.md`, `OWNER-UX-001.md`, and the ten packets in `LB-06-REVIEW-DECISIONS.md:38,78,119,160,209,240,270,300,330,365` | — | 0 | 0 | Owner time | — | Answer each in the format its "How to answer" section asks for. |
+| 37 | **Close the decision packets still headed OPEN** (v1) | These files in `docs/product/owner-decisions/` still carry an OPEN status header: `LB-04-FIRST-SCHOOL-TOPOLOGY.md`, `LB-06-REVIEW-DECISIONS.md`, `LB-07-SCHOOL-POLICY.md`, `LB-08-LEGAL-PRIVACY.md`, `LB-26-TELEMETRY.md`, `LB-28-HOSTING.md`, `LB-29-DOMAIN-DNS.md`, `OWNER-API-001.md`, `OWNER-ARTIFACT-001.md`, `OWNER-DOC-001.md`, `OWNER-EXPORT-001.md`, `OWNER-FILE-001.md`, `OWNER-OPS-001.md`, `OWNER-PROVIDER-001.md`, `OWNER-UX-001.md`. The ratified 2026-10-07 record holds DECIDED entries on their questions, and later records change some of them | — | 0 | 0 | Owner time | — | Have engineering update each header to point at its entry. Answer only the facts still missing (school identity, written school policies). |
 | 38 | **Test phone for performance measurement** (v1: none to buy) | v1 measures on the owner's Android phone (`OWNER_DECISIONS_2026-11-07.md:62`). `OWNER-UX-001.md:50` says to buy one when measurement starts | Owner's phone for v1; buy a low-end model for release 2 | 0 | NE | — | — | Record the phone model with the results. |
 | 39 | **M-Pesa (Safaricom Daraja) Paybill or Till** (*if amended*) | Integrated in code (`backend/.env.example:75-83`), but out of v1 scope | Direct Daraja on a Paybill, if Kenya | Usage-based (Till ≤0.55%, cap KSh 200) | NE | NE; unofficial 2–6 weeks | 2, 3, amendment | Apply to Safaricom, set up the business portal and Daraja accounts, test in sandbox, then Go Live. Store the keys only in the host's secret store. |
 | 40 | **Card payments (Stripe, as coded)** (*if amended*) | Integrated (`backend/.env.example:72-73`) | Defer; confirm a company can hold a direct Stripe account first | Usage-based (US list 2.9% + $0.30) | NE | NE | 3, amendment | Decide whether cards are in scope. If yes, confirm which company and country Stripe will accept. |
@@ -539,8 +539,8 @@ Questions to put to counsel (from `LB-08-LEGAL-PRIVACY.md:34-60` and
 Each of these is unknown today. None is filled with a guess.
 
 **Decisions and facts only the owner can supply**
-1. The production host. The repo says it is open
-   (`OWNER_DECISIONS_2026-11-07.md:72`), and ADR-002 and ADR-009 conflict on status.
+1. The production host as a signed decision. The CTO record of 2026-11-19 names
+   managed services but is unsigned, and ADR-002 still says superseded by ADR-009.
 2. The first school's country (`OWNER_DECISIONS_2026-11-07.md:35,60`). The code
    defaults to Kenya, but no approved profile chooses it.
 3. Whether the legal company exists, which country it is in, and the cost and
@@ -578,7 +578,7 @@ Each of these is unknown today. None is filled with a guess.
 24. Counsel fees in any country.
 25. Nigeria NDPC fees from a primary source; Ghana DPC current fee schedule;
     any amendment to Kenya's 2021 fee schedule.
-26. Release-signing hardware tokens or cloud key service cost.
+26. Release-signing token prices at checkout (recorded estimate only, §6.2) and whether any token is already bought.
 27. Cyber insurance premiums.
 28. Prices of alternative providers not checked (Postmark, Amazon SES, Brevo,
     other registrars, paid DMARC tools).
@@ -642,3 +642,218 @@ Each of these is unknown today. None is filled with a guess.
   unencrypted; the workflow now encrypts it (`backup-database.yml:91-125`).
 - `docs/LAUNCH_REQUIREMENTS_AND_BUDGET.md` calls itself a historical estimate
   (`:3`); its M-Pesa rate (`:120`) is superseded.
+
+---
+
+## 5. Packet contract
+
+Added 2026-12-23 (roadmap item 50). Each clause is falsifiable and is checked by
+`node --test docs/ops/launch-packet.test.mjs`. That command is run by hand: no
+gate runs it, so passing it is not release evidence.
+
+| Clause | The packet MUST | Falsified by |
+|---|---|---|
+| LP-1 | Carry every numbered open fact of every document under `docs/` that says its items go to the launch packet, cited as `path#number`. | A numbered item with no `path#number` in the packet. |
+| LP-2 | Name every other document under `docs/` that sends a step, line or item to the launch packet. | Such a document whose path the packet never cites. |
+| LP-3 | Carry every payment action of the ratified 2026-10-07 owner action list, under its decision id. | A `[PAYMENT]` line whose first decision id the packet never names. |
+| LP-4 | State every figure of the recorded cost figure set (J-C20). | A number of that figure set that section 6 does not show. |
+| LP-5 | List every owner receipt and signature document held directly in `docs/product/receipts` or `docs/product/owner-decisions`, with the signed state its own status line gives. | A missing file, or `Signed` for a file whose status is not signed. |
+| LP-6 | Price nothing it cannot cite: a purchase's cost is either figures that appear on the cited repository lines, or `NOT ESTABLISHED`, `Do not buy` or `Not bought`. | A figure absent from every cited line, or a citation that does not resolve. |
+| LP-7 | Not instruct the owner against a later record, in the earlier rows either. | A row that contradicts the ratified spend rules, a signed receipt or a decision packet's status header. |
+
+---
+
+## 6. Remainder, added 2026-12-23
+
+What the packet of 2026-11-27 did not carry, taken only from repository files
+read at commit `44978dfb4c`. **No vendor page was opened for this section.**
+Every price here is the repository's own recorded figure, to be verified at
+checkout, or `NOT ESTABLISHED`. This section buys, signs and enables nothing.
+
+Short names used below: **record** is
+`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`.
+
+### 6.1 Later records that change this packet
+
+| Later record | What it changes here | How firm |
+|---|---|---|
+| OWNER-2026-11-19-A (`docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md`) | Production is managed services (rows 1, 14–20). Self-host is a proving ground and an option | CTO record of a chat message, **not signed** |
+| OWNER-2026-11-27-A (same file) | No hosted Supabase, Vercel or provider production key before the platform is ship-ready. Rows 14–20 and 27 wait | **Not signed** |
+| Ratification of the record, 2026-12-11 (`OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md`) | The record's purchases, spend caps and figure set are the owner's decisions | Signed; activates nothing |
+| TRUST-R1, signed 2026-11-24 (`ADR007_TRUST_R1_RECEIPT.md`; the agent made the commit on the owner's instruction) | RC-1 supersedes the CI KMS build attester: no AWS account or KMS key | Signed; grants no authority |
+| 2026-11-07 device measurement (`OWNER_DECISIONS_2026-11-07.md:62`) | v1 measures on the owner's Android phone (row 38) | Recorded |
+
+The dates in the record's action list are planning dates that assumed hosting
+would be bought in October and November 2026. Re-date them when the platform is
+ship-ready.
+
+### 6.2 Purchases the packet did not carry
+
+Costs are USD. These rows continue the numbering of §2.
+
+| # | What | Cost | Source | Status |
+|---|---|---|---|---|
+| 53 | Five YubiKey 5-series hardware tokens, firmware 5.7.4 or later, from Yubico direct (LB-10-D10-2) | About 275-375 for five; 55-75 each | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:983` `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2643` | No repository record of purchase. A token that fails the acceptance test is returned |
+| 54 | Sixth token for the emergency-suspend key, only when a backup contact is named (LB-10-D10-6) | About 55-75 | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2632` | Not due until a contact is named |
+| 55 | Two FIDO2 account keys plus spares, if missing (LB-10-D10-7) | NOT ESTABLISHED | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:982` | Needed for every trust-path account |
+| 56 | Password manager account (a trust-path account) | NOT ESTABLISHED | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:982` | Whether one is already held: NOT ESTABLISHED |
+| 57 | Drive for a second copy of the encrypted 2026-09-11 database dump, kept in another building (LB-01-COPY) | NOT ESTABLISHED | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2638` | Whether the copy was made: NOT ESTABLISHED. Check this first: the record called it time-critical |
+| 58 | Third-party penetration test | Not bought for v1 | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2658` `docs/evidence/defense-p05-gap-items-20261207.md:39` | An independent security session does the assessment (LB-34-SCANS). See §6.7 |
+| 59 | AWS account and two KMS signing keys | Do not buy (the recorded figure was about 2 a month) | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:983` `docs/product/owner-decisions/ADR007_RECEIPT_DRAFT.md:25` | Superseded by TRUST-R1 RC-1 |
+| 60 | Entry-level Android test phone (OWNER-UX-001-Q1) | Do not buy for v1 (the recorded cap was up to 150) | `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2667` `docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md:62` | Row 38 holds. Release 2 may revive it |
+
+### 6.3 Recorded cost figure set (J-C20)
+
+The record asks that the owner be told one figure set, with vendor prices to be
+verified at purchase (`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2632`).
+
+| Item | Recorded figure (USD) | Packet | Note |
+|---|---|---|---|
+| Fixed run-rate | About 100 a month | §1 says 99 before options | Made of the five lines below |
+| Vercel | 20 a month | Row 14 | |
+| Supabase | 35 a month | Rows 16, 18 | Pro plus the staging project |
+| Checkly | About 24 a month; possibly billed yearly, about 288 upfront | Row 26 | |
+| Resend | 20 a month | Row 27 | From the first production invitation |
+| AWS KMS | About 2 a month | Row 59 | Superseded; take it off the run-rate |
+| GitHub Actions and Vercel overage | Usage-based, alerts at 40 each | Rows 12, 15 | G-16 also turns "stop usage" on for Actions (recorder note RN-1) |
+| Five tokens | About 275-375 once; 55-75 more per extra or sixth token | Rows 53, 54 | |
+| Android phone | Up to 150 once | Row 60 | Not bought for v1 |
+| Pushover | About 5 once | Row 26 | Vendor page read 2026-11-27 says 4.99 |
+| Domain | About 11 a year | Row 6 | |
+| Point-in-time recovery | About 100 a month plus compute, from S3+28, only if paper registers stop (OWNER-OPS-001-TARGETS) | Row 22 | S3 is the record's go-live day for the school |
+| Counsel | Unquoted, "likely the largest item" | Row 4 | NOT ESTABLISHED |
+
+### 6.4 What to sign
+
+Signing costs owner time and no purchase. The state column repeats each file's
+own status line. A signed design or document receipt activates nothing. Agents
+never sign for the owner.
+
+| Document | State | What is left for the owner |
+|---|---|---|
+| `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR007_TRUST_R1_RECEIPT.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR007_TRUST_R3_PRACTICE_STACK_RECEIPT.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR007_TRUST_R4_PREPRINCIPAL_RECEIPT.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR007_TRUST_R5_FIRST_SCHOOL_RECEIPT.draft.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR012_O1_O6_RECEIPT.md` | Signed | Nothing |
+| `docs/product/owner-decisions/OWNER-IDENTITY-001-NATIVE-CUSTODY.md` | Signed | Nothing |
+| `docs/product/owner-decisions/OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md` | Signed | Nothing |
+| `docs/product/owner-decisions/ADR007_RECEIPT_DRAFT.md` | Not signed | Nothing: TRUST-R1 ratified its exact bytes |
+| `docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md` | Not signed | Sign or correct it (hosting destination, spend timing) |
+| `docs/product/owner-decisions/PENDING_CELLS_DISPOSITION_SHEET_20261129.md` | Not signed | A working sheet |
+| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | Not signed | Recommendations only |
+| `docs/product/receipts/A5-ACTIVATION-STEP.draft.md` | Signed | The procedure only; live activation is separate |
+| `docs/product/receipts/A5-PUBLICATION-MANIFEST.draft.md` | Signed | The procedure only; the runtime manifest is separate |
+| `docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md` | Signed | Nothing |
+| `docs/product/receipts/OWNER-SIGNING-SHEET-20261213.md` | Not signed | The command sheet; follow its order |
+| `docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md` | Signed | Nothing |
+| `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md` | Not signed | Sign after the final rebind, never on stale bytes |
+| `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1-DRAFT.md` | Not signed | Earlier draft of the same |
+| `docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md` | Not signed | Decide the pending cells |
+| `docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md` | Not signed | Decide the file, signed-URL and export exclusions |
+| `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md` | Not signed | Generated evidence, not a receipt |
+| `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY-DRAFT.md` | Not signed | Earlier draft of the same |
+| `docs/product/receipts/PROFILE-R2-REBIND-PROPOSAL-20261201.md` | Not signed | A proposal, not a signature input |
+| `docs/product/receipts/PROFILE-R2-REBIND-PROPOSAL-20261202.md` | Not signed | A proposal, not a signature input |
+| `docs/product/receipts/PROFILE-R2-REBIND-PROPOSAL-20261202-R2.md` | Not signed | A proposal, not a signature input |
+
+The folder `docs/product/receipts/drafts-20261202/` also holds unsigned per-cell
+drafts, which its files mark as not a decision.
+
+**Signatures with no receipt file yet** (the same owner-time cost):
+
+- The built backend artifact manifest (artifact key), the publication manifest
+  for the installed target (profile key) and the written live-activation receipt
+  (`docs/product/receipts/OWNER-SIGNING-SHEET-20261213.md`, "Runtime signatures
+  still needed").
+- From the record's action list: the staging and production baseline and cohort
+  activation receipts, the compromise game-day receipt, the addendum for the two
+  privacy-rights cells, the backup-contact line (a name, or "none") and the two
+  successor-manifest receipts
+  (`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:2665-2697`).
+- Contracts with outside parties: counsel engagement (row 4), Supabase DPA
+  (row 17), school DPA and notices (row 28), first-school agreement (row 30).
+
+### 6.5 Open facts other documents send to this packet
+
+Nothing in this table is established. "§4" points at the same question already
+listed above.
+
+| Item | Open fact | Who | §4 |
+|---|---|---|---|
+| `docs/ops/SLO.md#1` | Final list of critical journeys | Owner | |
+| `docs/ops/SLO.md#2` | What counts as a good outcome per journey; by request or by time | Owner | |
+| `docs/ops/SLO.md#3` | School hours, if the objective is limited to them | Owner and school | |
+| `docs/ops/SLO.md#4` | Maintenance windows, notice period, maximum length | Owner | |
+| `docs/ops/SLO.md#5` | Alert thresholds and paging channel | Owner | |
+| `docs/ops/SLO.md#6` | Who may grant a halt exception | Owner | |
+| `docs/ops/SLO.md#7` | Log and metric store at the chosen host | Owner | 1 |
+| `docs/ops/SLO.md#8` | When a second node exists (objective rises to 99.9%) | Owner | |
+| `docs/security/FUZZING_AND_INTAKE.md#1` | Whether the security mailbox exists, who reads it, acknowledgement time | Owner | |
+| `docs/security/FUZZING_AND_INTAKE.md#2` | Whether the `brightpath.education` domain is owned and live | Owner | 5 |
+| `docs/security/FUZZING_AND_INTAKE.md#3` | Security policy text, acknowledgements page, PGP key | Owner and counsel | |
+| `docs/security/FUZZING_AND_INTAKE.md#4` | Production host, which fixes quota and reclamation alarms | Owner | 1 |
+| `docs/security/FUZZING_AND_INTAKE.md#5` | Whether the shipped Prometheus loads the alert rules | Engineer | |
+| `docs/security/FUZZING_AND_INTAKE.md#6` | Repository path on the Mac that runs the schedule | Owner | |
+| `docs/security/FUZZING_AND_INTAKE.md#7` | Paging channel for alarms | Owner | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#1` | School's country and every data subject's country | Owner | 2 |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#2` | Per country: regulator, legal basis, deadline, clock start, notice content | Counsel | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#3` | Contractual deadline to tell the school | Counsel | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#4` | Paging channel, on-call owner, emergency contacts | Owner | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#5` | Whether the emergency-disable authority and signer exist | Owner | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#6` | Grant-revoke route and session-custody metric names | Engineer | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#7` | Log retention at the chosen host | Owner | 1 |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#8` | Self-host secret rotation steps | Engineer | |
+| `docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md#9` | No alert reaches a person, no backup-key rotation procedure, alert rules without emitters | Engineer and owner | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#1` | Legal retention of children's data in backups | Counsel | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#2` | Hourly or nightly backup form in production | Owner | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#3` | Production host, so whose backup retention applies | Owner | 1 |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#4` | Second off-site target and key custody | Owner | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#5` | Retention of stored-file backend objects | Owner | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#6` | Whether a profile id in the erasure register is personal data | Counsel | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#7` | What a tombstone may leave in a backup | Counsel | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#8` | Who holds the legal-hold list used at restore | Counsel and owner | |
+| `docs/legal/BACKUP_RETENTION_SCHEDULE.md#9` | Maximum age of erased data in a backup, as promised | Counsel and owner | |
+| `docs/legal/SUBPROCESSORS.md#1` | Production host | Owner | 1 |
+| `docs/legal/SUBPROCESSORS.md#2` | Supabase project region | Owner | 38 |
+| `docs/legal/SUBPROCESSORS.md#3` | Vercel backend region | Owner | 41 |
+| `docs/legal/SUBPROCESSORS.md#4` | Email provider and its account region | Owner | |
+| `docs/legal/SUBPROCESSORS.md#5` | Sentry region and whether Sentry is enabled | Owner | 50 |
+| `docs/legal/SUBPROCESSORS.md#6` | Off-site backup targets, accounts, regions | Owner | |
+| `docs/legal/SUBPROCESSORS.md#7` | Whether the GitHub backup artifact holds real data, and where | Owner | |
+| `docs/legal/SUBPROCESSORS.md#8` | Lawful basis and transfer mechanism for each enabled provider | Counsel | |
+| `docs/legal/SUBPROCESSORS.md#9` | Data processing agreement status with each provider | Owner and counsel | |
+| `docs/legal/SUBPROCESSORS.md#10` | Exact payment request fields, only if payments are enabled | Engineer | |
+| `docs/legal/SUBPROCESSORS.md#11` | School's country, which fixes the transfer analysis | Owner | 2 |
+| `docs/legal/SUBPROCESSORS.md#12` | Whether SendGrid is wanted or should be removed from Edge functions | Owner | |
+
+Other lines sent to this packet:
+
+| From | What | Where it lands |
+|---|---|---|
+| `docs/evidence/adr012-lease-push-20261130.md` | Push proofs only a real provider can give: delivery receipts, store push entitlements and signing, token lifecycle | Rows 47, 48 (release 2) |
+| `docs/evidence/edge-functions-local-runtime-20261127.md` | Deploy the Edge Functions to the hosted project | After rows 18, 19; no purchase |
+| `docs/evidence/p2-release-authority-remaining-20261127.md` | Signing keys, profile receipts, token cost, production host | Rows 1, 32, 33, 53 |
+| `docs/product/owner-decisions/OWNER-INVITE-001.md` | The production email provider for invitations | Rows 8, 27 |
+| `docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md` | All hosted steps are launch-packet steps | Rows 14–20 |
+
+The breach runbook also asks for the evidence directory of each incident or
+rehearsal to be filed here
+(`docs/ops/RUNBOOKS/PERSONAL_DATA_BREACH.md:145`). Filed so far: none found; the
+runbook's rehearsal is NOT ESTABLISHED.
+
+### 6.7 Conflicts the owner or CTO must settle
+
+1. **DMARC end state.** Row 10 ends at `p=quarantine`. A later assessment says
+   the owner's requirement is `p=reject`
+   (`docs/evidence/defense-p05-gap-items-20261207.md:19`).
+2. **External penetration test.** The ratified record buys none for v1. The same
+   assessment lists obtaining one as part of a launch requirement (`:39`).
+3. **Hosting.** The managed-services record is unsigned, and ADR-002 still says it
+   is superseded by ADR-009.
+4. **KMS.** The ratified figure set still lists AWS KMS. TRUST-R1 supersedes the
+   attester it paid for.
+5. **Actions budget.** G-16 stops usage at USD 40; J-C20 calls the figures alerts,
+   not hard caps. The record keeps G-16 (recorder note RN-1).

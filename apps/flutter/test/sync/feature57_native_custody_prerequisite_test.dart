@@ -11,9 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'FR-008 FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 NOT_PROVEN '
-    '(approved production at-rest sealer unavailable; positive durable '
-    'intent proofs would require faking more than HTTP and clock)',
+    'FR-008 FR-009 FR-010 FR-011 FR-013 FR-014 NOT_PROVEN '
+    '(their suites here still fake the sealer): a refusing sealer retains '
+    'nothing',
     () async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
@@ -28,7 +28,7 @@ void main() {
         throwsA(
           isA<IntentSealFailure>().having(
             (error) => error.toString(),
-            'production sealing error',
+            'sealing error',
             'IntentSealFailure(no approved at-rest key)',
           ),
         ),

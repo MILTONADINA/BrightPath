@@ -1,0 +1,11 @@
+{
+  "verdict": "FIX",
+  "head": "1f19dbdcc0bdc60becc253d3a8ec9bb86f27a24f",
+  "status": "INTERIM: pushed at once because of a HIGH finding; verification continues",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "65 tests of the piece's own admissions publication specs are red at the head (they pass at 4de4d05d8f), including the authority, school and tenant refusal cases"
+    }
+  ]
+}

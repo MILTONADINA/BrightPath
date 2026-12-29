@@ -4,10 +4,6 @@ import { AlumniJobsCommunityController } from './alumni-jobs-community.controlle
 import { AlumniJobModerationController } from './alumni-job-moderation.controller';
 import { AlumniCommunicationsController } from './alumni-communications.controller';
 import { AlumniCommunityController } from './alumni-community.controller';
-import {
-  ALUMNI_JOBS_COMMUNITY_PORTS,
-  UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
-} from './alumni-jobs-community.ports';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniContributionOfferAliasController } from './alumni-contribution-offer-alias.controller';
@@ -23,6 +19,7 @@ import { AlumniEventCapabilityGuard } from './alumni-event-capability.guard';
 import {
   ALUMNI_DM_GRANT_PROVIDER,
   ALUMNI_EVENT_GRANT_PROVIDER,
+  ALUMNI_JOBS_GRANT_PROVIDER,
 } from './alumni-grant-source.providers';
 import {
   ALUMNI_EVENT_PORTS,
@@ -188,10 +185,7 @@ import { EncryptionService } from '../common/encryption.service';
     // nothing starts it yet, so it is disabled until one is approved.
     AlumniDispatchWorker,
     // Deny-by-default adapters until the owning features bind real sources.
-    {
-      provide: ALUMNI_JOBS_COMMUNITY_PORTS,
-      useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
-    },
+    ALUMNI_JOBS_GRANT_PROVIDER,
     AlumniSelfConsentService,
     AlumniStaffConsentService,
     EncryptionService,

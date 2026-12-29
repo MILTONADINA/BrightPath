@@ -3,12 +3,14 @@
  * AD-1 to AD-4 (PROVISIONAL): the alumni grant sources read the stored named
  * school grants through the one reader.
  *
- * Over HTTP with the real controllers, the real capability guards and the
+ * Over HTTP with the real controllers, the real capability checks and the
  * sources the alumni module registers, against stored grant rows of the shape
  * the school-capability issue route writes. The holder has `access_grants`
- * rows only; the stored role label is never read. Only the identity step is a
- * stand-in. The feature 45 operations stay closed until a release admits them,
- * so that enabled set is supplied here; it is not what this file proves.
+ * rows only; the stored role label is never read. Stand-ins: the identity
+ * step; the directory service (so feature 45 proves admission and scope only);
+ * the audit writer, the event ports and the write transaction; and the release
+ * switches (the feature 45 enabled set, the feature 47 flag), which are closed
+ * until a release admits them and are not what this file proves.
  *
  * The feature 48 routes are not proved here: their RolesGuard refuses a person
  * with no role row before any source is asked. Their source is proved at the
@@ -24,7 +26,13 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
+import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { AlumniJobModerationController } from './alumni-job-moderation.controller';
+import {
+  ALUMNI_JOBS_COMMUNITY_PORTS,
+  AlumniJobsCommunityPorts,
+} from './alumni-jobs-community.ports';
 import { AlumniDirectoryMentorshipController } from './alumni-directory-mentorship.controller';
 import { AlumniDirectoryService } from './alumni-directory.service';
 import { AlumniDmOperationGuard } from './alumni-dm-operation.guard';
@@ -40,6 +48,7 @@ import { AlumniEventModelService } from './alumni-event-model.service';
 import {
   ALUMNI_DM_GRANT_PROVIDER,
   ALUMNI_EVENT_GRANT_PROVIDER,
+  ALUMNI_JOBS_GRANT_PROVIDER,
 } from './alumni-grant-source.providers';
 import { ALUMNI_OEC_PROVIDERS } from './alumni-oec.providers';
 import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
@@ -148,6 +157,7 @@ const stored = (world: World) => ({
   profiles: table([
     { id: PERSON, tenant_id: TENANT, status: null, archived_at: null },
   ]),
+  alumni_job_postings: table([]),
   user_roles: table([
     {
       tenant_id: TENANT,
@@ -169,6 +179,7 @@ async function appOver(world: World) {
     controllers: [
       AlumniEventModelController,
       AlumniDirectoryMentorshipController,
+      AlumniJobModerationController,
     ],
     providers: [
       ...ALUMNI_OEC_PROVIDERS,
@@ -183,6 +194,14 @@ async function appOver(world: World) {
       { provide: ALUMNI_EVENT_PORTS, useValue: {} },
       { provide: AuditService, useValue: {} },
       { provide: PrismaService, useValue: prisma },
+      {
+        provide: ALUMNI_JOBS_COMMUNITY_PORTS,
+        inject: [PrismaService],
+        useFactory: (client: PrismaService): AlumniJobsCommunityPorts => ({
+          ...ALUMNI_JOBS_GRANT_PROVIDER.useFactory(client),
+          flagEnabled: () => Promise.resolve(true),
+        }),
+      },
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -215,6 +234,7 @@ async function createEvent(world: World, school = SCHOOL) {
     });
     return {
       status: answer.status,
+      code: (answer.body as { code?: string }).code,
       touched: built.write.mock.calls.length > 0,
     };
   } finally {
@@ -228,6 +248,7 @@ async function searchDirectory(world: World) {
     const answer = await server(built.app).get('/alumni/directory');
     return {
       status: answer.status,
+      code: (answer.body as { code?: string }).code,
       schools: built.search.mock.calls.map(([scope]) => scope.organizationId),
     };
   } finally {
@@ -292,6 +313,7 @@ describe('the alumni module registers the grant sources proved here', () => {
         ...ALUMNI_OEC_PROVIDERS,
         ALUMNI_EVENT_GRANT_PROVIDER,
         ALUMNI_DM_GRANT_PROVIDER,
+        ALUMNI_JOBS_GRANT_PROVIDER,
       ]),
     );
   });
@@ -310,6 +332,7 @@ describe('feature 46: POST /alumni/events', () => {
   it('AE-3 refuses a sibling school as not found', async () => {
     expect(await createEvent({ grants: holder }, SIBLING)).toEqual({
       status: 404,
+      code: ErrorCode.ALUMNI_EVENT_NOT_FOUND,
       touched: false,
     });
   });
@@ -319,6 +342,7 @@ describe('feature 46: POST /alumni/events', () => {
     async (_case, world) => {
       expect(await createEvent(world)).toEqual({
         status: 403,
+        code: ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED,
         touched: false,
       });
     },
@@ -343,6 +367,7 @@ describe('feature 45: GET /alumni/directory', () => {
     ];
     expect(await searchDirectory({ grants })).toEqual({
       status: 403,
+      code: ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
       schools: [],
     });
   });
@@ -352,8 +377,47 @@ describe('feature 45: GET /alumni/directory', () => {
     async (_case, world) => {
       expect(await searchDirectory(world)).toEqual({
         status: 403,
+        code: ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
         schools: [],
       });
+    },
+  );
+});
+
+async function moderationQueue(world: World, school = SCHOOL) {
+  const built = await appOver(world);
+  try {
+    const answer = await server(built.app)
+      .get('/alumni/jobs/moderation-queue')
+      .query({ organization_id: school });
+    return {
+      status: answer.status,
+      code: (answer.body as { code?: string }).code,
+    };
+  } finally {
+    await built.app.close();
+  }
+}
+
+describe('feature 47: GET /alumni/jobs/moderation-queue', () => {
+  const capability = 'alumni.job.moderate';
+  const holder = [staff(), named(capability)];
+  const denied = { status: 403, code: ErrorCode.ALUMNI_CAPABILITY_DENIED };
+
+  it('AJ-1 admits the stored named grant', async () => {
+    expect(await moderationQueue({ grants: holder })).toEqual({ status: 200 });
+  });
+
+  it('AJ-1 refuses a sibling school', async () => {
+    expect(await moderationQueue({ grants: holder }, SIBLING)).toEqual(denied);
+  });
+
+  it.each(refusals(capability))(
+    'AJ-1, AJ-2 refuses %s',
+    async (name, world) => {
+      expect(await moderationQueue(world)).toEqual(
+        name === 'an impersonated request' ? { status: 403 } : denied,
+      );
     },
   );
 });

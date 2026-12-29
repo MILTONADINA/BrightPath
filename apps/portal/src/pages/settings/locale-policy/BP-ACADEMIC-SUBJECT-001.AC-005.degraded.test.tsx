@@ -11,16 +11,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const ORG = '70000000-0000-4000-8000-000000000024';
 const VARIANT = '70000000-0000-4000-8000-0000000000aa';
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+// The supersede actions go through `request`.
+const mockRequest = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
+    request: (...args: unknown[]) => mockRequest(...args),
   },
+}));
+// The row actions render for an admitted operation only: the staging stand-in.
+const admission = vi.hoisted(() => ({ operations: new Set<string>() }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) => emittable(admission.operations).has(operation),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
@@ -112,6 +121,8 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
+    mockRequest.mockReset();
+    admission.operations = new Set(['BP-ACADEMIC-SUBJECT-001']);
     localStorage.clear();
     sessionStorage.clear();
     setItem = vi.spyOn(Storage.prototype, 'setItem');
@@ -324,6 +335,52 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
     await current();
   });
 
+  /** The list answers only when released; the other reads answer at once. */
+  function heldList(subjects: (typeof SUBJECT)[]) {
+    const answers: Array<() => void> = [];
+    reads(subjects);
+    const others = mockGet.getMockImplementation() as (url: string) => Promise<unknown>;
+    mockGet.mockImplementation((url: string) =>
+      url === '/academic/subject-versions'
+        ? new Promise((resolve) => answers.push(() => resolve(envelope(page(subjects)))))
+        : others(url),
+    );
+    return () => act(async () => answers.forEach((answer) => answer()));
+  }
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, a row cannot be archived or superseded until the list is read again', async () => {
+    reads([SUBJECT]);
+    renderScreen();
+    const archive = await screen.findByRole('button', { name: ARCHIVE });
+    const supersede = screen.getByRole('button', { name: 'Supersede subject MATH' });
+    expect(archive).toBeEnabled();
+    expect(supersede).toBeEnabled();
+    goOffline();
+    const release = heldList([SUBJECT]);
+    goOnline();
+    expect(archive).toBeDisabled();
+    expect(supersede).toBeDisabled();
+    await release();
+    await waitFor(() => expect(archive).toBeEnabled());
+    expect(supersede).toBeEnabled();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, nothing can be created until the list is read again', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await fillForm(user);
+    goOffline();
+    const release = heldList([]);
+    goOnline();
+    expect(screen.getByRole('button', { name: SAVE })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('button', { name: SAVE }).closest('form') as HTMLFormElement);
+    await settle();
+    expect(mockPost).not.toHaveBeenCalled();
+    await release();
+    await waitFor(() => expect(screen.getByRole('button', { name: SAVE })).toBeEnabled());
+    expect(screen.getByLabelText('Subject code')).toHaveValue('MATH');
+  });
+
   it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
     inForceReads(() => new Promise(() => undefined));
     renderScreen();
@@ -382,6 +439,40 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
     await user.click(await screen.findByRole('button', { name: ARCHIVE }));
     expect(await screen.findByText(ARCHIVE_UNCONFIRMED)).toBeInTheDocument();
     expect(screen.queryByText(/was not archived/)).not.toBeInTheDocument();
+  });
+
+  const listReads = () => mockGet.mock.calls.filter(([url]) => url === '/academic/subject-versions').length;
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] an unknown outcome of a create or an archive is followed by a re-read', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValue(refusal(500, 'INTERNAL'));
+    const first = renderScreen();
+    await fillForm(user);
+    const beforeCreate = listReads();
+    await user.click(screen.getByRole('button', { name: SAVE }));
+    await waitFor(() => expect(listReads()).toBeGreaterThan(beforeCreate));
+    first.unmount();
+    reads([SUBJECT]);
+    renderScreen();
+    const archive = await screen.findByRole('button', { name: ARCHIVE });
+    const beforeArchive = listReads();
+    await user.click(archive);
+    await waitFor(() => expect(listReads()).toBeGreaterThan(beforeArchive));
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a supersede is indeterminate, never "refused", and read again', async () => {
+    const user = userEvent.setup();
+    reads([SUBJECT]);
+    mockRequest.mockRejectedValueOnce(refusal(503, 'INTERNAL'));
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: 'Supersede subject MATH' }));
+    await user.type(screen.getByLabelText('New effective from (YYYY-MM-DD)'), '2028-01-01');
+    const before = listReads();
+    await user.click(screen.getByRole('button', { name: 'Confirm Supersede subject MATH' }));
+    expect(await screen.findByText(/We could not confirm the new version/)).toBeInTheDocument();
+    expect(screen.queryByText(/was refused/)).not.toBeInTheDocument();
+    await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+    expect(mockRequest).toHaveBeenCalledTimes(1);
   });
 
   it.each([

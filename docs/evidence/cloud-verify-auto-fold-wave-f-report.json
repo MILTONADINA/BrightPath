@@ -1,0 +1,137 @@
+{
+  "verdict": "FIX",
+  "head": "f8c89bc834b0d2c0ae1506a2edce99c7af3d3e8d",
+  "diff_base": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70",
+  "summary": "Every product change in the diff adds a refusal; no authority is widened, no tenant or school boundary crossed, nothing admitted or enabled. The named specs pass. It is not acceptable yet: the lecturer binding is proven only below the real route with stubbed admission, and as built a course offering with two lecturers cannot publish a complete timetable.",
+  "findings": [
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-lecturer-binding.spec.ts",
+      "line": 33,
+      "clause": "b86-cloud-RULES: THE BAR points 1, 2, 4; THE ADMITTING CASE",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/tertiary-attendance/tertiary-attendance-lecturer-binding.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 9 passed, 9 total",
+      "what": "The tests call the services directly, stub admission and mock the biometric prerequisite check. No test runs the real guard chain with a grant-only holder, and no stored holder can be admitted at this head (the shared capability grant reader is not merged or bound). The builder reports this itself. A further round must merge dev, bind the reader and add the route cases, or report the missing binding and leave the items open."
+    },
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-sessions-flow.helper.ts",
+      "line": 439,
+      "clause": "features/feature-85 FR-004 (publisher retained separately from staff assignment), FR-008 (supersession), user story 'As a timetabler or lecturer' (line 45), operations table (line 205)",
+      "severity": "medium",
+      "command": "read: supabase/migrations/20261110124315_tertiary_offering_publications.sql:111; staff.user_id @unique in schema.prisma; tertiary-attendance-prisma-publication.helper.ts publication transaction; supersedePublication in tertiary-attendance-batch.helper.ts",
+      "last_line": "not run (found by reading the code; no probe)",
+      "what": "One user has one staff record and one active assignment per offering, so holdsStaffAssignments can never be true for two different assignment ids on one offering: a draft or batch naming two lecturers is refused to everyone. Publication keeps one live batch per offering and period, so lecturer A publishing a batch of only A's sessions supersedes and hides the live batch holding lecturer B's sessions; only the new batch's assignments are checked. A timetabler who is not a lecturer can no longer draft or publish. The two-ids-held case in the spec test (fake database returning 2 rows) is a state the schema does not allow. The builder's brief asked for this refusal and the builder raised the publisher question as PROVISIONAL, but did not report the supersession effect. Latent today: no role holds the capability."
+    },
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-sessions.service.ts",
+      "line": 98,
+      "clause": "features/feature-85, Assigned-lecturer binding",
+      "severity": "medium",
+      "command": "read: tertiary-attendance-sessions.service.ts, tertiary-attendance-evidence-write.helper.ts",
+      "last_line": "not run (found by reading the code; builder lists it in not_done)",
+      "what": "Correction and NFC batch check the assignment before, and outside, the write transaction; publication rechecks staff sources in its transaction but not that the caller still holds them. An assignment ended between check and write is not caught."
+    },
+    {
+      "file": "features/feature-85-tertiary-attendance-capture.md",
+      "line": 857,
+      "clause": "FR-008 (replay after response loss reuses the original committed identity)",
+      "severity": "low",
+      "command": "read",
+      "last_line": "not run",
+      "what": "The check precedes replay, so a lecturer whose assignment ended can no longer recover the identity of a publication they committed. Stated as PROVISIONAL by the builder."
+    },
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-evidence-biometric.helper.ts",
+      "line": 38,
+      "clause": "b86-cloud-RULES: failing test first",
+      "severity": "low",
+      "command": "read: docs/evidence/cloud-fold-wave-f-report.json spec_map",
+      "last_line": "That final form was not run against the code before the rule (builder note).",
+      "what": "The biometric criterion has no valid red for the final tests. Enrolment now refuses every caller with CAPABILITY.REQUIRED where it refused with 'no approved custody adapter'; if a custody adapter and a named enroller arrive, this rule must be revisited."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",
+      "line": 140,
+      "clause": "F5 of cloud-wave-f-fix1-report.json",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-ending.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total",
+      "what": "The 10,000 ceiling is applied exactly as handed over and the scanner passes, but no test exercises the refusal. A person over the ceiling could not have nominations ended or be erased. The builder says dev replaces this file; take dev's version at the join."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "F5 applied as given",
+      "result": "proven (scanner); refusal itself untested",
+      "evidence": "node scripts/scan-unbounded-materialization.mjs -> OK: unbounded=0 trim=0 (baseline matched); approver-grants-ending.spec.ts 10 passed"
+    },
+    {
+      "criterion": "F6 applied as given",
+      "result": "proven",
+      "evidence": "messages-sanitized-send.spec.ts 6 passed; fr-016-report-rows.spec.ts 6 passed"
+    },
+    {
+      "criterion": "session draft refuses a caller who is not the assigned lecturer",
+      "result": "proven at service level only",
+      "six_points": { "1": false, "2": false, "3": "no screen", "4": false, "5": "no screen", "6": "not verified" },
+      "evidence": "lecturer-binding 9 passed; organization scope and UUID DTO validation read in code"
+    },
+    {
+      "criterion": "session publish refuses a caller who is not the assigned lecturer",
+      "result": "proven at service level only; see the supersession finding",
+      "six_points": { "1": false, "2": false, "3": "no screen", "4": false, "5": "no screen", "6": "not verified" },
+      "evidence": "lecturer-binding 9 passed"
+    },
+    {
+      "criterion": "session correction refuses a caller who is not the assigned lecturer",
+      "result": "proven at service level only",
+      "six_points": { "1": false, "2": false, "3": "no screen", "4": false, "5": "no screen", "6": "not verified" },
+      "evidence": "lecturer-binding 9 passed"
+    },
+    {
+      "criterion": "NFC batch refuses a caller who is not the assigned lecturer",
+      "result": "proven at service level only",
+      "six_points": { "1": false, "2": false, "3": "no screen", "4": false, "5": "no screen", "6": "not verified" },
+      "evidence": "lecturer-binding 9 passed; a signal naming another session is quarantined (tertiary-attendance-nfc.helper.ts:105)"
+    },
+    {
+      "criterion": "the two biometric routes refuse a caller who is not the assigned lecturer",
+      "result": "proven at service level with the prerequisite check mocked; unreachable in real wiring until FR-009 prerequisites are approved",
+      "six_points": { "1": false, "2": false, "3": "no screen", "4": false, "5": "no screen", "6": "not verified" },
+      "evidence": "lecturer-binding 9 passed; evidence-wiring 16 passed; evidence.service 5 passed"
+    },
+    {
+      "criterion": "tenant and school predicates on the new assignment read",
+      "result": "proven by reading and by a fake-client assertion; the SQL has not run against a database",
+      "evidence": "holdsStaffAssignments predicates tenant and school on both tables; staff columns exist in schema.prisma"
+    },
+    {
+      "criterion": "done means registered: catalogue check",
+      "result": "proven",
+      "evidence": "node scripts/generate-operation-catalogue.mjs --check -> sha256:92d91424062e5029297abb42e52ddb72c84fb824e1f51f042bc2d4f5d92afc6b count=3387 unclassified=67 check"
+    },
+    {
+      "criterion": "nothing admitted or enabled by the regenerated files",
+      "result": "proven by comparison",
+      "evidence": "openapi.json: 61 operations added, 0 changed, 0 removed; 5 existing schemas changed. operation-catalogue.json: 61 rows added, 0 changed, 0 removed. The diff touches no controller, module or release-catalogue entry, so these rows catch up with routes already on the base."
+    },
+    {
+      "criterion": "other spec files whose assertions or doubles changed",
+      "result": "pass; no changed assertion weakens a check; none is pinned by name in scripts/ or a JSON inventory",
+      "evidence": "requirement-row-proof 20 passed; sessions-wiring 28 passed; store.port 29 passed; prisma-store.helper 38 passed"
+    },
+    {
+      "criterion": "changed surface compiles; required checks",
+      "result": "proven",
+      "evidence": "pnpm --filter backend exec tsc --noEmit --incremental false -> exit 0; unbounded-queries: PASS: 8435 backend files, 1726 findMany calls, zero unbounded; god-files: PASS: 8281 source files scanned with four per-tree floors"
+    }
+  ],
+  "not_done": [
+    "No mutants, probes, sweeps, whole suites or gate sections (owner order). The publication and concurrency findings come from reading code.",
+    "Ratchets [36], [43], [44] not run and origin/dev not merged: the builder says this head is not to be called built.",
+    "packages/** and scripts/wire-contract-inventory.json not regenerated (builder join step).",
+    "openapi freshness gate not rerun here; no controller or DTO is in the diff.",
+    "No run of the new SQL against a database.",
+    "The fix1 round's own changes (ancestors of the diff base) were not reviewed: outside this brief's diff."
+  ]
+}

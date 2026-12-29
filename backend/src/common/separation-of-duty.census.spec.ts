@@ -153,6 +153,16 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
+  {
+    id: 'profile.locale.evidence_submit',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'release.manifest.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
   // Wiring wave a2: the drafter or placer never approves their own record.
   { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
   { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
@@ -203,6 +213,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'scheduler.attendance.notice_dispatch',
   // SEC-090/092: read-only lockout disclosure; no second mutation actor.
   'security.lockouts.read',
+  // Grant-only teacher by-id assessment read: read-only; no second actor.
+  'assessments.assessment.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

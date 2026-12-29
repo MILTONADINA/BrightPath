@@ -10060,6 +10060,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
   },
+  OperatorDraftsController_draftManifest: {
+    method: 'POST',
+    path: '/api/v1/control/manifest-drafts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorDraftsController_submitLocaleEvidence: {
+    method: 'POST',
+    path: '/api/v1/profile/locales/{locale}/evidence-submissions',
+    tags: ['Cohort Profiles'],
+  },
   OpsSignalsController_approve: {
     method: 'POST',
     path: '/api/v1/ops/signal-inventories',

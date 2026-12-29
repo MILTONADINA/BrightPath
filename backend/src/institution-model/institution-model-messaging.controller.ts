@@ -43,7 +43,10 @@ export class InstitutionModelMessagingController {
   ) {}
 
   @Post('message-consents')
-  @InstitutionModelCapability('institution_model.message_consent.record')
+  @InstitutionModelCapability(
+    'institution_model.message_consent.record',
+    'body',
+  )
   @ApiOperation({
     summary:
       'Set current consent, enablement and recipient facts for a subject, purpose and channel',
@@ -60,7 +63,7 @@ export class InstitutionModelMessagingController {
   }
 
   @Post('thank-you-messages')
-  @InstitutionModelCapability('institution_model.thank_you.queue')
+  @InstitutionModelCapability('institution_model.thank_you.queue', 'body')
   @ApiOperation({
     summary:
       'Queue a thank-you message; nothing is sent until dispatch rechecks consent and recipient (idempotent by intent_id)',
@@ -77,7 +80,7 @@ export class InstitutionModelMessagingController {
   }
 
   @Post('thank-you-messages/:id/dispatch')
-  @InstitutionModelCapability('institution_model.thank_you.dispatch')
+  @InstitutionModelCapability('institution_model.thank_you.dispatch', 'body')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({
     summary:

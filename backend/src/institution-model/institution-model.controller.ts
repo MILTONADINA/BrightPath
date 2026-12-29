@@ -50,7 +50,7 @@ export class InstitutionModelController {
   ) {}
 
   @Post('source-claims')
-  @InstitutionModelCapability('institution_model.source_claim.record')
+  @InstitutionModelCapability('institution_model.source_claim.record', 'body')
   @ApiOperation({
     summary:
       'Record a source-classified claim; a promotion is refused unless the classification verdict allows it (idempotent by intent_id)',
@@ -67,7 +67,7 @@ export class InstitutionModelController {
   }
 
   @Get('source-claims/replay')
-  @InstitutionModelCapability('institution_model.source_claim.replay')
+  @InstitutionModelCapability('institution_model.source_claim.replay', 'query')
   @ApiOperation({
     summary:
       'Replay the classification verdict over stored claims and list refusals (page size at most 100)',
@@ -88,7 +88,10 @@ export class InstitutionModelController {
   }
 
   @Post('outcome-approvals')
-  @InstitutionModelCapability('institution_model.outcome_approval.record')
+  @InstitutionModelCapability(
+    'institution_model.outcome_approval.record',
+    'body',
+  )
   @ApiOperation({
     summary:
       'Record an approval or revocation for exactly one institution outcome (idempotent by intent_id)',
@@ -105,7 +108,7 @@ export class InstitutionModelController {
   }
 
   @Get('outcomes/:outcome/access')
-  @InstitutionModelCapability('institution_model.outcome_access.read')
+  @InstitutionModelCapability('institution_model.outcome_access.read', 'query')
   @ApiParam({ name: 'outcome', enum: INSTITUTION_OUTCOMES })
   @ApiOperation({
     summary:

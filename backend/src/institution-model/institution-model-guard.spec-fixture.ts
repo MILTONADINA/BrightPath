@@ -39,9 +39,8 @@ export function guardFor(
     },
   );
   const handler = () => undefined;
-  InstitutionModelCapability(capability)(handler);
+  InstitutionModelCapability(capability, 'body')(handler);
   const request = {
-    method: 'POST',
     body: { organization_id: askedSchool },
     user: { sub: USER, tenant_id: TENANT },
   };

@@ -21,13 +21,28 @@ export type InstitutionModelCapabilityId =
   | 'institution_model.thank_you.queue'
   | 'institution_model.thank_you.dispatch';
 
-/** The named school grant a route needs (feature 62, ITEM44-ROUTE-GRANTS). */
+/** Where a route's handler reads the school it acts on. */
+type SchoolSource = 'query' | 'body';
+
+interface RouteGrant {
+  capability: InstitutionModelCapabilityId;
+  schoolIn: SchoolSource;
+}
+
+/**
+ * The named school grant a route needs (feature 62, ITEM44-ROUTE-GRANTS), and
+ * where its handler reads the school: `query` for @Query(), `body` for @Body().
+ */
 export const InstitutionModelCapability = (
   capability: InstitutionModelCapabilityId,
-) => SetMetadata(CAPABILITY_KEY, capability);
+  schoolIn: SchoolSource,
+) =>
+  SetMetadata(CAPABILITY_KEY, {
+    capability,
+    schoolIn,
+  } satisfies RouteGrant);
 
 interface GuardedRequest {
-  method: string;
   query?: Record<string, unknown>;
   body?: Record<string, unknown>;
   user?: {
@@ -54,9 +69,9 @@ function secondFactorProven(req: GuardedRequest): boolean {
 /**
  * Admits only a holder of the route's capability at the school the request
  * names, decided by the one reader (feature 30 FR-072). The school is read from
- * the same place the handler reads it: the query of a GET, else the body. A
- * handler with no declared capability, or a request naming no school, is
- * refused.
+ * the source the handler declares, never chosen by the request method: a GET
+ * handler also serves HEAD. A handler with no declared capability, or a request
+ * naming no school, is refused.
  */
 @Injectable()
 export class InstitutionModelCapabilityGuard implements CanActivate {
@@ -66,13 +81,13 @@ export class InstitutionModelCapabilityGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const capability = this.reflector.get<
-      InstitutionModelCapabilityId | undefined
-    >(CAPABILITY_KEY, context.getHandler());
+    const route = this.reflector.get<RouteGrant | undefined>(
+      CAPABILITY_KEY,
+      context.getHandler(),
+    );
     const req = context.switchToHttp().getRequest<GuardedRequest>();
-    const source = req.method === 'GET' ? req.query : req.body;
-    const school = source?.organization_id;
-    if (!capability || typeof school !== 'string' || school === '') {
+    const school = route && req[route.schoolIn]?.organization_id;
+    if (!route || typeof school !== 'string' || school === '') {
       throw new ForbiddenException(
         'The capability for this operation is not granted.',
       );
@@ -80,7 +95,7 @@ export class InstitutionModelCapabilityGuard implements CanActivate {
     await requireSchoolCapability(
       req,
       school,
-      capability,
+      route.capability,
       this.prisma,
       secondFactorProven(req),
     );

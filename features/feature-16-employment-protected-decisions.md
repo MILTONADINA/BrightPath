@@ -1028,4 +1028,4 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 
 ## PROVISIONAL 2026-12-23: reading the current employment transition (J082) is not built
 
-Safest default, pending the owner: no read route is added and the staff detail field keeps saying "Not available". This module's capabilities are role-label stand-ins that are absent from the provisional grant table, so no grant holder could be admitted. Which row is "current" (future-dated, restoration) and who may read it are open. Details: `docs/evidence/cloud-screens-people-report.json`.
+Safest default, pending the owner: no read route is added and the staff detail field keeps saying "Not available". The provisional grant table (branch `docs/owner-grant-001-provisional-20261223` at `a43d35e025`, line 886) proposes `employment.transition.record` as a named grant, MFA required, and has no `employment.exit.read` row. Neither id is in the school capability catalogue, and the code still maps both to role labels, so no grant holder is admitted today. Which row is "current" (future-dated, restoration) and who may read it are open. Details: `docs/evidence/cloud-screens-people-report.json`.

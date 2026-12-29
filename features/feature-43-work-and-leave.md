@@ -826,4 +826,4 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 
 ## PROVISIONAL 2026-12-23: no writer for capture settings (J172)
 
-Safest default, pending the owner: O-43-1 stands and no operation writes `capture_capabilities`; a missing row stays off. No capability id covers such a write and the work-and-leave grant source refuses everyone. Details: `docs/evidence/cloud-screens-people-report.json`.
+Safest default, pending the owner: O-43-1 stands and no operation writes `capture_capabilities`; a missing row stays off. The provisional grant table (branch `docs/owner-grant-001-provisional-20261223` at `a43d35e025`, line 885) proposes `employment.capture.configure` as a named grant, MFA required, but O-43-1 still says capture is not built, the id is not in `backend/src` and the work-and-leave grant source refuses everyone. Details: `docs/evidence/cloud-screens-people-report.json`.

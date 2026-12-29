@@ -66,9 +66,8 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       (e) => e.deny_only === true,
     );
     // Named, not counted: a row turning deny-only, or ceasing to be, shows which.
-    // The three drafts stay disabled until no release root enables them.
+    // The two drafts stay disabled until they have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
-      'operations.signal_inventory.draft',
       'profile.locale.evidence_submit',
       'release.control.activate_manifest',
       'release.control.admit_manifest',

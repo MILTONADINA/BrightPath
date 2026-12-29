@@ -13,9 +13,10 @@ import {
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import { AUTHORITY_SOURCES_CATALOGUE_ENTRIES } from './authority-sources.entries';
 
+// A handler with no route decorator is not mounted, so it is not a route.
 const routes = Object.getOwnPropertyNames(OperatorDraftsController.prototype)
   .filter((name) => name !== 'constructor')
-  .map((name) => {
+  .flatMap((name) => {
     const handler: unknown = Object.getOwnPropertyDescriptor(
       OperatorDraftsController.prototype,
       name,
@@ -23,12 +24,13 @@ const routes = Object.getOwnPropertyNames(OperatorDraftsController.prototype)
     if (typeof handler !== 'function') throw new Error(`no handler ${name}`);
     const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
     const path: unknown = Reflect.getMetadata(PATH_METADATA, handler);
-    return `${RequestMethod[Number(method)]} /api/v1/${String(path)}`;
+    if (method === undefined) return [];
+    return [`${RequestMethod[Number(method)]} /api/v1/${String(path)}`];
   });
 
 describe('authority-sources catalogue entries', () => {
   it('map exactly the routes this group added', () => {
-    expect(routes).toHaveLength(3);
+    expect(routes).toHaveLength(2);
     expect(
       AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => e.binding).sort(),
     ).toEqual([...routes].sort());
@@ -44,7 +46,7 @@ describe('authority-sources catalogue entries', () => {
     const catalogued = RELEASE_CATALOGUE_ENTRIES.filter((e) =>
       ids.has(e.catalogue_operation_id),
     );
-    expect(catalogued).toHaveLength(3);
+    expect(catalogued).toHaveLength(2);
     expect(
       [...catalogued, ...AUTHORITY_SOURCES_CATALOGUE_ENTRIES]
         .filter((e) => listed.has(e.requirement_id))

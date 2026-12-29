@@ -66,20 +66,19 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // tenant-less BFF session and its principal; deny-direct policy, anon/authenticated revoked, service_role only; scope
 // server-derived in backend/src/release-authority/control-plane-pending-elevation.helper.ts; class assigned by the CTO as
 // for control_plane_audit_facts, client-access denial proven by the G3.4 identity-platform whole-chain proof) -> 123.
-// 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
-// (20261223215600_platform_operator_drafts.sql, 20261223215500_operator_roster_marks.sql; feature 30 FR-056, FR-062;
-// no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
-// Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024); review
-// merge-receipts/review-staff-permission-control-plane-d3929685c8.json (copy under docs/evidence) -> 125.
 // 2026-12-23 wiring wave a2: +2 GLOBAL_REFERENCE institution_schema_variant_{drafts,publications}
 // (20261223224700_24_schema_variant_lifecycle.sql; unpublished proposals and publication record of the global
 // variant catalogue, no tenant data, deny-direct, anon/authenticated revoked; class reviewed independently in
 // docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
 // 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
 // 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
-// 2026-12-29 integration 3 merged with wave a2: union of the two reviewed sets above (125 + 126 - 123 shared) -> 128.
+// 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
+// (20261229201100_platform_operator_drafts.sql, 20261229201000_operator_roster_marks.sql; feature 30 FR-056, FR-062;
+// no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
+// Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
+// merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
 export const ALLOWLIST_SIZE = 128;
-export const ALLOWLIST_SHA256 = 'e161ea86843c688581b8bd7093f41d780a3bbb2510aaf260b974d984d00fecfe';
+export const ALLOWLIST_SHA256 = 'b5725e1f1f8404e479f63434061ea42fba00b55bac4286d719f94fd494712bd2';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

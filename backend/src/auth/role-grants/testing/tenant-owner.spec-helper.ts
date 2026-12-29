@@ -82,6 +82,19 @@ export async function signUp(
   };
 }
 
+/** Stored role labels of a tenant member, one row each. */
+export async function seedRoleLabels(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  labels: readonly string[],
+): Promise<void> {
+  for (const role of labels)
+    await prisma.user_roles.create({
+      data: { user_id: userId, tenant_id: tenantId, role },
+    });
+}
+
 export interface OwnerRow {
   owner_person_id: string;
   source: string;

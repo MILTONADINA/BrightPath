@@ -190,12 +190,10 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
-  // The three draft routes of the staff permission authority sources
+  // The two mounted draft routes of the staff permission authority sources
   // (feature 30 FR-062), listed and not enabled.
   'profile.locale.evidence_submit':
     'POST /api/v1/profile/locales/:locale/evidence-submissions',
-  'operations.signal_inventory.draft':
-    'POST /api/v1/ops/signal-inventory-drafts',
   'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 approver naming, listed and on no release list.
   'progression.policy.version.draft':

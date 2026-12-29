@@ -29938,7 +29938,6 @@ model platform_operator_drafts {
   created_at     DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([kind, content_digest, drafted_by], map: "idx_platform_operator_drafts_content")
-
   @@schema("public")
 }
 

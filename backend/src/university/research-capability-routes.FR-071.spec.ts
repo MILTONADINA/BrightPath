@@ -24,7 +24,7 @@ import {
   name,
   universityOver,
   type Campus,
-} from '../auth/role-grants/authority-source.school-nomination.spec-helper';
+} from '../auth/role-grants/testing/authority-source.school-nomination.spec-helper';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import {
   END,

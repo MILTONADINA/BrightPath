@@ -6,7 +6,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
-import { ApproverGrantsService } from '../../approver-grants/approver-grants.service';
+import { ApproverGrantsService } from '../../../approver-grants/approver-grants.service';
 import {
   ADMIN,
   END,
@@ -20,11 +20,11 @@ import {
   actor,
   input,
   world,
-} from '../../approver-grants/approver-grants.spec-helper';
-import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
-import { PrismaService } from '../../prisma/prisma.service';
-import { UniversityModule } from '../../university/university.module';
-import { SupabaseGuard } from '../supabase.guard';
+} from '../../../approver-grants/approver-grants.spec-helper';
+import { auditFactsTableFake } from '../../../audit/integrity/testing/audit-facts.spec-helper';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { UniversityModule } from '../../../university/university.module';
+import { SupabaseGuard } from '../../supabase.guard';
 
 export const PROJECT = '40000000-0000-4000-8000-000000000001';
 export const SIBLING_PROJECT = '40000000-0000-4000-8000-000000000002';

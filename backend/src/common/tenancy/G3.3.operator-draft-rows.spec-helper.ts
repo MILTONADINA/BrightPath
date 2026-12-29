@@ -1,5 +1,5 @@
 /**
- * INV-TENANCY-099: rows of the three operator draft routes (feature 30
+ * INV-TENANCY-099: rows of the two mounted operator draft routes (feature 30
  * FR-062). The operator write check in the handler decides them: a platform
  * capability of the grant source and then a step-up. The shipped module's grant
  * source admits nobody, so its refusal is proven and the positive path binds a
@@ -34,7 +34,6 @@ import {
 
 const CAPABILITY = {
   submitLocaleEvidence: 'profile.locale.submit',
-  draftSignalInventory: 'ops.signal_inventory.draft',
   draftManifest: 'release.manifest.draft',
 } as const;
 
@@ -48,7 +47,6 @@ export const proveOperatorDraft: Prover = async (route) => {
     route,
     OperatorDraftsController,
     'submitLocaleEvidence',
-    'draftSignalInventory',
     'draftManifest',
   );
   const capability = CAPABILITY[route.handler.name as keyof typeof CAPABILITY];
@@ -94,9 +92,7 @@ export const proveOperatorDraft: Prover = async (route) => {
     const answer = await outcome(() =>
       route.handler.name === 'submitLocaleEvidence'
         ? controller.submitLocaleEvidence(req, { locale: 'sw-KE' }, body)
-        : route.handler.name === 'draftSignalInventory'
-          ? controller.draftSignalInventory(req, body)
-          : controller.draftManifest(req, body),
+        : controller.draftManifest(req, body),
     );
     return `${answer} stored=${stored}`;
   };

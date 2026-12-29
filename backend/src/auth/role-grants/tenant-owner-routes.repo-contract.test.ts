@@ -62,6 +62,7 @@ import { RoleGrantsModule } from './role-grants.module';
 import { RoleGrantsService } from './role-grants.service';
 import {
   providerSubject,
+  seedRoleLabels,
   signUp,
   startWholeChain,
 } from './testing/tenant-owner.spec-helper';
@@ -436,11 +437,7 @@ describe('FR-074 AS-R7-AC3who is refused', () => {
         status: 'active',
       },
     });
-    for (const role of ['owner', 'admin']) {
-      await prisma.user_roles.create({
-        data: { user_id: person.id, tenant_id: tenantId, role },
-      });
-    }
+    await seedRoleLabels(prisma, person.id, tenantId, ['owner', 'admin']);
     await stepUp(person.id, tenantId);
   }
 

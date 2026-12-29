@@ -160,10 +160,6 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
   },
   {
-    id: 'operations.signal_inventory.draft',
-    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
-  },
-  {
     id: 'release.manifest.draft',
     proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
   },

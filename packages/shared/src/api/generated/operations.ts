@@ -10065,11 +10065,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/manifest-drafts',
     tags: ['Cohort Profiles'],
   },
-  OperatorDraftsController_draftSignalInventory: {
-    method: 'POST',
-    path: '/api/v1/ops/signal-inventory-drafts',
-    tags: ['Cohort Profiles'],
-  },
   OperatorDraftsController_submitLocaleEvidence: {
     method: 'POST',
     path: '/api/v1/profile/locales/{locale}/evidence-submissions',

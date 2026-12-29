@@ -135,7 +135,7 @@ export const PLATFORM_OPERATOR_AUTHORITY_CONTRACTS: readonly ReviewedClosedCatal
       contract:
         'features/feature-30-principal-capabilities.md#call-sites-durable-roster-order-and-drafters-fr-055-to-fr-059',
       reviewedBy:
-        'supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/review-staff-permission-control-plane-d3929685c8.json',
+        'Ledger BM-166; supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json',
       reviewedOn: '2026-12-23',
     },
     {
@@ -144,7 +144,7 @@ export const PLATFORM_OPERATOR_AUTHORITY_CONTRACTS: readonly ReviewedClosedCatal
       contract:
         'features/feature-30-principal-capabilities.md#owner-view-operator-step-up-drafter-records-and-roster-rules-fr-060-to-fr-068',
       reviewedBy:
-        'supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/review-staff-permission-control-plane-d3929685c8.json',
+        'Ledger BM-166; supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json',
       reviewedOn: '2026-12-23',
     },
   ];

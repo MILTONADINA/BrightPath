@@ -28,6 +28,7 @@ import type {
   RecordBoundaryWriteoffPrepareDto,
   RecordBoundaryWriteoffResponseDto,
 } from './dto/finance-writeoff.dto';
+import { callerCursorArgs } from '../../common/keyset-pagination.helper';
 
 export const WRITEOFFS_MIGRATION =
   '20261110124521_31_record_boundary_records.sql';
@@ -305,7 +306,7 @@ export async function listWriteoffs(
     select: WRITEOFF_SELECT,
     orderBy: [{ prepared_at: 'desc' }, { id: 'desc' }],
     take: limit + 1,
-    ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+    ...callerCursorArgs(after),
   });
   const page = rows.slice(0, limit);
   const data: RecordBoundaryWriteoffResponseDto[] = [];

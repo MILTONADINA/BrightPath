@@ -421,6 +421,10 @@ describe('AttendanceSessionsService', () => {
             class_id: 'class-subject',
             tenant_id: 'tenant-1',
           },
+          OR: [
+            { effective_to: null },
+            { effective_to: { gte: expect.any(Date) } },
+          ],
         },
         select: { id: true },
       });

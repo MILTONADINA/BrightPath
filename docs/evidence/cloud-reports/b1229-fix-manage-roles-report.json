@@ -1,5 +1,5 @@
 {
-  "latest_round": "repair_bm218_20261229 (verdict PARTIAL). The top-level verdict above belongs to the earlier BM-048 round.",
+  "latest_round": "repair_manage_roles_2_20261229 (see that key). The top-level verdict above belongs to the earlier BM-048 round.",
   "verdict": "DONE",
   "brief": "lead-b1229-fix-manage-roles-f1-dev-r3.md",
   "ledger": "BM-048",
@@ -228,6 +228,33 @@
       "386b787f test and 7dc32662 fix for F2",
       "368c6387 and its parents: merges",
       "this report"
+    ]
+  },
+  "repair_manage_roles_2_20261229": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-manage-roles-2-8f0851.md",
+    "ledger": "BM-218",
+    "spec_map": [
+      {
+        "criterion": "R1a",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): after any failed Edit User save the person's roles are read again, and the next request's shown_roles is that read, so a role the failed save stored can be removed.",
+        "test": "EditUserRoleDialog.failed-save.test.tsx"
+      },
+      {
+        "criterion": "R1b",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): only the boxes the person changed are replayed on the new read; a role removed elsewhere is not written back.",
+        "test": "EditUserRoleDialog.failed-save.test.tsx"
+      },
+      {
+        "criterion": "R1c",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): boxes and Save stay locked until that read is in; a failed read says it could not load and offers a retry (INV-TRUTH-001).",
+        "test": "EditUserRoleDialog.failed-save.test.tsx"
+      },
+      {
+        "criterion": "R1d",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): closing and reopening after a failed save also reads the roles again, whatever the list still shows.",
+        "test": "EditUserRoleDialog.failed-save.test.tsx"
+      }
     ]
   }
 }

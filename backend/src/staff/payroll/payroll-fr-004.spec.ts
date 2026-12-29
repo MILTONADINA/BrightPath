@@ -161,7 +161,7 @@ describe('bank-file export generation and retrieval are separate, re-authorized 
       run.runId,
       {
         members: dto.members.map((m) =>
-          m.employeeId === 'emp-1'
+          m.employeeId === 'e1111111-1111-4111-8111-111111111111'
             ? { ...m, base: { amount: '1500.00', currency: 'ZAR' } }
             : m,
         ),

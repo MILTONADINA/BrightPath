@@ -12,9 +12,13 @@ class FakeWorld implements LocalTransactionRunner {
   Map<String, PullCheckpoint> checkpoints = {};
   Map<String, StoredDataset> datasets = {};
   Map<String, Map<String, Map<String, Map<String, dynamic>>>> rows = {};
+  Map<String, int> writes = {};
+  Map<String, int> revocations = {};
 
   @override
   Future<T> run<T>(Future<T> Function() body) async {
+    final wr = Map.of(writes);
+    final rv = Map.of(revocations);
     final cp = Map.of(checkpoints);
     final ds = Map.of(datasets);
     final rs = {
@@ -27,6 +31,8 @@ class FakeWorld implements LocalTransactionRunner {
       checkpoints = cp;
       datasets = ds;
       rows = rs;
+      writes = wr;
+      revocations = rv;
       rethrow;
     }
   }
@@ -58,6 +64,21 @@ String _ownerPrefix(PullPartition p) =>
 class FakeDescriptors implements DatasetDescriptorStore {
   FakeDescriptors(this.w);
   final FakeWorld w;
+  @override
+  Future<CopyStamp> stamp(PullPartition p) async => CopyStamp(
+        writes: w.writes[p.key] ?? 0,
+        revocations: w.revocations[p.key] ?? 0,
+        lockReason: w.datasets[p.key]?.lockReason,
+      );
+  @override
+  Future<void> recordWrite(PullPartition p) async =>
+      w.writes[p.key] = (w.writes[p.key] ?? 0) + 1;
+  @override
+  Future<void> revoke(PullPartition p, String reason) async {
+    w.revocations[p.key] = (w.revocations[p.key] ?? 0) + 1;
+    await lock(p, reason);
+  }
+
   @override
   Future<StoredDataset?> read(PullPartition p) async => w.datasets[p.key];
   @override
@@ -126,6 +147,11 @@ class FakeSink implements PullPageSink {
       const {'students', 'classes', 'subjects', 'attendance', 'messages'};
   @override
   Future<void> purgePartition(String key) async => w.rows.remove(key);
+  @override
+  Future<void> purgeOtherOwners(PullPartition keep) async =>
+      w.rows.removeWhere((k, _) => !k.startsWith(keep.ownerKeyPrefix));
+  @override
+  Future<void> enforceBounds(String key) async {}
   @override
   Future<void> upsert(
     String key,

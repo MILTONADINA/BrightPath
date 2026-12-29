@@ -133,6 +133,8 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
   @override
   final DateTime committedAt;
   @override
+  final CommittedActorDto committedBy;
+  @override
   final CommittedMarkVersionPageDto marks;
 
   factory _$CommittedSessionViewDto(
@@ -150,6 +152,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
       required this.entryCount,
       required this.status,
       required this.committedAt,
+      required this.committedBy,
       required this.marks})
       : super._();
   @override
@@ -175,6 +178,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
         entryCount == other.entryCount &&
         status == other.status &&
         committedAt == other.committedAt &&
+        committedBy == other.committedBy &&
         marks == other.marks;
   }
 
@@ -191,6 +195,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
     _$hash = $jc(_$hash, entryCount.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, committedAt.hashCode);
+    _$hash = $jc(_$hash, committedBy.hashCode);
     _$hash = $jc(_$hash, marks.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -209,6 +214,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
           ..add('entryCount', entryCount)
           ..add('status', status)
           ..add('committedAt', committedAt)
+          ..add('committedBy', committedBy)
           ..add('marks', marks))
         .toString();
   }
@@ -263,6 +269,12 @@ class CommittedSessionViewDtoBuilder
   DateTime? get committedAt => _$this._committedAt;
   set committedAt(DateTime? committedAt) => _$this._committedAt = committedAt;
 
+  CommittedActorDtoBuilder? _committedBy;
+  CommittedActorDtoBuilder get committedBy =>
+      _$this._committedBy ??= CommittedActorDtoBuilder();
+  set committedBy(CommittedActorDtoBuilder? committedBy) =>
+      _$this._committedBy = committedBy;
+
   CommittedMarkVersionPageDtoBuilder? _marks;
   CommittedMarkVersionPageDtoBuilder get marks =>
       _$this._marks ??= CommittedMarkVersionPageDtoBuilder();
@@ -285,6 +297,7 @@ class CommittedSessionViewDtoBuilder
       _entryCount = $v.entryCount;
       _status = $v.status;
       _committedAt = $v.committedAt;
+      _committedBy = $v.committedBy.toBuilder();
       _marks = $v.marks.toBuilder();
       _$v = null;
     }
@@ -331,11 +344,14 @@ class CommittedSessionViewDtoBuilder
                 status, r'CommittedSessionViewDto', 'status'),
             committedAt: BuiltValueNullFieldError.checkNotNull(
                 committedAt, r'CommittedSessionViewDto', 'committedAt'),
+            committedBy: committedBy.build(),
             marks: marks.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'committedBy';
+        committedBy.build();
         _$failedField = 'marks';
         marks.build();
       } catch (e) {

@@ -1,0 +1,108 @@
+{
+  "for": "join of wiring wave a2 with approver grants, on feature/q-wave-a2-20261223",
+  "heads_joined": {
+    "approver_grants": "merged to dev as pull request 962 (with 970 and 974); this branch carries dev",
+    "wave_a2": "1739dcc14cd25415a808098dad0370e7e531130a (verifier ACCEPT on branch feature/cloud-verify-wave-a2-r2-20261222)",
+    "wave_a2_repair": "08bf2583da7cb3b380fbc46f7f742cf092f9d30d (verifier re-check ordered; no receipt before it)"
+  },
+  "condition_on_legal_holds": "When the legal-hold routes are mounted, no privacy.legal_hold operation may be admitted and no capability for it granted until erasure reads the legal-hold register (gdpr-erasure.service.ts and gdpr-erasure-case.guard.ts). Listing the approver family lets a school name a person and nothing more.",
+  "gate_before_control_plane_authority_is_bound": "Before CONTROL_PLANE_AUTHORITY is ever bound, the jurisdiction-profile handlers must verify that the tenant exists and may be acted on, with a re-check. The verifier's medium follow-up stays open against the wave.",
+  "behaviour_change_from_the_repair": "The same intent id under another tenant is now that tenant's own write (it was 409 IDEMPOTENCY_KEY_REUSED); a cross-tenant publish or replay is 404.",
+  "join_changes": [
+    "approver family mocks removed from the subject-catalogue and legal-hold wiring specs",
+    "error-contract-wave-a2-rows listed in TCB_MODULES (changes a composite digest)",
+    "five school selectors declared SCHOOL_LEAF_SELECTOR and three jurisdiction tenant_id fields PLATFORM_OPERATOR_TARGET",
+    "G3.3 scope census names the real decider of every wave route",
+    "the eleven wave list reads state pagination LIVE_KEYSET (INV-VERIFY-202)",
+    "three closed-class tables registered after independent review (the intent table only at repair commit 358f7d1766)",
+    "catalogue pins: G5.5, FR-007, separation of duty, G3.4 census; all operations disabled",
+    "removed the schema-variant and jurisdiction-profile controllers, their 8 catalogue entries and route specs (CTO ruling under owner order O84); services, DTOs, tables and service tests stay; 16 operations remain, all disabled",
+    "eight authority rows (sixteen written, eight removed with the legal-hold and subject-catalogue routes) (INV-TENANCY-099) in common/tenancy/G3.3.wave-a2-rows.spec-helper.ts, commit 057dbcd370",
+    "every wave page bound stated as a top-level take (required check: unbounded findMany)",
+    "the nine wave migrations renamed to 20261223214400..215200, after dev newest (gate 69)",
+    "G3.3 scope census composes 122 (approver routes) plus eight = 130; G3.4 pins 187 operations, 333 tables",
+    "legal-hold routes left unmounted and their five entries removed (commit 764e0a1fdc): no borrowed requirement id (CTO ruling)",
+    "subject-catalogue routes unmounted and their three entries removed (CTO ruling)"
+  ],
+  "corrections": [
+    "commit 3f3a869de5 says '13 entries NO_MODE (with the two existing keys of the diff)': the census listed eleven routes; thirteen was the diff line count"
+  ],
+  "open": [
+    "control_plane_audit_facts records jurisdiction record ids with no tenant column (reviewer follow-up, older table)",
+    "reviewer follow-up: ON DELETE CASCADE on the tenant tables meets the append-only trigger; the repair states removal is refused (feature 24 LC-008)",
+    "wave verifier follow-ups remain as written in its report, the high one (erasure ignores holds) included"
+  ],
+  "removed_for_platform_operator_authority_piece": {
+    "operation_ids": [
+      "locale.schema_variant.draft",
+      "locale.schema_variant.publish",
+      "locale.schema_variant.draft_list",
+      "locale.schema_variant.list",
+      "locale.jurisdiction_profile.draft",
+      "locale.jurisdiction_profile.publish",
+      "locale.jurisdiction_profile.draft_list",
+      "locale.jurisdiction_profile.list"
+    ],
+    "controllers": [
+      "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts",
+      "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
+    ],
+    "also": [
+      "backend/src/locale-policy/locale-policy-control-routes.decorator.ts",
+      "PlatformOperatorGrantGuard provider in locale-policy-lifecycle.module.ts",
+      "route describe blocks of the two lifecycle specs"
+    ],
+    "restore_from": "the parent of the removal commit on this branch"
+  },
+  "legal_hold": "legal hold: not wired: the register has no legal-hold requirement; the owner registers one (ledger BM-078)",
+  "removed_legal_hold_routes": {
+    "operation_ids": [
+      "privacy.legal_hold.draft",
+      "privacy.legal_hold.publish",
+      "privacy.legal_hold.lift",
+      "privacy.legal_hold.draft_list",
+      "privacy.legal_hold.list"
+    ],
+    "files": [
+      "backend/src/locale-policy/locale-policy-legal-hold.controller.ts",
+      "backend/src/locale-policy/locale-policy-lifecycle-app.spec-helper.ts",
+      "backend/src/locale-policy/locale-policy-lifecycle.wiring.spec.ts",
+      "route describe block of locale-policy-legal-hold.spec.ts"
+    ],
+    "restore_from": "the parent of commit 764e0a1fdc"
+  },
+  "subject_catalogue": "not mounted: a draft route decided by a role label cannot be used by anyone on the operator chain, so mounting it only adds label-gated surface; the piece that gives draft and list a stored holder mounts them (publish with them), with its own verdict",
+  "programme_reads_and_draft": "no stored source grants university.curriculum_rule.version or .read, so nobody is admitted to programme draft, draft list or list on dev.",
+  "removed_subject_catalogue_routes": {
+    "operation_ids": [
+      "academic.subject_catalogue.draft",
+      "academic.subject_catalogue.publish",
+      "academic.subject_catalogue.draft_list"
+    ],
+    "files": [
+      "backend/src/billing/subject-catalogue.controller.ts (deleted: the release-catalogue check refuses a controller file no module registers)",
+      "backend/src/billing/subject-catalogue.controller.spec.ts",
+      "registration in billing.module.ts"
+    ],
+    "kept": "service, ports, DTOs, tables, service and wiring specs",
+    "restore_from": "the parent of the removal commit"
+  },
+  "real_route_admission": {
+    "test": "backend/src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts",
+    "admitted": [
+      "university.programme.publish",
+      "analytics.participation_definition.draft",
+      "analytics.participation_definition.publish",
+      "analytics.participation_definition.draft_list",
+      "analytics.participation_definition.version_list"
+    ],
+    "how": "whole application module; signed bearer token so the global guards evaluate the person; SupabaseGuard and search index stubbed; in-memory store; access_grants rows only; 403 without the staff role grant or without the nomination; an expired subscription answers 402",
+    "limit": "NODE_ENV=test: release guards only report; all eight entries are DISABLED",
+    "not_admitted": [
+      "university.programme.draft",
+      "university.programme.draft_list",
+      "university.programme.list"
+    ]
+  },
+  "unmounted_operations": "The ten variant, jurisdiction and legal hold operation ids are refused by LocalePolicyAdmissionGuard in every runtime (UNMOUNTED_LOCALE_OPERATIONS); before this ADM-1 was red since dev was merged in."
+}

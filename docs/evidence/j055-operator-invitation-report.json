@@ -1,0 +1,102 @@
+{
+  "job": "J055",
+  "verdict": "DONE on the branch. Before merge: the portal release-call inventory must be regenerated (its gate test is red until then). Limits: the page opens in no runtime without an installed release authority (local staging, plain development); a grant-only operator who signs in without a deep link can still be sent to /setup-required and then reaches the page only by URL or from the lifecycle page.",
+  "out_of_lane": [
+    "APPLIED, required: apps/portal/src/components/ProtectedRoute.tsx (commit 1dc482f3f8). It sent every grant-only operator to /setup-required, so the ordered test could not pass without it.",
+    "APPLIED, test setup only: PlatformTenantLifecycle.US-36.3.test.tsx gains an auth stub; no assertion changed.",
+    "NOT APPLIED: backend/src/release-authority/staging-boot-policy.loader.ts and staging-projection-admission.helper.ts. A staging manifest cannot name the operator operation, so on a local staging stack no one can open the page now that the role label no longer does, although the server route still admits there.",
+    "NOT APPLIED: docs/security/inventories/portal-release-calls.{json,md} need regeneration."
+  ],
+  "ruling": "Supervisor, 2026-12-22 21:21 CST, option 1. BP-INVITATION-ISSUE-001 and OWNER-INVITE-002 are unchanged; no catalogue entry, manifest, gate, workflow or baseline is changed.",
+  "base": "c05f2d0dec",
+  "branch": "feature/j055-operator-invitation-admission-20261222 (not pushed)",
+  "commits": [
+    "e26a4797ad INV-AUTHZ-343 and its first test (first round)",
+    "8dfa04e80a, 4f3c3c77bb first-round report (STOPPED)",
+    "d1f7a62449 backend: release read and operator projection; INV-AUTHZ-344, -343, -322",
+    "1dc482f3f8 portal: root guard admits a grant-only operator to operator pages",
+    "5426c579d9 portal: page binding, label exclusion, lifecycle link, projection read, FR-010",
+    "c3c3a3382d portal: invitation path from the generated operation",
+    "184b361bcb portal: tenant-less predicate aligned with the root guard; clause limits",
+    "then this report"
+  ],
+  "trace": {
+    "operator_route": "POST /api/v1/platform/tenants/:tenantId/administrator-invitations = identity.platform_administrator.invitation_issue (release-catalogue.entries.ts, listed, initially disabled)",
+    "school_route": "POST /api/v1/identity/invitations = identity.invitation.issue",
+    "shared_id_defect": "Two catalogue operations, one requirement_id (BP-INVITATION-ISSUE-001), held by school_administrator and not by platform_operator. Outside a release-restricted runtime, admitting the school requirement also admits the operator route.",
+    "operator_projection_before": "platform_operator role list intersected with installed profile requirements; nothing named the invitation.",
+    "clauses": "features/feature-41-ux-journeys.md FR-009, FR-010; feature-21 FR-020; feature-30 FR-001, FR-002; INV-AUTHZ-044, -170, -343, -344"
+  },
+  "which_manifest_carries_the_route": "Read from the generator, not run: the practice publication-school set lists it in a five-operation ENABLED PUBLICATION manifest (deploy/selfhost/practice/practice-root-core.cjs:297-300, :461, :490-496) whose predecessor is the three-operation boot baseline pinned at :514, so the read does not see it as the baseline. The read answers false for the baseline (signed-profile-opens.point10.spec.ts:308-317). Two ENABLED cohort-free manifests cannot exist: a partial unique index allows one ENABLED or SUSPENDED per target (supabase/migrations/20261118140000_release_authority_control_plane.sql:229-231), so the publication manifest is ENABLED only once the baseline has left that state. Whether the practice driver reaches that state was not determined; while the publication manifest is only STAGED the page does not show.",
+  "how_it_works": {
+    "server_publication": "ReleaseAuthorityProfileReader.publicationOpens asks the existing profileOpensOperation whether the ENABLED cohort-free PUBLICATION profile (not the boot baseline) lists backend:POST /api/v1/platform/tenants/:tenantId/administrator-invitations. The verified adapter publishes identity.platform_administrator.invitation_issue only then, also when no school or tenant profile exists yet. Only the tenant-less grant path returns it, only to a live platform grant.",
+    "portal": "The page is bound to that operation and is grant-only. A tenant-less principal passes the root guard for a /platform-admin/ page the projection admits, and has its projection read even with a role label. The lifecycle link follows the same admission.",
+    "server_authority": "Unchanged: release gate, recent reauthentication, MFA, live platform grant."
+  },
+  "spec_map": [
+    {"criterion": "AC1 published to a live platform grant from the publication profile's admission, exactly when the gate admits", "clause": "INV-AUTHZ-344", "test": "platform-route-operations.INV-AUTHZ-344.spec.ts :: is published to a live platform grant...; is published exactly when the gate admits the route", "red": "before code: 4 failed, 14 passed; 'Expected: true / Received: false' with the gate admitting", "green": "Tests: 18 passed, 18 total", "code": "platform-operator-operations.helper.ts, verified-release-catalogue.adapter.ts, release-authority-profile-read.service.ts"},
+    {"criterion": "AC2 never derived from the school requirement", "clause": "INV-AUTHZ-344", "test": "same spec :: is never derived from the school requirement", "red": "mutant deriving it: 2 failed, 16 passed", "green": "18 passed", "code": "verified-release-catalogue.adapter.ts"},
+    {"criterion": "AC3 never in a tenant principal's projection", "clause": "INV-AUTHZ-344", "test": "same spec :: never enters a tenant principal projection", "red": "mutant publishing it on the tenant path: 1 failed, 17 passed", "green": "18 passed", "code": "verified-release-catalogue.adapter.ts"},
+    {"criterion": "AC4 a withdrawn or expired grant, or no grant, stops publication", "clause": "INV-AUTHZ-344", "test": "same spec :: withdrawn / expired / no platform grant", "red": "mutant 'grants.length < 0': 3 failed, 15 passed", "green": "18 passed", "code": "platform-operator-operations.helper.ts"},
+    {"criterion": "AC5 an erroring grant source publishes nothing", "clause": "INV-AUTHZ-344", "test": "same spec :: an erroring grant source", "red": "mutant swallowing the grant read error (.catch returning empty): 'Received promise resolved instead of rejected', release_state ADMITTED (1 failed)", "green": "18 passed", "code": "platform-operator-operations.helper.ts"},
+    {"criterion": "AC6 release read fails closed: STAGED, expired, not listed, school-scoped, store down", "clause": "INV-AUTHZ-344", "test": "same spec :: is not published from %s; publishes nothing when the release store cannot be read", "red": "mutant read always true: 7 failed, 11 passed", "green": "18 passed", "code": "release-authority-profile-read.service.ts"},
+    {"criterion": "AC7 a grant-only operator sees the lifecycle link and opens the page", "clause": "INV-AUTHZ-343", "test": "BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx :: a grant-only operator sees the lifecycle link and follows it to the page", "red": "before code: page shows 'setup required'", "green": "Tests 17 passed (17)", "code": "ProtectedRoute.tsx, navOperationBindings.ts, PlatformTenantLifecyclePage.tsx"},
+    {"criterion": "AC8 the root guard admits a tenant-less operator only to admitted operator pages", "clause": "INV-AUTHZ-343", "test": "same file :: a tenant-less operator passes the root guard by grant (7 cases)", "red": "before code: 2 failed (setup required). Mutants: scope removed 1 failed; projection ignored 3 failed", "green": "Tests 17 passed (17)", "code": "ProtectedRoute.tsx, grantRouting.ts"},
+    {"criterion": "AC9 a labelled operator opens a direct link from a cold store", "clause": "INV-AUTHZ-343", "test": "same file :: a labelled operator with a live grant opens a direct link", "red": "projection not read for label holders: 4 failed; spinner not held: 2 failed (cold store, unknown)", "green": "Tests 17 passed (17)", "code": "useCapabilities.ts"},
+    {"criterion": "AC9b a labelled operator whose tenant field is absent or empty is treated as the root guard treats it", "clause": "INV-AUTHZ-343", "test": "same file :: a labelled operator whose profile tenant is absent/empty", "red": "with the '=== null' predicate: 2 failed, page replaced by 'elsewhere'", "green": "Tests 17 passed (17)", "code": "useCapabilities.ts"},
+    {"criterion": "AC10 the platform_admin label without a grant opens nothing and sees no link", "clause": "INV-AUTHZ-343", "test": "same file :: the platform_admin label with no live grant...; admin-invitation.g52.test.tsx :: mounts the operator route behind the operator operation alone", "red": "before code: page mounted and link shown", "green": "17 passed; receipt 10 passed", "code": "useCapabilities.ts, grantRouting.ts, PlatformTenantLifecyclePage.tsx"},
+    {"criterion": "AC11 a school administrator holding BP-INVITATION-ISSUE-001 does not open the page", "clause": "INV-AUTHZ-343", "test": "same file :: a school administrator holding BP-INVITATION-ISSUE-001 ... does not open the page", "red": "mutant binding the school requirement: 'a school administrator ... with a tenant and no role' failed", "green": "17 passed", "code": "navOperationBindings.ts"},
+    {"criterion": "AC12 nothing mounts while admission is unknown", "clause": "INV-AUTHZ-343", "test": "same file :: mounts neither the page nor a redirect...; operatorPageAdmission.test.tsx :: mounts no operator page while admission is loading/unavailable/stale", "red": "before code: 'elsewhere' rendered; first-round mutants 2 and 3 failed", "green": "17 passed; 7 passed", "code": "useCapabilities.ts, RBACRoute.tsx"},
+    {"criterion": "AC13 the server still refuses without the grant; tenant handling unchanged", "clause": "INV-AUTHZ-044", "test": "platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts; bp-session-elevate-001-platform-scope.spec.ts", "red": "first round: grant check disabled 1 failed; leaf check removed 1 failed", "green": "11 passed; 14 passed", "code": "unchanged"}
+  ],
+  "fr010_five_point_review": {
+    "i_route_and_guard": "The page calls only the operator route; SupabaseGuard, PlatformInvitationGate, RecentReauthGuard, MFA, live platform grant.",
+    "ii_catalogue": "identity.platform_administrator.invitation_issue, listed, initially disabled. Nothing admitted or enabled.",
+    "iii_client": "The path now comes from API_OPERATIONS.PlatformAdministratorInvitationsController_issue; the call itself stays backendApi.post. Nothing to regenerate.",
+    "iv_no_unbound_entry": "One entry added, appended last; published only to a live platform grant; no school role can receive it.",
+    "v_clause": "FR-009 and FR-010 name no approver. The list's school-catalogue rule does not fit a platform route (as the b85 review found); the supervisor ruled the entry."
+  },
+  "proof_that_a_grant_only_operator_opens_the_page": [
+    "backend: pnpm --dir backend exec jest ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts --maxWorkers=2 -> Tests: 18 passed, 18 total",
+    "portal: pnpm --filter @brightpath/portal exec vitest run .../BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx --maxWorkers=2 -> Tests 17 passed (17)",
+    "The two halves are tested separately and joined by operatorPageAdmission.test.tsx, which reads the backend's published list and matches the binding. No browser or live-stack run; the journey mounts the guards and pages, not RoleBasedLayout, and stubs the root guard's password-status and onboarding reads (GET /users/me/password-status skips role checks, users.controller.ts:97-103; not run for a tenant-less, role-less principal)."
+  ],
+  "other_proofs": [
+    "admin-invitation.g52 -> 10 passed; FR-010 -> 7 passed; operatorPageAdmission -> 7 passed; PlatformTenantLifecycle.US-36.3 -> 5 passed",
+    "route access and navigation files -> Test Files 82 passed (82), Tests 753 passed (753); after the predicate fix, hook and guard files -> 10 files, 137 passed",
+    "staging-release-catalogue.adapter.spec -> 7 passed; check-tenancy-invariants selftest OK and 114 current / 114 recorded",
+    "platform-operator-operations.helper 12 passed; verified-release-catalogue.adapter 30 passed; release-authority-profile-read.cov 7 passed",
+    "check-spec-traceability PASS; security-inventories --check: current; check-backend-jest-mount-scope PASS; eslint on changed files: no output",
+    "on the final portal code: guard, route, navigation, receipt and lifecycle files -> Test Files 92 passed (92), Tests 821 passed (821)",
+    "backend: NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false -> exit 0; the new spec, which that excludes, type-checked with a temporary tsconfig -> exit 0",
+    "portal typecheck ratchet after the predicate fix -> portal typecheck: 0 errors (baseline 0); PASS",
+    "coverage from the new spec alone over the three changed backend files: platform-operator-operations.helper 100% statements and branches; publicationOpens and every other added statement covered; uncovered lines are in code this branch did not add (profile-read service :100, :102, :123; verified adapter :80, :213, :224)"
+  ],
+  "joiner_remeasure_or_regenerate": [
+    "REGENERATE: node scripts/check-portal-release-calls.mjs --write (it exits 1 by design). In a scratch copy of this head: failures 5106 -> 5109, three new UNCATALOGUED rows because the lifecycle page now reads the capability projection, and moved line numbers; scripts/check-portal-release-calls.test.mjs then passes. Without it: 20 pass, 1 fail ('real-tree inventory is deterministic'). The inventory was current on c05f2d0dec carrying only the then-uncommitted invitation-client edit, so the staleness comes from this branch. The later predicate fix changes no import or call but adds one comment line to useCapabilities.ts, so line numbers differ by one from that scratch run: regenerate on the final head.",
+    "three new test files (2 portal, 1 backend) and their counts; two new clauses INV-AUTHZ-343 and -344 (renumber if taken); content pins over PLATFORM_INVARIANTS_SPEC.md",
+    "whole-backend coverage gate and module coverage before and after (not measured here)",
+    "full portal suite (not run here; 92 related files were)",
+    "no OpenAPI, Dart or TypeScript client change"
+  ],
+  "found_not_fixed": [
+    "Read from useAuthRedirect.ts, not run: after sign-in a grant-only operator goes to a deep link if there is one; with onboarding complete, to the first admitted binding (/admin/role-grants when BP-GRANT-REVOKE-001 is published, which the root guard turns into /setup-required); otherwise straight to /setup-required (:204-208). /dashboard is also turned into /setup-required.",
+    "/admin/role-grants and /admin/audit-search are bound to ids platform_operator also holds. /platform-admin/platform-grants has no binding.",
+    "Other operator pages are still opened by the platform_admin role label alone."
+  ],
+  "not_done": [
+    "Activation: a signed PUBLICATION profile must list the route before any release shows the page.",
+    "real-PostgreSQL regression: not applicable (no migration change)."
+  ],
+  "surprises": [
+    "Every grant-only operator was redirected to setup from every operator page; the operator bootstrap writes no role row.",
+    "A scratch copy made while an edit was uncommitted refused to switch commits, so one regeneration ran on the wrong tree; I took a fresh copy of the committed head. Only scratch files were affected.",
+    "First round: the portal type check went to the background after 180 s and the backend one ran beside it. This round they ran one after the other."
+  ],
+  "LESSONS": [
+    "grant-only operator could not reach any operator page; no test mounted one through the root guard | narrow exemption | ProtectedRoute treated the platform_admin label as the only tenant-less authority | operatorJourney test through ProtectedRoute | 2 failed before, 7 of 7 after",
+    "a loading-state test passed against its mutant because the stub answered before the other guard reads | delayed the stubbed response | immediate mock resolution hides ordering | delayed-response case | passed with the mutant before the delay, fails after",
+    "scratch copy carried an uncommitted edit and refused to switch | fresh copy from the committed head | copying a dirty checkout | not built: check git status before using a scratch copy | none",
+    "labelled operator refused when the tenant field was absent or empty | hook reads tenant-less as the root guard does | two guards decided one fact with two predicates and every stub used null | journey cases absent and empty | 2 failed before, 17 of 17 after"
+  ]
+}

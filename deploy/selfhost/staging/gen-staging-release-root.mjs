@@ -3,6 +3,9 @@ import { existsSync, realpathSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { resolve, relative, dirname, basename, join, isAbsolute } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+// Node >=22.19 (package.json engines) loads this file directly: types are stripped
+// and it imports nothing.
+import { LIST_A_OPERATION_IDS } from '../../../backend/src/auth/role-grants/first-school-role.catalogue.ts';
 
 // Request catalogue. The staging loader admits the identity rows today; the finance rows are
 // accepted here so a locally signed FIRST_SCHOOL_PORTAL_V1 exercise can name them (ADR-007 2a,
@@ -38,6 +41,15 @@ const REQUEST_PROFILES = Object.freeze({
     ...IDENTITY_REQUIREMENT_IDS,
     ...FIRST_SCHOOL_PORTAL_V1_FINANCE_REQUIREMENT_IDS,
   ]),
+  // The first-school operation list, read from the role catalogue, so a regenerated
+  // staging root keeps admitting what the running stack admits. The command is
+  // LIST_A BP-GUARDIAN-LINK-001 BP-PAYER-LINK-001.
+  // Staging only: this root is read by the staging loader alone, which refuses it in
+  // a release-restricted runtime, and the APPLIES written below for every cell (the
+  // finance rows with pending register cells included) is a staging-only behaviour.
+  // BP-PAYER-LINK-001 is LIST_C_DISABLED on the identity register: naming it here is
+  // no admission anywhere else (ledger BM-123).
+  LIST_A: LIST_A_OPERATION_IDS,
 });
 const ACCEPTED_REQUIREMENT_IDS = new Set(Object.values(REQUEST_PROFILES).flat());
 const GLOBAL_CRITERIA = Array.from({ length: 13 }, (_, i) => String(i + 1).padStart(3, '0'));

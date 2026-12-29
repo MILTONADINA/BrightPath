@@ -13,6 +13,7 @@ import {
   resolveProgramCourseWhere,
 } from './course-program-organization-scope.helper';
 import { listCoursesPage, type CoursesPageQuery } from './courses-page.helper';
+import { requireCallerId } from './require-caller-id.helper';
 
 @Injectable()
 export class CoursesService {
@@ -22,7 +23,7 @@ export class CoursesService {
     data: Prisma.coursesUncheckedCreateInput & { program_id?: string },
   ) {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, ForbiddenException) },
       select: { tenant_id: true },
     });
     if (!user || !user.tenant_id) {

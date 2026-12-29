@@ -1,0 +1,216 @@
+{
+  "verdict": "DONE",
+  "out_of_lane": [],
+  "repair_round_1": {
+    "verifier": "merge-receipts/verifier-flutter-offline-attention-22a10d8df4.json",
+    "merged_first": "fix/dev-flutter-configured-commit-reds-20261223 at 5bb81c0069 (merge commit fcd2169fb0)",
+    "findings": [
+      {
+        "id": "B1 another school's cards",
+        "test": "apps/flutter/test/features/sync_repair/attention_school_scope_test.dart",
+        "red": "Expected: Set:['this-school'] Actual: Set:['this-school', 'other-school', 'no-school']",
+        "green": "00:00 +2: All tests passed!; mutant r3-screen-any-school +1 -1",
+        "note": "provider and test taken byte for byte from ddabedcd93; git diff --stat ddabedcd93 HEAD on both paths prints nothing",
+        "commit": "1eac331b7e"
+      },
+      {
+        "id": "F1 plain queued record waiting in the section, held on the screen",
+        "test": "apps/flutter/test/features/offline_attention/held_and_unbound_records_test.dart",
+        "red": "a queued record the release will not replay is held in both: Expected: '0/1' Actual: '1/0'",
+        "green": "00:00 +4: All tests passed!; mutants r3-held-counted-waiting and r3-held-ignores-rule each +3 -1",
+        "rule": "a queued record whose operation the queue will not replay by itself is held and needs attention in both places",
+        "commit": "7b4e7aaa75"
+      },
+      {
+        "id": "F2 record with no school id",
+        "test": "held_and_unbound_records_test.dart; attention_school_scope_test.dart",
+        "red": "screen before the scope fix: Actual included 'no-school'; mutants r3-screen-shows-unbound and r3-section-counts-unbound each +3 -1",
+        "green": "00:00 +4: All tests passed!",
+        "rule": "counted and shown in neither place (the CTO ruling; the verifier had suggested keeping it visible)",
+        "commit": "1eac331b7e, 7b4e7aaa75"
+      }
+    ],
+    "reachable_suites": "sync_status_indicator, f15_legacy_queue, f7_typed_entry_points, fr_007_restore, app_root_typed_wake, all of test/features/sync_repair and the four test files of the dev fix: 00:20 +146: All tests passed!",
+    "after_this_round": [
+      "Every queued record now reads 'Needs attention'; 'n waiting to sync' cannot appear for records until a release admits an operation",
+      "A held record of unknown outcome is counted the same in both places, but the section's breakdown says 'unknown outcome' while the card carries the held message"
+    ],
+    "regression": "test/core/offline/unified_attention, test/features/offline, test/features/offline_attention, the scope test, both feature 27 files, test/offline, test/i18n: 00:58 +225: All tests passed!; flutter analyze: No issues found!",
+    "test_setup_change": "unified_work_fixtures.dart states that the release replays everything unless a test asks for the app's default rule; no assertion changed",
+    "not_mine": "the production router refuses /offline and /offline/attention; the reset-path piece adds them to the ungated list"
+  },
+  "second_round": {
+    "lane_added": "ARB files and generated localisations, lib/offline/typed_outbox_store.dart, features/offline_attention and its tests",
+    "localisation": {
+      "new_keys": [
+        "offlineWorkUnavailableTitle",
+        "offlineWorkUnavailableBody",
+        "offlineStatusUnavailable",
+        "offlineStatusChecking",
+        "offlineOtherWorkBody",
+        "offlineOtherWorkOpen",
+        "offlineWorkWaitingCount",
+        "offlineWorkDecisionCount",
+        "offlineWorkUnknownCount",
+        "offlineWorkLockedCount",
+        "offlineWorkStateWaiting",
+        "offlineWorkStateDecision",
+        "offlineWorkStateUnknown",
+        "offlineWorkStateLocked"
+      ],
+      "untranslated": "all 14 new keys carry the English text in am, ar, fr, ha, sw and yo",
+      "reused": "tryAgain is translated in all six; offlineStatusNeedsAttention was already English in all six"
+    },
+    "spec_map": [
+      {
+        "criterion": "R2-1 new strings are localisation keys",
+        "test": "apps/flutter/test/features/offline/offline_work_l10n_test.dart",
+        "red": "every saved-work string is a key in all seven locales: Expected: empty Actual: WhereIterable<String>:[...]",
+        "green": "00:00 +1: All tests passed!; arb_locale_key_coverage_test.dart +5, fr_012_locale_activation_gate_test.dart +7",
+        "commit": "0a0be87e56"
+      },
+      {
+        "criterion": "R2-2 an outbox write reaches the open section",
+        "test": "apps/flutter/test/features/offline/offline_section_unified_test.dart",
+        "red": "insert and save both re-read without reopening: Bad state: the condition never became true",
+        "green": "00:02 +12: All tests passed!; mutant r2-no-notify +11 -1",
+        "commit": "58aebf15b8"
+      },
+      {
+        "criterion": "R2-3 the attention screen lists the work the section counts",
+        "test": "apps/flutter/test/features/offline_attention/unified_attention_list_test.dart",
+        "red": "Found 0 widgets with key [<'attention-work-waiting'>]; section link: Found 0 widgets with key [<'attention-work-from-records'>]; unreadable queue: Found 0 widgets with key [<'offline-work-unavailable'>]",
+        "green": "00:01 +8: All tests passed!; fr_006_test.dart +7, fr_007_test.dart +3; mutants r2-carded-listed-twice, r2-denied-shows-work, r2-unread-says-nothing-needed, r2-checking-says-nothing-needed each fail one test",
+        "commit": "b7579a52fc"
+      },
+      {
+        "criterion": "R2-4 a stored error is attention in the section as on the screen",
+        "test": "apps/flutter/test/core/offline/unified_attention/unified_offline_counts_test.dart",
+        "red": "Expected: empty Actual: ['pending server said no']; narrowed intent rule: Expected: {'grade.entry.record': '2/1'} Actual: {'grade.entry.record': '0/3'}",
+        "green": "00:01 +28: All tests passed!; mutants r2-record-in-flight-stopped, r2-outbox-in-flight-stopped, r2-exhausted-ignored and r2-any-intent-code each +27 -1",
+        "rule": "records: queued with a stored error is attention, as on the screen; outbox: pending with a stored error is attention; typed intents: only SYNC.RETRY.EXHAUSTED",
+        "commit": "fb022772c9 and the commit after 3054c4c750"
+      }
+    ],
+    "locked_list_test": "apps/flutter/test/features/offline_attention/unified_attention_locked_test.dart (own file: the session fence is process-wide); +1 All tests passed!; list file +7 in random order (seed 2287691449)",
+    "test_setup_change": "apps/flutter/test/features/offline_attention/attention_test_helpers.dart overrides the unified counts with an empty value, because appDatabaseProvider throws unless overridden; no assertion changed",
+    "other_runs": "offline_section_screen_test.dart +5, us_27_4_offline_entry_test.dart +2, feature27_native_us_27_4_rows_test.dart +4, feature27_cross_surface_rows_test.dart +11, typed_operation_record_test.dart +9, feature_39_row_proofs_test.dart +15, fr_002_outbox_screen_test.dart +8, feature42 sync tests +1, +1, +8; flutter analyze: No issues found!; god-files: PASS"
+  },
+  "base": "44978dfb4c (branch fast-forwarded to origin/dev)",
+  "items": [
+    { "criterion": "AC1", "status": "FULLY CODED" },
+    { "criterion": "AC2", "status": "FULLY CODED" },
+    { "criterion": "AC3", "status": "FULLY CODED" },
+    { "criterion": "AC4", "status": "FULLY CODED" },
+    { "criterion": "AC5", "status": "FULLY CODED" },
+    { "criterion": "AC6", "status": "FULLY CODED (host tests; no device proof)" }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-025, features/feature-57-api-sync.md; US-27.4, features/feature-27-offline-boundaries.md",
+      "test": "apps/flutter/test/core/offline/unified_attention/unified_offline_counts_test.dart :: AC1 (6 tests)",
+      "red": "Expected: {'attendance.capture.commit': '2/0', 'grade.entry.record': '1/0'} Actual: {'attendance.capture.commit': '1/0'}; counted-once test passed before the code, red by mutant no-dedupe (+21 -4)",
+      "green": "00:00 +25: All tests passed! (at 819b86661a; +28 at the head)",
+      "code": "apps/flutter/lib/core/offline/unified_attention/unified_work_projection.dart",
+      "commit": "8e060bed5d, 83e8029eea"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-024, features/feature-57-api-sync.md",
+      "test": "unified_offline_counts_test.dart :: AC2 (operation records, unrestorable record, typed intents, typed outbox)",
+      "red": "Expected: <Instance of 'UnifiedOfflineCounts'> Actual: {}; store removed: remove-store-records +14 -9, remove-store-intents +14 -9, remove-store-outbox +16 -7",
+      "green": "00:00 +25: All tests passed!",
+      "code": "apps/flutter/lib/core/offline/unified_attention/unified_work_readers.dart",
+      "commit": "8e060bed5d"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-024 and US-27.4 scope (principal, tenant, leaf school)",
+      "test": "unified_offline_counts_test.dart :: AC3 (9 store x dimension tests, unknown school); offline_section_unified_test.dart :: AC3 changed sign-in",
+      "red": "typed intents: a row of another principal is not counted: Expected: {'attendance.capture.commit': '1/0'} Actual: {}; each of 9 predicates removed alone fails its named test (+22 -1); reload guard removed fails the sign-in test (+10 -1)",
+      "green": "00:00 +25: All tests passed! / 00:02 +11: All tests passed!",
+      "code": "unified_work_readers.dart; features/offline/presentation/screens/offline_section_entries.dart",
+      "commit": "8e060bed5d"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-023 and FR-025, features/feature-57-api-sync.md",
+      "test": "offline_section_unified_test.dart :: AC4 (5 tests); unified_offline_counts_test.dart :: AC4 (3 tests)",
+      "red": "a failed read is not shown as Ready: Found 0 widgets with key [<'offline-work-unavailable'>]; before the first read nothing is claimed: Actual: 'Ready'; mutants absent-table-is-an-error and read-error-counted-empty each +21 -2",
+      "green": "00:02 +11: All tests passed! / 00:00 +25: All tests passed!",
+      "code": "offline_section_entries.dart, offline_operation_tile.dart, presentation/widgets/offline_work_notices.dart",
+      "commit": "8e060bed5d, 17f2a4ed9c"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-024, features/feature-57-api-sync.md; US-27.4 lists admitted operations only",
+      "test": "offline_section_unified_test.dart :: AC5 (3 tests)",
+      "red": "V1 summarises retained work: Found 0 widgets with key [<'offline-other-work'>]; mutant listed-work-also-summarised +9 -2",
+      "green": "00:02 +11: All tests passed!",
+      "code": "offline_section_screen.dart, offline_work_notices.dart, offline_section_entries.dart",
+      "commit": "17f2a4ed9c"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "US-27.4 screen requirements",
+      "test": "offline_section_unified_test.dart :: AC6 (2 tests); existing offline_section_screen_test.dart and us_27_4_offline_entry_test.dart, unchanged",
+      "red": "semantics labels, 48 dp targets and 200 percent text: Found 0 widgets with a semantics label matching the pattern",
+      "green": "00:02 +11: All tests passed!; existing: +5 and +2 All tests passed!; outside the lane, unchanged: feature27_native_us_27_4_rows_test.dart +4, feature27_cross_surface_rows_test.dart +11",
+      "code": "offline_work_notices.dart, offline_operation_tile.dart",
+      "commit": "17f2a4ed9c"
+    }
+  ],
+  "commits": [
+    "0279e03e84 docs(evidence): state contract",
+    "8e060bed5d feat(flutter): count offline work across every durable mutation store",
+    "17f2a4ed9c feat(flutter): show unchecked and unlisted saved work",
+    "83e8029eea test(flutter): pin the merge order and the kept operation id",
+    "a708251937 test(flutter): wait on the condition instead of a fixed time",
+    "819b86661a docs(evidence): report and known limits",
+    "0a0be87e56 feat(flutter): localise the saved-work states",
+    "58aebf15b8 fix(flutter): the typed outbox store notifies its own writes",
+    "fb022772c9 fix(flutter): queued work with a stored error needs attention",
+    "b7579a52fc feat(flutter): Needs attention lists the work the section counts",
+    "3054c4c750 docs(evidence): second round",
+    "ded90e48e4 fix(flutter): an intent the dispatcher still retries is waiting",
+    "22a10d8df4 docs(evidence): report up to the head",
+    "fcd2169fb0 merge of the dev test fix (5bb81c0069)",
+    "1eac331b7e fix(flutter): Needs attention shows the signed-in school's rows only",
+    "7b4e7aaa75 fix(flutter): a queued record the queue will not replay is held in both places",
+    "da9b1342e3 docs(evidence): repair round 1, and the commit that follows it"
+  ],
+  "green_line_note": "The first-round green lines (+25, +11) were taken at 819b86661a; the current counts are +28 for unified_offline_counts_test.dart and +12 for offline_section_unified_test.dart",
+  "picks_for_the_owner": [
+    "Typed intent attendance_records.upsert is counted under attendance.capture.commit, not attendance.configured_session.commit",
+    "Typed intents are opened with the store's own sealer so a locked row is found; with the default refusing sealer every retained intent reads as locked",
+    "An unknown principal, tenant or school shows 'could not be checked' instead of the earlier 'Ready'",
+    "A stored error follows the attention screen, so a queued record deferred while offline reads 'Needs attention', not 'n waiting to sync'; a pending outbox row with any stored error (offline and rate limit included) reads the same",
+    "A typed intent is attention only when its retries are used up, not for every stored code",
+    "A session with no leaf school now gets 'could not be checked' on the attention screen too, with a Try again that cannot succeed until a school is bound"
+  ],
+  "questions_for_the_owner": [
+    "A record with no school id is kept but now neither counted nor shown (CTO ruling in repair round 1): should a recovery view ever name it?",
+    "Items without a queue card have no action on the attention screen and are not in 'copy details': should they be?"
+  ],
+  "what_the_other_owners_must_add": [
+    "Translators: the 14 new keys and offlineStatusNeedsAttention in am, ar, fr, ha, sw, yo",
+    "Release owner: the replay rule is stated in SyncQueueDriftStore's default and in offlineRecordReplayRuleProvider; a profile that admits an offline operation must change both (or driftSyncQueue should read the provider's rule)",
+    "Merge owner: another branch that appended ARB keys will conflict at the tails of the seven .arb files and in the eight generated files; keep one key order across all seven ARBs and rerun flutter gen-l10n, never hand-merge the generated Dart"
+  ],
+  "not_done": [
+    "Device or emulator proof (TalkBack, VoiceOver, encrypted store)",
+    "apps/flutter/integration_test/native_offline_boundary_test.dart: analyzes clean, not run",
+    "Full Flutter suite and coverage (builder rules)",
+    "Independent verification-gatekeeper review that the verify skill asks for (builders may not start agents)",
+    "The fixes named in the lesson lines that are outside this lane"
+  ],
+  "lessons": [
+    "packfile errors and a stale commit-graph in the borrowed object store (35831ab15d, c65204e5b0, d9d0f92150 unreadable only through the commit-graph; connectivity clean without it)",
+    "launch message said the checkout did not exist although it had been prepared",
+    "brief cites a decision note at a removed checkout path; read from commit d5f2530375",
+    "a survived merge mutant showed only one input order was tested",
+    "an unreadable-table test with no rows reads as an empty store",
+    "a red-first widget test hung because close() of a stream nothing listened to never completes; red runs now use --timeout 40s"
+  ]
+}

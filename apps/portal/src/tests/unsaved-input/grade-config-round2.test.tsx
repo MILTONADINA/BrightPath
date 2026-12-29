@@ -8,6 +8,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/hooks/useGrades', () => ({ useGrades: () => ({ data: [], isLoading: false, error: null }) }));
 vi.mock('@/pages/grades/gpa/GpaProjectionViewer', () => ({ GpaProjectionViewer: () => null }));
+// The published-grades tab (FR-019) is not under test here: not admitted.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 const scale = { version_no: 1, spec: { input_unit: 'marks', resolution_places: 0, domain_min: '0', domain_max: '100', rounding: null,
   bands: [{ label: 'All', lower: '0', upper: '100', lower_inclusive: true, upper_inclusive: true, points: '1' }] } };
 const rule = { version_no: 1, treatments: Object.fromEntries(GPA_RULE_ELEMENTS.map((element) => [element, GPA_RULE_VALUES[element][0]])) };

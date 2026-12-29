@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LIVE_CASCADE_CHILDREN } from '../academic/live-cascade-children.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
@@ -300,6 +301,7 @@ export async function assertNoCascadeWipe(
   parents: readonly string[],
   handled: ReadonlySet<string>,
 ): Promise<void> {
+  requireTenantId(tenantId);
   const client = prisma as Record<string, CountDelegate | undefined> &
     RawCapableClient;
   const tables = cascadeExposure(parents, handled);
@@ -333,6 +335,23 @@ export async function assertNoCascadeWipe(
         `would cascade-delete (${unverifiable.join(', ')}). ` +
         '"Could not look" is not "no rows", so the restore was refused. ' +
         'No changes were made.',
+    );
+  }
+}
+
+/**
+ * The envelope's tenant id is a cross-check on the caller's. Ids are UUIDs, so
+ * letter case does not tell two apart. The payload must name the caller's
+ * tenant: an absent field, "", null or any other tenant is refused.
+ */
+export function assertBackupNamesCaller(
+  claimed: string | null | undefined,
+  tenantId: string,
+): void {
+  requireTenantId(tenantId);
+  if (claimed?.toLowerCase() !== tenantId.toLowerCase()) {
+    throw new BadRequestException(
+      'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
     );
   }
 }

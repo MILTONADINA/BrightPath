@@ -1,0 +1,45 @@
+{
+  "verdict": "DONE",
+  "task": "b1229-join-price-list-r3-fix3",
+  "branch": "feature/cloud-price-list-r3-fix3-20261222",
+  "head": "2f12e6cdb5 (the last code commit; only this report follows it)",
+  "joined_dev": "f42165f7ee",
+  "commits": [
+    "f902030613 plain merge of origin/dev",
+    "2f12e6cdb5 chore(pricing): renumber the price list migrations for the join with dev"
+  ],
+  "product_files_that_conflicted": [],
+  "generated_files_that_conflicted": [
+    "backend/operation-catalogue.json: took dev's copy, then node scripts/generate-operation-catalogue.mjs (count=3345 unclassified=67; the six platform pricing routes are present)",
+    "docs/security/inventories/crypto-inventory.json: took dev's copy, then node scripts/security-inventories.mjs --write (687 files, 0 unreviewed; egress inventory unchanged)"
+  ],
+  "migrations_renamed": {
+    "20261222135000_platform_pricing": "20261223231700",
+    "20261222135001_platform_pricing_seed": "20261223231800",
+    "20261223211000_platform_price_list_lifecycle": "20261223231900",
+    "20261223211001_platform_school_offers": "20261223232000",
+    "20261223211002_platform_price_approved_only": "20261223232100",
+    "20261223211003_platform_school_offer_repairs": "20261223232200",
+    "20261223211004_platform_price_approval_states_replacements": "20261223232300",
+    "20261223215100_platform_school_offer_school_scope": "20261223232400"
+  },
+  "references_updated": "Every old number in the earlier reports, docs/evidence/platform-price-list-20261222.md and the unapplied F1 owner patch. No SQL body, test or product file named them. In those earlier reports the numbers now read as the new ones.",
+  "checks": {
+    "jest (backend/src/platform-pricing, one file per command)": "module 1/1, service 10/10, price-list-authority 3/3, price-list.controller 49/49, price-list.service 17/17",
+    "platform-price-list-repair.test.mjs": "# tests 31 / # pass 31 / # fail 0",
+    "platform-price-list-lifecycle.test.mjs": "# tests 12 / # pass 12 / # fail 0",
+    "platform-price-list-persistence.test.mjs": "# tests 26 / # pass 26 / # fail 0",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "[36]": "PASS: 671 Flutter test files — 0 orphans (marketing and backend lines also PASS)",
+    "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "PASS (both scripts and their selftests, exit 0)",
+    "unbounded-queries": "PASS: 8431 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8307 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Join only: the F1 owner patch is not applied and the open findings of the r3-fix2 report are not touched.",
+    "No mutation harness, whole suite or other gate section was run. No pull request and no merge into dev."
+  ]
+}

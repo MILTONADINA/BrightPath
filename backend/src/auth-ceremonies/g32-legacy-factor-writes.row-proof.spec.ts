@@ -98,7 +98,7 @@ describe('legacy factor routes', () => {
     await app?.close();
   });
 
-  it('BP-IDENTITY-MFA-001 every catalogued legacy password, TOTP and backup-code write route refuses over HTTP before any service runs, even for an admitted caller, while the status read still answers', async () => {
+  it('BP-IDENTITY-MFA-001 every catalogued legacy TOTP and backup-code write route refuses over HTTP before any service runs, even for an admitted caller, while the status read still answers', async () => {
     const catalogue = JSON.parse(
       readFileSync(
         join(__dirname, '..', '..', 'operation-catalogue.json'),

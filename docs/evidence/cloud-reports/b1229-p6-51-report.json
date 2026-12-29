@@ -7,7 +7,7 @@
     {
       "id": "P6 51",
       "state": "not finished",
-      "six_points": "Not met for the item as a whole. Per finding: SEC-028 has point 1 for its HTTP spec (real guards and filter on a probe controller; only the authorization snapshot read is replaced). SEC-105 (configuration reader) and SEC-120 (helper SQL on PGlite) have no HTTP-route test, so point 1 does not hold for them. Points 2 to 6 concern admitted holders and screens; none of the three findings adds either.",
+      "six_points": "Not met. No finding has point 1: SEC-028's HTTP spec runs the real guard and exception filter on a synthetic probe controller, not a product route (only the authorization snapshot read is replaced); SEC-105 (configuration reader) and SEC-120 (helper SQL on PGlite) have no HTTP test. Points 2 to 6 concern admitted holders and screens; none of the three findings adds either.",
       "built_and_on_this_branch": [
         "SEC-028",
         "SEC-105 (ceilings provisional)",
@@ -18,7 +18,8 @@
         "SEC-053: the remaining object routes are not identified in any committed record.",
         "SEC-054: owner question (which step-up for self-erasure).",
         "SEC-108: needs a design proved against a real identity provider.",
-        "SEC-113: owner question."
+        "SEC-113: owner question.",
+        "Also unfixed per the Mac report (branch feature/p6-51-defense-findings-20261223 at 718c2a2752, docs/evidence/cloud-item-p6-51-report.json): SEC-082b, SEC-094, SEC-096, SEC-130 (rehearsal owed), SEC-131, SEC-132 (remainder), SEC-134, SEC-136 and the evidence-hold placement part of SEC-135. That report also lists SEC-105 as blocked on values and SEC-120 as not taken; both are built on this branch."
       ]
     }
   ],
@@ -56,7 +57,7 @@
     "SEC-105 spec": "Tests:       2 passed, 2 total",
     "SEC-120 spec": "Tests:       7 passed, 7 total",
     "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
-    "[36]": "PASS: 671 Flutter test files — 0 orphans (portal line: PASS: 7268 backend suites — 0 orphans)",
+    "[36]": "PASS: 3407 portal test files — 0 orphans; 61 Playwright, 10 marketing, 7268 backend and 671 Flutter suites — 0 orphans",
     "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
     "[44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
     "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
@@ -109,11 +110,12 @@
   ],
   "commits": [
     "6249ea8c merge origin/dev",
-    "docs(evidence): this report"
+    "docs(evidence): the report commits that follow (this file only)"
   ],
   "not_done": [
     "The open findings listed under items.",
     "Retests and proofs listed in docs/evidence/cloud-item-p6-51-report.json not_done (Docker, identity provider, browser, device, staging or owner act) remain owed.",
-    "By the owner order only the three spec tests were run; no other suite, including existing specs that import the changed files."
-  ]
+    "By the owner order only the three spec tests were run; no other suite, including existing specs that import the changed files (recovery-lifts-login-ceiling.spec.ts, b76-patrol-count-ceilings.spec.ts, the error-contract specs)."
+  ],
+  "head": "6249ea8c78 is the last non-report commit; only report commits follow it"
 }

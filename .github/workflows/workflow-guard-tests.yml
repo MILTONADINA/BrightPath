@@ -140,7 +140,7 @@ jobs:
       - name: Install semgrep before custody and ratchet proofs
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.190.0
           echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
 
       - name: Deploy and smoke workflow contracts

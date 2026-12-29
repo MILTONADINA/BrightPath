@@ -14733,7 +14733,9 @@ and the file still carries the bytes that process published; rollback MUST NOT
 overwrite a concurrent change. Proposal/bootstrap commands MUST remain
 read-only. Every maintenance or proposal entry point, including helpers whose
 write mode is not spelled `--update`, MUST be registered with either the common
-fail-closed transition implementation or a blocking specialized hostile proof.
+fail-closed transition implementation or a blocking specialized hostile proof. A Semgrep finding or parse-error baseline MUST record the engine version that
+measured it, the workflow MUST pin that version, and the ratchet MUST refuse a
+different running engine before it scans.
 
 **Falsified by:** running a maintenance command on a newly introduced finding
 and observing exit zero plus a widened baseline; letting one improved counter

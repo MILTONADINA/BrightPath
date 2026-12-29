@@ -1,7 +1,7 @@
 /**
- * Feature 41 FR-009d and FR-009e (BM-126): over the real GET /me/capabilities
- * route and the module's own adapter factories, a pending id is answered to the
- * people its guard admits, and an approve duty to the person the school named.
+ * Feature 41 FR-009d (BM-126): over the real GET /me/capabilities route and the
+ * module's own adapter factories, a pending id is answered to the people its
+ * guard admits.
  * Replaced: the database, authentication and the release inputs.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
@@ -20,16 +20,11 @@ import {
 import { buildProjectionAdmission } from '../release-authority/staging-projection-admission.helper';
 import { UxJourneysModule } from '../ux-journeys/ux-journeys.module';
 import { matches, Row } from '../staff/hire/hire-world.spec-helper';
-import {
-  APPROVER_DUTY_FAMILIES,
-  PENDING_SCHOOL_ADMISSIONS,
-} from '../auth/role-grants/pending-route-admissions';
+import { PENDING_SCHOOL_ADMISSIONS } from '../auth/role-grants/pending-route-admissions';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   pendingPublishedTo,
   pendingVocabulary,
-  stagingDutiesOf,
-  stagingDutyVocabulary,
 } from './route-admission-publication.helper';
 
 jest.setTimeout(300_000);
@@ -40,14 +35,8 @@ const SIBLING = '20000000-0000-4000-8000-000000000002';
 const ADMIN = '30000000-0000-4000-8000-000000000001';
 const TEACHER = '30000000-0000-4000-8000-000000000002';
 const SIBLING_ADMIN = '30000000-0000-4000-8000-000000000003';
-const APPROVER = '30000000-0000-4000-8000-000000000004';
-const DRAFTER = '30000000-0000-4000-8000-000000000005';
 const PENDING = ['BP-EMPLOYMENT-HIRE-001', 'BP-NAMED-CAPABILITY-001'];
-const ROW = 'BP-ENROLMENT-SECTION-LINK-001';
-const DUTY = `${ROW}:APPROVE`;
-const NOMINATION = 'school.named_approver.cohort_section_link';
 const MANIFEST = ['BP-GRANT-ISSUE-001', 'BP-ENROLMENT-CREATE-001'];
-const HOUR = 3_600_000;
 
 const staging: ReleaseAdmissionSet = {
   ...EMPTY_RELEASE_ADMISSION,
@@ -95,25 +84,7 @@ const grant = (principal_id: string, over: Row): Row => ({
   ...over,
 });
 
-/** The school named APPROVER, at SCHOOL only, to publish section links. */
-const nomination = (over: Row = {}): Row =>
-  grant(APPROVER, {
-    id: 'nomination-1',
-    role: null,
-    operations: [NOMINATION],
-    ...over,
-  });
-
-interface World {
-  /** The school the approver's session acts in. */
-  approverAt?: string;
-  nomination?: Row;
-  revoked?: boolean;
-  /** A duty the school forbids beside publishing, held by the approver. */
-  conflicting?: boolean;
-}
-
-function database(world: World = {}) {
+function database() {
   const school = (id: string) => ({
     id,
     tenant_id: TENANT,
@@ -144,50 +115,17 @@ function database(world: World = {}) {
         role: 'school_administrator',
         organization_id: SIBLING,
       }),
-      // A live staff grant at the session's school is the membership.
-      grant(APPROVER, {
-        role: 'teacher',
-        organization_id: world.approverAt ?? SCHOOL,
-      }),
-      grant(DRAFTER, { role: 'teacher' }),
-      nomination(world.nomination),
-      ...(world.conflicting
-        ? [grant(APPROVER, { id: 'held-2', role: null, operations: ['held'] })]
-        : []),
     ]),
-    access_duty_conflicts: table(
-      world.conflicting
-        ? [
-            {
-              tenant_id: TENANT,
-              organization_id: SCHOOL,
-              operation_a: NOMINATION,
-              operation_b: 'held',
-            },
-          ]
-        : [],
-    ),
-    access_grant_revocations: table(
-      world.revoked
-        ? [
-            {
-              tenant_id: TENANT,
-              organization_id: SCHOOL,
-              grant_id: 'nomination-1',
-            },
-          ]
-        : [],
-    ),
+    access_duty_conflicts: table(),
+    access_grant_revocations: table(),
     platform_grant_revocations: table(),
     organizations: table([school(SCHOOL), school(SIBLING)]),
     profiles: table([
       profile(ADMIN, SCHOOL),
       profile(TEACHER, SCHOOL),
       profile(SIBLING_ADMIN, SCHOOL),
-      profile(APPROVER, world.approverAt ?? SCHOOL),
-      profile(DRAFTER, SCHOOL),
     ]),
-    // Membership is the live staff grant above; no role label row is seeded.
+    // No role label row is seeded.
     user_roles: table(),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
@@ -209,44 +147,19 @@ afterEach(async () => {
 });
 afterAll(() => jest.restoreAllMocks());
 
-/** Signed profiles of this deployment: the rows listed, by school. */
-const signed = (atSchool: string[], atSibling?: string[]) => ({
-  installed: () => true,
-  admittedProfiles: () =>
-    Promise.resolve({
-      ok: true,
-      profiles: [
-        [SCHOOL, atSchool],
-        [SIBLING, atSibling],
-      ].flatMap(([school, requirements]) =>
-        requirements
-          ? [
-              {
-                surface: 'PORTAL',
-                requirements,
-                scope: { kind: 'SCHOOL', leaf_school_id: school },
-              },
-            ]
-          : [],
-      ),
-    }),
-});
-
-interface Asked extends World {
+interface Asked {
   actorSub?: string;
-  reader?: object;
-  admission?: ReleaseAdmissionSet;
 }
 
 async function answer(sub: string, asked: Asked = {}) {
   const module = await Test.createTestingModule({ imports: [UxJourneysModule] })
     .useMocker(() => ({}))
     .overrideProvider(PrismaService)
-    .useValue(database(asked))
+    .useValue(database())
     .overrideProvider(ReleaseAuthorityProfileReader)
-    .useValue(asked.reader ?? { installed: () => false })
+    .useValue({ installed: () => false })
     .overrideProvider(RELEASE_ADMISSION_SET)
-    .useValue(asked.admission ?? staging)
+    .useValue(staging)
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
@@ -303,19 +216,6 @@ describe('FR-009d every published id is one a catalogue row cites', () => {
   );
 });
 
-describe('FR-009e the pending id of a family is the one its route cites', () => {
-  // Vacuous until the family's approve route is on the tree; then it binds.
-  it.each(Object.entries(APPROVER_DUTY_FAMILIES))(
-    'FR-009e: the approving rows of %s cite the id published for it',
-    (_family, { id, operation }) => {
-      const cited = RELEASE_CATALOGUE_ENTRIES.filter(
-        (e) => e.catalogue_operation_id === operation,
-      ).map((e) => e.requirement_id);
-      expect(cited).toEqual(cited.map(() => id));
-    },
-  );
-});
-
 describe('FR-009d the pending ids in the projection', () => {
   it('FR-009d: the school administrator is answered each of them', async () => {
     expect(pendingOf(await answered(ADMIN))).toEqual(PENDING);
@@ -342,60 +242,6 @@ describe('FR-009d the pending ids in the projection', () => {
         expect(pendingVocabulary()).toEqual([]);
         await expect(
           pendingPublishedTo(database() as never, TENANT, SCHOOL, ADMIN),
-        ).resolves.toEqual([]);
-      });
-    },
-  );
-});
-
-describe('FR-009e the approve duty of a named approver', () => {
-  it('FR-009e: the person the school named is answered it at that school', async () => {
-    await expect(answered(APPROVER)).resolves.toContain(DUTY);
-  });
-
-  it.each([
-    ['at the other school, where nobody named them', { approverAt: SIBLING }],
-    [
-      'once the nomination has ended',
-      { nomination: { effective_to: new Date(Date.now() - HOUR) } },
-    ],
-    ['once the nomination is withdrawn', { revoked: true }],
-    [
-      'before the nomination begins',
-      { nomination: { effective_from: new Date(Date.now() + HOUR) } },
-    ],
-    ['in an impersonated session', { actorSub: ADMIN }],
-    [
-      'while they hold a duty the school forbids beside it',
-      { conflicting: true },
-    ],
-  ])('FR-009e: they are not answered it %s', async (_when, asked: Asked) => {
-    await expect(answered(APPROVER, asked)).resolves.not.toContain(DUTY);
-  });
-
-  it.each([
-    ['the drafter the school did not name', DRAFTER],
-    ['the school administrator', ADMIN],
-  ])('FR-009e: %s is not answered it', async (_who, sub) => {
-    await expect(answered(sub)).resolves.not.toContain(DUTY);
-  });
-
-  it('FR-009e: under a signed profile the named person is answered it where the row is listed', async () => {
-    const reader = signed([ROW]);
-    await expect(answered(APPROVER, { reader })).resolves.toContain(DUTY);
-  });
-
-  it('FR-009e: under signed profiles a row listed only for another school gives nothing here', async () => {
-    const reader = signed(['BP-GRANT-ISSUE-001'], [ROW]);
-    await expect(answered(APPROVER, { reader })).resolves.not.toContain(DUTY);
-  });
-  it.each(RESTRICTED)(
-    'FR-009e: a staging runtime whose marker is %s publishes no duty',
-    async (_why, marker) => {
-      await under(marker, async () => {
-        expect(stagingDutyVocabulary()).toEqual([]);
-        await expect(
-          stagingDutiesOf(database() as never, TENANT, SCHOOL, APPROVER),
         ).resolves.toEqual([]);
       });
     },

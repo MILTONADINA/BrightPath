@@ -9,8 +9,6 @@ import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catal
 import {
   pendingPublishedTo,
   pendingVocabulary,
-  stagingDutiesOf,
-  stagingDutyVocabulary,
 } from './route-admission-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
@@ -49,7 +47,6 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
-      ...stagingDutyVocabulary(), // FR-009e
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
@@ -113,12 +110,13 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const admitted = grants
       .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
-    const at = [tenantId, actingSchoolId, actorUserId] as const;
-    const extra = [
-      ...(await pendingPublishedTo(this.prisma, ...at)), // FR-009d
-      ...(await stagingDutiesOf(this.prisma, ...at)), // FR-009e
-    ];
-    return new Set<string>([...admitted, ...named, ...extra]);
+    const pending = await pendingPublishedTo(
+      this.prisma,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    ); // FR-009d
+    return new Set<string>([...admitted, ...named, ...pending]);
   }
 
   /**

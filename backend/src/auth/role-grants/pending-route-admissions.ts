@@ -33,20 +33,6 @@ export const PENDING_SCHOOL_ADMISSIONS = {
   },
 } as const;
 
-/**
- * Approver families whose approve route is catalogued under a PENDING
- * REGISTRATION id: that id, and the catalogue operation that approves.
- */
-export const APPROVER_DUTY_FAMILIES = {
-  // Reason: no release selector reads a disabled marker, so a list A id would enable the rows.
-  // Ledger BM-147, BM-126. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
-  // supervisor ruling 2026-12-23, owner confirms before main
-  cohort_section_link: {
-    id: 'BP-ENROLMENT-SECTION-LINK-001',
-    operation: 'enrolment.cohort_section_link.publish',
-  },
-} as const;
-
 export type SchoolRoleClient = RoleGrantClient &
   Pick<Prisma.TransactionClient, 'organizations' | 'profiles'>;
 

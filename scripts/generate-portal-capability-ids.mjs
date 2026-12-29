@@ -145,21 +145,14 @@ function literal(node, where) {
   return node.text;
 }
 
-/** FR-009d and FR-009e: the pending admissions and the approve duties published. */
+/** FR-009d: the pending admissions. */
 export function admissionsFrom(admissionsText) {
   const pending = entries(declared(ADMISSIONS, admissionsText, 'PENDING_SCHOOL_ADMISSIONS'), 'PENDING_SCHOOL_ADMISSIONS');
-  const families = entries(declared(ADMISSIONS, admissionsText, 'APPROVER_DUTY_FAMILIES'), 'APPROVER_DUTY_FAMILIES');
   return {
     pending_admissions: Object.fromEntries(
       pending.map(([key, row]) => {
         const columns = Object.fromEntries(entries(row, key).map(([name, value]) => [name, literal(value, key)]));
         return [key, { id: columns.id, role: columns.role }];
-      }),
-    ),
-    approver_duties: Object.fromEntries(
-      families.map(([family, row]) => {
-        const id = Object.fromEntries(entries(row, family)).id;
-        return [family, `${literal(id, family)}:APPROVE`];
       }),
     ),
   };
@@ -177,7 +170,6 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText) {
   ids.push(...literals(routes, 'PLATFORM_ROUTE_OPERATION_IDS'));
   const admissions = admissionsFrom(admissionsText);
   ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
-  ids.push(...Object.values(admissions.approver_duties));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }

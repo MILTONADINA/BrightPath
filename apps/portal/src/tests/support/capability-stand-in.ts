@@ -24,11 +24,6 @@ export function pendingFor(role: string): Set<string> {
   return emittable(rows.filter((row) => row.role === role).map((row) => row.id));
 }
 
-/** FR-009e: the approve duty the person named for this family is answered. */
-export function approverDuty(family: keyof typeof generated.approver_duties): string {
-  return generated.approver_duties[family];
-}
-
 /**
  * What GET /me/capabilities answers a role on a non-restricted stack. A stand-in
  * for a person of that role admits nothing outside this set.

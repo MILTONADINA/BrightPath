@@ -5,11 +5,7 @@
  * in force today. The real route, capability guard and SQL over the whole
  * migration chain; only session authentication is stood in.
  */
-import {
-  type ExecutionContext,
-  type INestApplication,
-  ValidationPipe,
-} from '@nestjs/common';
+import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -22,6 +18,7 @@ import {
 import { insertStructureVersion } from '../locale-policy/locale-policy-level-structure.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { AcademicCohortVersionController } from './academic-cohort-version.controller';
 import { AcademicCohortVersionService } from './academic-cohort-version.service';
 
@@ -195,9 +192,7 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 

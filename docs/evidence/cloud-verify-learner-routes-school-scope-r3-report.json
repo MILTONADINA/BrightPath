@@ -1,0 +1,68 @@
+{
+  "verdict": "ACCEPT",
+  "head": "a5358cfff12822ef91f7d2f215b90770a2a9227d",
+  "base": "fix/learner-routes-school-scope-20261223 (dev 663dc5a435 already merged)",
+  "judged_as": "Delta re-check of a school-scope narrowing. The admitting-case rule is not applied, following the CTO ruling recorded in the r2 report (feature/cloud-verify-learner-routes-school-scope-r2-20261222, judged_as).",
+  "summary": "All five changes hold and both r2 items are closed. No HIGH or CRITICAL finding. Two things to act on: the branch needs a tenancy triage re-pin at the join, and one sibling write of the bare-date defect (pre-existing on dev) is still there.",
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "evidence": "Foreign key: supabase/migrations/20260714100000_create_curriculum_tables.sql:57, student_id NOT NULL REFERENCES students(id) ON DELETE CASCADE. The baseline constraint that r2 cited (baseline.sql:13284) was dropped with its table at :53 and replaced by this one. It matches backend/prisma/schema.prisma (relation on student_pathway_selections, Cascade / NoAction, back field on students), so no migration is needed. Client and migrated schema agree: repo-contract 7/7 runs juniorSecondaryStats for a school caller and a tenant-wide caller (institution-school-scope.repo-contract.test.ts:266,282). The route double now refuses a top-level filter the model lacks on count, findMany and findFirst, read from Prisma.dmmf (institution-school-scope.route.spec.ts, refuseUnknownFilters)."
+    },
+    {
+      "id": 2,
+      "result": "HOLDS; the boundary is right",
+      "evidence": "subject-combination-school.helper.ts assertCombinationOpenToLearner, called at secondary-subject-combination.service.ts:122. The test is the learner's school or no school, whoever the caller is; a sibling's combination answers 404 like a missing one. students.organization_id is NOT NULL, so the predicate cannot carry a null. No legitimate flow needs the old behaviour: the only create of student_subject_combinations in backend/src is this service (:138); no portal or Flutter caller of secondary/course-registrations was found; combinations created through the product before this change have no school, so they stay shared. Tests assert the refusal for a school-A admin, not for a tenant-wide caller; that case holds by reading the code."
+    },
+    {
+      "id": 3,
+      "result": "HOLDS for the two writes changed",
+      "evidence": "portal-compat.service.ts:125 uses startOfTenantLocalDay, which is new Date(resolveTenantLocalDate()) (tenant-timezone.util.ts:329-335): UTC midnight of the tenant-local day. portal-reading-assessment-create.helper.ts:23 does the same conversion. Neither DTO takes a date from the user, so the stored day is the tenant's today, with no shift (reasoned from the code, not read back from a row). The three R76#5 assertions in portal-compat.service.spec.ts correct a wrong pin: the real client rejects a bare date string (shown by the probe in follow_ups), and the expected day is unchanged."
+    },
+    {
+      "id": 4,
+      "result": "HOLDS (lines only); the digest pin was not moved",
+      "evidence": "scripts/tenancy-blindspot-triage.md: six rows changed. With line numbers replaced by N, old and new rows hash the same. None of the six is among the checker's citation failures. See join_steps."
+    },
+    {
+      "id": 5,
+      "result": "HOLDS; none missed",
+      "evidence": "Every spread or pass of learnerListScopeWhere, learnerReadScopeWhere, studentSchoolScopeWhere and careerScopeWhere was traced to its model. daily_activity_reports, university_applications, kcpe_student_progress, activity_assessments, reading_levels, child_milestone_progress, prefect_board, career_assessments, jss_practical_scores and student_pathway_selections each declare `students` in schema.prisma. The nested prefect_duty_roster.prefect_board relation used by prefectRosterScopeWhere exists too."
+    }
+  ],
+  "findings": [],
+  "join_steps": [
+    "Re-pin TRIAGE_SHA256 (scripts/check-tenancy-invariants.mjs:765) after review. At this head the check prints 'blind-spot triage content does not match TRIAGE_SHA256' in addition to the 4 stale citations. At dev 663dc5a435 it prints only the 4 citations, so this branch's six moved rows cause the mismatch. The brief's 'known red' does not mention it. scripts/ci-local-gates.sh runs this check (near line 3264)."
+  ],
+  "follow_ups": [
+    "MEDIUM, pre-existing on dev, not a regression: POST /institution/pre-primary/milestones/progress (institution-pre-primary.controller.ts:132) without the optional observed_date sends a bare string to a DATE column (pre-primary-milestones.service.ts:112-114; dev :104-106). Reproduced against the migrated schema: PrismaClientValidationError 'Invalid value for argument `observed_date`: premature end of input. Expected ISO-8601 DateTime.' (expected 500 over HTTP, not observed). The portal's milestone screen uses the other route (/preprimary/students/:id/milestone-progress); the client for this one (apps/portal/src/lib/api/institution/pre-primary.ts:149) has no mounted caller that I found. Repair: startOfTenantLocalDay in the fallback.",
+    "LOW, carried from r2 and still open: createCombination resolves the school with the default staff roles (subject-combination-school.helper.ts), while the route admits ADMIN and PRINCIPAL only, so a teacher row can change which school a new combination is filed in or refuse it.",
+    "LOW, pre-existing: the comment at backend/src/backup/backup-restore-guard.helper.ts:28-34 calls student_pathway_selections_academic_year_id_fkey a live cascade. Migration 20260714100000 dropped that key and did not recreate it."
+  ],
+  "six_point_bar": {
+    "1_real_route_test": "Holds: route spec 36/36 over HTTP with the real RolesGuard and ParentChildGuard.",
+    "2_stored_holder_real_wiring": "Holds for role-row holders (only SupabaseGuard is overridden). Grant-only holders were not assessed; see judged_as.",
+    "3_screen_capability_ids": "Not applicable: no screen changed.",
+    "4_designed_writer_of_admitting_record": "Not applicable: nothing new is admitted.",
+    "5_way_in": "Not applicable: no screen added.",
+    "6_record_producible_on_chain": "Not assessed."
+  },
+  "commands": {
+    "route_spec": "Tests:       36 passed, 36 total",
+    "repo_contract": "Tests:       7 passed, 7 total (jest -c jest.repo-contract.config.js; it logs one 'Postgres idle client error: Connection terminated unexpectedly' during the run and still passes)",
+    "tsc_backend": "tsc --noEmit --incremental false: exit 0, no output",
+    "gate_36": "selftest 'PASS: classifier selftest — 45 shapes classified correctly'; 'PASS: 7267 backend suites — 0 orphans', 'PASS: 671 Flutter test files — 0 orphans'",
+    "gate_43": "selftest 'PASS: 29 selftest cases'; 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8653 files'",
+    "gate_44": "both selftests and both checks end PASS",
+    "unbounded_queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors",
+    "beyond_the_named_runs": "src/backup/backup-restore-guard specs 35/35 (the new cascade relation touches its closure); check-tenancy-invariants at this head and at dev; one temporary probe test for the milestone follow-up, run once and deleted, never committed"
+  },
+  "not_done": [
+    "No real-PostgreSQL run (PGlite only).",
+    "The builder's related 76 suites (1923 tests) and the combination mutant were not re-run.",
+    "The unchanged parts of the c85ffb3d53 diff were not re-judged.",
+    "Work was done in a second git worktree: a local hook refused `git checkout -b`."
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "verdict": "DONE",
+  "piece": "lead-repair-onboarding-state-tenant-r2 (BM-154)",
+  "branch": "fix/onboarding-state-tenant-20261223",
+  "base": "30953181a0 (the branch had not moved)",
+  "dev_merged": "b1381a03716ba22b17d355aa4f03a84c2f334825 (dev moved from the e686d7eb19 the brief names: c89824852559 merged first, then this; no conflict either time, and every run below was repeated after the second)",
+  "verified_head": "29463efe9cdc8e348bc71faf6c7bd296a9bd596e (every run below; later commits change only this report)",
+  "clause": "features/feature-37-tenant-isolation.md FR-004.a (PROVISIONAL), under INV-TENANCY-001",
+  "reproduction": {
+    "how": "A temporary spec (not committed) over the real routes and the store of onboarding-state-adoption.spec-helper.ts: PATCH /organization/onboarding-state with no tenant, then POST /organization/initialize, then each read and write. Run on e686d7eb19 and on the sources of 30953181a0.",
+    "both_heads": [
+      "PATCH /organization/onboarding-state (no tenant) -> 200, tenant null, step 3",
+      "POST /organization/initialize -> 500 (PrismaClientKnownRequestError: Unique constraint failed on the fields: (`user_id`,`persona`)), after the tenant is already committed",
+      "POST /organization/initialize (retry, standalone founder) -> 403 'already belongs to an organization': the founder is stuck",
+      "GET /organization/onboarding-state -> 200 a synthetic completed state (step 11), not the saved row",
+      "GET /analytics/onboarding/incomplete -> 200 empty",
+      "PATCH /organization/onboarding-state -> 500 (same unique constraint)",
+      "POST /analytics/onboarding/state -> 409",
+      "POST /organization/onboarding-complete -> 404"
+    ],
+    "differs": {
+      "e686d7eb19": "GET /onboarding/state -> 1 row (tenant null, step 3); GET /onboarding/incomplete-state -> that row",
+      "30953181a0": "GET /onboarding/state -> 0 rows; GET /onboarding/incomplete-state -> empty"
+    },
+    "tenant_scoped_findFirst": "On dev today, not added by b583571378: git blame gives d95aae0f (2026-12-07) for backend/src/organization/organization-onboarding.service.ts updateOnboardingState, and b583571378 touched only backend/src/onboarding/."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1: the founder continues where they left off",
+      "clause": "FR-004.a",
+      "test": "backend/src/onboarding/onboarding-state-adoption.http.spec.ts, 'the founder continues where they left off' (6 tests)",
+      "red": "initialize: expected 201 \"Created\", got 500 \"Internal Server Error\"; save: expected 200 \"OK\", got 500; analytics save: expected 201 \"Created\", got 409 \"Conflict\"; completion: expected 201 \"Created\", got 404 \"Not Found\"; organization read: Received \"synthetic-c0000000-0000-4000-8000-000000000001\"; list reads: toEqual failed",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "backend/src/onboarding/onboarding-state-adoption.helper.ts:16; backend/src/organization/organization-onboarding.service.ts:59 and :88 (save), :119 and :138 (complete); organization-onboarding-read.service.ts:25; onboarding-state-page.helper.ts:31 and :48; backend/src/analytics/analytics-onboarding-state.service.ts:74 and :92"
+    },
+    {
+      "criterion": "AC2: another tenant's row, or another user's row, is never adopted",
+      "clause": "FR-004.a",
+      "test": "same file, \"another tenant's row is never adopted\" (5 tests)",
+      "red": "PATCH: expected 409 \"Conflict\", got 500 \"Internal Server Error\"; complete: expected 409 \"Conflict\", got 404 \"Not Found\"",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "backend/src/onboarding/onboarding-state-adoption.helper.ts:30",
+      "guards_green_before_and_after": "stays invisible to every read; the analytics save 409s; another user's NULL-tenant row is neither read nor taken"
+    },
+    {
+      "criterion": "AC3: an invited administrator (tenant exists before any row) is unchanged",
+      "clause": "FR-004.a",
+      "test": "same file, 'an invited administrator' (1 test)",
+      "red": "none: a guard for unchanged behaviour, green before and after by design",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "no change needed"
+    },
+    {
+      "criterion": "AC4: an impersonated session adopts nothing",
+      "clause": "FR-004.a",
+      "test": "same file, 'an impersonated session adopts nothing' (5 tests)",
+      "red": "PATCH: expected 409 \"Conflict\", got 500; complete: expected 409 \"Conflict\", got 404; initialize (resume): expected 409 \"Conflict\", got 500",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "backend/src/onboarding/onboarding-state-adoption.helper.ts:16; the impersonationSessionId pass-through in the organization and analytics controllers and services",
+      "guards_green_before_and_after": "reads no row with no tenant; the analytics save 409s"
+    }
+  ],
+  "test_limits": "Only SupabaseGuard is replaced; controllers, services, RolesGuard and the validation pipe are real. The store is in memory: it evaluates the WHERE the code sends and enforces unique (user_id, persona). The signup RPC (tenant binding and role row) and the analytics upsert's WHERE are modelled because they are SQL; most tests apply the RPC's effect directly, one drives POST /organization/initialize. Nothing was run against Postgres (no Docker), so Prisma's update with OR beside id and the interactive transaction are not reproduced on a database. Impersonation is supplied through the stubbed session only: current dev refuses impersonation tokens (INV-AUTHZ-351).",
+  "six_points": {
+    "1_real_route": "holds, with the in-memory store (test_limits)",
+    "2_stored_holder": "holds for the caller's own rows; the organization and onboarding routes are @SkipRoles, the analytics routes pass the real RolesGuard with the role the signup writes (modelled)",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "founder rows are saved through PATCH /organization/onboarding-state; the signup RPC is modelled; foreign and other-user rows are seeded and serve refusals only",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
+  },
+  "runs": {
+    "onboarding-state-adoption.http.spec.ts": "Tests: 17 passed, 17 total",
+    "onboarding-state-tenant.http.spec.ts": "Tests: 13 passed, 13 total",
+    "onboarding-otp.service.spec.ts": "Tests: 29 passed, 29 total",
+    "onboarding.service.spec.ts": "Tests: 39 passed, 39 total",
+    "onboarding.controller.spec.ts": "Tests: 18 passed, 18 total",
+    "organization.service.spec.ts": "Tests: 65 passed, 65 total",
+    "organization-onboarding.controller.spec.ts": "Tests: 9 passed, 9 total",
+    "organization.controller.spec.ts": "Tests: 19 passed, 19 total",
+    "organization-init.service.spec.ts": "Tests: 11 passed, 11 total",
+    "analytics-onboarding-state.service.spec.ts": "Tests: 10 passed, 10 total",
+    "analytics-onboarding.controller.spec.ts": "Tests: 6 passed, 6 total",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "gate [36]": "PASS: 671 Flutter test files — 0 orphans",
+    "gate [43]": "PASS",
+    "gate [44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
+    "unbounded-queries": "PASS: 8352 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "Reads return the NULL-tenant row and write nothing; the first write stamps the tenant in the same update statement (PATCH, initialize, complete) or the same transaction (analytics upsert).",
+    "The analytics upsert and its incomplete read are included: the portal's useOnboardingState creates its row through POST /analytics/onboarding/state, which refused a NULL-tenant row with 409.",
+    "A foreign-tenant row is refused with 409 and the same message the analytics upsert already used. The check reads only the caller's own user_id and persona and returns no row data.",
+    "The spec row is a sub-clause of feature-37 FR-004; the invariants spec was not edited."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should the adoption rule stand?",
+      "default_taken": "PROVISIONAL, as the brief rules: no migration, no backfill; own NULL-tenant row adopted on first write; other-tenant row 409; impersonation adopts nothing."
+    },
+    {
+      "question": "GET /organization/onboarding-state answers a synthetic completed state for any user with a tenant whose row is not finished. Should it return the real row?",
+      "default_taken": "Unchanged (existing behaviour, not caused by the NULL tenant). The portal's resume path reads GET /onboarding/state, which now returns the row."
+    },
+    {
+      "question": "POST /organization/initialize writes current_step 1 and completed_steps ['0'] over the saved row. Should it keep later progress?",
+      "default_taken": "Unchanged. The row and its metadata survive; initialize is called from the portal's first step (useOrgBasicsForm)."
+    },
+    {
+      "question": "What should a session with NO tenant read and write? (carried from the first report)",
+      "default_taken": "Unchanged: /onboarding/* reads nothing; /organization/onboarding-state still filters by user and persona only."
+    }
+  ],
+  "changed_assertions": [
+    "onboarding-state-tenant.http.spec.ts: the caller's NULL-tenant row moved from NOT_OWN to OWN. /state and /status: [MINE_NEWER, MINE_OLDEST], total 2 -> [NO_TENANT, MINE_NEWER, MINE_OLDEST], total 3. Cursor continuation total 2 -> 3. The case 'a cursor naming a row with no tenant answers like an absent id' is removed for both paths (that row is now the caller's; AC2 and the foreign-row cursor cases replace it). incomplete-state newest: MINE_NEWER -> NO_TENANT. 'only foreign and no-tenant rows' -> 'only foreign and another user's rows'.",
+    "onboarding-otp.service.spec.ts (getIncompleteState, getOnboardingState) and onboarding.service.spec.ts (getOnboardingStatus edge case): where tenant_id: 'tenant-1' -> OR [{tenant_id: 'tenant-1'}, {tenant_id: null}].",
+    "organization-onboarding.controller.spec.ts: updateOnboardingState args ('', body, '') -> ('', body, '', undefined).",
+    "organization.controller.spec.ts (two initialize cases): a fifth argument, undefined (the impersonation session).",
+    "analytics-onboarding-state.service.spec.ts: the double gained $transaction and updateMany; findIncomplete where tenant_id: 't1' -> OR [{tenant_id: 't1'}, {tenant_id: null}]; one new case for adoption inside the transaction."
+  ],
+  "commits": [
+    "e7bec4346d51b19297777f47a97574a99d2385ce docs(spec)",
+    "2d7a94f7e86b53198a392d4d6411d06656409969 test (red)",
+    "8044e4dd7db4d9246ceb83e27f989943adcc41b7 fix",
+    "6a14936bf2a46edf0e5ee9ce5455637b2d23dc26 test (old assertions)",
+    "7fedf4424693fb79a3f4c5bf2711b46325ec3c46 merge of origin/dev",
+    "d143ff03aedab92d046cf1da3ebd86ba2a28488f docs(evidence) report",
+    "29463efe9cdc8e348bc71faf6c7bd296a9bd596e merge of origin/dev",
+    "one commit updating this report (the branch head)"
+  ],
+  "owner_must_add": [
+    "Join step, carried from the first report: remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json. Gate [91] was not run here."
+  ],
+  "not_done": [
+    "OrganizationOnboardingService.getOrCreateOnboardingState keeps the tenant-only filter: no route calls it.",
+    "Unchanged: onboarding-validation.service.ts reads onboarding_state by user_id alone, another tenant's rows included.",
+    "Unchanged, read from code: two first saves of one persona racing each other can still hit the unique index and answer 500.",
+    "A founder already hit by the initialize 500 keeps the committed tenant and configuration; only initialize's own state write was lost (it is the last step). Their row comes back on the next read, and the next save gives it the tenant. That lost write is not replayed.",
+    "CLAUDE.md's branching rules reject the fix/ prefix; a pull request may need a feature/ branch."
+  ]
+}

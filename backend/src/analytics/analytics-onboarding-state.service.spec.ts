@@ -10,7 +10,8 @@ import type { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto
 describe('AnalyticsOnboardingStateService', () => {
   const prisma = {
     $queryRaw: jest.fn(),
-    onboarding_state: { findFirst: jest.fn() },
+    $transaction: jest.fn(),
+    onboarding_state: { findFirst: jest.fn(), updateMany: jest.fn() },
   };
   const service = new AnalyticsOnboardingStateService(
     prisma as unknown as PrismaService,
@@ -30,7 +31,12 @@ describe('AnalyticsOnboardingStateService', () => {
     return { text: q.sql.replace(/\s+/g, ' '), values: q.values };
   };
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    prisma.$transaction.mockImplementation(
+      (work: (tx: typeof prisma) => Promise<unknown>) => work(prisma),
+    );
+  });
 
   it('rejects a missing user or tenant without touching the database', async () => {
     await expect(service.upsert({ userId: '' }, dto)).rejects.toThrow(
@@ -87,6 +93,20 @@ describe('AnalyticsOnboardingStateService', () => {
     );
   });
 
+  it("gives the caller's own untenanted row the session tenant inside the upsert's transaction", async () => {
+    prisma.$queryRaw.mockResolvedValue([{ id: 'row-1', completed_steps: [] }]);
+    await service.upsert(caller, dto);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.onboarding_state.updateMany).toHaveBeenCalledWith({
+      where: { user_id: 'u1', persona: 'school_admin', tenant_id: null },
+      data: { tenant_id: 't1' },
+    });
+
+    prisma.onboarding_state.updateMany.mockClear();
+    await service.upsert({ ...caller, impersonationSessionId: 's1' }, dto);
+    expect(prisma.onboarding_state.updateMany).not.toHaveBeenCalled();
+  });
+
   it('returns the stored row with integer steps, never a synthesized object', async () => {
     prisma.$queryRaw.mockResolvedValue([
       {
@@ -125,7 +145,11 @@ describe('AnalyticsOnboardingStateService', () => {
       completed_steps: [0],
     });
     expect(prisma.onboarding_state.findFirst).toHaveBeenCalledWith({
-      where: { user_id: 'u1', tenant_id: 't1', completed_at: null },
+      where: {
+        user_id: 'u1',
+        OR: [{ tenant_id: 't1' }, { tenant_id: null }],
+        completed_at: null,
+      },
       orderBy: { last_updated_at: 'desc' },
     });
   });

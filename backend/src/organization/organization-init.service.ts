@@ -43,6 +43,7 @@ export class OrganizationInitService {
     userId: string,
     userEmail: string,
     fullName: string,
+    impersonationSessionId?: string,
   ) {
     const countryPreset = await this.prisma.country_presets.findUnique({
       where: { id: dto.countryPresetId },
@@ -142,6 +143,7 @@ export class OrganizationInitService {
       userId,
       { current_step: 1, completed_steps: ['0'], metadata },
       tenantId,
+      impersonationSessionId,
     );
 
     return {

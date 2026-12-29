@@ -29,6 +29,7 @@ interface AuthenticatedUser {
   sub: string;
   email?: string;
   tenant_id?: string;
+  impersonationSessionId?: string;
 }
 
 @ApiTags('Organization')
@@ -90,6 +91,7 @@ export class OrganizationController {
       user.sub,
       user.email,
       dto.principalName || 'Admin',
+      user.impersonationSessionId,
     );
   }
 

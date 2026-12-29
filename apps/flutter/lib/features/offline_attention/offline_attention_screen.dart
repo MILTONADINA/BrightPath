@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_attention_state.dart';
+import '../../core/offline/sync_operation.dart';
 import '../../core/offline/unified_attention/unified_offline_counts.dart';
 import '../offline/presentation/screens/offline_section_entries.dart';
 import 'attention_copy.dart';
@@ -14,6 +15,7 @@ import 'offline_attention_list.dart';
 import 'offline_attention_provider.dart';
 import 'offline_attention_routes_paths.dart';
 import 'offline_attention_states.dart';
+import 'unmatched_work_section.dart';
 
 /// Feature 25 (FR-006, US-25.2) "Needs attention": every retained failed,
 /// conflicted and indeterminate intent with its preserved work and one safe
@@ -82,10 +84,15 @@ class _OfflineAttentionScreenState
     return counts is UnifiedOfflineCounts && counts.items.isNotEmpty;
   }
 
-  Widget _list(List<SyncAttentionItem> items, OfflineWorkView saved) =>
+  Widget _list(
+    List<SyncAttentionItem> items,
+    OfflineWorkView saved, [
+    List<SyncOperation> unmatched = const [],
+  ]) =>
       OfflineAttentionList(
         cards: items,
         saved: saved,
+        apart: unmatched.isEmpty ? null : UnmatchedWorkSection(rows: unmatched),
         onRetry: () {
           ref.invalidate(offlineOperationCountsProvider);
           ref.invalidate(offlineAttentionProvider);
@@ -110,7 +117,7 @@ class _OfflineAttentionScreenState
     return Column(
       children: [
         AttentionLocalLabel(interfaceOnline: interfaceOnline),
-        Expanded(child: _list(data.items, saved)),
+        Expanded(child: _list(data.items, saved, data.unmatched)),
       ],
     );
   }

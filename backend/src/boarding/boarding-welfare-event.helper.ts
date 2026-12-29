@@ -152,7 +152,7 @@ export async function listWelfareEvents(
       where,
       select: EVENT_SELECT,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
+      ...(cursor ? { cursor, skip } : {}),
       take: limit + 1,
     }),
     prisma.boarding_welfare_events.count({ where }),

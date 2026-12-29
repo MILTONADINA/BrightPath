@@ -43,6 +43,8 @@ function build() {
       create: jest.fn(),
     },
     access_exit_work_items: { createMany: jest.fn() },
+    // The leaver of these rows holds no administrator grant.
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>

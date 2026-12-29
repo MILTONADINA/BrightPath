@@ -1,7 +1,8 @@
 // Feature 27 FR-005 custody, feature 57 FR-024/FR-025: the Offline section and
 // "Needs attention" say the same about a record. A waiting record the queue
 // will not replay by itself is held, in both. A record bound to no school is
-// shown and counted in neither.
+// no school's work: neither counts it, and "Needs attention" lists it apart
+// (ruled 2026-12-23).
 
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -22,9 +23,9 @@ Future<void> _signIn() async {
   await writeSyncSessionOrganizationFence(storage, mine.school);
 }
 
-/// The ids "Needs attention" shows, from the real queue over the same database.
+/// What "Needs attention" shows, from the real queue over the same database.
 /// Call it after reading the section: loading may store what it holds.
-Future<Set<String>> _screen(
+Future<OfflineAttentionSnapshot> _snapshot(
   WorkStores stores, {
   bool Function(String)? mayReplay,
 }) async {
@@ -42,8 +43,19 @@ Future<Set<String>> _screen(
     scopeKnown: true,
     userId: SyncSessionFence.userId,
     tenantId: SyncSessionFence.tenantId,
-  ).operations.keys.toSet();
+  );
 }
+
+/// The ids listed as the school's work.
+Future<Set<String>> _screen(
+  WorkStores stores, {
+  bool Function(String)? mayReplay,
+}) async =>
+    (await _snapshot(stores, mayReplay: mayReplay)).operations.keys.toSet();
+
+/// The ids listed apart, as matching no school.
+Future<Set<String>> _apart(WorkStores stores) async =>
+    {for (final op in (await _snapshot(stores)).unmatched) op.id};
 
 Future<String> _section(WorkStores stores) async {
   final counts = (await stores.counts())[_attendance];
@@ -74,7 +86,9 @@ void main() {
     expect(await _screen(stores, mayReplay: (_) => true), isEmpty);
   });
 
-  test('a record with no school id is counted and shown in neither', () async {
+  test(
+      "a record with no school id is no school's work in either, and "
+      '"Needs attention" lists it apart', () async {
     final stores = WorkStores(replayRule: null);
     addTearDown(stores.db.close);
     const unbound = Scope(school: '');
@@ -83,5 +97,6 @@ void main() {
 
     expect(await _section(stores), '0/0');
     expect(await _screen(stores), isEmpty);
+    expect(await _apart(stores), {'queued', 'clash'});
   });
 }

@@ -1,0 +1,118 @@
+{
+  "verdict": "DONE",
+  "base": "dev at bda452757984236f26bac25ec92f208b0f66abb4 (current origin/dev when cut; the brief's bda4527579)",
+  "spec_map": [
+    {
+      "criterion": "AC1 an administrator names a grant-only staff member: admitted",
+      "clause": "feature-30 FR-022 with FR-072 Staff membership",
+      "test": "backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts::names a staff member who holds only a role grant, and the approval check admits them",
+      "red": "expected 201 \"Created\", got 403 \"Forbidden\"",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:207"
+    },
+    {
+      "criterion": "AC2 same person at a sibling school: refused",
+      "clause": "FR-022",
+      "test": "same file::refuses the same person at a sibling school",
+      "red": "expected 201 \"Created\", got 403 \"Forbidden\" (the admitted control at the granting school)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:219"
+    },
+    {
+      "criterion": "AC3 staff grant of another tenant: refused",
+      "clause": "FR-022",
+      "test": "same file::refuses a staff grant of another tenant",
+      "red": "expected 201 \"Created\", got 403 \"Forbidden\" (the admitted control)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:219"
+    },
+    {
+      "criterion": "AC4 ended staff grant: refused at naming, and an existing nominee stops counting",
+      "clause": "FR-022, FR-027",
+      "test": "same file::refuses an ended staff grant; stops counting a nominee once their staff grant ends",
+      "red": "expected 201 \"Created\", got 403 \"Forbidden\"",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:219 and :247"
+    },
+    {
+      "criterion": "AC5 revoked staff grant: refused at naming, and an existing nominee stops counting",
+      "clause": "FR-022, FR-027",
+      "test": "same file::refuses a revoked staff grant; stops counting a nominee once their staff grant is revoked",
+      "red": "expected 201 \"Created\", got 403 \"Forbidden\"",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:219 and :247"
+    },
+    {
+      "criterion": "AC6 never self",
+      "clause": "FR-021",
+      "test": "same file::never lets the administrator name themself",
+      "red": "none: a preservation case, green before and after (the self check runs before membership)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/approver-grants/approver-grants-store.helper.ts:173"
+    }
+  ],
+  "tests_run": [
+    "approver-nominations.grant-member.http.spec.ts: before the code 7 failed, 1 passed, 8 total; after 8 passed, 8 total",
+    "approver-grants-refusals.spec.ts (FR-022, FR-027): 23 passed, 23 total",
+    "approver-grants-clock.spec.ts (FR-026): 16 passed, 16 total",
+    "approver-nominations.http.spec.ts (FR-030): 41 passed, 41 total",
+    "approver-grants.spec.ts (FR-019, FR-020, FR-021, FR-024): 39 passed, 39 total"
+  ],
+  "checks": {
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8327 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8283 source files scanned with four per-tree floors"
+  },
+  "nomination_readers": {
+    "before": "The approval check (NamedApproverService.decision) and the usable-nominee count (anyUsableNominee) read only the user_roles row, so a staff grant revocation changed nothing: a person with a row stayed admitted, and a grant-only person could not be named at all.",
+    "after": "Both ask the role grants when there is no row, so a grant-only nominee is refused once the grant ends or is revoked. The list route (FR-032) is unchanged: it reports the nomination's own state (ACTIVE, ENDED, WITHDRAWN, SCHEDULED), not the person's membership."
+  },
+  "sweep": [
+    "backend/src/approver-grants/approver-grants-read.helper.ts schoolMember (was :174, now :207): label row, else isStaffMemberOfSchool",
+    "backend/src/approver-grants/approver-grants-read.helper.ts anyUsableNominee (was :196, now :225): label row, else isStaffMemberOfSchool per active nominee, stopping at the first",
+    "backend/src/approver-grants/approver-grants-store.helper.ts assertNominee: passes the time read under the school lock",
+    "backend/src/approver-grants/named-approver.service.ts: both calls pass the decision's database time",
+    "No other user_roles read remains in backend/src/approver-grants outside specs; the label read is now one function, labelledAtSchool (:185)",
+    "admissions assertSchoolMember is not on dev. It is on origin/feature/cloud-connect-admissions-20261222 and origin/feature/cloud-routes-admissions-20261222 and calls schoolMember with four arguments; the new fifth argument is optional, so it takes the rule unchanged",
+    "auth/grant-writers.registry.ts: no user_roles read, no membership decision; unchanged",
+    "auth/principal-exit-fence.helper.ts: no user_roles read, no membership decision; unchanged",
+    "auth/principal-grant-transitions.service-nomination.helper.ts: no user_roles read, no membership decision; unchanged",
+    "gdpr/gdpr-canonical-membership.helper.ts: no user_roles read in this file; it only ends nominations; unchanged",
+    "release-catalogue/release-catalogue.entries.ts:5330: a comment, not a read; unchanged"
+  ],
+  "changed_assertions": [],
+  "test_double_change": "backend/src/approver-grants/approver-grants.spec-helper.ts: the double now evaluates NOT and a to-one 'is' filter, and school rows carry archived_at, parent_organization_id and schools, so the shared reader can run on it. No assertion changed.",
+  "six_points": {
+    "1_real_route": "Naming holds (POST /access/schools/{school}/approvers). The approval check has no route on dev: nothing outside approver-grants consumes NamedApproverService, so it is tested as a service.",
+    "2_stored_holder": "Holds with the real module wiring over an in-memory database double; no real database was run.",
+    "3_capability_id": "Not applicable: no screen.",
+    "4_designed_chain": "The nominee's staff grant and its revocation go through POST /access/role-grants and its revocations route. The administrator's own grant and the profiles are seeded.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible": "Holds for the staff grant and the nomination, both written through routes."
+  },
+  "design_choices": [
+    "The label row is read first, so a labelled member is answered as before and the grant reads run only when there is no row.",
+    "The fifth argument of schoolMember is optional and falls back to the database clock, so the unmerged admissions callers keep compiling. No usable clock answers no.",
+    "anyUsableNominee calls the shared reader once per active nominee rather than copying its query. Worst case (200 nominees, all departed) is 200 reader calls."
+  ],
+  "owner_questions": [
+    "PROVISIONAL, default taken: the label path stays as the brief says, so a person who still has a role label row counts after their staff grant is revoked. Only grant-only people are refused. The stricter option (ignore the label once the person has any staff role grant history at the school) would take membership from some people who hold it today. Who holds a label: invitations on the grant path write none (identity/identity-context-rows.helper.ts:27, auth/role-grants/role-grant-invitation.ports.ts writes the grant only), but the legacy onboarding acceptance still writes one (onboarding/onboarding-invitation-acceptance.service.ts:164) and revoking a role grant deletes no label, so for people admitted that way \"a revoked staff grant no longer counts\" does not hold until the label path is removed."
+  ],
+  "join_steps": [
+    "The brief names the branch fix/*, which docs/ops/BRANCHING_STRATEGY.md lists as retired; a pull request to dev may need a feature/* name.",
+    "When the admissions branches meet this change, run their publication specs: a non-member now reaches the grant reader on their database doubles. Not compiled or run here against those branches.",
+    "scripts/masterpiece/reachable_files.json does not list backend/src/auth/role-grants/school-capability-holding.helper.ts, which approver-grants-read.helper.ts now imports; regenerate the inventory if its check asks (not edited here)."
+  ],
+  "commits": [
+    "956b4116 docs(spec): an approver's school membership is FR-072 staff membership (FR-022)",
+    "9441aab0 test(approver-grants): the double answers the operational-school filters",
+    "442f0771 test(approver-grants): a grant-only staff member can be named; seven cases fail today",
+    "ed74aeb0 fix(approver-grants): a staff member by grant is a school member for nomination and approval (FR-022)",
+    "0659a28b docs(evidence): report the school-member-by-grant repair"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "The approval check has no route on dev (nothing outside approver-grants consumes NamedApproverService), so \"a later revoked grant stops counting\" is tested as a service, not through a route.",
+    "Per the owner order, only the spec files above were run. Other specs that import the changed helper or the test double (ids, isolation, duty-rules, ending, families, write-path, wire, error-contract, mount, release.http, G3.3.approver-rows) were not run."
+  ]
+}

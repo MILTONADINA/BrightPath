@@ -115,6 +115,8 @@ import {
   proveSchoolCapability,
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
+import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -145,6 +147,8 @@ const PROVERS = {
   TIMETABLE: proveTimetable,
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
+  APPROVER_NOMINATION: proveApproverNomination,
+  SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -336,6 +340,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  APPROVER_NOMINATION: [
+    'access.named_approver.read',
+    'access.named_approver.issue',
+    'access.named_approver.withdraw',
+  ],
+  SCHOOL_CAPABILITY_GRANT: [
+    'access.school_capability.issue',
+    'access.school_capability.withdraw',
+  ],
   SUBSCRIPTION_TERMS: [
     'platform.tenant.subscription_activate',
     'platform.tenant.activation_offers_read',
@@ -382,6 +395,10 @@ const STEP_UP: readonly string[] = [
   'identity.recovery_link.issue',
   'access.role_grant.issue',
   'access.role_grant.revoke',
+  'access.named_approver.issue',
+  'access.named_approver.withdraw',
+  'access.school_capability.issue',
+  'access.school_capability.withdraw',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */

@@ -25,6 +25,8 @@ function transaction(pages: Grant[][], changed = 1) {
     access_grant_revocations: { create: jest.fn().mockResolvedValue({}) },
     access_grants: {
       updateMany: jest.fn().mockResolvedValue({ count: changed }),
+      // The subject is named for no family here.
+      findMany: jest.fn().mockResolvedValue([]),
     },
     access_grant_events: { create: jest.fn().mockResolvedValue({}) },
   };

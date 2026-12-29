@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "base": "feature/bindings-lms-20261223 at 089d2840d3; origin/dev 663dc5a435 merged (38440b7a74), no conflicts; dev had not moved past 663dc5a435",
+  "base": "feature/bindings-lms-20261223 at 089d2840d3; origin/dev merged at 663dc5a435 (38440b7a74), then again when dev moved to 76dd5762a5 (77822258da); no conflicts either time. All spec tests and checks below were run after the second merge.",
   "items": {
     "42": {
       "summary": "The named-grant bindings are now on current dev code with the lms.* catalogue rows, so the six admitting cases the verifier saw red are green. Staff routes behind RolesGuard still refuse a grant-only person.",
@@ -99,8 +99,8 @@
     "section_36": "PASS: 671 Flutter test files, 0 orphans",
     "section_43": "PASS (exit 0)",
     "section_44": "behavioural proofs PASS; cross-surface source proofs PASS (exit 0)",
-    "unbounded_queries": "PASS: 8362 backend files, 1719 findMany calls, zero unbounded",
-    "god_files": "PASS: 8292 source files scanned with four per-tree floors",
+    "unbounded_queries": "PASS: 8416 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors",
     "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
     "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source (generated file, not committed here; join_steps 2)"
   },
@@ -133,7 +133,8 @@
     "38440b7a74 merge origin/dev",
     "fbd0990386 fix(lms): a hidden quiz authoring refusal is logged",
     "d7803ed1a2 test(lms): offline grant holder through the real role guard",
-    "spec: feature 71 FR-010 and report evidence (the commit holding this line)"
+    "spec: feature 71 FR-010 and report evidence (the commit holding this line)",
+    "77822258da merge origin/dev 76dd5762a5"
   ],
   "not_done": [
     "Items 42, J184, J185, J187 do not meet the six-point bar (see items).",

@@ -79,20 +79,24 @@ function signIn(name: string, operations: string[], assessments: unknown[]) {
   });
 }
 
-async function openFromSidebar() {
+function renderAt(path: string) {
   const entry = sharedRoutes.find((candidate) => candidate.path === '/grades/class-entry');
   const router = createMemoryRouter(
     [
       { path: '/notifications', element: <RoleBasedLayout />, children: [{ index: true, element: <p>Start</p> }] },
       entry!,
     ],
-    { initialEntries: ['/notifications'] },
+    { initialEntries: [path] },
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+}
+
+async function openFromSidebar() {
+  renderAt('/notifications');
   fireEvent.click(await screen.findByRole('link', { name: 'Grade Entry' }, PAGE_LOAD));
 }
 
@@ -157,4 +161,27 @@ describe('BP-GRADE-DRAFT-001 FR-022 grade entry from the teacher own list', () =
     fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }));
     expect(await screen.findByRole('button', { name: 'Open Form 2 maths test' }, PAGE_LOAD)).toBeInTheDocument();
   }, SLOW);
+
+  // A role label still opens the route when the release does not offer the list.
+  it.each([
+    ['the list operation is not admitted', 'ADMITTED'],
+    ['the release authority is unavailable', 'AUTHORITY_UNAVAILABLE'],
+  ])('BP-RELEASE-AC-001: says when the release does not offer the list (%s)', async (name, state) => {
+    signIn(name, [SUBMIT], [MINE]);
+    session.auth.roles = [{ role: 'teacher' }];
+    session.auth.hasRole = (role: string) => role === 'teacher';
+    const answered = get.getMockImplementation()!;
+    get.mockImplementation(async (url: string) => {
+      const response = await answered(url);
+      return url === '/me/capabilities' ? { data: { ...response.data, release_state: state } } : response;
+    });
+    renderAt('/grades/class-entry');
+
+    expect(
+      await screen.findByText("This is not available in your school's release.", {}, PAGE_LOAD),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Choose an assessment')).toBeNull();
+    expect(calls()).not.toContain(LIST);
+  }, SLOW);
+
 });

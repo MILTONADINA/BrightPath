@@ -20,6 +20,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
@@ -31,7 +32,7 @@ import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLi
 import { resolveBulkDraftAvailability } from '@/components/grades/lifecycle-entry/bulk-draft-availability';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { DraftAssessmentList } from '@/components/grades/lifecycle-entry/DraftAssessmentList';
-import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import type { DraftAssessment } from '@/lib/api/academic-publication/grade-drafts';
 import {
   toExactMaximum,
@@ -43,7 +44,14 @@ export default function GradeEntry() {
   const guardedLeave = useGuardedLeave();
   // FR-022: the teacher's own list, offered on the admitted operation alone.
   // Its name also labels the entry.
-  const mayDraft = useIsOperationAdmitted('BP-GRADE-DRAFT-001');
+  const projection = useCapabilityProjection();
+  const mayDraft = projection.status === 'ready' && projection.admitted.has('BP-GRADE-DRAFT-001');
+  // A role label can open this route when the release does not offer the list:
+  // the screen says so. A loading or failed projection is not that answer.
+  const notOffered =
+    projection.status === 'ready'
+      ? !mayDraft
+      : projection.status === 'unavailable' && projection.failure === 'release_unavailable';
   const [listed, setListed] = useState<DraftAssessment | null>(null);
   const openListed = (chosen: DraftAssessment) => {
     // Opening the current assessment leaves a dirty editor mounted, unasked.
@@ -132,7 +140,13 @@ export default function GradeEntry() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Entry" description="Draft grades and submit them for review" />
       {mayDraft && <DraftAssessmentList onOpen={openListed} />}
-      {body()}
+      {notOffered && (
+        <Alert severity="info" role="alert">
+          This is not available in your school&apos;s release.
+        </Alert>
+      )}
+      {/* An open entry stays mounted: a refreshed projection never drops typed input. */}
+      {(!notOffered || assessmentId) && body()}
     </Box>
   );
 }

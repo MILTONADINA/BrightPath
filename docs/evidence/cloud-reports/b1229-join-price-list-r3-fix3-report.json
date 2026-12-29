@@ -2,11 +2,13 @@
   "verdict": "DONE",
   "task": "b1229-join-price-list-r3-fix3",
   "branch": "feature/cloud-price-list-r3-fix3-20261222",
-  "head": "2f12e6cdb5 (the last code commit; only this report follows it)",
-  "joined_dev": "f42165f7ee",
+  "head": "0224c387d7 (merge of the newer dev; only this report update follows it)",
+  "joined_dev": "81df2b322e (f42165f7ee first; dev moved during the run and was merged again, with no conflict)",
   "commits": [
     "f902030613 plain merge of origin/dev",
-    "2f12e6cdb5 chore(pricing): renumber the price list migrations for the join with dev"
+    "2f12e6cdb5 chore(pricing): renumber the price list migrations for the join with dev",
+    "d7efc3f168 docs(pricing): report the join with dev",
+    "0224c387d7 plain merge of origin/dev at 81df2b322e"
   ],
   "product_files_that_conflicted": [],
   "generated_files_that_conflicted": [
@@ -34,7 +36,8 @@
     "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
     "[44]": "PASS (both scripts and their selftests, exit 0)",
     "unbounded-queries": "PASS: 8431 backend files, 1743 findMany calls, zero unbounded",
-    "god-files": "PASS: 8307 source files scanned with four per-tree floors"
+    "god-files": "PASS: 8307 source files scanned with four per-tree floors",
+    "after the second merge": "backend tsc, [36], [43], [44], unbounded-queries (8433 backend files) and god-files (8307) pass again; both generators change nothing. The piece specs ran before this merge; the newer dev commits touch no pricing file and nothing under supabase/."
   },
   "changed_assertions": [],
   "owner_must_add": [],

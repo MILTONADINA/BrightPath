@@ -8,7 +8,7 @@
       "status": "CONNECTED where the release authority publishes BP-STATEMENT-VIEW-001 (see owner_must_add for a release build)",
       "route": "GET /finance/payments/:id admitted by BP-STATEMENT-VIEW-001 from the role-grant store",
       "screen": "/finance/payments/:paymentId (apps/portal/src/pages/finance/StaffPaymentStatusPage.tsx)",
-      "limit": "No grant-bound list screen links to a payment, so a grant-only person opens it by its address."
+      "limit": "Way in: the statement dialog on /finance/reports (see repair_b1229)."
     },
     "J080": {
       "status": "CONNECTED where the release authority publishes BP-STATEMENT-VIEW-001 (see owner_must_add for a release build)",
@@ -157,7 +157,6 @@
     "J100 (see missing_bindings).",
     "The unused portal provider classes still call the unpublished /payments/status/{id} and report failed on a read error (lib/payments/PaymentProvider/{mpesa,airtel-money,mtn-momo}-provider.ts); no screen imports them, and the pending wave-e portal branch changes them.",
     "lib/pdf/pdf-generator/invoice.ts:26 still reads the unpublished /reports/invoice-data/{id} and prints a placeholder paybill at line 84; no screen calls it, and wave e removes it.",
-    "No entry point from a list screen for a grant-only person.",
     "The /verify battery was not run: it needs Docker, which the cloud rules forbid."
   ],
   "commits": [
@@ -166,5 +165,64 @@
     "1df2159a J080: routed invoice report data screen on the stored finance grant (also narrows ca419710 to the one payment read)",
     "0e805cfc J076: use a pattern replace the portal type target supports",
     "the last commit: this report (with a type annotation in the J076 backend test)"
-  ]
+  ],
+  "repair_b1229": {
+    "verdict": "PARTIAL",
+    "input": "origin/feature/cloud-verify-auto-screens-finance-20261222:docs/evidence/cloud-verify-auto-screens-finance-report.json (verdict FIX at 169511c74d)",
+    "medium_findings": [
+      {
+        "file": "features/feature-19-finance-collection.md",
+        "fix": "the POST /finance/invoices/:id/cancel row is back to ...FIN_ROLES, matching dev and the controller",
+        "red": "none: document-only; the code never changed and no generator or check reads this table",
+        "code_changed": false
+      },
+      {
+        "file": "apps/portal/src/components/finance/StatementRecordLinks.tsx",
+        "fix": "way in: menu entry Finance Reports (/finance/reports, bound to BP-STATEMENT-VIEW-001 on dev), Generate Statements, a student, then one link per invoice report and per payment. New criterion AC-SCREENS-J076-5. No new read, route or holder.",
+        "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-J076-5.statement-way-in.test.tsx",
+        "red": "Unable to find the link /invoice INV-7/ (Tests  1 failed | 1 passed (2))",
+        "green": "Tests  2 passed (2)",
+        "limit": "The test starts on /finance/reports; the sidebar click to reach that page is not exercised. The links are hidden in a release build because neither target is in enabled-screens.ts."
+      }
+    ],
+    "the_bar": {
+      "J076": "1 holds for the routed screens (the database route specs run only with SCREENS_POSTGRES_URL); 2 and 4 as the verifier found, not re-run; 3 holds subject to release publication; 5 holds outside a release build; 6 not proven",
+      "J080": "same as J076"
+    },
+    "design_choices": [
+      "The way in is on the statement the grant already admits; the payments list stays role-label gated and was not rebound.",
+      "The links are gated on the capability projection, since a role label also opens /finance/reports."
+    ],
+    "changed_assertions": [],
+    "merge": "origin/dev merged twice; two conflicts in navOperationBindings.ts and FR-010.prototypeModulesAbsent.test.ts, resolved by keeping both sides entries.",
+    "low_findings_not_repaired": [
+      "finding 3 (usePdf.ts and payment status polls refused for label-only users): unchanged, already an owner_question",
+      "finding 4 (operation-catalogue.json guard lists): generated file, stays in owner_must_add",
+      "finding 5 (no runner sets SCREENS_POSTGRES_URL): stays in owner_must_add",
+      "finding 6 (403 code on the two rebound reads): not changed"
+    ],
+    "checks": {
+      "spec_tests": {
+        "AC-SCREENS-J076-4": "Tests  4 passed (4)",
+        "AC-SCREENS-J076-5": "Tests  2 passed (2)",
+        "AC-SCREENS-J080-3": "Tests  5 passed (5)",
+        "FR-010.prototypeModulesAbsent": "Tests  7 passed (7)",
+        "StatementDialog": "Tests  21 passed (21)",
+        "FinanceReports": "Tests  3 passed (3)"
+      },
+      "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) / PASS",
+      "unbounded_queries": "PASS: 8508 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8331 source files scanned with four per-tree floors",
+      "not_run": "database specs and backend type check (no backend change in this repair), gate sections including [36] [43] [44] (owner order), required-check scripts beyond the two above"
+    },
+    "not_done": [
+      "J100 (see missing_bindings).",
+      "BAR point 6 for J076 and J080.",
+      "The four low findings."
+    ],
+    "commits": [
+      "53c8ed2e85 J076/J080: link each statement payment and invoice to its screen for a statement grant holder",
+      "3aa261819c Feature 19: restore the invoice cancel row; add the way-in criterion AC-SCREENS-J076-5"
+    ]
+  }
 }

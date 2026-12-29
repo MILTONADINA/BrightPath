@@ -10,6 +10,11 @@
 
 FIRST say, with route, file and line, whether `origin/dev` has the HIGH today; if it does, say `dev has it` in your final line.
 
+CTO RULING (ledger BM-223): work ON TOP of the sync base-version repair so the two do not conflict: first plain-merge
+`origin/feature/cloud-sync-base-version-fix1-20261222` (`df32cc30d0` or newer). A conflict answer carries only what the caller's own read of that
+row would return, and nothing at all for a row the caller could not read. Real-route tests first: another school's caller; a withdrawn learner's
+grade; a soft-deleted grade.
+
 The verdict to repair: `git show origin/feature/cloud-verify-b1229-sync-conflict-id-48c075:docs/evidence/cloud-verify-b1229-sync-conflict-id-48c075-report.json`. Repair EVERY HIGH and MEDIUM, a failing test first over the real route. A repair that would
 alter stored rows, a money rule, or a gate script, baseline, workflow or protected file: do not do that part, say `QUESTION:` with it in the report
 and do the rest. The repository is public: name weaknesses by id and file, never with exploit steps. Append to the branch's builder report. Your

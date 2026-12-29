@@ -1,0 +1,50 @@
+{
+  "verdict": "FIX",
+  "head": "20a67fc227e233188d40919afdd123a1f7047e22",
+  "dev_head": "76dd5762a549d363c5c39f3279b58c0402346a57",
+  "summary": "Product code only adds refusals and weakens nothing. The FIX is on proof: feature 52 FR-004 is now credited by a test that seeds a role label and a role-keyed grant and calls the services directly, while the export is not bound to any real key custody.",
+  "criteria": [
+    "FAIL admitting case (rules, THE ADMITTING CASE): backend/src/export/feature-52-export-lifecycle-rows.spec.ts:129-135,206,318 mocks a user_roles row for the admitted holder, supplies a role-keyed grant table and calls the request and generation services directly. No real route, no real guard chain, no access_grants row.",
+    "FAIL row credit: the FR-004 title at feature-52-export-lifecycle-rows.spec.ts:318 lost NOT_PROVEN, so the row now counts. docs/evidence/rows-e-own-feature-20261127.md says a row not wholly true carries NOT_PROVEN. Nothing encrypts, the artifact store never receives key_custody_ref, the custody arrangement is PROVISIONAL, and the READY write path is over an in-memory store. The builder's own items.limit and six_points say the same.",
+    "PASS request refusal: backend/src/export/cohort-export.service.ts:63 refuses a policy naming no data class or no custody reference before any read or write of a job.",
+    "PASS generation refusal: backend/src/export/cohort-export-generation.service.ts:73 fails an unbound job with PURPOSE_DISABLED before snapshot or store.",
+    "PASS tenant and school boundary: no query predicate, guard or route changed in the diff.",
+    "PASS permission and sign-in: nothing weaker than dev. COHORT_EXPORT_GRANTS stays empty (backend/src/common/capabilities/api-cohort-export.capabilities.ts) and the module policy stays UNDECIDED_COHORT_EXPORT_POLICY (backend/src/export/export.module.ts), so no export is enabled.",
+    "PASS money: the diff touches no money path.",
+    "PASS migration shape: supabase/migrations/20261223225500_52_export_data_class_key_custody.sql is additive, ordered after the dev head's last migration, with a NOT VALID check on VERIFIED, READY and PARTIAL. Read only, not executed.",
+    "PASS merges and lane: the merge base equals origin/dev, and the diff is 16 files with no operation catalogue, release profile, capability, baseline or gate change.",
+    "PASS claim, feature 04 FR-017: only describe titles changed, and the row check prints 'feature 4: rows 21, uncredited 0'.",
+    "PASS claim, spec runs (one file per command): feature-52-export-lifecycle-rows 4, fr-017-admissions-release-gate 12, fr-017-whole-row-route-inventory 1, cohort-export-generation.service 18, proof-52-fr-006-fr-010 12, cohort-export.service.cov 12, fr-008-fr-009-fr-010 32, us-52-2-fr-004-fr-007 30, proof-52-fr-001-fr-003 10, us-52-1-fr-001-fr-002 12, all passed.",
+    "PASS type check: backend tsc --noEmit --incremental false exit 0. No other package changed.",
+    "PASS [36]: selftest and checker exit 0, last line 'PASS: 671 Flutter test files — 0 orphans'.",
+    "PASS [43]: last line 'PASS' (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0).",
+    "PASS [44]: both behavioural-proof scripts and their selftests exit 0, last line 'PASS'.",
+    "PASS required checks: 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'; 'PASS: 8300 source files scanned with four per-tree floors'.",
+    "FAIL claim: the builder's join_steps says no database test seeds export_jobs; supabase/migrations/tests/history_append_only_guards.test.mjs:143 does. The seeded row is REQUESTED and data_classes has a default, so by reading it the new check does not refuse it. The test was not run.",
+    "PARTIAL claim, items: the builder's PARTIAL verdict and its 'does not hold' statements agree with the code. Its spec_map line 'Row 52 FR-004 is proven' does not.",
+    "P5#38 point 1 (real route or screen): not established.",
+    "P5#38 point 2 (stored holder admitted): does not hold for exports; the grant table is role-keyed and empty.",
+    "P5#38 point 3 (BP capability ids): not established for exports.",
+    "P5#38 point 4 (record written by a product chain): does not hold for exports.",
+    "P5#38 point 5 (way in): not established; the diff adds no screen or entry.",
+    "P5#38 point 6 (record producible): does not hold for exports; policy, artifact store and issuer are unconfigured."
+  ],
+  "findings": [],
+  "required_fix": [
+    "In backend/src/export/feature-52-export-lifecycle-rows.spec.ts put NOT_PROVEN with the exact gap back in the FR-004 title (no real route or grant-only holder; no encryption or key custody beyond a recorded name). Keep the code, the migration and the three tests. Then correct the builder report: row 52 FR-004 stays uncredited.",
+    "The other way, a grant-only case over the real route plus real custody, needs the owner decisions (OWNER-GRANT-001, key custody) and the shared grant reader, so it is not expected of this piece."
+  ],
+  "follow_ups": [
+    "backend/src/export/cohort-export-generation.helper.ts (currentlyHoldsCapability) decides from role-label rows. Already on dev; change before any export purpose is enabled.",
+    "backend/src/export/cohort-export-official-issue.helper.ts does not call isCustodyBound. An unbound VERIFIED job would be refused only by the database check and not failed with a reason. No such row can exist through the product while exports are disabled.",
+    "The database check counts data classes but accepts a blank element, which the application refuses.",
+    "Join steps still open: the migration review declaration for 20261223225500 and docs/database-schema.md. scripts/domain-persistence-contract-baseline.json covers export_jobs; whether the new columns need an entry was not checked.",
+    "Feature 52 FR-005 carries both a proven and a NOT_PROVEN title (row check note)."
+  ],
+  "not_done": [
+    "The builder's red lines were not reproduced: no product file was reverted.",
+    "The migration was not applied to any database, and the database tests and gate 73 were not run.",
+    "Prettier was not rerun.",
+    "The admissions, timetable, report card and transcript parts of P5#38 are outside this diff and were not judged, apart from the FR-017 titles."
+  ]
+}

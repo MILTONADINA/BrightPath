@@ -135,6 +135,19 @@ describe('setup/complete release check for an invitation (BP-INVITATION-ACCEPT-0
     jest.clearAllMocks();
   });
 
+  /** The real gate, recording what the context it was handed can see. */
+  function observedAdmission(
+    release: Parameters<typeof invitationSetupAdmission>[0],
+  ): ReturnType<typeof invitationSetupAdmission> {
+    const gate = invitationSetupAdmission(release);
+    return (context) => {
+      routeAdmitted = manifestAdmitsRoute(
+        context?.switchToHttp().getRequest<RouteAdmissionRequest>(),
+      );
+      gate(context);
+    };
+  }
+
   async function post(
     release: Parameters<typeof invitationSetupAdmission>[0],
     token: string,
@@ -148,7 +161,7 @@ describe('setup/complete release check for an invitation (BP-INVITATION-ACCEPT-0
           useValue: {
             invitationSetup,
             recovery,
-            admitInvitationSetup: invitationSetupAdmission(release),
+            admitInvitationSetup: observedAdmission(release),
           },
         },
       ],
@@ -162,11 +175,6 @@ describe('setup/complete release check for an invitation (BP-INVITATION-ACCEPT-0
           req[RELEASE_AUTHORITY_ADMISSION] = {
             operation_id: id,
           } as ReleaseAuthorityAdmission;
-          routeAdmitted = manifestAdmitsRoute({
-            ...req,
-            route: { path: PATH },
-            method: 'POST',
-          });
           next();
         },
       );

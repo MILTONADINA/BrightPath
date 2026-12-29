@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { OrganizationInitService } from './organization-init.service';
@@ -87,7 +88,9 @@ describe('OrganizationInitService — /organization/initialize authorization', (
           { tenant_id: 'tenant-new', organization_id: 'org-new' },
         ]),
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        cb(lockingTx(prisma)),
+      ),
     };
 
     const module: TestingModule = await Test.createTestingModule({

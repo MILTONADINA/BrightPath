@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
@@ -80,7 +81,8 @@ describe('OrganizationService', () => {
     // F-005); the mock invokes the callback with the same mock so tx.X.* calls
     // register on mockPrismaService.X.*.
     mockPrismaService.$transaction.mockImplementation(
-      (cb: (tx: typeof mockPrismaService) => unknown) => cb(mockPrismaService),
+      (cb: (tx: typeof mockPrismaService) => unknown) =>
+        cb(lockingTx(mockPrismaService)),
     );
   });
 

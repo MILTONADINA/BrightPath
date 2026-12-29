@@ -20269,7 +20269,12 @@ NOT initialize an organization or accept a school invitation. The refusal MUST
 say that the account is a platform account and that a separate account is needed
 for a school, and MUST carry no identifier. The invitation stays pending, nothing
 is bound and no tenant or role row is written. A grant read that cannot prove the
-principal holds none refuses.
+principal holds none refuses. The transaction that binds the tenant MUST first
+lock the caller's profile row, or the auth account when no profile exists yet,
+and MUST read the grants again with a time taken after the lock; with neither row
+it refuses. At sign-up the check, the sign-up function and the configuration are
+that one transaction. Issuing a platform grant locks the same profile row and
+refuses a tenant-bound one (INV-AUTHZ-174).
 
 **Falsified by:** an operator being given a tenant, a school role or a guardian
 binding through either route; a refused invitation being consumed; a person with
@@ -20280,7 +20285,8 @@ a profile with a school, but nothing stopped the order being reversed.
 
 **Enforced by:**
 `backend/src/auth/role-grants/platform-account-join.INV-AUTHZ-356.spec.ts`,
-discovered by backend Jest.
+discovered by backend Jest. It commits a grant while the join waits for its
+lock; no test uses two database connections.
 
 ### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated
 

@@ -2,6 +2,7 @@
  * BP-ERROR-CONTRACT-001: every code wave f sends has one row, with the status
  * it is sent with and without renaming it on the wire. The codes are read from
  * the sources that throw them, so a new one cannot be forgotten.
+ * INV-VERIFY-024-CLASS: sweeps every LMS lifecycle source folder for thrown codes, so a new one cannot lack a row.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

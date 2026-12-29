@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Feature 80 FR-024: the custody record of keys consumed outside backend/ is
- * bound to the names the repository consumes there. FR-023 covers backend/.
+ * Feature 80 FR-024, INV-SEC-290: the custody record of keys consumed outside
+ * backend/ is bound to the names the repository consumes there. FR-023 covers backend/.
  * Names only: it reads source, workflows, templates and Compose files, never
  * an `.env` file or a value.
  *
@@ -82,6 +82,34 @@ export const SCOPES = Object.freeze({
     ],
     include: () => true,
   },
+  deploy: {
+    sections: ['Deploy scripts'],
+    floor: 20,
+    roots: [
+      'docker-compose.yml',
+      'docker-compose.production.yml',
+      'monitoring',
+      'apps/portal/docker-entrypoint.sh',
+      'apps/flutter/tool',
+      'backend/scripts',
+      'packages/dart-sdk/tool',
+      'scripts',
+    ],
+    // Test harnesses and CI gate runners are not deploy scripts (INV-SEC-290).
+    include: (rel) =>
+      /(\.sh|compose[\w.-]*\.ya?ml)$/.test(rel) &&
+      !/(^|\/)tests?\/|^scripts\/(run-|test-|ci-|check-|ci\/|security\/|masterpiece\/)/.test(rel),
+    notSecret: {
+      API_KEY: 'setup-monitoring.sh copy of the recorded UPTIMEROBOT_API_KEY',
+      KEYSTORE_DIR: 'a directory path',
+      KEYSTORE_FILE: 'a file path',
+      KEY_PROPS: 'the path of key.properties',
+      KEY_PROPS_FILE: 'the path of key.properties',
+      PASS: 'a passed-check counter',
+      STORE_PASSWORD: 'the typed keystore password, recorded as KEYSTORE_PASSWORD',
+      STORE_PASSWORD_CONFIRM: 'the second typing of the same password',
+    },
+  },
 });
 
 const NAME = '[A-Z][A-Z0-9_]*';
@@ -102,7 +130,7 @@ export function namesIn({ path: rel, text }) {
     return all(text, /\bsecrets(?:\.|\[\s*['"])([A-Za-z_]\w*)/g);
   if (rel.endsWith('.toml'))
     return all(dropLines(text, /^\s*#.*$/gm), new RegExp(`env\\((${NAME})\\)`, 'g'));
-  if (/\.(sh|yml)$/.test(rel))
+  if (/\.(sh|ya?ml)$/.test(rel))
     // `${NAME}` and `$NAME` both expand; `$$` is the Compose escape for a literal dollar.
     return all(dropLines(text, /^\s*#.*$/gm), new RegExp(`(?<!\\$)\\$\\{?(${NAME})(?![A-Za-z0-9_])`, 'g'));
   return all(text, new RegExp(`^[ \\t]*(?:#[ \\t]*)?(?:export[ \\t]+)?(${NAME})[ \\t]*=`, 'gm'));
@@ -133,9 +161,38 @@ export function readScope(root, scope) {
   return files.filter(include).map((rel) => ({ path: rel, text: readFileSync(path.join(root, rel), 'utf8') }));
 }
 
+/** Lines that are not comments, so prose about a name does not keep its record alive. */
+const uncommented = (text) => text.replace(/^\s*(#|\/\/|\*|\/\*).*$/gm, '');
+
+/** Whether a scope still expands, reads, declares or assigns a recorded name. */
+function isLive(name, consumed, files) {
+  const assigned = new RegExp(`(?<![A-Z0-9_$])${name}(?:_V\\d+)?[ \\t]*[=:]`);
+  return consumed.has(name) || files.some((f) => assigned.test(uncommented(f.text)));
+}
+
+/** INV-SEC-290: a record says who holds a key, where it is stored and how it rotates. */
+function incompleteRecord(record, scopes) {
+  // The statement for every row sits above the first scope section.
+  const titles = Object.values(scopes).flatMap((s) => s.sections);
+  const blocks = record.split(/^## /m);
+  const first = blocks.findIndex((block, i) => i > 0 && titles.some((t) => block.startsWith(t)));
+  const preamble = blocks.slice(0, first < 0 ? blocks.length : first).join('\n');
+  const problems = [];
+  if (!/custodian/i.test(preamble)) problems.push('record: no custodian');
+  if (!/rotat/i.test(preamble)) problems.push('record: no rotation rule');
+  for (const [scope, { sections }] of Object.entries(scopes))
+    for (const title of sections) {
+      const blocks = record.split(/^## /m).filter((block) => block.startsWith(title));
+      if (blocks.length && !blocks.some((block) => /\bStore\b/.test(block)))
+        problems.push(`${scope}: ${title} states no store`);
+    }
+  return problems;
+}
+
 export function custodyGaps(population, record, scopes = SCOPES, notSecret = NOT_A_SECRET) {
-  const gaps = { unrecorded: [], stale: [], missingSections: [], underscanned: [] };
-  for (const [scope, { sections, floor }] of Object.entries(scopes)) {
+  const gaps = { unrecorded: [], stale: [], missingSections: [], underscanned: [], incomplete: [] };
+  gaps.incomplete = incompleteRecord(record, scopes);
+  for (const [scope, { sections, floor, notSecret: ownNotSecret = {} }] of Object.entries(scopes)) {
     const files = population[scope] ?? [];
     if (files.length < floor) gaps.underscanned.push(`${scope}: ${files.length} files (floor ${floor})`);
     const recorded = new Set();
@@ -146,12 +203,11 @@ export function custodyGaps(population, record, scopes = SCOPES, notSecret = NOT
     }
     const consumed = new Set(files.flatMap(namesIn).map(fold));
     for (const name of consumed) {
-      const exempt = name in notSecret || PUBLIC_PREFIXES.some((p) => name.startsWith(p));
+      const exempt = name in notSecret || name in ownNotSecret || PUBLIC_PREFIXES.some((p) => name.startsWith(p));
       if (isSecretShaped(name) && !exempt && !recorded.has(name)) gaps.unrecorded.push(`${scope}: ${name}`);
     }
     for (const name of recorded) {
-      const mention = new RegExp(`(?<![A-Z0-9_])${name}(?:_V\\d+)?(?![A-Z0-9_])`);
-      if (files.length && isSecretShaped(name) && !files.some((f) => mention.test(f.text)))
+      if (files.length && isSecretShaped(name) && !isLive(name, consumed, files))
         gaps.stale.push(`${scope}: ${name}`);
     }
   }

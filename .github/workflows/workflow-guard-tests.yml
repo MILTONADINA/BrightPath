@@ -67,6 +67,9 @@ on:
       - '.env.vercel.example'
       - 'apps/portal/.env.example'
       - 'load-tests/.env.example'
+      - '**/*.sh'
+      - '**/*compose*.y*ml'
+      - 'monitoring/**'
   pull_request:
     paths:
       - '.github/workflows/**'
@@ -132,6 +135,9 @@ on:
       - '.env.vercel.example'
       - 'apps/portal/.env.example'
       - 'load-tests/.env.example'
+      - '**/*.sh'
+      - '**/*compose*.y*ml'
+      - 'monitoring/**'
   workflow_dispatch:
 
 permissions:

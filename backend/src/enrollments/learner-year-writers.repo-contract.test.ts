@@ -461,4 +461,38 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     expect(item.error_code).toContain('DUPLICATE');
     await expect(memberships(learner)).resolves.toBe(1);
   });
+
+  it('BP-ENROLMENT-CREATE-001 FR-024: a withdrawn learner is placed again into the same cohort, and the ended membership is kept', async () => {
+    const w = await world();
+    await granted(w);
+    const learner = await free(w);
+    expect((await place(w, learner, w.cohort)).status).toBe(201);
+    const first = await prisma.enrolment_memberships.findFirstOrThrow({
+      where: { learner_id: learner },
+    });
+    await prisma.enrolment_membership_ends.create({
+      data: {
+        tenant_id: w.s.tenantId,
+        organization_id: w.s.schoolId,
+        membership_id: first.id,
+        ended_on: new Date('2026-03-02T00:00:00Z'),
+        effective_at: new Date('2026-03-02T09:00:00Z'),
+        reason_code: 'VOLUNTARY',
+        intent_id: randomUUID(),
+        request_digest: 'b'.repeat(64),
+        actor_id: randomUUID(),
+      },
+    });
+
+    const again = await place(w, learner, w.cohort);
+    expect(again.status).toBe(201);
+    await expect(
+      prisma.enrolment_memberships.findUniqueOrThrow({
+        where: { id: first.id },
+      }),
+    ).resolves.toEqual(first);
+    const open = await place(w, learner, w.cohort);
+    expect(open.body.code).toBe('ENROLMENT_DUPLICATE_ACTIVE');
+    await expect(memberships(learner)).resolves.toBe(2);
+  });
 });

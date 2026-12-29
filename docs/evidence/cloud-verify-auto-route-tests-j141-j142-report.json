@@ -1,0 +1,105 @@
+{
+  "verdict": "FIX",
+  "head": "faea361cd6cd4731bd8508adfc1fbb2bd93dc8ca",
+  "diff_base": "99173a113bb8a73a1efd60e5e89746a63ecf9e2f",
+  "summary": "J141 and J142 are not connected. The builder's stop and its PARTIAL verdict are correct: no product route on this base writes the school nomination. The diff changes one spec fake (8 lines, the ruled patch) and one report; it changes no product code, so it widens no authority and admits or enables nothing. FIX: neither item is proven, the real-route spec does not meet the admitting case, and the school membership check on this base reads label rows only.",
+  "findings": [
+    {
+      "file": "backend/src/approver-grants/approver-grants.module.ts",
+      "line": 6,
+      "clause": "Six-point bar 2 and 4; J141 (conduct purpose grants)",
+      "severity": "high",
+      "command": "grep -rnE 'ApproverGrantsService|school_named_approver|named_approver' --include=*.ts backend/src (non-spec)",
+      "last_line": "./wiring/wave-m.wiring.module.ts:13:  imports: [DisciplinaryModule, ApproverGrantsModule],",
+      "what": "J141 is not connected. ApproverGrantsModule declares no controller, ApproverGrantsService.issue has no caller, and POST /access/grants refuses uncatalogued operations (auth/principal-capabilities.service.ts:108). purpose.issue, renew and withdraw therefore refuse everyone on this base. The naming route POST /access/schools/:organizationId/approvers is now on origin/dev (f42165f7ee) as well as on the reader branch; origin/dev does not hold the wave m conduct authority controllers. Repair: join the two, then replace seedNomination with the product call."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants.module.ts",
+      "line": 6,
+      "clause": "Six-point bar 2 and 4; J142 (conduct safety and retention assignments)",
+      "severity": "high",
+      "command": "same search as the J141 finding",
+      "last_line": "./wiring/wave-m.wiring.module.ts:13:  imports: [DisciplinaryModule, ApproverGrantsModule],",
+      "what": "J142 is not connected, for the same missing naming route: safety.* and retention.* appoint, revoke and reinstate refuse everyone. Same repair."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-db.spec-helper.ts",
+      "line": 294,
+      "clause": "THE ADMITTING CASE (rules file): a grant-only holder, no seeded user_roles row for the admitted holder",
+      "severity": "high",
+      "command": "grep -nE \"db\\.seed\\('user_roles'|for \\(const id of \\[ACTOR, RECIPIENT\\]\\)\" conduct-authority-db.spec-helper.ts wave-m-authority.http.spec.ts",
+      "last_line": "backend/src/wiring/wave-m-authority.http.spec.ts:52:  w.db.seed('user_roles', {",
+      "what": "The admitted ACTOR (and the RECIPIENT) are seeded with user_roles rows, and the nomination is seeded too. The builder's report records bar (a) as met and does not mention the label rows. The spec overrides only SupabaseGuard, which is allowed. Repair: the admitted holder has access_grants rows and product-written membership only."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+      "line": 97,
+      "clause": "THE ADMITTING CASE: service-level lookups that decide from label rows",
+      "severity": "high",
+      "command": "read of named-approver.service.ts:94, approver-grants-read.helper.ts:97-115, conduct-authority-ceremony.helper.ts:142",
+      "last_line": "!(await schoolMember(tx, actor.tenantId, organizationId, principalId))",
+      "what": "Not introduced by this diff. On this base schoolMember reads only user_roles. A nominee without a label row is refused APPROVER_NOT_NAMED even with a live nomination, and a recipient without one is answered 'Principal not found'. origin/dev's schoolMember (approver-grants-read.helper.ts:207-220) also accepts staff membership, so the join must take that version and prove a label-free holder through the route. Not proven here."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-appeal.controller.ts",
+      "line": 62,
+      "clause": "Six-point bar 6: the record the act needs can be produced through the product by someone on the same chain",
+      "severity": "medium",
+      "command": "read of conduct-appeal.controller.ts:57-70 and auth/roles.guard.ts",
+      "last_line": "throw roleRefusal('No roles assigned to this user');",
+      "what": "Every ceremony needs a current conduct policy version (conduct-authority-ceremony.helper.ts:114 area). Its only route named by the builder is behind RolesGuard, which decides from user_roles rows alone, so a grant-only person cannot write it. Invitation acceptance writes a label row (onboarding-invitation-acceptance.service.ts:164); whether someone on the operator chain gets a role that route admits was not traced."
+    },
+    {
+      "file": "backend/src/common/graph-conduct-due-process-acceptance.spec.ts",
+      "line": 71,
+      "clause": "Ruled join step",
+      "severity": "low",
+      "command": "git apply --check --reverse docs/evidence/b86-wave-m-graph-fake-joiner.patch",
+      "last_line": "exit 0 (the diff is the ruled patch)",
+      "what": "The fake relation joins withdrawals on grant_id only; the schema relation (prisma/schema.prisma:16193) also joins tenant_id and organization_id. A test double only, so this spec proves nothing about withdrawal scope."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Join step: apply the graph fake patch in its own commit",
+      "proven": true,
+      "evidence": "551746daae holds only the 8-line patch. backend/src/common/graph-conduct-due-process-acceptance.spec.ts: Tests: 16 passed, 16 total"
+    },
+    {
+      "criterion": "J141: one successful write through the real route",
+      "proven": false,
+      "evidence": "backend/src/wiring/wave-m-authority.http.spec.ts: Tests: 54 passed, 54 total, on seeded nomination and label rows",
+      "six_points": {
+        "1_real_route": "holds as a route test, not as an admitting case",
+        "2_stored_holder_real_wiring": "does not hold",
+        "3_capability_ids": "not applicable, no screen",
+        "4_written_through_product_routes": "does not hold",
+        "5_way_in": "not applicable, no screen",
+        "6_needed_record_producible": "does not hold (nomination) and untraced (policy version)"
+      }
+    },
+    {
+      "criterion": "J142: one successful write through the real route",
+      "proven": false,
+      "evidence": "same spec run as J141 (safety.* and retention.* cases)",
+      "six_points": {
+        "1_real_route": "holds as a route test, not as an admitting case",
+        "2_stored_holder_real_wiring": "does not hold",
+        "3_capability_ids": "not applicable, no screen",
+        "4_written_through_product_routes": "does not hold",
+        "5_way_in": "not applicable, no screen",
+        "6_needed_record_producible": "does not hold (nomination) and untraced (policy version)"
+      }
+    }
+  ],
+  "checks": {
+    "type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8292 backend files, 1697 findMany calls, zero unbounded",
+    "god_files": "PASS: 8237 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No mutants, probes, sweeps, whole suites or gate sections, by the owner order of 12-23 05:45. Ratchets [36], [43] and [44] were not run.",
+    "No join with origin/dev was built or compiled.",
+    "Whether an operator-provisioned school reaches the policy version route and the membership check through product routes was not traced."
+  ]
+}

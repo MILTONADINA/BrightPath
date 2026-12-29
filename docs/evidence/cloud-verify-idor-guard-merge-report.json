@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPT",
+  "head": "cd55551ecd2c4df7e9e8b50dfaf0d7db3917becb",
+  "base_note": "The pinned base branch feature/q-learner-routes-school-scope-20261229 is not on origin. cd55551ecd is in origin/dev (fetched from other refs) and the report branch was cut at it. The guard and its spec are unchanged between cd55551ecd and origin/dev 9139bb620b.",
+  "judged": [
+    "backend/src/institution/services/secondary-university-idor-guard.ts",
+    "backend/src/institution/services/secondary-university-idor-guard.spec.ts"
+  ],
+  "premise_correction": "The brief says git auto-merged the guard because both changes touch it. Git history does not show that. The learner-routes branch (76dd5762a5..206ce5764d) has no change to the guard or its spec: a5358cfff1, 206ce5764d and the merge base 76dd5762a5 hold the same guard blob 5858d912fe. The merged guard e1859c134f and spec 80f7724cdf are byte-identical to the dev parent fe0c5f2ae0 (zero-role, PR 1035). The only files both sides changed are scripts/masterpiece/reachable_files.json and scripts/wire-contract-inventory.json (not judged). The learner branch's other files are identical to 206ce5764d in the merge.",
+  "criteria": [
+    {
+      "id": "zero-role stays fail-closed",
+      "result": "HOLDS",
+      "evidence": "secondary-university-idor-guard.ts:68 (decisionStatus gives 'pending'), :80 (decisionUpdatePatch drops status), :96-99 (assertOwnStudentScope sends an empty role list to validateParentChildAccess, which refuses it at common/guards/parent-child.guard.ts:386). isParentOrStudentOnly([]) is still false (:26); its outside callers were read: secondary-university.service.ts:48-65 then reaches staffScopeFor, which refuses when no row authorizes (common/organization-scope.helper.ts:152); jss-clubs-fk-guard.ts:175 refuses a missing student_id and a supplied one goes to assertOwnStudentScope. Over HTTP RolesGuard already refuses a person with no role row (auth/roles.guard.ts:220-221)."
+    },
+    {
+      "id": "school scope of the delta is intact",
+      "result": "HOLDS",
+      "evidence": "The guard holds no school predicate and the delta added none to it; its own predicates are tenant ones (:16, :47). School scope for the callers is in secondary-university.service.ts:65 (list) and :111, :164 (assertStudentReachableByActor before create and update)."
+    },
+    {
+      "id": "neither change bypasses the other",
+      "result": "HOLDS",
+      "evidence": "No shared edit exists in this file. In secondary-university.service.ts the decision-field helpers (:126, :170) run after the school reachability check (:111, :164), and an empty role list is refused or stripped of status at both steps. primary.service.ts uses only assertModuleInTenant, which neither change touched."
+    }
+  ],
+  "commands": {
+    "spec": "Tests:       19 passed, 19 total (pnpm --filter backend exec jest src/institution/services/secondary-university-idor-guard.spec.ts --maxWorkers=2)",
+    "tsc_backend": "tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8416 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "findings": [
+    "LOW, documentation only: the comment at secondary-university-idor-guard.ts:33-35 still says an empty role list is non-restricted and that the guard no-ops. Since FR-009.a the code at :96-99 refuses it. The comment at :101-104 is worded the same way about staff and internal callers."
+  ],
+  "follow_ups": [
+    "Smallest, optional, against dev: reword the two stale comments. No behaviour change.",
+    "Observation from reading only, not run, outside this question and not caused by either change: the staff or learner decision for the admissions status field (:80, :68) is not school-scoped. A caller holding a staff role at one school and a STUDENT role for their own record at another would pass reachability as the learner and still have status honoured."
+  ],
+  "not_done": [
+    "The two merged inventory JSON files were not judged.",
+    "The learner-routes delta outside the guard was not re-judged.",
+    "Only the named spec was run. zero-role-service-reads.FR-009.spec.ts also references assertOwnStudentScope and decisionUpdatePatch with no role (lines 127, 133) but was not run.",
+    "No real database or HTTP run.",
+    "No advisor second opinion: the tool was rate-limited."
+  ]
+}

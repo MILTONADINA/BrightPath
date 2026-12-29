@@ -73,7 +73,7 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
 // 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
 // 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
-// (20261223215600_platform_operator_drafts.sql, 20261223215500_operator_roster_marks.sql; feature 30 FR-056, FR-062;
+// (20261223230400_platform_operator_drafts.sql, 20261223230300_operator_roster_marks.sql; feature 30 FR-056, FR-062;
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
 // merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.

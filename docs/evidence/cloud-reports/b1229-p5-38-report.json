@@ -1,0 +1,129 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/cloud-build-p5-38-20261222 at 8fc1f582c0, plain merge of origin/dev 663dc5a435 (current head; no conflicts)",
+  "items": {
+    "P5#38": {
+      "rows": "Features 04, 52 and 90 have no uncredited row in docs/evidence/cloud-build-p5-38-row-check.mjs. The check is a static reconstruction of the roadmap counter.",
+      "six_points": {
+        "1_real_route_or_screen": "Not established for 52 FR-004: the test drives the request and generation services over an in-memory store, not the HTTP route.",
+        "2_stored_holder_admitted": "Does not hold for exports: the grant table is role-keyed and empty (export.module.ts COHORT_EXPORT_GRANT_TABLE).",
+        "3_bp_capability_ids": "Not established: no export screen was built or checked.",
+        "4_record_written_by_product_chain": "Does not hold for exports: no product route grants an export capability.",
+        "5_way_in": "Does not hold for exports: no export screen or entry was built.",
+        "6_record_producible": "Does not hold for exports: policy, artifact store and issuer are unconfigured, so every purpose is refused.",
+        "note": "The admissions, timetable, report card and transcript parts of the item were not re-judged against the six points."
+      }
+    }
+  },
+  "verifier_reports": "None on origin for this piece.",
+  "spec_map": [
+    {
+      "criterion": "Row 52 FR-004 is proven",
+      "clause": "feature 52 FR-004 (BP-EXPORT-001)",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'FR-004: the lifecycle has every named state ...'",
+      "red": "Expected \"READY\" state to carry data_classes and key_custody_ref; both absent from the job (Tests: 3 failed, 1 passed, 4 total)",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/export/cohort-export.service.ts (request binds), backend/prisma/schema.prisma (export_jobs)"
+    },
+    {
+      "criterion": "A purpose naming no data class or no custody reference is refused and writes no job",
+      "clause": "feature 52 FR-004, PROVISIONAL note",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'refused at request and writes no job'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/export/cohort-export-ports.ts isCustodyBound; cohort-export.service.ts"
+    },
+    {
+      "criterion": "A job without both bindings never becomes READY and stores no bytes",
+      "clause": "feature 52 FR-004, PROVISIONAL note",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'never becomes READY and stores no bytes'",
+      "red": "Expected: \"FAILED\" Received: \"READY\"",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/export/cohort-export-generation.service.ts runOnce"
+    },
+    {
+      "criterion": "Row 04 FR-017 is credited again after the dev merge",
+      "clause": "feature 04 FR-017",
+      "test": "backend/src/admissions/fr-017-*.spec.ts (titles only)",
+      "red": "feature 4: rows 21, uncredited 1 / FR-017 NOT_PROVEN titles=0 other-feature titles=13",
+      "green": "feature 4: rows 21, uncredited 0; Tests: 12 passed and 1 passed",
+      "code": null
+    }
+  ],
+  "other_spec_runs": [
+    "cohort-export-generation.service.spec.ts: 18 passed",
+    "cohort-export-proof-52-fr-006-fr-010.spec.ts: 12 passed",
+    "cohort-export.service.cov.spec.ts: 12 passed",
+    "cohort-export-fr-008-fr-009-fr-010.spec.ts: 32 passed",
+    "cohort-export-us-52-2-fr-004-fr-007.spec.ts: 30 passed",
+    "cohort-export-proof-52-fr-001-fr-003.spec.ts: 10 passed",
+    "cohort-export-us-52-1-fr-001-fr-002.spec.ts: 12 passed"
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: no output, exit 0",
+    "gate_36": "PASS: 671 Flutter test files — 0 orphans (portal and backend lines PASS)",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+    "gate_44": "PASS (both behavioural-proof scripts)",
+    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "migrations": [
+    {
+      "version": "20261223215400",
+      "file": "supabase/migrations/20261223215400_52_export_data_class_key_custody.sql",
+      "note": "Two new export_jobs columns and one NOT VALID check constraint. Not applied to any database and not executed here."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts",
+      "old": "describe title 'NOT_PROVEN (see the test titles): feature 52 BP-EXPORT-001 export lifecycle rows'",
+      "new": "'feature 52 BP-EXPORT-001 export lifecycle rows'; the FR-005 title keeps its own NOT_PROVEN"
+    },
+    {
+      "file": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts",
+      "old": "FR-004 NOT_PROVEN test: schema field names listed; no data_class/encrypt/key_custody/kms field exists (toEqual([]))",
+      "new": "three FR-004 tests: the READY job written by the real request and generation services holds every binding; unbound policy and unbound job are refused"
+    },
+    {
+      "file": "cohort-export-generation.service.spec.ts, cohort-export-proof-52-fr-006-fr-010.spec.ts, cohort-export.service.cov.spec.ts",
+      "old": "job or policy fixtures without data_classes and key_custody_ref",
+      "new": "fixtures carry both; no assertion changed"
+    },
+    {
+      "file": "backend/src/admissions/fr-017-admissions-release-gate.spec.ts, fr-017-whole-row-route-inventory.spec.ts",
+      "old": "describe titles without a feature number",
+      "new": "titles start 'feature 04'"
+    }
+  ],
+  "design_choices": [
+    "Data classes and the custody reference sit on the purpose policy, beside limits and retention, and are copied to the job like row_limit.",
+    "A missing binding reuses the existing PURPOSE_DISABLED refusal; no new error code, DTO field or OpenAPI change.",
+    "No data-class vocabulary exists for exports, so the values are the profile's strings; none is invented outside test fixtures."
+  ],
+  "missing_bindings": [
+    "COHORT_EXPORT_GRANT_TABLE is role-keyed, not the shared capability grant reader (b729ca2410). cohort-export-generation.helper.ts currentlyHoldsCapability decides from user_roles rows. Both must change before an export purpose is enabled."
+  ],
+  "join_steps": [
+    "scripts/migration-review-declarations.json and scripts/add-migration-review-declarations.mjs: add the review declaration for 20261223215400 (gate 73; not run here).",
+    "docs/database-schema.md: add export_jobs.data_classes and export_jobs.key_custody_ref."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: what is the export key-custody arrangement? Default taken: a non-secret reference on the job, none configured, every purpose stays disabled.",
+    "CohortExportArtifactStore.put does not receive the job's custody reference, and artifacts are shared by digest. A real store adapter needs both decided before enablement.",
+    "PROVISIONAL: which data classes does each export purpose carry? Default: none named, so disabled.",
+    "Feature 52 FR-005 has a proven title and a NOT_PROVEN title; decide which stands (both left as they were)."
+  ],
+  "owner_must_add": [],
+  "commits": [
+    "a2a75691a99cd1c2b810c565d3b5ffdd8ec4eb51 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
+    "df7c039f10308682da7f6ab312e46eaecc93d95d test(p5-38): name feature 04 in the FR-017 release-gate titles",
+    "6566d973e5c7864dd01c849217ad3ee087434ee9 feat(p5-38): bind data classes and key custody to an export job (52 FR-004, PROVISIONAL)",
+    "the commit that adds this report"
+  ],
+  "not_done": [
+    "The six-point bar is not met for P5#38 (see items).",
+    "Migration not applied to a database; gate 73 and the migration tests not run.",
+    "No export is enabled."
+  ]
+}

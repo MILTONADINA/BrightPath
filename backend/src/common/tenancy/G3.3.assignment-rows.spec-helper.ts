@@ -201,7 +201,7 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
             } as never,
             req,
           )
-        : controller.list(school, { limit: 25 } as never, req),
+        : controller.list(school, { limit: 25 }, req),
     );
     const effects = Object.values(assignments).reduce(
       (sum, t) => sum + t.rows.length,

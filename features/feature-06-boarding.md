@@ -198,6 +198,7 @@ Acceptance of the placement route (PROVISIONAL, ledger BM-152):
 - **AS-PR-AC3**: A room of another tenant and a room that does not exist answer the same 404 "Room not found".
 - **AS-PR-AC4**: A support or impersonated session answers the same 404 "Room not found".
 - **AS-PR-AC5**: A staff member of the school without `BOARDING_PLACE` is refused (403 `BOARDING_CAPABILITY_REQUIRED`).
+- **AS-PR-AC6**: A staff member without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for a placed learner, an unknown learner, a placeable learner and a replayed intent, and no placement is returned.
 - Every refusal above writes nothing.
 
 ## Assumptions

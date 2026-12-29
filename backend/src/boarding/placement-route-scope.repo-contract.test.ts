@@ -41,6 +41,8 @@ const sibling = ref(3);
 const otherTenant = ref(8);
 const otherSchool = ref(9);
 const learner = ref(31);
+const secondLearner = ref(34);
+const firstIntent = ref(70);
 /** One dormitory with one room at each school. */
 const places = [
   { tenant, school, dormitory: ref(20), room: ref(30) },
@@ -132,18 +134,23 @@ async function seed(): Promise<void> {
     await prisma.$executeRaw`INSERT INTO public.dormitories(id, tenant_id, organization_id, name, capacity)
       VALUES (${place.dormitory}::uuid, ${place.tenant}::uuid, ${place.school}::uuid, 'Proof dormitory', 1)`;
     await prisma.$executeRaw`INSERT INTO public.dormitory_rooms(id, tenant_id, dormitory_id, room_number, capacity)
-      VALUES (${place.room}::uuid, ${place.tenant}::uuid, ${place.dormitory}::uuid, 'R-1', 1)`;
+      VALUES (${place.room}::uuid, ${place.tenant}::uuid, ${place.dormitory}::uuid, 'R-1', 2)`;
   }
-  await prisma.students.create({
-    data: {
-      id: learner,
-      tenant_id: tenant,
-      organization_id: school,
-      admission_number: 'P-1',
-      first_name: 'Synthetic',
-      last_name: 'Learner',
-    },
-  });
+  for (const [id, admission] of [
+    [learner, 'P-1'],
+    [secondLearner, 'P-2'],
+  ]) {
+    await prisma.students.create({
+      data: {
+        id,
+        tenant_id: tenant,
+        organization_id: school,
+        admission_number: admission,
+        first_name: 'Synthetic',
+        last_name: 'Learner',
+      },
+    });
+  }
   await prisma.academic_years.create({
     data: {
       tenant_id: tenant,
@@ -243,15 +250,18 @@ afterAll(async () => {
   await closed;
 });
 
-const place = (roomId: string) =>
-  request(app.getHttpServer()).post('/api/v1/boarding/placements').send({
-    intent_id: randomUUID(),
-    learner_id: learner,
-    room_id: roomId,
-    bed_number: '1',
-    start_date: '2026-02-01',
-    reason: 'Proof placement',
-  });
+const place = (roomId: string, changes: Record<string, string> = {}) =>
+  request(app.getHttpServer())
+    .post('/api/v1/boarding/placements')
+    .send({
+      intent_id: randomUUID(),
+      learner_id: learner,
+      room_id: roomId,
+      bed_number: '1',
+      start_date: '2026-02-01',
+      reason: 'Proof placement',
+      ...changes,
+    });
 const answer = (res: { status: number; body: unknown }) => ({
   status: res.status,
   refusal: (res.body as { error?: { message?: string } }).error?.message,
@@ -294,10 +304,37 @@ describe('BP-BOARDING-PLACE-001 placement route admission', () => {
   });
 
   it('AS-PR-AC1: a grant holder with BOARDING_PLACE places a learner', async () => {
-    expect(answer(await place(home.room))).toEqual({
+    expect(answer(await place(home.room, { intent_id: firstIntent }))).toEqual({
       status: 201,
       refusal: undefined,
     });
+    await expect(placed()).resolves.toBe(1);
+  });
+
+  // Placement state is for the holder of BOARDING_PLACE alone.
+  it('AS-PR-AC6: staff without BOARDING_PLACE learn nothing about a learner', async () => {
+    caller = other;
+    const attempts = [
+      // Already placed, unknown, placeable, and the first decision replayed.
+      { learner_id: learner, bed_number: '2' },
+      { learner_id: ref(35), bed_number: '2' },
+      { learner_id: secondLearner, bed_number: '2' },
+      { learner_id: learner, intent_id: firstIntent },
+    ];
+    const answers: { status: number; error: Record<string, unknown> }[] = [];
+    for (const attempt of attempts) {
+      const res = await place(home.room, attempt);
+      const { error } = res.body as { error?: Record<string, unknown> };
+      answers.push({
+        status: res.status,
+        error: { ...error, correlation_id: '-', request_id: '-' },
+      });
+    }
+
+    expect(answers.map((a) => [a.status, a.error.code])).toEqual(
+      attempts.map(() => [403, 'BOARDING_CAPABILITY_REQUIRED']),
+    );
+    for (const later of answers) expect(later).toEqual(answers[0]);
     await expect(placed()).resolves.toBe(1);
   });
 });

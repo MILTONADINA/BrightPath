@@ -9,13 +9,19 @@ import { isUUID } from 'class-validator';
 import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  hasPlacementCapability,
+  placementCapabilityRequired,
+} from './boarding-placement-capability.helper';
 import type { BoardingRequest } from './boarding-request-scope.helper';
 
 /**
  * BP-BOARDING-PLACE-001: the school of a placement is the school of its room,
  * read from the stored row under the caller's tenant and never from the
- * request. Live staff of that school are admitted to it; everyone else gets the
- * answer of a missing room. The service still requires BOARDING_PLACE.
+ * request. Everyone but live staff of that school gets the answer of a missing
+ * room. BOARDING_PLACE is asked here, before any learner or placement is read,
+ * so a refusal tells nothing about either; the service asks it again under lock
+ * and that check is the authoritative one.
  */
 @Injectable()
 export class PlacementRoomSchoolGuard implements CanActivate {
@@ -41,10 +47,13 @@ export class PlacementRoomSchoolGuard implements CanActivate {
         tenant_id: tenantId,
         dormitories: { tenant_id: tenantId },
       },
-      select: { dormitories: { select: { organization_id: true } } },
+      select: {
+        dormitory_id: true,
+        dormitories: { select: { organization_id: true } },
+      },
     });
     const organizationId = room?.dormitories?.organization_id;
-    if (!organizationId) this.refuse('room_unknown');
+    if (!room || !organizationId) this.refuse('room_unknown');
     const staff = await isStaffMemberOfSchool(
       tenantId,
       organizationId,
@@ -53,10 +62,20 @@ export class PlacementRoomSchoolGuard implements CanActivate {
       this.prisma,
     );
     if (!staff) this.refuse('not_staff');
-    request.organizationScope = {
-      tenantWide: false,
-      organizationIds: [organizationId],
-    };
+    const scope = { tenantWide: false, organizationIds: [organizationId] };
+    const capable = await hasPlacementCapability(
+      this.prisma,
+      tenantId,
+      userId,
+      room.dormitory_id,
+      organizationId,
+      scope,
+    );
+    if (!capable) {
+      this.logger.warn('placement denied: capability');
+      throw placementCapabilityRequired();
+    }
+    request.organizationScope = scope;
     return true;
   }
 

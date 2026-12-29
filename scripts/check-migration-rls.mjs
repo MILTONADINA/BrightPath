@@ -72,8 +72,12 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
 // 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
 // 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
-export const ALLOWLIST_SIZE = 126;
-export const ALLOWLIST_SHA256 = '242522e95448d2beed6af67da70322a2db3db1128e7647638b2ebc1fa2991c94';
+// 2026-12-29 b1229 billing (ledger BM-189): +1 PLATFORM_CONTROL_PLANE entry billing_term_calendars
+// (20261223231300_platform_billing_period_snapshots.sql; a calendar belongs to a country, no tenant data; class judged
+// SAFE in docs/evidence/cloud-verify-b1229-calendar-table-report.json on feature/cloud-verify-b1229-calendar-table;
+// supervisor ruling 2026-12-23, owner confirms before main) -> 127.
+export const ALLOWLIST_SIZE = 127;
+export const ALLOWLIST_SHA256 = '0620e72275126699dcdbb58c622344f688a4412375a3e2df1ed3c28a9cfa08de';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

@@ -713,7 +713,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            48
+            49
           ]
         }
       ],
@@ -1171,7 +1171,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -7076,7 +7076,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            20
           ]
         }
       ],
@@ -8399,22 +8399,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/components/communication/useMessageSend.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            126
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/components/corrections/correctionClient.ts",
       "surface": "portal",
       "uses": [
@@ -9307,7 +9291,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            28
+            27
           ]
         }
       ],

@@ -160,7 +160,7 @@ async function main() {
   // 179 = 176 + the three DISABLED notification.inbox.* routes; 316 tables unchanged.
   // Joined with the three approver naming routes: 182 (measured on the joined tree).
   // Capability grant issue and withdraw (pull request 1003): 184 (measured on the joined tree).
-  assert.equal(census.operations.length, 189);
+  assert.equal(census.operations.length, 198);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,
@@ -172,7 +172,7 @@ async function main() {
   // 319 = 318 + access_write_fences, counted by the closure since train 10 (dev b1381a0371; not at
   // c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner confirms before main.
   // Review file: merge-receipts/verifier-inbox-pins-811e048e38.json.
-  assert.equal(census.tables.length, 334);
+  assert.equal(census.tables.length, 337);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

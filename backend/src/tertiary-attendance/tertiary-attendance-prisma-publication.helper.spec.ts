@@ -38,17 +38,20 @@ function setup(policies: 'effective' | 'lapsed' | 'none' = 'effective') {
   jest.mocked(db.$queryRaw).mockImplementation(
     jest.fn().mockImplementation((query: { sql: string }) =>
       Promise.resolve(
-        query.sql.includes('course_attendance_source_pins')
-          ? [
-              {
-                starts_at: new Date('2027-01-01T00:00:00Z'),
-                ends_at: new Date('2027-07-01T00:00:00Z'),
-                timezone: version.timezone,
-                calendar_id: version.calendarVersion,
-                version_no: version.timetableVersion,
-              },
-            ]
-          : [{ offering_id: version.offeringId }],
+        // The publisher still holds the batch's assignment (locked recheck).
+        query.sql.includes('st.user_id FROM')
+          ? [{ id: 'assignment-1', user_id: 'actor-1' }]
+          : query.sql.includes('course_attendance_source_pins')
+            ? [
+                {
+                  starts_at: new Date('2027-01-01T00:00:00Z'),
+                  ends_at: new Date('2027-07-01T00:00:00Z'),
+                  timezone: version.timezone,
+                  calendar_id: version.calendarVersion,
+                  version_no: version.timetableVersion,
+                },
+              ]
+            : [{ offering_id: version.offeringId }],
       ),
     ),
   );
@@ -160,6 +163,14 @@ describe('batch publication (FR-004, FR-008)', () => {
       t.store.commitPublication(scope, batch.id, {
         ...commit,
         publisherId: 'someone-else',
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.TERTIARY_ATTENDANCE_CAPABILITY_REQUIRED,
+    });
+    await expect(
+      t.store.commitPublication(scope, batch.id, {
+        ...commit,
+        intentId: 'another-intent',
       }),
     ).rejects.toMatchObject({
       code: ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT,

@@ -15,6 +15,8 @@ import {
   TERTIARY_HISTORY_VERSION_CEILING,
   wholeOrRefuse,
 } from './tertiary-attendance-ceiling.helper';
+import { isAssignedLecturer } from './tertiary-attendance-prisma-access.helper';
+import { notAssignedLecturer } from './tertiary-attendance-lecturer.helper';
 
 type StoredVersion = Pick<
   Prisma.course_session_versionsGetPayload<Record<string, never>>,
@@ -30,6 +32,7 @@ type StoredVersion = Pick<
 /** Minimal transaction surface, also implemented by the real Prisma client. */
 export interface AttendanceHistoryTransaction {
   $executeRaw(query: Prisma.Sql): Promise<number>;
+  $queryRaw: Prisma.TransactionClient['$queryRaw'];
   course_sessions: {
     findFirst(
       args: Prisma.course_sessionsFindFirstArgs,
@@ -162,6 +165,17 @@ export class PrismaTertiaryAttendanceHistory implements Pick<
         ) {
           throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
         }
+        // Rechecked here, before a write or a replayed result.
+        if (
+          !(await isAssignedLecturer(
+            tx,
+            scope,
+            sessionId,
+            next.changedBy,
+            true,
+          ))
+        )
+          throw notAssignedLecturer();
         const versionWhere = {
           tenant_id: scope.tenantId,
           organization_id: scope.organizationId,

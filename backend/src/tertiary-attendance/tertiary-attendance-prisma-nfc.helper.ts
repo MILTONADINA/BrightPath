@@ -20,6 +20,7 @@ import {
   CARD_REVOCATION_APPROVER_FAMILY,
   RefusingAttendanceApprovers,
 } from './tertiary-attendance-policy.helper';
+import { notAssignedLecturer } from './tertiary-attendance-lecturer.helper';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import {
   attendanceTransaction,
@@ -107,6 +108,9 @@ export class PrismaTertiaryAttendanceNfc {
           AND id = ${readerId}::uuid FOR UPDATE`);
       if (readers.length !== 1) notFound();
       await lockSession(tx, scope, batch.sessionId);
+      const by = provenance.submittedBy;
+      if (!(await isAssignedLecturer(tx, scope, batch.sessionId, by, true)))
+        throw notAssignedLecturer();
       const op = {
         operation: 'nfc.batch',
         resourceId: readerId,

@@ -89,6 +89,9 @@ function publication(
               ]
             : [],
         );
+      // The publisher still holds the batch's assignment (locked recheck).
+      if (query.sql.includes('st.user_id FROM'))
+        return Promise.resolve([{ id: 'assignment-1', user_id: 'actor-1' }]);
       if (query.sql.includes('tertiary_lecturer_assignments'))
         return Promise.resolve([]);
       whileWaiting(sources);
@@ -168,7 +171,8 @@ describe('AC3 publication rechecks its sources inside its transaction (FR-008)',
     const t = publication();
     await expect(t.run()).resolves.toEqual(lineage[0]);
     const held = t.statements.filter((s) => s.includes('FOR SHARE'));
-    expect(held).toHaveLength(2);
+    // Sources, assignments, and the publisher's own assignment.
+    expect(held).toHaveLength(3);
   });
 
   it.each<[string, (sources: Sources) => void]>([

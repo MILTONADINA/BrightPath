@@ -13,6 +13,10 @@ import type {
   TertiaryAttendanceSessionListQuery,
   TertiaryAttendanceStore,
 } from './tertiary-attendance-store.port';
+import {
+  assertPublisherHoldsBatch,
+  assertSupersedesOnlyOwn,
+} from './tertiary-attendance-prisma-lecturer.helper';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import { publications } from './tertiary-attendance-prisma-reads.helper';
 import {
@@ -143,6 +147,8 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         where: { ...scopeWhere(scope), id: batchId },
       });
       if (!batch) notFound();
+      // Rechecked here, before a write or a replayed result.
+      await assertPublisherHoldsBatch(tx, scope, batch, commit.publisherId);
       const op = {
         operation: 'batch.publish',
         resourceId: batchId,
@@ -190,7 +196,9 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         (live?.version ?? null) !== commit.expectedLiveVersion
       )
         conflict();
-      // Both refusals come before the first write.
+      // Every refusal comes before the first write.
+      if (latest)
+        await assertSupersedesOnlyOwn(tx, scope, latest, commit.publisherId);
       await assertPublicationSources(tx, scope, batch);
       const policies = await inForcePolicies(tx, scope);
       const next: PublicationVersion = {

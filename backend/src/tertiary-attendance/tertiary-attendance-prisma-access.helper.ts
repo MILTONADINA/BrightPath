@@ -64,13 +64,19 @@ export async function lockSession(
   return rows[0];
 }
 
-/** The one authoring relationship: the current assignment of this session. */
+/**
+ * The one authoring relationship: the current assignment of this session. With
+ * `lock`, inside a write transaction, neither it nor the staff record can change
+ * before commit.
+ */
 export async function isAssignedLecturer(
   tx: Pick<AttendanceTx, '$queryRaw'>,
   scope: TertiaryAttendanceScope,
   sessionId: string,
   actorId: string,
+  lock = false,
 ): Promise<boolean> {
+  const share = lock ? Prisma.sql`FOR SHARE OF a, st` : Prisma.empty;
   const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
     SELECT s.id FROM public.course_sessions s
     JOIN public.tertiary_lecturer_assignments a
@@ -84,7 +90,7 @@ export async function isAssignedLecturer(
       AND st.user_id = ${actorId}::uuid
     WHERE s.tenant_id = ${scope.tenantId}::uuid
       AND s.organization_id = ${scope.organizationId}::uuid
-      AND s.id = ${sessionId}::uuid`);
+      AND s.id = ${sessionId}::uuid ${share}`);
   return rows.length === 1;
 }
 

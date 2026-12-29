@@ -24,6 +24,8 @@ const next = {
 function fixture() {
   const tx = {
     $executeRaw: jest.fn().mockResolvedValue(0),
+    // The caller still holds the session's assignment (locked recheck).
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'session-1' }]),
     course_sessions: {
       findFirst: jest.fn().mockResolvedValue({ id: 'session-1' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),

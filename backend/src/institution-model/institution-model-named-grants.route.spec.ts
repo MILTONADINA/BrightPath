@@ -347,3 +347,33 @@ describe.each(ROUTES)('ITEM44-ROUTE-GRANTS %s', (capability, mfa, route) => {
     });
   }
 });
+
+const DECLARED_QUERY_ROUTES = [
+  ['institution_model.source_claim.replay', 'source-claims/replay'],
+  ['institution_model.outcome_access.read', 'outcomes/registration/access'],
+] as const;
+
+describe.each(DECLARED_QUERY_ROUTES)(
+  'ITEM44-ROUTE-GRANTS %s school source',
+  (capability, path) => {
+    it.each(['get', 'head'] as const)(
+      'refuses a %s whose query names a school the grant is not for, whatever its body says',
+      async (method) => {
+        const answer = await send(
+          { grants: [membership(), named(capability)] },
+          (app, school) => {
+            // Written out, with its length: the client frames no body on HEAD.
+            const body = JSON.stringify({ organization_id: school });
+            return request(app.getHttpServer() as never)
+              [method](`/institution-model/${path}`)
+              .query({ organization_id: OTHER_SCHOOL })
+              .set('Content-Type', 'application/json')
+              .set('Content-Length', String(Buffer.byteLength(body)))
+              .send(body);
+          },
+        );
+        expect(answer).toMatchObject({ status: 403, touched: false });
+      },
+    );
+  },
+);

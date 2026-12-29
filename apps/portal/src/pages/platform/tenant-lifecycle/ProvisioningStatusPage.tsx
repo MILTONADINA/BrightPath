@@ -8,6 +8,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { COPY } from './tenant-lifecycle-copy';
+import { ProvisionedTenantLinks } from './ProvisionedTenantLinks';
 import { ProvisioningStatusPanel } from './ProvisioningStatusPanel';
 
 export default function ProvisioningStatusPage() {
@@ -22,7 +23,11 @@ export default function ProvisioningStatusPage() {
             {COPY.provisioning.description}
           </Typography>
         </Box>
-        <ProvisioningStatusPanel />
+        <ProvisioningStatusPanel
+          committedLinks={(tenantId, schoolIds) => (
+            <ProvisionedTenantLinks tenantId={tenantId} schoolIds={schoolIds} />
+          )}
+        />
       </Box>
     </DashboardLayout>
   );

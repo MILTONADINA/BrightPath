@@ -113,7 +113,7 @@ export class SyncHelperService {
     await softDeleteSyncRecord(db, table, id, tenantId, actorUserId);
   }
 
-  /** FR-030: a record-route delete follows the update rule (base version). */
+  /** FR-032: a record-route delete follows the update rule (base version). */
   deleteAtBase(
     table: SyncableTable,
     id: string,
@@ -131,7 +131,7 @@ export class SyncHelperService {
     );
   }
 
-  /** FR-030: a record-route 409 names the server conflict it stored. */
+  /** FR-032: a record-route 409 names the server conflict it stored. */
   nameRecordConflict(
     err: unknown,
     write: RefusedRecordWrite,

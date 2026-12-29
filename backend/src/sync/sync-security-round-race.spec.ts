@@ -227,7 +227,7 @@ describe('upsertSecurityRound optimistic concurrency', () => {
         ['security'],
         { tenantWide: true, organizationIds: [] },
       );
-    // Feature 57 FR-030: different content without a base is a conflict.
+    // Feature 57 FR-032: different content without a base is a conflict.
     await expect(
       push('RETRIED-CHECKPOINT', 'ORIGINAL-NOTES'),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });

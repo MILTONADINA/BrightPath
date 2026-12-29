@@ -4,11 +4,15 @@
  * (UNIQUE (run_id), UNIQUE (claim, evidence_digest)) and rolls back a failed
  * transaction, so convergence and atomicity are exercised, not assumed.
  */
+import { liveOperatorReads } from '../../auth/live-operator.spec-helper';
 import { LEGACY_CREDENTIAL_COLUMNS } from './legacy-credential.helper';
 
 type Row = Record<string, unknown> & { id: string; created_at: Date };
 
-export interface CustodyFakeDb {
+/** The operator every custody spec runs as. */
+const CUSTODY_OPERATOR = '99999999-2222-4333-8444-555555555555';
+
+export interface CustodyFakeDb extends ReturnType<typeof liveOperatorReads> {
   receipts: Row[];
   audits: Record<string, unknown>[];
   operatorRoles: string[][];
@@ -27,6 +31,8 @@ export function custodyFakeDb(
   const audits: Record<string, unknown>[] = [];
   let call = 0;
   const db: CustodyFakeDb = {
+    // INV-AUTHZ-350: the role row counts only with a live operator grant.
+    ...liveOperatorReads(CUSTODY_OPERATOR),
     receipts,
     audits,
     operatorRoles: rolesPerCall,

@@ -1,6 +1,7 @@
 import { Injectable, Logger, PayloadTooLargeException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import type { BackupExportResult } from './backup.service';
 
 // Heavy table-by-table export extracted from BackupService for Q-10.
@@ -47,6 +48,7 @@ export class BackupExportService {
   constructor(private readonly prisma: PrismaService) {}
 
   getLastBackup(tenantId: string): Date | undefined {
+    requireTenantId(tenantId);
     return this.lastBackupTimes.get(tenantId);
   }
 
@@ -85,6 +87,7 @@ export class BackupExportService {
   }
 
   async exportData(tenantId: string): Promise<BackupExportResult> {
+    requireTenantId(tenantId);
     this.logger.log(`Starting data export for tenant ${tenantId}`);
 
     // Every table must come from one MVCC snapshot. Reading each table through

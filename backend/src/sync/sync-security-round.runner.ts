@@ -57,7 +57,7 @@ function isSameRound(
  * the round's own officer or a narrowing-privileged role in scope
  * (assertRoundOwnership) and, carrying the stored content, answers the stored
  * round unchanged; different content without a base is a conflict (feature 57
- * FR-030); an edit (a base version on an existing round) is refused, as no
+ * FR-032); an edit (a base version on an existing round) is refused, as no
  * direct route offers it. tenant_id and officer_id are server-derived.
  */
 export async function upsertSecurityRound(
@@ -97,7 +97,7 @@ export async function upsertSecurityRound(
     await admitted();
     // A real edit carries a base version: no direct route.
     if (dto._base_updated_at) throw refuseSecurityRoundRewrite();
-    // FR-030: only the stored content replays without a base. Different
+    // FR-032: only the stored content replays without a base. Different
     // content is refused with the server version, never answered as written.
     if (!isSameRound(existing, dto, capturedAt)) throwSyncConflict(existing);
     return {

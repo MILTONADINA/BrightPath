@@ -197,7 +197,7 @@ describe('SyncRecordController', () => {
         'user-1',
         ['teacher'],
       );
-      // FR-030: the delete is made against the base version the client sent.
+      // FR-032: the delete is made against the base version the client sent.
       expect(mockHelper.deleteAtBase).toHaveBeenCalledWith(
         'attendance_records',
         'rec-1',

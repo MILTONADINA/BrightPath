@@ -482,7 +482,7 @@ describe('FR-007 sync security round replay of an existing id and edits', () => 
       created: false,
       server_updated_at: CAPTURED.toISOString(),
     });
-    // Feature 57 FR-030: different content without a base is a conflict.
+    // Feature 57 FR-032: different content without a base is a conflict.
     await expect(push('REPLAYED')).rejects.toMatchObject({
       code: 'SYNC.CONFLICT',
       details: { server_updated_at: CAPTURED.toISOString() },

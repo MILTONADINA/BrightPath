@@ -36,19 +36,23 @@ extension SyncQueuePayloadOps on SyncQueueManager {
     );
   }
 
+  /// Holds a row for review, with the [server] version it was refused against
+  /// (null when the refusal named none).
   Future<void> markConflicted(
     String id,
     String reason, {
     Map<String, dynamic> dataPatch = const {},
+    ServerVersion? server,
   }) async {
-    await _mutate(
-      (q) => SyncQueueStateMutations.markConflicted(
+    await _mutate((q) {
+      SyncQueueStateMutations.markConflicted(
         q,
         id,
         reason,
         dataPatch: dataPatch,
-      ),
-    );
+      );
+      holdAgainst(q, id, server);
+    });
   }
 
   /// F-007: record a connectivity-failure attempt that did NOT consume the retry

@@ -39,7 +39,7 @@ export class SyncRecordDeleteQueryDto {
   @ApiPropertyOptional({
     format: 'date-time',
     description:
-      'Server updated_at the delete was authored against (FR-030). Required to delete an existing record.',
+      'Server updated_at the delete was authored against (FR-032). Required to delete an existing record.',
   })
   @IsOptional()
   @IsISO8601({ strict: true })

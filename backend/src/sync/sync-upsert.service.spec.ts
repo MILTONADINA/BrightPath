@@ -193,6 +193,11 @@ describe('SyncUpsertService', () => {
       // not-enrolled test overrides student_enrollments to []/a subset.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        // The grade create reads the section's school (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
       },
       student_enrollments: {
         findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -261,7 +266,12 @@ describe('SyncUpsertService', () => {
       // absent here so authz falls through to the class_subjects.findFirst
       // (default: assigned), so an assigned teacher passes.
       class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
+        // A real section has a school through its class (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cs',
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
       },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
@@ -989,7 +999,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(1);
   });
 
-  it('persists Keep my changes only against the server version it was chosen against (FR-030)', async () => {
+  it('persists Keep my changes only against the server version it was chosen against (FR-032)', async () => {
     const storedAt = new Date('2026-06-02T10:00:00.000Z');
     let stored: Record<string, any> = existingGrade({
       entered_by: USER,
@@ -1795,7 +1805,7 @@ describe('SyncUpsertService', () => {
     };
     prisma.security_rounds.update.mockClear();
 
-    // FR-030: the replay no longer equals the stored round and has no base.
+    // FR-032: the replay no longer equals the stored round and has no base.
     await expect(
       roundService().upsert(
         'security_rounds' as any,

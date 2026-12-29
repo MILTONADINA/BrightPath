@@ -56,7 +56,7 @@ export function assertNoConflict(
   serverRecord: Record<string, unknown>,
 ): void {
   // Without a base there is nothing to compare, and this check admits nothing:
-  // every write over a stored row refuses a missing base itself (FR-030).
+  // every write over a stored row refuses a missing base itself (FR-032).
   if (!serverUpdatedAt || !baseUpdatedAt) return;
   if (serverUpdatedAt.getTime() > new Date(baseUpdatedAt).getTime()) {
     throwSyncConflict(serverRecord);

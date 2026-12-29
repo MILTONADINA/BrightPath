@@ -58,7 +58,7 @@ function conflictIntentId(
 }
 
 /**
- * FR-030: a record-route 409 also names the server conflict it stored, in the
+ * FR-032: a record-route 409 also names the server conflict it stored, in the
  * intents path's store, so GET /sync/conflicts/:id and its resolution serve it.
  * Any other error, and a kind the sync catalogue does not accept (its conflict
  * could never be read), is returned unchanged.
@@ -128,7 +128,7 @@ async function refuseDelete(
 }
 
 /**
- * FR-030: a sync delete of an existing record follows the update rule. The
+ * FR-032: a sync delete of an existing record follows the update rule. The
  * version read and the delete are one serializable unit. The caller has already
  * authorized the delete, so the answer is no existence oracle.
  */

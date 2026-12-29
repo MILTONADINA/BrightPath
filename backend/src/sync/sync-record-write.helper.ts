@@ -34,7 +34,7 @@ export async function pushSyncRecord(
   } catch (err) {
     if (!conflictFactsFrom(err)) throw err;
     const { _base_updated_at: base, ...authored } = payload;
-    // FR-030: the 409 names the server conflict it stored.
+    // FR-032: the 409 names the server conflict it stored.
     throw await helper.nameRecordConflict(err, {
       table: table as SyncableTable,
       action: 'upsert',

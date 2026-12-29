@@ -7,6 +7,10 @@ import {
 import { Prisma, type onboarding_state } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { OnboardingCaller } from './onboarding-event-write.helper';
+import {
+  ONBOARDING_STATE_CONFLICT,
+  ownTenantFilter,
+} from '../onboarding/onboarding-state-adoption.helper';
 import type { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto';
 
 /**
@@ -15,9 +19,11 @@ import type { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto
  *
  * onboarding_state is unique on (user_id, persona) and has no tenant key in
  * that index, so the upsert carries the tenant predicate on the conflicting
- * row itself: a row owned by another tenant (or with a NULL tenant) is never
- * updated and the call fails with 409 instead. Prisma bypasses RLS, so this
- * predicate is the only tenant boundary for the write.
+ * row itself: a row owned by another tenant is never updated and the call
+ * fails with 409 instead. The caller's own row with no tenant is first given
+ * the session tenant, in the same transaction (feature-37 FR-004.a; never for
+ * an impersonated session, whose call 409s). Prisma bypasses RLS, so these
+ * predicates are the only tenant boundary for the write.
  */
 @Injectable()
 export class AnalyticsOnboardingStateService {
@@ -40,7 +46,7 @@ export class AnalyticsOnboardingStateService {
     const { userId, tenantId } = this.require(caller);
     const completed = dto.completed_steps.map(String);
     const isComplete = new Set(completed).size >= dto.total_steps;
-    const rows = await this.prisma.$queryRaw<onboarding_state[]>(Prisma.sql`
+    const upsertSql = Prisma.sql`
       INSERT INTO public.onboarding_state AS os
         (user_id, tenant_id, persona, current_step, total_steps,
          completed_steps, skipped_steps, correlation_id, metadata,
@@ -62,11 +68,18 @@ export class AnalyticsOnboardingStateService {
           CASE WHEN ${isComplete}::boolean THEN now() END),
         last_updated_at = now()
       WHERE os.tenant_id = EXCLUDED.tenant_id
-      RETURNING os.*`);
+      RETURNING os.*`;
+    const rows = await this.prisma.$transaction(async (tx) => {
+      if (!caller.impersonationSessionId) {
+        await tx.onboarding_state.updateMany({
+          where: { user_id: userId, persona: dto.persona, tenant_id: null },
+          data: { tenant_id: tenantId },
+        });
+      }
+      return tx.$queryRaw<onboarding_state[]>(upsertSql);
+    });
     if (rows.length === 0) {
-      throw new ConflictException(
-        'Onboarding state conflicts with an existing record',
-      );
+      throw new ConflictException(ONBOARDING_STATE_CONFLICT);
     }
     return toView(rows[0]);
   }
@@ -74,7 +87,11 @@ export class AnalyticsOnboardingStateService {
   async findIncomplete(caller: OnboardingCaller) {
     const { userId, tenantId } = this.require(caller);
     const row = await this.prisma.onboarding_state.findFirst({
-      where: { user_id: userId, tenant_id: tenantId, completed_at: null },
+      where: {
+        user_id: userId,
+        ...ownTenantFilter(tenantId, caller.impersonationSessionId),
+        completed_at: null,
+      },
       orderBy: { last_updated_at: 'desc' },
     });
     return row ? toView(row) : null;

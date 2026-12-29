@@ -2,6 +2,8 @@ import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import { APP_ROLES, normalizeRole } from './app-roles';
+import { withoutUnprovenPlatformLabels } from './platform-operator-authority.helper';
+import type { RoleGrantClient } from './role-grants/role-grant.resolver';
 
 interface ImpersonationRoleRow {
   role: string;
@@ -36,7 +38,7 @@ function denyUnavailableTarget(): never {
  * with an unrelated row or tenant membership to authorize a target in B.
  */
 export async function resolveImpersonationAuthority(
-  prisma: Pick<PrismaService, 'profiles' | 'organizations' | '$queryRaw'>,
+  prisma: Pick<PrismaService, 'organizations' | '$queryRaw'> & RoleGrantClient,
   adminId: string,
   targetUserId: string,
   tenantId: string | undefined,
@@ -97,7 +99,16 @@ export async function resolveImpersonationAuthority(
     ImpersonationRoleRow[]
   >`SELECT role, organization_id FROM user_roles WHERE user_id = ${targetUserId} AND (tenant_id = ${effectiveTenantId}::uuid OR tenant_id IS NULL)`;
 
-  const impersonatorRoles = impersonatorRoleRows.filter((row) => {
+  // INV-AUTHZ-350: on the global path the platform label needs a live grant.
+  // Target rows are left whole: they only ever make the rank ceiling stricter.
+  const provenRows = tenantId
+    ? impersonatorRoleRows
+    : await withoutUnprovenPlatformLabels(
+        prisma,
+        adminId,
+        impersonatorRoleRows,
+      );
+  const impersonatorRoles = provenRows.filter((row) => {
     const role = normalizeRole(row.role);
     const qualifies = tenantId
       ? role === APP_ROLES.ADMIN || role === APP_ROLES.OWNER

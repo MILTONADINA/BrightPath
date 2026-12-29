@@ -47,7 +47,6 @@ class SecurityObservationOperation {
       entityId: observationId,
       tenantId: owner.tenantId,
       userId: owner.userId,
-      conflictStrategy: ConflictStrategy.serverWins,
       data: <String, dynamic>{
         'operation': kind,
         'round_id': roundId,

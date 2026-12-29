@@ -11,6 +11,7 @@ import '../offline/sync_queue.dart';
 import '../offline/sync_owner_scope.dart';
 import '../offline/sync_retry_policy.dart';
 import '../offline/sync_replay_scope.dart';
+import '../offline/sync_school_stamp.dart';
 import '../offline/sync_service.dart'
     show CurrentTenantIdProvider, CurrentUserIdProvider, syncQueueProvider;
 import 'file_upload_http.dart';
@@ -30,6 +31,7 @@ export 'file_upload_models.dart'
         FileUploadException,
         FileUploadOfflineException,
         FileUploadNonRetryableException,
+        FileUploadNotSavedException,
         legacyUploadCapabilityKeys;
 export 'file_upload_outbox.dart' show FileUploadOutbox, UploadOutboxDirectory;
 export 'file_upload_protocol.dart'
@@ -121,7 +123,7 @@ class FileUploadService {
     if (!online) {
       _requireOfflineAdmission(NativeCatalogueOperation.fileUploadTransfer);
     }
-    final operation = await _stageAndEnqueue(
+    final (:operation, :kept) = await _stageAndEnqueue(
       file,
       claimed: online,
       context: context,
@@ -150,21 +152,25 @@ class FileUploadService {
         return result;
       });
     } on _FileUploadOwnerChanged catch (error) {
+      if (!kept) await _dropUnkept(operation, error);
       await _pauseForOwnerChange(operation, error);
     } on DioException catch (error) {
+      if (!kept) await _dropUnkept(operation, error);
       if (!_hasCurrentOwner(operation)) {
         await _pauseForOwnerChange(operation, const _FileUploadOwnerChanged());
       }
       final message = _friendlyDioMessage(error);
       if (SyncRetryPolicy.isConnectivityError(error)) {
         await _syncQueue.touchAttempt(operation.id, message);
+        await _syncQueue.settleCustody();
         throw FileUploadOfflineException(
-          '$message. Upload queued for automatic retry.',
+          '$message. The file was not sent; it is saved on this device.',
         );
       }
       await _syncQueue.markFailed(operation.id, message);
       throw FileUploadException(message);
     } catch (error) {
+      if (!kept) await _dropUnkept(operation, error);
       await _syncQueue.markFailed(operation.id, error.toString());
       rethrow;
     }

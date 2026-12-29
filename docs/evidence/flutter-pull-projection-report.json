@@ -1,0 +1,198 @@
+{
+  "first_line": "SCHEMA VERSION 10 TAKEN BY THIS BRANCH",
+  "verdict": "DONE on the host: AC1 to AC6, FR-030 and the FR-016 and FR-017 native row proofs pass; no device proof and no independent review yet",
+  "base": "44978dfb4c",
+  "repair_round_2": {
+    "verifier_report": "verifier-flutter-pull-projection-d0fd45890e.json",
+    "B2": {"red": "capacity refusal labelling a revoked lease or scope: Expected: 'LEASE_REVOKED' / Actual: <null> (overtaken) and 'PARTITION_FENCED' (switched); renewal: Expected: locked / Actual: failed", "mutant": "a label counts only under 403: five tests fail"},
+    "sign_in_rule": {"red": "expired token: Expected: signInRequired / Actual: locked; 401 after sign-out: Expected: empty / a lock record", "mutants": "a 401 locks again: five tests fail; a sign-in step locks: one test fails"},
+    "what_still_locks": "locking codes under any status, a label with an ended lease or scope, and a forbidding 403 (the server states lost school scope that way: sync-helper.service.ts resolvePullScope)",
+    "closed": ["FU1 an expired token locks the partition", "FU2 a 401 after sign-out writes a lock record"],
+    "covering_run": "+1124: All tests passed!",
+    "screen": "one wording line, SIGN_IN_REQUIRED; /offline/preload stays refused under the default rules",
+    "open": [
+      "preload status can read complete after a resync removed the rows (must close before the pull is wired)",
+      "rows under a later-narrowed approval stay (before a second approval version)",
+      "F4: a first activation removes other owners' rows but keeps their cursor",
+      "FU3: a locked record with no descriptor is labelled DESCRIPTOR_UNREADABLE, not the revocation",
+      "FU4: a renewal answered ACTIVE after a revocation reports renewed while the partition stays locked",
+      "each FR-031 (AC-n) title credits the whole row alone; one title naming both ids should prove it and the others drop the label",
+      "unchanged from base: the retained-report client purges its copy on any server error, a 401 included, which the sign-in rule would call a loss"
+    ]
+  },
+  "repair_round_1_school_change": {
+    "source": "verifier probes on fdc8f7bf3d, relayed by the CTO",
+    "a_first_pull_across_a_school_change": {"red": "Expected: PullOutcome.fenced / Actual: PullOutcome.applied", "cause": "hydration wipes the old school's data before it publishes the new school; the held fence still named the old school and the wiped copy looked untouched", "fix": "the fence is held in the same tick a re-hydration starts and released by the next activation", "mutant": "hold() does not hold: AC-7 and the reload test fail"},
+    "b_revocation_after_a_school_switch": {"red": "Expected: 'SYNC.LEASE.REVOKED' / Actual: 'PARTITION_FENCED' (five writers), and Actual: <null> with nothing stored", "fix": "lost authority is recorded before any fence check; it replaces a weaker lock and leaves a locked record when nothing is stored", "mutant": "pull revocation behind the fence check: AC-8 refused pull and the nothing-stored test fail; no record when nothing is stored: three tests fail"},
+    "covering_run": "+1055: All tests passed!",
+    "changed_expectation": "a late preload with nothing stored returned SYNC.PRELOAD.SCOPE_REVOKED; it now returns the real revocation code, because the record now exists",
+    "consequence": "a 401 or 403 on a partition with nothing stored now leaves it locked until a preload succeeds or the store is wiped, as it already did where a descriptor existed",
+    "consequence_of_the_hold": "an answer that arrives while the session is re-established is dropped, even for the same school; the next request fetches it again"
+  },
+  "repair_round_1_follow_up": {
+    "stale_page": {"red": "a two page preload of a dataset stale: Expected: <2> / Actual: <1>", "green": "passes; the loop is run once per state a page can write", "commit": "e7d3c31e0c"},
+    "late_resync_refusal": {"decision": "CTO: dropped against a replaced copy; a refusal for lost authority applies however late", "red": "Expected: PullOutcome.incomplete / Actual: PullOutcome.fullResyncRequired (two tests)", "green": "passes; a late revocation still locks", "commit": "bf420617ea"},
+    "row_titles": {"titles": "FR-031 (AC-1) to (AC-6) in pull_projection_revocation_test.dart", "commit": "14e1af31d6"},
+    "mutants_killed_on_this_head": ["AC-1 preload commit skips the copy check", "AC-1 and AC-2 revocations ignored", "AC-3 and AC-6 writes ignored", "AC-4 a locked copy is never refreshed"],
+    "covering_run": "+1045: All tests passed!",
+    "limit": "superseded by repair_round_1_school_change: a revocation now applies after a switch too"
+  },
+  "repair_round_1": {
+    "verifier_report": "verifier-flutter-pull-projection-57617781bc.json (FIX at 57617781bc)",
+    "merged_first": "5bb81c0069, the dev Flutter test fix",
+    "rule": "An answer to a pull or preload applies only to the copy it was asked from: inside the transaction that writes, no lost authority observed, no new lock and no other committed write since the request was sent. PulledCopyStates (schema 10) counts writes and revocations per partition, so a revocation counts even when no descriptor is stored.",
+    "findings": [
+      {"id": "B1", "red": "Expected: 'SYNC.LEASE.REVOKED' / Actual: <null> (late preload wrote rows and cleared the lock)", "green": "pull_projection_revocation_test.dart 00:00 +10: All tests passed!", "mutants_killed": ["preload commit skips the copy check", "a revocation is not counted", "a late refusal label recorded unchecked", "no check between preload pages"], "commit": "b0b7e40d60"},
+      {"id": "F1 tenant half of the owner purge", "red": "under the mutant owner prefix without tenant: Expected: empty / Actual: {'students/s9': ...}", "green": "resync tests pass", "commit": "6c2894cfe4"},
+      {"id": "F2 bootstrap pull overtaken by a preload", "red": "Expected: PullOutcome.incomplete / Actual: PullOutcome.applied; other order Expected: 'CURSOR_GAP' / Actual: <null>", "green": "both orders and the between-pages case pass", "mutants_killed": ["writes ignored by the rule"], "commit": "b0b7e40d60"},
+      {"id": "F3 token refresh empties the copy", "red": "Expected: <1> / Actual: <0>", "green": "pull_projection_refresh_test.dart 00:00 +3: All tests passed!", "mutants_killed": ["the refresh hold never applies"], "commit": "4b992e1c0a"},
+      {"id": "F5 FR-016 row proof", "red": "server revocation ignored: Expected: PullOutcome.locked / Actual: PullOutcome.applied at rows_c line 229", "green": "feature57_native_rows_c_test.dart passes", "also": "tenant switch now goes through switchActivePartition; one-sentence tests no longer carry FR-016 or FR-017", "commit": "6c2894cfe4"}
+    ],
+    "covering_run": "+1037: All tests passed!",
+    "analyze": "No issues found!",
+    "screens_touched": "none; no new reason code (CURSOR_GAP and the revocation codes already have wording)",
+    "also_closed": "F6: the preload's descriptor observation is inside the fenced transaction",
+    "still_open": [
+      "F4: a first activation removes other owners' rows but keeps their cursor",
+      "preload status can read complete after a resync removed the rows",
+      "a revocation with no stored descriptor stops answers in flight but records no lock for a later reader",
+      "rows under a later-narrowed approval stay until the partition is purged"
+    ],
+    "proposed_clause": "features/ is outside this round's lane. Proposed for feature 57: an answer to a pull or preload MUST apply only to the copy it was requested from; a revocation observed or a write committed after the request was sent discards it."
+  },
+  "items": [
+    {"item": "pulled_rows table keyed by partition key, table name and row id; schema 9 to 10", "state": "FULLY CODED"},
+    {"item": "Drift sink: upsert, tombstone, purge by partition inside the caller's transaction", "state": "FULLY CODED"},
+    {"item": "approval provider, empty by default; only approved tables and columns stored (FR-030)", "state": "FULLY CODED"},
+    {"item": "row and byte bounds, fence before commit, purge on resync and owner change", "state": "FULLY CODED"},
+    {"item": "a page that arrives after the partition moved on (newer pull, resync, preload purge or revocation) is dropped", "state": "FULLY CODED"}
+  ],
+  "changed_expectations": [
+    {"file": "apps/flutter/test/core/database/app_database_test.dart", "change": "schemaVersion 9 to 10 (line 30) and the test name on line 29", "reason": "the new pulled_rows table", "note": "line 29 was not listed by the CTO; its name states the same number"},
+    {"file": "apps/flutter/test/core/offline/fr_005_offline_operation_records_test.dart", "change": "schemaVersion 9 to 10 (line 246)", "reason": "the new pulled_rows table"},
+    {"file": "apps/flutter/test/core/offline/intent/fr010_partitioned_offline_storage_test.dart", "change": "schemaVersion 9 to 10 (line 15) and the test name on line 13", "reason": "the new pulled_rows table"},
+    {"file": "apps/flutter/test/sync/feature57_native_rows_b_2_test.dart", "change": "schemaVersion 9 to 10 (line 155)", "reason": "the new pulled_rows table"}
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-016 and FR-030, features/feature-57-api-sync.md",
+      "test": "test/core/offline/pull/pull_projection_admission_test.dart :: with no approval the production providers refuse a pull before any request and write nothing",
+      "red": "before code: Error when reading 'lib/core/offline/pull/pull_projection.dart': No such file or directory; mutant non-empty default: Expected: empty / Actual: Set:['students']; mutant store every column: a pulled row is stored with the approved columns only [E]",
+      "green": "00:00 +3: All tests passed!",
+      "code": "lib/features/offline_preload/providers/offline_preload_providers.dart; lib/core/offline/pull/pull_projection.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-016 and FR-017",
+      "test": "test/core/offline/pull/pull_projection_commit_test.dart :: a failure halfway through a tombstone page keeps the old cursor and rows across a restart; a checkpoint that cannot be written keeps none of the page",
+      "red": "mutant no transaction: both tests [E], 00:00 +3 -2: Some tests failed.",
+      "green": "00:00 +5: All tests passed!",
+      "code": "lib/core/offline/pull/pull_client.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-016",
+      "test": "test/core/offline/pull/pull_projection_partition_test.dart :: a tombstone leaves a partition that differs only by <part> untouched",
+      "red": "each of principal, tenant, school, dataset, schema version and role profile removed from PullPartition.key fails its own test, 00:00 +6 -1; tombstone without the partition filter: +1 -6",
+      "green": "00:00 +7: All tests passed!",
+      "code": "lib/core/offline/pull/pull_partition.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-016 and FR-017",
+      "test": "test/core/offline/pull/pull_projection_commit_test.dart :: replaying the same page changes nothing; rows and changes sharing one timestamp are all applied",
+      "red": "mutant insertOrIgnore: Expected: contains 'Changed'; mutant plain insert: replaying the same page changes nothing [E]",
+      "green": "00:00 +5: All tests passed!",
+      "code": "lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-017 and FR-003",
+      "test": "test/core/offline/pull/pull_projection_resync_test.dart (9 tests)",
+      "red": "new sink, unchanged client: Expected: PullOutcome.fenced / Actual: PullOutcome.applied; 00:00 +1 -7: Some tests failed. Session-loss mutant: +8 -1",
+      "green": "00:00 +9: All tests passed!",
+      "code": "lib/core/offline/pull/partition_switch.dart; lib/core/offline/pull/pull_client.dart"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-001, FR-004 and FR-030",
+      "test": "test/core/database/app_database_migration_test.dart; test/core/database/pulled_rows_custody_test.dart; test/core/offline/pull/pull_projection_bounds_test.dart",
+      "red": "upgrade step removed: no such table: pulled_rows; wipe skipping the table (temporary, restored): Expected: empty; unchanged client: Expected: PullOutcome.incomplete / Actual: PullOutcome.applied",
+      "green": "migration 00:00 +5; sign-out 00:00 +1; bounds 00:00 +8: All tests passed!",
+      "code": "lib/core/database/app_database.dart; lib/core/offline/pull/drift_pull_page_sink.dart; lib/features/offline_preload/data/preload_page_commit.dart"
+    },
+    {
+      "criterion": "ROW FR-016",
+      "clause": "FR-016",
+      "test": "test/sync/feature57_native_rows_c_test.dart :: BP-OFFLINE-PULL-001 FR-016 ...",
+      "red": "before the guard: line 170 Expected: PullOutcome.incomplete / Actual: PullOutcome.applied. Mutants, each +5 -1 or +4 -2: overtaken cursor not checked (line 170); revocation not rechecked (218); school left out of the key (130); no transaction (101); tombstone bound ignored (155); transaction ignores the fence (200); purge does nothing (101)",
+      "green": "00:00 +6: All tests passed!",
+      "code": "lib/core/offline/pull/pull_client.dart; lib/core/offline/pull/pull_currency.dart"
+    },
+    {
+      "criterion": "ROW FR-017",
+      "clause": "FR-017",
+      "test": "test/sync/feature57_native_rows_c_test.dart :: BP-OFFLINE-PULL-001 FR-017 ...",
+      "red": "behaviour from round one, so mutants: school left out of the key (line 302); no transaction (270); unasked tombstones obeyed (289); transaction ignores the fence (333); purge does nothing (310)",
+      "green": "00:00 +6: All tests passed!",
+      "code": "lib/core/offline/pull/*"
+    },
+    {
+      "criterion": "ROW FR-030",
+      "clause": "FR-030",
+      "test": "test/core/offline/pull/pull_projection_approval_row_test.dart",
+      "red": "mutants: bounds not enforced (line 154 Expected: incomplete / Actual: applied); unapproved columns stored (line 152); a default approval exists (a request reached _CountingApi.post)",
+      "green": "00:00 +1: All tests passed!",
+      "code": "lib/core/offline/pull/pull_projection.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    }
+  ],
+  "row_proof_scope": "The FR-016 and FR-017 native titles prove the device's duties with only the server answer faked. The server's duties (cursor binding, denial for another school or tenant, the resync instruction) are titled FR-016 and FR-017 in backend/src/sync; I read those tests and did not run them.",
+  "checks": {
+    "flutter_analyze_whole_app": "No issues found!",
+    "covering_run": "+313: All tests passed!",
+    "spec_reading_scripts": "check-third-party-source-text, check-masterpiece-lifecycle, profile-r2-per-id-traceability: tests 56, pass 56, fail 0"
+  },
+  "commits": ["f5fabb7258", "eab520d391", "61b7c2e286", "e22b97eb64", "58394f2c15", "35890956d1", "7e01bf0aa8", "644f9fd7cf", "the commit that updates this file"],
+  "owner_question_answered_by_cto": "Nothing changes in code: no dataset is approved by default (AC1). Which datasets the phone may keep is named only by a release profile.",
+  "proposal_for_the_release_profile": {
+    "status": "PROPOSAL ONLY, not an enabled list; nothing in code reads it",
+    "teacher": "own classes' roster (name, admission number, class) and own timetable",
+    "guardian_or_student": "own timetable and own published grades",
+    "never_offline": "health, conduct or finance data",
+    "retention": "until the term ends or 14 days after the last sync, whichever is first",
+    "not_built": "no retention expiry exists for pulled rows: the approval has no term-end or 14-day field. A profile that adopts this needs that mechanism first."
+  },
+  "picks_for_the_owner": [
+    "A page over an approved bound keeps the old rows and cursor and locks the partition, as preload already did; no further pull is sent until a preload writes a fresh descriptor.",
+    "A revocation keeps the rows and locks; it does not purge.",
+    "An approval must name columns, a row bound per table and a byte bound per partition. No value is supplied.",
+    "Purging a partition also drops its pull cursor, so a cursor never outlives its rows."
+  ],
+  "open_points_for_the_first_reader_or_caller": [
+    "OPEN: a resync or full pull purges rows preload wrote, including attendance and messages, while the preload descriptor can still read complete. It must be marked stale (FR-001).",
+    "OPEN: a revocation observed with no descriptor stored records no lock, so a reader must show nothing unless an unlocked descriptor exists for the partition.",
+    "OPEN: rows stored under an approval later narrowed or withdrawn stay until the partition is purged.",
+    "CLOSED in this round: no clause stated the approval rule; it is now FR-030."
+  ],
+  "what_the_other_owners_must_add": [
+    "Join: whichever branch taking schema version 10 merges second renumbers its step and its pins.",
+    "Roadmap: FR-030 is a new requirement row in feature 57; run the census enrich so the counter sees it.",
+    "DenyingPullPageSink now has no user in lib; test/sync/feature57_native_rows_a_test.dart still uses it, so it stays."
+  ],
+  "not_done": [
+    "No device, emulator or build: SQLCipher file and upgrade on a real install are unproven.",
+    "Independent verifier and verification-gatekeeper review: a builder may not start agents.",
+    "Full Flutter suite, coverage floor and integration flows (VERIFICATION.md F2 to F4): not run.",
+    "Byte bound counts stored row JSON only, not keys or indexes."
+  ],
+  "notes": [
+    "git prints 'warning: unable to find all commit-graph files' in this checkout: a cached split commit-graph layer is missing. Status, log and commit work; I did not rewrite .git."
+  ],
+  "lessons": [
+    "The launch correction said the checkout did not exist; it did. Stopped, then reused on the CTO's order.",
+    "An edit hook reformats Dart, so restoring a mutant by exact string can fail. git status after every mutant catches it.",
+    "Titles with an id and an FR label credit the whole row; labels were removed from tests that prove one sentence.",
+    "Round one tested switching, purging and crashing but not an answer arriving after the partition moved on; writing the whole-row proof found it."
+  ]
+}

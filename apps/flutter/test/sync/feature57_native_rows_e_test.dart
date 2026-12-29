@@ -1,11 +1,18 @@
-// Feature 57 (API sync / offline) native row proof: FR-025 end to end.
+// Feature 57 (API sync / offline): FR-025 end to end. Neither test credits the
+// row: its reset-warning leg is not proven under the release policy.
 //
-// The PRODUCTION SyncStatusBanner is mounted with the PRODUCTION
-// connectivityProvider -> isOnlineProvider -> syncDisplayStatusProvider chain,
-// the real authenticated reachability probe through ApiClient, and a real
-// Drift-backed SyncQueueManager. Only the platform interface report (Wi-Fi
-// present), the HTTP answer of the NestJS probe and the 409 answer are
-// substituted.
+// The PRODUCTION SyncStatusBanner is mounted as the app mounts it
+// (MaterialApp.builder) with the PRODUCTION connectivityProvider ->
+// isOnlineProvider -> syncDisplayStatusProvider chain, the real authenticated
+// reachability probe through ApiClient, and a real Drift-backed
+// SyncQueueManager.
+//
+// Status half (first test): the platform interface report (Wi-Fi present), the
+// HTTP answer of the NestJS probe, the 409 answer, the signed-in user and the
+// legacy secure storage are substituted; the repair policy is the release one.
+//
+// NOT_PROVEN (second test): it also substitutes the router, the HTTP answer of
+// the repair advisory and a repair policy that permits a reset.
 
 import 'dart:async';
 
@@ -21,6 +28,9 @@ import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_queue_lock.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
+import 'package:brightpath/core/router/app_router.dart' show routerProvider;
+import 'package:brightpath/features/sync_repair/sync_repair_policy.dart';
+import 'package:brightpath/features/sync_repair/sync_routes.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart'
@@ -30,6 +40,7 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../helpers/fake_auth_notifier.dart';
 import '../helpers/fake_secure_storage.dart';
@@ -48,8 +59,9 @@ SyncOperation _attendance(String id, {String owner = 'teacher-a'}) =>
       recordId: id,
     ).copyWith(id: id, organizationId: 'org-a');
 
-/// The NestJS side of the authenticated probe: up answers 200, down answers
-/// nothing (connection error), exactly like Wi-Fi with an unreachable server.
+/// The NestJS side of the authenticated probe and the repair advisory: up
+/// answers, down answers nothing (connection error), exactly like Wi-Fi with an
+/// unreachable server.
 ApiClient _nestJs(bool Function() up, List<String> probed) {
   final api = ApiClient(storage: FakeSecureStorage());
   api.dio.interceptors.insert(
@@ -57,7 +69,23 @@ ApiClient _nestJs(bool Function() up, List<String> probed) {
     InterceptorsWrapper(
       onRequest: (options, handler) {
         probed.add(options.path);
-        if (up()) {
+        if (up() && options.path == '/sync/repair-advisories') {
+          final body = Map<String, dynamic>.from(options.data as Map);
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 201,
+              data: <String, dynamic>{
+                'advisory_id': 'advisory-1',
+                'intent_id': body['intent_id'],
+                'unsynced_count': body['unsynced_count'],
+                'disclosed_rpo': body['disclosed_rpo'],
+                'acknowledged_at': '2026-12-23T00:00:00.000Z',
+                'recovery_of_lost_bytes': 'NOT_CLAIMED',
+              },
+            ),
+          );
+        } else if (up()) {
           handler.resolve(
             Response<void>(requestOptions: options, statusCode: 200),
           );
@@ -115,11 +143,11 @@ void main() {
   });
 
   testWidgets(
-    '$_req FR-025: Wi-Fi with NestJS unreachable never shows synchronized, '
-    'pending, syncing and one conflict keep all-changes-synced false, and a '
-    'destructive reset warns accessibly before discarding only own work',
+    '$_req FR-025 NOT_PROVEN (the reset warning is unproven: the release '
+    'default denies the reset): Wi-Fi with NestJS unreachable never shows '
+    'synchronized, pending, syncing and one conflict keep all-changes-synced '
+    'false',
     (tester) async {
-      final semantics = tester.ensureSemantics();
       var serverUp = false;
       final probed = <String>[];
       final db = AppDatabase(NativeDatabase.memory());
@@ -140,6 +168,7 @@ void main() {
               () => FakeAuthNotifier(
                 fakeUserId: 'teacher-a',
                 fakeTenantId: _tenant,
+                fakeOrganizationId: 'org-a',
               ),
             ),
             apiClientProvider.overrideWithValue(
@@ -148,10 +177,11 @@ void main() {
             syncQueueProvider.overrideWithValue(queue),
             syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
           ],
-          child: const MaterialApp(
+          child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: SyncStatusBanner(child: Scaffold(body: Text('App'))),
+            builder: (context, child) => SyncStatusBanner(child: child!),
+            home: const Scaffold(body: Text('App')),
           ),
         ),
       );
@@ -199,8 +229,83 @@ void main() {
       expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
       expect(find.text(_en.syncStatusSynchronized), findsNothing);
 
-      // 6. Destructive reset: an accessible live-region warning first.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+      await tester.runAsync(db.close);
+    },
+  );
+
+  testWidgets(
+    '$_req FR-025 NOT_PROVEN (the release default denies the reset, so its '
+    'warning is reached only under a permitting repair policy, which is not a '
+    'row proof): a destructive reset warns accessibly before discarding only '
+    'own work',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      var serverUp = false;
+      final probed = <String>[];
+      final db = AppDatabase(NativeDatabase.memory());
+      final queue = SyncQueueManager(
+        persistence: SyncQueueDriftStore(
+          database: db,
+          legacyStorage: FakeSecureStorage(),
+          mayReplay: (_) => true,
+        ),
+        lock: SyncQueueLock(database: db),
+      );
+      await tester.runAsync(queue.init);
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => const Scaffold(body: Text('App')),
+          ),
+          ...syncRoutes,
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(
+              () => FakeAuthNotifier(
+                fakeUserId: 'teacher-a',
+                fakeTenantId: _tenant,
+                fakeOrganizationId: 'org-a',
+              ),
+            ),
+            apiClientProvider.overrideWithValue(
+              _nestJs(() => serverUp, probed),
+            ),
+            syncQueueProvider.overrideWithValue(queue),
+            syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
+            routerProvider.overrideWithValue(router),
+            syncRepairPolicyProvider.overrideWithValue(
+              const SyncRepairPolicy(resetFailed: true),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => SyncStatusBanner(child: child!),
+          ),
+        ),
+      );
+      Future<void> settleProbe() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+      }
+
+      // Destructive reset: an accessible live-region warning first.
+      await settleProbe();
       await tester.runAsync(() async {
+        await queue.enqueue(_attendance('own-1'));
         await queue.enqueue(_attendance('own-failed'));
         await queue.enqueue(_attendance('foreign-failed', owner: 'teacher-b'));
         await queue.markFailed('own-failed', 'rejected', permanent: true);
@@ -209,6 +314,25 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Discard'));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      Future<void> openWarning() async {
+        await tester.tap(find.byKey(const ValueKey('repair-reset')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      }
+
+      Future<void> confirmAndWait() async {
+        await tester.tap(
+          find.widgetWithText(FilledButton, _en.syncRepairResetConfirm),
+        );
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+        }
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      }
+
+      await openWarning();
       final warning = find.textContaining('Warning:');
       expect(warning, findsOneWidget);
       final text = tester.widget<Text>(warning).data!;
@@ -224,13 +348,17 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       expect(queue.all, hasLength(3));
 
-      await tester.tap(find.text('Discard'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      // NestJS is still unreachable: no acknowledgement, so nothing is deleted.
+      await openWarning();
+      await confirmAndWait();
+      expect(find.text(_en.syncRepairAdvisoryFailed), findsOneWidget);
+      expect(queue.all, hasLength(3));
+
+      // Once NestJS acknowledges, only the signed-in owner failed work goes.
+      serverUp = true;
+      await settleProbe();
+      await openWarning();
+      await confirmAndWait();
       expect(
         queue.all.map((op) => op.id),
         unorderedEquals(['own-1', 'foreign-failed']),

@@ -173,6 +173,7 @@ export class MessagesSendService {
       tenantId,
       content,
       suppressed,
+      message.id,
       covered,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
@@ -187,12 +188,13 @@ export class MessagesSendService {
     tenantId: string,
     content: string,
     suppressedRecipientIds: ReadonlySet<string> = new Set(),
+    messageId?: string,
     covered?: ReadonlySet<string>,
   ) {
     await notifyConversationRecipients(
       this.prisma,
       pushOnlyTo(this.notificationService, covered),
-      { conversationId, senderId, tenantId, content },
+      { conversationId, senderId, tenantId, content, messageId },
       suppressedRecipientIds,
     );
   }

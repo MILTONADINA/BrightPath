@@ -240,36 +240,21 @@ describe('UsersRolesAdminService', () => {
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
 
-    it('allows PLATFORM_ADMIN to grant platform_admin to a tenant member', async () => {
+    it('refuses a platform_admin label filed in the tenant as the granting authority (INV-AUTHZ-350)', async () => {
       asActorRoles('platform_admin');
       mockPrisma.user_roles.findFirst.mockResolvedValue(null);
-      mockPrisma.user_roles.create.mockResolvedValue({
-        id: 'r-pa',
-        role: 'platform_admin',
-        tenant_id: 'tenant-1',
-      });
+      mockPrisma.user_roles.create.mockClear();
 
-      await service.assignRole(
-        'user-1',
-        'platform_admin',
-        'tenant-1',
-        'platform-1',
-      );
+      await expect(
+        service.assignRole(
+          'user-1',
+          'platform_admin',
+          'tenant-1',
+          'platform-1',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
-      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
-        data: {
-          user_id: 'user-1',
-          tenant_id: 'tenant-1',
-          organization_id: null,
-          role: 'platform_admin',
-        },
-        select: {
-          id: true,
-          role: true,
-          tenant_id: true,
-          organization_id: true,
-        },
-      });
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
   });
 

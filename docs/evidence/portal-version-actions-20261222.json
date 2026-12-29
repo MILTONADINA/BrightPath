@@ -1,0 +1,85 @@
+{
+  "verdict": "PARTIAL",
+  "base": "3765a83ea0",
+  "branch": "feature/portal-version-actions-20261222",
+  "scope_decision": "The task's While you work rule requires stopping an action when its existing client or page is outside the lane. Both existing module clients are flat files in apps/portal/src/lib/api/, not descendants of the permitted academic-versions/ or locale-policy/ directories. No client was moved, duplicated or edited to bypass that rule.",
+  "actions": [
+    {
+      "id": "J046",
+      "status": "stopped",
+      "wired": false,
+      "reason": "Existing client apps/portal/src/lib/api/academic-versions.ts is outside the lane.",
+      "page": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:24",
+      "handler": "backend/src/academic-versions/academic-cohort-version.controller.ts:86",
+      "capability": "BP-ACADEMIC-COHORT-001 (controller line 62)",
+      "dto": "RecordBoundaryCohortSupersedeDto",
+      "response": "RecordBoundaryCohortViewDto (controller line 91)"
+    },
+    {
+      "id": "J047",
+      "status": "stopped",
+      "wired": false,
+      "reason": "Existing client apps/portal/src/lib/api/academic-versions.ts is outside the lane.",
+      "page": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:30",
+      "handler": "backend/src/academic-versions/academic-assignment-version.controller.ts:75",
+      "capability": "BP-ACADEMIC-ASSIGNMENT-001 (controller line 54)",
+      "dto": "RecordBoundaryAssignmentSupersedeDto"
+    },
+    {
+      "id": "J048",
+      "status": "stopped",
+      "wired": false,
+      "reason": "Existing client apps/portal/src/lib/api/academic-versions.ts is outside the lane.",
+      "page": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:30",
+      "handler": "backend/src/academic-versions/academic-assignment-version.controller.ts:93",
+      "capability": "BP-ACADEMIC-ASSIGNMENT-001 (controller line 54)",
+      "dto": "RecordBoundaryAssignmentEndDto"
+    },
+    {
+      "id": "J049",
+      "status": "stopped",
+      "wired": false,
+      "reason": "Existing client apps/portal/src/lib/api/locale-policy.ts is outside the lane.",
+      "page": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:26",
+      "handler": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:75",
+      "operation": "LOCALE_LEVEL_STRUCTURE_SUPERSEDE",
+      "capability": "academic.level.write (locale-policy-operations.catalogue.ts:42)",
+      "dto": "LocalePolicySupersedeLevelStructureDto",
+      "response": "LocalePolicyLevelStructureDto (controller line 80)"
+    },
+    {
+      "id": "J050",
+      "status": "stopped",
+      "wired": false,
+      "reason": "Existing client apps/portal/src/lib/api/locale-policy.ts is outside the lane.",
+      "page": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:37",
+      "handler": "backend/src/locale-policy/locale-policy-subject.controller.ts:72",
+      "operation": "LOCALE_SUBJECT_SUPERSEDE",
+      "capability": "academic.subject.write (locale-policy-operations.catalogue.ts:63)",
+      "dto": "LocalePolicySupersedeSubjectDto",
+      "response": "LocalePolicySubjectDto (controller line 77)"
+    }
+  ],
+  "files": ["docs/evidence/portal-version-actions-20261222.json"],
+  "tests": [],
+  "break_and_restore_proofs": [],
+  "catalogue_entries_needed": [
+    {"id": "J046", "enabled_screen": "/academic/cohort-versions", "binding": "POST /api/v1/academic/cohorts/:cohortKey/supersede", "requirement": "BP-ACADEMIC-COHORT-001"},
+    {"id": "J047", "enabled_screen": "/academic/staff-assignments", "binding": "POST /api/v1/academic/assignments/:assignmentKey/supersede", "requirement": "BP-ACADEMIC-ASSIGNMENT-001"},
+    {"id": "J048", "enabled_screen": "/academic/staff-assignments", "binding": "POST /api/v1/academic/assignments/:assignmentKey/end", "requirement": "BP-ACADEMIC-ASSIGNMENT-001"},
+    {"id": "J049", "enabled_screen": "/settings/locale-policy/level-structures", "binding": "POST /api/v1/academic/level-structures/:id/supersede", "requirement": "BP-ACADEMIC-LEVEL-001"},
+    {"id": "J050", "enabled_screen": "/settings/locale-policy/subjects", "binding": "POST /api/v1/academic/subject-versions/:id/supersede", "requirement": "BP-ACADEMIC-SUBJECT-001"}
+  ],
+  "catalogue_note": "Required binding/screen identities, not a claim that entries are absent. Before release, confirm typed release-catalogue mapping and exact manifest admission, enumerate these screens in the approved profile, and include all page read dependencies. No catalogue, profile or enabled-screen list was edited; no activation is authorized by this task.",
+  "follow_ups": [
+    "Authorize apps/portal/src/lib/api/academic-versions.ts and apps/portal/src/lib/api/locale-policy.ts explicitly, or provide an approved client integration path before resuming implementation.",
+    "Resume DTO/response and generated-operation discovery, then implement and test all five transitions, including capability visibility, retained stale drafts, history and break-and-restore proofs."
+  ],
+  "unrun": [
+    "Dependency installation, action tests, mutation proofs, portal typecheck and portal ESLint: all actions stopped at the client lane prerequisite; only this evidence document changed.",
+    "Backend, browser, Docker, release and production gates: no implementation or activation performed."
+  ],
+  "LESSONS": [
+    "Lane mismatch | stopped each affected action | brief permits API subdirectories but existing module clients are sibling .ts files | preflight existing page imports against lane globs before edits | git ls-files confirms both flat client paths"
+  ]
+}

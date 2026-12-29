@@ -40,6 +40,9 @@ import {
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -50,6 +53,9 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
+import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
+import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
+import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -87,7 +93,16 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  // Path school guard, then the service's live school_administrator grant at
+  // that school (assertNominationReader, nominationAuthority).
+  | 'NominationIssuerAuthority'
+  // Path school guard, then the live school_administrator grant at that school
+  // re-read inside the grant transaction (capabilityIssuer).
+  | 'CapabilityIssuerAuthority'
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
+  | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
+  | 'ParticipationDefinitionApprover'; // lifecycle service assertApprover in all four methods
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -99,18 +114,29 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
+  // Wiring wave a2 adds eight school-scoped routes, decided as named below.
   LocalePolicyCapabilityGuard: 7,
+  // The three approver naming routes (feature-30 FR-039).
+  NominationIssuerAuthority: 3,
+  // School capability grant and withdrawal (feature-30 FR-086).
+  CapabilityIssuerAuthority: 2,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  InstitutionRulesCapabilityGuard: 3,
+  NamedApproverOnWrite: 1,
+  ParticipationDefinitionApprover: 4,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// Approver naming adds its three school-path routes: 119 -> 122 (measured).
+// School capability grants add their two: 122 -> 124 (measured).
+// Wiring wave a2 adds eight on top: 124 -> 132.
+const CATALOGUED_TENANT_ROUTES = 132;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -131,6 +157,16 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  if (
+    r.controller === ApproverNominationsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'NominationIssuerAuthority';
+  if (
+    r.controller === SchoolCapabilityGrantsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (
@@ -144,6 +180,12 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (guards.includes(InstitutionRulesCapabilityGuard))
+    return 'InstitutionRulesCapabilityGuard';
+  if (r.handler === AcademicProgrammeController.prototype.publish)
+    return 'NamedApproverOnWrite';
+  if (r.controller === ParticipationDefinitionController)
+    return 'ParticipationDefinitionApprover';
   return 'NONE';
 }
 

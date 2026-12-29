@@ -1,14 +1,15 @@
 {
   "verdict": "ACCEPT",
   "head": "e2c9067a1ff717d52367dea76dc0333919f7239f",
-  "base_note": "Pinned head checked. origin/dev is now 76dd5762a5; of the locale screens, academic/versions, the locale API wrapper, the locale tests and feature-24, only feature-24 differs between 663dc5a435 and it (42 added lines, not read). The verdict is on e2c9067a1f.",
+  "base_note": "Pinned head checked. origin/dev is now 76dd5762a5; of the locale screens, academic/versions, the locale API wrapper, the locale tests and feature-24, only feature-24 differs between 663dc5a435 and it (42 added lines: record lifecycles LC-001 to LC-008; they do not touch FR-006, BM-141 or BM-157). The verdict is on e2c9067a1f.",
   "verdict_basis": "Criteria 1 and 2 hold. The gap in criterion 3 is real, rated MEDIUM: nothing false is stated, no input is lost while the screen stays open, and it opens no second write.",
   "method": "Read the diff against dev (product and test files), both screens, degradedRules.ts, both read hooks, the shared action and its callers, and the query-core 5.108.4 state reducer. Ran the listed tests one file per command and the portal type check. No probe, mutant or new test. No MCP tool or connector call. No product file, test or check changed.",
   "criteria": [
     {
       "criterion": "1. No empty list is shown from a stale or failed read on either screen",
       "result": "HOLDS",
-      "evidence": "The sentence needs listCurrent && !isFetching && rows.length === 0 (LevelStructuresPage.tsx:174, SubjectVersionsPage.tsx:197). listCurrent = online && isSuccess && asked in this online period (degradedRules.ts:70). Failed first read: isSuccess is false (by reading). Failed refetch after success: query.ts:1002-1019 sets status 'error' and keeps the data, so isSuccess is false; a new fetch over existing data keeps that status (fetchState, same file). Offline: online is false. The new test runs offline, the re-read in flight and the failed re-read on both screens. The page overrides the app defaults that would keep a cached answer (staleTime 0, refetchOnMount 'always', degradedRules.ts:47-48); there is no placeholderData default."
+      "evidence": "The sentence needs listCurrent && !isFetching && rows.length === 0 (LevelStructuresPage.tsx:174, SubjectVersionsPage.tsx:197). listCurrent = online && isSuccess && asked in this online period (degradedRules.ts:70). Failed first read: isSuccess is false (by reading). Failed refetch after success: query.ts:1005-1020 sets status 'error' and keeps the data, so isSuccess is false; a new fetch over existing data keeps that status (fetchState, query.ts:1069-1073). Offline: online is false. The new test runs offline, the re-read in flight and the failed re-read on both screens. The page overrides the app defaults that would keep a cached answer (staleTime 0, refetchOnMount 'always', degradedRules.ts:50-51); there is no placeholderData default.",
+      "not_an_empty_list_but_implied": "Two things remain, both predating this last commit: the 'Create the first version' heading shown from a cached empty list (LevelStructuresPage.tsx:202) and the helper 'No variant is available for this institution type yet.' after a failed variants read."
     },
     {
       "criterion": "2. The shared VersionTransitionAction change alters no other screen",
@@ -26,11 +27,11 @@
       "severity": "MEDIUM",
       "answer_to": 3,
       "finding": "A lost or 5xx create followed by a failed re-read hides 'We could not confirm' until 'Reload the list' succeeds; likely on a bad connection, which is the case that produces the lost answer.",
-      "limits": "Entries, intent id and the unconfirmed flag are page state, so they survive: on Subjects the form and warning return after a successful reload. On Levels, if the write committed, the reload shows the version and the form and warning never return; saveUnconfirmed stays true and is passed to useUnsavedDraft (LevelStructuresPage.tsx:100), so the leave-the-screen guard stays on for a saved structure until the screen is left. No button can write while the form is hidden. If the person leaves and returns, the intent is lost; the server duplicate checks then apply (reported by the earlier verifier, not re-read here)."
+      "limits": "Entries, intent id and the unconfirmed flag are page state, so they survive: on Subjects the form and warning return after a successful reload. On Levels, if the write committed, the reload shows the version and the form and warning never return; saveUnconfirmed stays true and is passed to useUnsavedDraft (LevelStructuresPage.tsx:100), so the leave-the-screen guard stays on for a saved structure until the screen is left. No button can write while the form is hidden. If the person leaves and returns, the intent is lost; the server duplicate checks then apply (reported by the earlier verifier, not re-read here). The leave guard also stays on when the first re-read succeeds, not only after a failed one; the typed draft keeps it on too (useUnsavedDraft.ts:13)."
     }
   ],
   "follow_ups": [
-    "Render the unconfirmed warning outside the form, or gate the form on having had a successful read rather than on the last read's status. Clear saveUnconfirmed when a later read shows the level structure.",
+    "Untested suggestion: keep the unconfirmed warning on screen when the form is hidden. On Levels, when a later read shows the structure, clear saveUnconfirmed and mark or clear the draft, both of which hold the leave guard.",
     "In-force sentences are not gated on isFetching: after a confirmed first create, 'No level structure version is in force on <date>' (and 'Subjects in force on <date>: 0') from the earlier answer can stand beside the confirmation until the re-read answers. Not a list claim.",
     "LevelStructuresPage.tsx:202: 'Create the first version' follows structures.isSuccess, so it shows from a cached empty list offline or during a re-read; its Save is disabled there.",
     "VersionTransitionAction.tsx:67 calls onConfirmed inside the try: a callback that threw would show a confirmed write as failed. Today's two callbacks only set state and invalidate queries.",
@@ -71,5 +72,17 @@
     "The failed re-read after an unconfirmed create (criterion 3) and the follow-ups were not probed by a run; they are by reading.",
     "Three ratchets [36], [43], [44] not run: this session neither built nor joined.",
     "No browser, device, Docker or backend run."
+  ],
+  "six_points": {
+    "item": "Class Levels and Subjects screens, empty-state and supersede re-read delta",
+    "1_test_through_routed_screen": "holds: the tests render the two routed page components (routes/locale-policy.routes.tsx:42-43); backendApi and the admission hook are mocked, no backend route is exercised",
+    "2_stored_holder_in_real_wiring": "not judged: unchanged in this delta",
+    "3_capability_ids_emitted": "holds for BP-ACADEMIC-LEVEL-001 and BP-ACADEMIC-SUBJECT-001: the test stand-in admits only emittable ids and the supersede actions render",
+    "4_admitting_record_written_by_product": "not judged: unchanged in this delta",
+    "5_way_in": "not judged: unchanged in this delta",
+    "6_record_producible_through_product": "not judged: unchanged in this delta"
+  },
+  "owner_questions": [
+    "The two earlier verdicts took 'a named criterion failing below HIGH is FIX'. Criterion 3 here is a severity question, not a pass condition (findings holds HIGH or CRITICAL plus that answer). Default taken: criteria 1 and 2 decide, so a MEDIUM answer to 3 is ACCEPT."
   ]
 }

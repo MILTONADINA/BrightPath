@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:eb2e50ad1d363bae7abf63621a476cb13bcd308d19313e225a132a5ee49419e4",
-  "count": 3339,
+  "digest": "sha256:5435b7453d2954f3430a4f80a7a500da9c9709ecc9d4a07fd961c225ecf2784b",
+  "count": 3342,
   "unclassified_count": 67,
   "operations": [
     {
@@ -5520,6 +5520,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/boarding/boarding-catering.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/boarding/diet-limits",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/boarding/diet-limits",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-diet-limits.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/boarding/dormitories",
@@ -28550,6 +28563,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/boarding/boarding-exeat-custody.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/boarding/diet-limits",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/boarding/diet-limits",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-diet-limits.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/boarding/diet-limits/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/boarding/diet-limits/:id/withdraw",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-diet-limits.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/boarding/dormitories",

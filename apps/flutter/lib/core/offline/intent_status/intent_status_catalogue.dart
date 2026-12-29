@@ -12,14 +12,12 @@ import '../sync_replay_actions.dart';
 const syncRecordTables = <String>{
   'attendance_records',
   'grades',
-  'clinic_visits',
   'security_rounds',
 };
 
 const _syncRecordCreate = 'backend:POST /api/v1/sync/record/:table';
 const _syncRecordUpdate = 'backend:PATCH /api/v1/sync/record/:table/:id';
 const _syncRecordDelete = 'backend:DELETE /api/v1/sync/record/:table/:id';
-const _clinicVisitCreate = 'backend:POST /api/v1/clinic-visits';
 const _messageSend = 'backend:POST /api/v1/messages';
 const _conversationCreate = 'backend:POST /api/v1/conversations';
 const _securityIncidentCreate = 'backend:POST /api/v1/security-ops/incidents';
@@ -47,11 +45,6 @@ String? catalogueOperationIdFor(SyncOperation operation) {
     }
   }
   if (!syncRecordTables.contains(operation.table)) return null;
-  if (operation.table == 'clinic_visits' &&
-      operation.type == SyncOperationType.create &&
-      !operation.data.containsKey('_base_updated_at')) {
-    return _clinicVisitCreate;
-  }
   switch (operation.type) {
     case SyncOperationType.create:
       return _syncRecordCreate;

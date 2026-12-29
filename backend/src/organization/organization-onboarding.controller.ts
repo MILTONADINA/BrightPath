@@ -27,6 +27,7 @@ import { assertAnalyticsCollectionAdmitted } from '../privacy-rights/analytics-c
 interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
+  impersonationSessionId?: string;
 }
 
 @ApiTags('Organization')
@@ -65,6 +66,7 @@ export class OrganizationOnboardingController {
           user.sub,
           'school_admin',
           user.tenant_id,
+          user.impersonationSessionId,
         )
       : this.organizationService.getUserOnboardingState(user.sub);
   }
@@ -84,6 +86,7 @@ export class OrganizationOnboardingController {
       user.sub,
       data,
       user.tenant_id,
+      user.impersonationSessionId,
     );
   }
 
@@ -97,6 +100,7 @@ export class OrganizationOnboardingController {
           user.sub,
           'school_admin',
           user.tenant_id,
+          user.impersonationSessionId,
         )
       : this.organizationService.completeOnboarding(user.sub);
   }

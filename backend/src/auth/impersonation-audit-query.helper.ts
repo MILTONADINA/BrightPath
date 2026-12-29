@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { invalidCursorError } from '../common/keyset-pagination.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { ImpersonationLogFilters } from './impersonation-audit.service';
 
@@ -52,6 +53,26 @@ function filtersSql(
   `;
 }
 
+/**
+ * API-PAGE-AC-002: the cursor row, looked up inside the list's own target
+ * scope. The inner `target` alias shadows the list's.
+ */
+function markerSql(
+  tenantId: string,
+  cursor: string | null,
+  targetScope: Prisma.Sql,
+) {
+  return Prisma.sql`
+    FROM impersonation_logs marker
+    JOIN profiles target
+      ON target.id = marker.target_user_id
+     AND target.tenant_id = marker.tenant_id
+    WHERE marker.id = ${cursor}::uuid
+      AND marker.tenant_id = ${tenantId}::uuid
+    ${targetScope}
+  `;
+}
+
 export async function queryImpersonationLogPage(
   prisma: Pick<PrismaService, '$queryRaw'>,
   tenantId: string,
@@ -62,6 +83,14 @@ export async function queryImpersonationLogPage(
   const predicates = filtersSql(tenantId, filters);
   const targetScope = targetScopeSql(scope);
   const cursor = filters?.cursor ?? null;
+  const marker = markerSql(tenantId, cursor, targetScope);
+  // An empty page would read as the end of the list, so refuse instead.
+  if (cursor) {
+    const found = await prisma.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT marker.id ${marker}`,
+    );
+    if (found.length === 0) throw invalidCursorError();
+  }
   const [rows, totals] = await Promise.all([
     prisma.$queryRaw<RawImpersonationLog[]>(Prisma.sql`
       SELECT il.id,
@@ -82,10 +111,7 @@ export async function queryImpersonationLogPage(
       WHERE ${predicates}
       ${targetScope}
       AND (${cursor}::uuid IS NULL OR (il.started_at, il.id) < (
-        SELECT marker.started_at, marker.id
-        FROM impersonation_logs marker
-        WHERE marker.id = ${cursor}::uuid
-          AND marker.tenant_id = ${tenantId}::uuid
+        SELECT marker.started_at, marker.id ${marker}
       ))
       ORDER BY il.started_at DESC NULLS LAST, il.id DESC
       LIMIT ${limit + 1}

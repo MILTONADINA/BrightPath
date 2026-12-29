@@ -4,6 +4,8 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { assertSupportElevationNotExpired } from './security-principal-threat.helper';
 import { APP_ROLES, normalizeRole } from './app-roles';
 import { UNAVAILABLE_TARGET_STATUSES } from './impersonation-authority.helper';
+import { withoutUnprovenPlatformLabels } from './platform-operator-authority.helper';
+import type { RoleGrantClient } from './role-grants/role-grant.resolver';
 
 const TOKEN_PATTERN =
   /^impersonation_([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
@@ -53,16 +55,22 @@ export function shouldApplyImpersonation(
  * the admin's demotion nor a reassignment away from the target's school.
  */
 async function assertActorStillAuthorized(
-  prisma: Pick<PrismaService, '$queryRaw'>,
+  prisma: Pick<PrismaService, '$queryRaw'> & RoleGrantClient,
   actorUserId: string,
   tenantId: string,
   targetOrganization: string | null,
 ): Promise<void> {
-  const grants = await prisma.$queryRaw<ActorGrantRow[]>`
+  const stored = await prisma.$queryRaw<ActorGrantRow[]>`
     SELECT role, tenant_id, organization_id FROM user_roles
     WHERE user_id = ${actorUserId}::uuid
       AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
   `;
+  // INV-AUTHZ-350: a platform label counts only while its grant is live.
+  const grants = await withoutUnprovenPlatformLabels(
+    prisma,
+    actorUserId,
+    stored,
+  );
   const authorized = grants.some((grant) => {
     const role = normalizeRole(grant.role);
     const covers =
@@ -85,7 +93,7 @@ async function assertActorStillAuthorized(
 
 /** Resolve the opaque server-stored credential and audit every effective call. */
 export async function resolveEffectiveImpersonation(
-  prisma: Pick<PrismaService, '$queryRaw' | '$executeRaw'>,
+  prisma: Pick<PrismaService, '$queryRaw' | '$executeRaw'> & RoleGrantClient,
   actorUserId: string,
   token: string,
   request?: Request,

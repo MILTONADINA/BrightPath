@@ -10,6 +10,7 @@ import type { CapabilityProjection } from "@/components/navigation/capability-pr
 import { filterNavigation } from "@/components/navigation/capability-projection/filterNavigation";
 import { NAV_OPERATION_BINDINGS } from "@/components/navigation/capability-projection/navOperationBindings";
 import type { NavItem } from "@/hooks/useRoleNavigation/types";
+import { emittable } from '@/tests/support/capability-stand-in';
 
 /**
  * BP-BLUEPRINT-0700-001 / BP-BLUEPRINT-0684-001 (features 44-50): feature 50
@@ -40,7 +41,7 @@ async function alumniModules(mode: string): Promise<RouteObject[]> {
 
 const ready = (ids: string[]): CapabilityProjection => ({
   status: "ready",
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: 10_000,
 });
 

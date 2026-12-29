@@ -38,7 +38,14 @@ vi.mock('@/hooks/useTenantConfig', () => ({
 }));
 vi.mock('@/lib/api/financial', () => ({ fetchInvoiceStudentProfile: vi.fn() }));
 vi.mock('@/components/fees/RecordPaymentForm', () => ({
-  RecordPaymentForm: () => <div data-testid="record-payment-form" />,
+  RecordPaymentForm: ({ formData, onFormDataChange }: {
+    formData: Record<string, unknown>;
+    onFormDataChange: (next: Record<string, unknown>) => void;
+  }) => (
+    <button type="button" onClick={() => onFormDataChange({ ...formData, method: 'bank_transfer' })}>
+      Switch to bank transfer
+    </button>
+  ),
 }));
 vi.mock('@/components/fees/ReceiptOptions', () => ({
   ReceiptOptions: () => <div data-testid="receipt-options" />,
@@ -120,6 +127,39 @@ describe('G5.2 finance payment record: recorded only with a server receipt', () 
     const references = recordPayment.mock.calls.map(([body]) => body.payment_reference);
     expect(references).toHaveLength(2);
     expect(references[0]).toBe(references[1]);
+    // The server builds the payment's intent id from receipt_number
+    // (legacy-settlement-delegation.service.ts), not from payment_reference.
+    const receipts = recordPayment.mock.calls.map(([body]) => body.receipt_number as string);
+    expect(receipts[1]).toBe(receipts[0]);
+    expect(receipts[0]).toMatch(/^[A-Za-z0-9][A-Za-z0-9\-/._]{0,63}$/);
+  });
+
+  it('gives the next payment its own receipt number once one is recorded', async () => {
+    recordPayment.mockResolvedValue({ id: 'pay-1' });
+    renderDialog();
+    submit();
+    await vi.waitFor(() => expect(toastApi.success).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(screen.queryByTestId('payment-pending')).toBeNull());
+    submit();
+    await vi.waitFor(() => expect(recordPayment).toHaveBeenCalledTimes(2));
+    const [first, second] = recordPayment.mock.calls.map(([body]) => body.receipt_number);
+    expect(second).not.toBe(first);
+  });
+
+  it('does not resend an unconfirmed cash payment as a bank transfer', async () => {
+    recordPayment.mockRejectedValueOnce(networkDrop()).mockResolvedValue({ id: 'pay-1' });
+    renderDialog();
+    submit();
+    await screen.findByTestId('payment-unconfirmed');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to bank transfer' }));
+    submit();
+
+    await vi.waitFor(() =>
+      expect(toastApi.error).toHaveBeenCalledWith(
+        "An unconfirmed payment may already be recorded. Check the invoice's payment history before recording it another way.",
+      ),
+    );
+    expect(recordPayment).toHaveBeenCalledTimes(1);
   });
 
   it('says a 4xx refusal recorded nothing, not that it is unconfirmed', async () => {

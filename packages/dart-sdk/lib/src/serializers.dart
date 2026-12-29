@@ -36,6 +36,17 @@ import 'package:brightpath_api/src/model/academic_create_course_material_dto.dar
 import 'package:brightpath_api/src/model/academic_create_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/academic_create_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/academic_cursor_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/academic_programme_controller_drafts200_response.dart';
+import 'package:brightpath_api/src/model/academic_programme_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/academic_programme_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/academic_programme_draft_item_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_draft_page_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_draft_response_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_item_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_page_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_school_dto.dart';
+import 'package:brightpath_api/src/model/academic_programme_version_response_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_appeal_view_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_appeals_controller_file201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_attendance_bulk_mark_dto.dart';
@@ -1529,6 +1540,7 @@ import 'package:brightpath_api/src/model/create_offline_pack_dto.dart';
 import 'package:brightpath_api/src/model/create_onboarding_state_dto.dart';
 import 'package:brightpath_api/src/model/create_option_group_dto.dart';
 import 'package:brightpath_api/src/model/create_parent_verification_dto.dart';
+import 'package:brightpath_api/src/model/create_participation_definition_draft_dto.dart';
 import 'package:brightpath_api/src/model/create_partner_dto.dart';
 import 'package:brightpath_api/src/model/create_payment_dto.dart';
 import 'package:brightpath_api/src/model/create_payment_event_dto.dart';
@@ -1661,6 +1673,7 @@ import 'package:brightpath_api/src/model/domain_persistence_restore_tenant_dto.d
 import 'package:brightpath_api/src/model/domain_persistence_school_calendar_version_view.dart';
 import 'package:brightpath_api/src/model/domain_persistence_tenant_config_version_view.dart';
 import 'package:brightpath_api/src/model/domain_persistence_tenant_lifecycle_view.dart';
+import 'package:brightpath_api/src/model/draft_academic_programme_dto.dart';
 import 'package:brightpath_api/src/model/draft_scan_result_dto.dart';
 import 'package:brightpath_api/src/model/draft_selection_dto.dart';
 import 'package:brightpath_api/src/model/dunning_settings_dto.dart';
@@ -3004,6 +3017,18 @@ import 'package:brightpath_api/src/model/participation_contest_raised_view.dart'
 import 'package:brightpath_api/src/model/participation_contest_review_view.dart';
 import 'package:brightpath_api/src/model/participation_contests_controller_raise201_response.dart';
 import 'package:brightpath_api/src/model/participation_contests_controller_review200_response.dart';
+import 'package:brightpath_api/src/model/participation_definition_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/participation_definition_controller_list_drafts200_response.dart';
+import 'package:brightpath_api/src/model/participation_definition_controller_list_versions200_response.dart';
+import 'package:brightpath_api/src/model/participation_definition_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/participation_definition_draft_created_view.dart';
+import 'package:brightpath_api/src/model/participation_definition_draft_page_view.dart';
+import 'package:brightpath_api/src/model/participation_definition_draft_view.dart';
+import 'package:brightpath_api/src/model/participation_definition_evidence_dto.dart';
+import 'package:brightpath_api/src/model/participation_definition_page_meta_view.dart';
+import 'package:brightpath_api/src/model/participation_definition_published_view.dart';
+import 'package:brightpath_api/src/model/participation_definition_version_page_view.dart';
+import 'package:brightpath_api/src/model/participation_definition_version_view.dart';
 import 'package:brightpath_api/src/model/participation_indicator_completeness_view.dart';
 import 'package:brightpath_api/src/model/participation_indicator_contests_controller_raise201_response.dart';
 import 'package:brightpath_api/src/model/participation_indicator_page_view.dart';
@@ -5278,6 +5303,17 @@ part 'serializers.g.dart';
   AcademicCreateEnrollmentDto,
   AcademicCreateGradeLevelDto,
   AcademicCursorPageMetaDto,
+  AcademicProgrammeControllerDraft201Response,
+  AcademicProgrammeControllerDrafts200Response,
+  AcademicProgrammeControllerList200Response,
+  AcademicProgrammeControllerPublish201Response,
+  AcademicProgrammeDraftItemDto,
+  AcademicProgrammeDraftPageDto,
+  AcademicProgrammeDraftResponseDto,
+  AcademicProgrammeItemDto,
+  AcademicProgrammePageDto,
+  AcademicProgrammeSchoolDto,
+  AcademicProgrammeVersionResponseDto,
   AcademicPublicationAppealViewDto,
   AcademicPublicationAppealsControllerFile201Response,
   AcademicPublicationAttendanceBulkMarkDto,
@@ -6771,6 +6807,7 @@ part 'serializers.g.dart';
   CreateOnboardingStateDto,
   CreateOptionGroupDto,
   CreateParentVerificationDto,
+  CreateParticipationDefinitionDraftDto,
   CreatePartnerDto,
   CreatePaymentDto,
   CreatePaymentEventDto,
@@ -6903,6 +6940,7 @@ part 'serializers.g.dart';
   DomainPersistenceSchoolCalendarVersionView,
   DomainPersistenceTenantConfigVersionView,
   DomainPersistenceTenantLifecycleView,
+  DraftAcademicProgrammeDto,
   DraftScanResultDto,
   DraftSelectionDto,
   DunningSettingsDto,
@@ -8246,6 +8284,18 @@ part 'serializers.g.dart';
   ParticipationContestReviewView,
   ParticipationContestsControllerRaise201Response,
   ParticipationContestsControllerReview200Response,
+  ParticipationDefinitionControllerDraft201Response,
+  ParticipationDefinitionControllerListDrafts200Response,
+  ParticipationDefinitionControllerListVersions200Response,
+  ParticipationDefinitionControllerPublish201Response,
+  ParticipationDefinitionDraftCreatedView,
+  ParticipationDefinitionDraftPageView,
+  ParticipationDefinitionDraftView,
+  ParticipationDefinitionEvidenceDto,
+  ParticipationDefinitionPageMetaView,
+  ParticipationDefinitionPublishedView,
+  ParticipationDefinitionVersionPageView,
+  ParticipationDefinitionVersionView,
   ParticipationIndicatorCompletenessView,
   ParticipationIndicatorContestsControllerRaise201Response,
   ParticipationIndicatorPageView,

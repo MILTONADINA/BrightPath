@@ -31,7 +31,7 @@ import { ReceiptOptions } from "./ReceiptOptions";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { PaymentCommitNotices } from "./record-payment-receipt";
-import { isPaymentOutcomeUnknown, type PaymentCommitPhase } from "./record-payment-outcome";
+import { blankPaymentForm, isPaymentOutcomeUnknown, isReplayedPayment, REPLAYED_PAYMENT_MESSAGE, type PaymentCommitPhase } from "./record-payment-outcome";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -69,17 +69,7 @@ export function RecordPaymentDialog({
   // `amount` is the user's typed text, not a float. CreatePaymentDto.amount is
   // @IsExactMoney: the backend takes an exact decimal STRING and rejects a JSON
   // number outright, so the field is never coerced on the way to the body.
-  const [formData, setFormData] = useState<{
-    amount: string;
-    method: PaymentMethod;
-    payment_reference: string;
-    phone_number?: string;
-  }>({
-    amount: normalizeExactMoney(balance) ?? "",
-    method: "cash",
-    payment_reference: "",
-    phone_number: "",
-  });
+  const [formData, setFormData] = useState(() => blankPaymentForm(balance));
 
   const [commitPhase, setCommitPhase] = useState<PaymentCommitPhase>("idle");
   const [unresolvedMethod, setUnresolvedMethod] = useState<PaymentMethod | null>(null);
@@ -94,6 +84,17 @@ export function RecordPaymentDialog({
     (formData.method === "mpesa" ||
       formData.method === "mtn_momo" ||
       formData.method === "airtel_money");
+
+  // The logical payment is settled: the next one gets its own id and day.
+  const closeAndReset = () => {
+    onOpenChange(false);
+    setClientOperationId(crypto.randomUUID());
+    setOperationPaymentDate(null);
+    setFormData(blankPaymentForm(balance));
+    setGenerateReceipt(true);
+    setSendEmailReceipt(false);
+    setSendSMSReceipt(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,6 +162,12 @@ export function RecordPaymentDialog({
 
       setCommitPhase("idle");
       setUnresolvedMethod(null);
+      // A replay stored nothing: say so, send no receipt, and rotate the intent.
+      if (isReplayedPayment(payment)) {
+        toast.warning(REPLAYED_PAYMENT_MESSAGE, { duration: Infinity, closeButton: true });
+        closeAndReset();
+        return;
+      }
       toast.success("Payment recorded");
       if (generateReceipt && payment?.id) {
         // Receipt generation owns its own success/error notifications and opens
@@ -222,13 +229,7 @@ export function RecordPaymentDialog({
         }
       }
 
-      onOpenChange(false);
-      setClientOperationId(crypto.randomUUID());
-      setOperationPaymentDate(null);
-      setFormData({ amount: normalizeExactMoney(balance) ?? "", method: "cash", payment_reference: "", phone_number: "" });
-      setGenerateReceipt(true);
-      setSendEmailReceipt(false);
-      setSendSMSReceipt(false);
+      closeAndReset();
     } catch (error: unknown) {
       if (isPaymentOutcomeUnknown(error)) {
         setCommitPhase("unconfirmed");

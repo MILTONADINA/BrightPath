@@ -1,0 +1,95 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The HIGH finding and the naming-route MEDIUM are repaired. The portal screen MEDIUM is open: backend/openapi.json does not publish the 12 routes and cloud lanes may not regenerate it, so no screen can call them.",
+  "branch": "feature/cloud-routes-admissions-20261222",
+  "started_at": "4de4d05d8f",
+  "dev_merged": "4146089a4c (merge commit 19e3b5616f, the code head; only this report follows it)",
+  "findings": [
+    {
+      "severity": "high",
+      "finding": "grant-only holder got 404 on record, list and publish",
+      "status": "fixed",
+      "how": "spec row (FR-026), failing test, then merge of origin/dev, whose schoolMember accepts a staff role grant (backend/src/approver-grants/approver-grants-read.helper.ts:207)"
+    },
+    {
+      "severity": "medium",
+      "finding": "no product route on the base writes the naming grant",
+      "status": "fixed",
+      "how": "dev mounts ApproverGrantsHttpModule and RoleGrantsModule (backend/src/app.module.ts:242-243). The route specs now write staff grants through POST /access/role-grants and nominations through POST /access/schools/{organizationId}/approvers. Nobody has a user_roles row. Only the administrator's own grant is seeded (the operator writes it through POST /access/role-grants/platform)."
+    },
+    {
+      "severity": "medium",
+      "finding": "no portal screen, way in or capability gate for J118-J120; openapi.json not regenerated",
+      "status": "not fixed",
+      "how": "Two blockers. (1) backend/openapi.json has no /admissions/schools path, the rules forbid editing it and generated clients, and the portal may call only published operations. (2) The authority is a named-approver nomination, which the capability holding reader never answers (backend/src/auth/role-grants/school-capability-holding.helper.ts, holdsCapability), and none of the four cited BP-ADMISSION / BP-APPLICATION ids was found in the backend role-grant catalogue or capability sources, so there is no BP-* id from GET /me/capabilities to gate an entry on."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "A named holder with a staff role grant and no role label is admitted on all three routes",
+      "clause": "features/feature-04-admissions.md FR-026; feature 30 FR-072",
+      "test": "at red: publication-http.cases.spec-helper.ts 'records, reads and publishes on a staff role grant alone' (capacity.http.spec.ts). Now: every case in the three route specs runs with no role label; the designed-chain case asserts it.",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\" / Tests: 1 failed, 19 skipped, 20 total",
+      "green": "capacity 19 passed; expiry-policy 18 passed; evidence-criteria-offer-terms 36 passed",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:207 (from dev)"
+    },
+    {
+      "criterion": "The admitting records are written by product routes",
+      "clause": "b86-cloud-RULES six points 2, 4, 6; feature 30 FR-030",
+      "test": "the three route specs, through publication-http.spec-helper.ts",
+      "red": "none of its own: the routes did not exist on the old base, so no failing run was possible without dev",
+      "green": "as above",
+      "code": "backend/src/app.module.ts:242-243 (from dev)"
+    }
+  ],
+  "other_tests_run": {
+    "src/wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total",
+    "src/wiring/wave-j.criteria-map.repo-contract.test.ts": "Tests: 7 passed, 7 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "ratchets": {
+    "[36]": "PASS: 671 Flutter test files — 0 orphans",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0)",
+    "[44]": "PASS (behavioural proofs and cross-surface source proofs)"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/admissions-publication-http/publication-http.spec-helper.ts",
+      "old": "author and approver held user_roles rows; nominations issued by calling ApproverGrantsService.issue",
+      "new": "no user_roles rows; staff grants and nominations written through their routes"
+    },
+    {
+      "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+      "old": "designed chain made no assertion about role labels",
+      "new": "asserts user_roles is empty"
+    }
+  ],
+  "commits": [
+    "7782e616e3 test(admissions): require the policy routes to admit a grant-only named holder",
+    "cec864ed77 merge of origin/dev",
+    "f5198434e7 test(admissions): admit the policy routes' holders only through product grant routes",
+    "19e3b5616f merge of current origin/dev"
+  ],
+  "migrations": "none added; 20261223232900 not used; no old migration renamed",
+  "missing_bindings": [
+    "A BP-* capability id that GET /me/capabilities emits for a person named for an admissions policy family."
+  ],
+  "owner_must_add": [
+    "Export backend/openapi.json, then regenerate the operation catalogue, packages/shared and packages/dart-sdk. Until then openapi-freshness is expected to fail (not run).",
+    "Release catalogue DISABLED entries for the 12 routes, with a path-school guard like ApproverPathSchoolGuard, and the @DurableMutation census entry for the POST routes (route, catalogue and durable-mutation census specs not run).",
+    "Decide the capability id (or other published signal) that gates the screen entry for a named author or approver.",
+    "Then the portal screen with its way in, on the published operations."
+  ],
+  "owner_questions": [
+    "Which published signal should show the admissions policy screen to a named person? Default taken: build no screen and admit nobody new."
+  ],
+  "not_done": [
+    "Portal screen, menu entry and capability gate for J118, J119, J120.",
+    "The two LOW findings (not in scope).",
+    "No gate sections beyond [36] [43] [44], no full suite, PostgreSQL, Docker or lint run."
+  ]
+}

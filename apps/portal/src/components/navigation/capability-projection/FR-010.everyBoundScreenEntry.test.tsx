@@ -62,7 +62,7 @@ const NO_ENTRY: Record<string, string> = {
 
 /**
  * Bound screens that are not in a production build: no release requirement names
- * a tenant owner capability (feature 41 FR-009b), so the release runtime refuses
+ * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/owner/settings/domain'];

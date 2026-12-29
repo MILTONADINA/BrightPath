@@ -91,7 +91,7 @@ describe('capability ids the portal asks the projection for', () => {
     expect(found.ids.length).toBeGreaterThan(40);
   });
 
-  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009b: every generated owner id is one the server can emit', () => {
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009d: every generated owner id is one the server can emit', () => {
     const owner = Object.values(TENANT_OWNER_OPERATIONS);
     expect(owner.length).toBeGreaterThan(0);
     expect(owner.filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id))).toEqual([]);

@@ -1,0 +1,149 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "DONE: F1, F2, F3 closed. gates_on_head green [36, 43, 44, own tests] on code head 58b997a3. Two residuals and one budget-rule extension are under needs_decision.",
+  "base": "78a776920b6a3f1959251bef82c96bec8b5c0f06",
+  "branch": "feature/cloud-build-p5-37-fix1-20261222",
+  "judged_head": "58b997a3 (the report commit adds documentation only)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts :: FR-023 sends no more than a new period's allowance when the provider response is lost; counts an indeterminate row queued before the new period; lets two workers holding one row each send no more than the allowance",
+      "failing_line": "Expected number of calls: 1 / Received number of calls: 2 ; Expected number of calls: 0 / Received number of calls: 1 ; Expected: <= 1 / Received: 2",
+      "passing_line": "Tests:       12 passed, 12 total",
+      "commit": "029624a2 (clause and tests), efd1e290 (code)",
+      "how": "The effect-time recount counts every other queued, leased, dispatching or indeterminate row of the tenant, whenever it was queued. Reservations are read before acceptances, so a row that settles between the two reads is counted at least once.",
+      "scope_of_closure": "The finding's case (rows queued before the period, rechecked at dispatch) is closed. It does not mean the period allowance can never be exceeded: see needs_decision N1 (reservation time).",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts :: FR-023 requeues a row refused only by an in-flight send and sends it once that row settles; suppresses the requeued row when the settled send leaves no room",
+      "failing_line": "expected [\"queued\", null], received [\"suppressed\", \"BUDGET_NOT_CURRENT\"] ; Expected: \"queued\" / Received: \"suppressed\"",
+      "passing_line": "Tests:       12 passed, 12 total",
+      "commit": "029624a2 (clause and tests), efd1e290 (code)",
+      "how": "Closure means the row is requeued, not suppressed, and is sent once the in-flight row settles. A direct recheck in the verifier's setup still returns ok:false, now with deferUntil (now + 60 s) and reason BUDGET_IN_FLIGHT_DEFERRED. No link exists between an acceptance record and its outbox row, so the double count cannot be removed without a migration, and this piece has no reserved migration block.",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts :: FR-023 reads the accepted message behind a send restriction only in its tenant and school; counts only this tenant's reservations and acceptances in a period; never suppresses a row because of another tenant's segments; requeues, not suppresses, when only this tenant's in-flight send overflows",
+      "failing_line": "guard removed, then restored: restriction lookup tenant_id and organization_id each 'Expected: false / Received: true'; acceptance ledger tenant_id 'Expected: 3 / Received: 4' (3 failed, 8 passed); period reservations tenant_id 'Expected: 3 / Received: 6'; other-rows tenant_id (new) 2 failed, 9 passed",
+      "passing_line": "Tests:       12 passed, 12 total",
+      "commit": "029624a2 (tests), 58b997a3 (sibling predicates)",
+      "how": "Behavioural decoys and an acceptance ledger double that honours `where`. The two budget predicates now sit in segmentsAcceptedInPeriod (sms-budget.helper.ts:92) and segmentsUsedInPeriod (:115).",
+      "why_left": ""
+    }
+  ],
+  "sweep": [
+    "resolveOutboxBody tenant_id and organization_id (comm-dispatch-effect-authority.helper.ts:23-24, older lines): no test held either (2339 of 2339 communication tests passed with each removed). Now held by 'reads the queued body only from the accepted message of its tenant and school'; guard removed gives 'Received: \"Meeting tomorrow\"'.",
+    "segmentsUsedInPeriod read acceptances before reservations, so a send settling between the reads was counted zero times. Fixed for dispatch and enqueue. Red: 'Expected: >= 2 / Received: 1'. Effect-time red: received ok:true where BUDGET_NOT_CURRENT was expected.",
+    "Enqueue-time sibling of F1, left: see needs_decision N1.",
+    "Sibling of F2, left, not blocking (sends nothing extra): a dispatching row whose acceptance is recorded and whose lease then expires (worker died between the record and the state change) is reclaimed to indeterminate (comm-outbox-transition.helper.ts, reclaimExpiredLeases). The recount (comm-outbox-reserve.helper.ts:112-119) then counts it both as accepted and as held, so a later row under a newer version can be suppressed although it fits. Confirmed by a temporary probe, removed. So it is not true that a double count never suppresses."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 / F1",
+      "clause": "feature 09 FR-023 \"effect-time gate meaning\" (features/feature-09-communication-moderation.md, budget bullet)",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts :: sends no more than a new period's allowance when the provider response is lost",
+      "red": "Received number of calls: 2",
+      "green": "Tests:       12 passed, 12 total",
+      "code": [
+        "backend/src/communication/outbox/comm-outbox-reserve.helper.ts:93"
+      ]
+    },
+    {
+      "criterion": "AC1 / F2",
+      "clause": "feature 09 FR-023 \"effect-time gate meaning\" (features/feature-09-communication-moderation.md, budget bullet)",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts :: requeues a row refused only by an in-flight send and sends it once that row settles",
+      "red": "received [\"suppressed\", \"BUDGET_NOT_CURRENT\"]",
+      "green": "Tests:       12 passed, 12 total",
+      "code": [
+        "backend/src/communication/outbox/comm-outbox-reserve.helper.ts:119",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:192"
+      ]
+    },
+    {
+      "criterion": "AC1 / F3",
+      "clause": "brief check 2: tenant and school predicates held by a test",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts :: dispatch effect-time tenant and school predicates",
+      "red": "guard removed: Expected: false / Received: true",
+      "green": "Tests:       12 passed, 12 total",
+      "code": [
+        "backend/src/communication/sms/sms-budget.helper.ts:92",
+        "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts:51"
+      ]
+    }
+  ],
+  "needs_decision": [
+    {
+      "id": "N1",
+      "question": "Should a reservation in a new period count unsettled rows queued before it?",
+      "now": "assertReservationFits and checkSmsBudget use segmentsUsedInPeriod, which counts reservations by created_at inside the period (sms-budget.helper.ts:118). A row queued under the new version skips the recount. So a carried-over row that is indeterminate, or already in flight when the new batch is accepted, is not seen, and with allowance 1 both can reach the provider. A temporary probe showed assertReservationFits resolving with a carried-over indeterminate row and allowance 1 (removed after the run). This predates the piece. In this case the clause's sentence 'the locked reservation already proves the fit' does not hold.",
+      "option_a": "Keep (default taken): enqueue behaviour and its refusals are unchanged.",
+      "option_b": "Count every unsettled row at reservation time too (drop the created_at bounds): fails closed and refuses more new batches."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "At dispatch under a newer version, do rows queued before the period, including indeterminate ones from earlier periods, count against the current allowance?",
+      "default_taken": "Yes, all unsettled rows count until resolved. It sends less, and a late provider status records its acceptance in the current period anyway."
+    },
+    {
+      "question": "When only an in-flight send stands in the way, requeue or suppress?",
+      "default_taken": "Requeue for one lease period (60 s), reservation kept, audit reason BUDGET_IN_FLIGHT_DEFERRED. Nothing is sent meanwhile."
+    },
+    {
+      "question": "Concurrent workers over an over-committed allowance can each see the other's queued or leased row and both suppress (fail closed, terminal), now also for carried-over rows. Accept, or order or lock the recount?",
+      "default_taken": "Accept: no lock and no ordering."
+    }
+  ],
+  "design_choices": [
+    "The budget rule was extended in the clause before any code (see owner_questions). Enqueue-time counting was not changed.",
+    "The read order inside the shared segmentsUsedInPeriod was swapped; this also runs at enqueue and changes no result when nothing settles between the reads.",
+    "The builder's unused excludeOutboxId parameter was replaced by a separate other-rows count in comm-outbox-reserve.helper.ts.",
+    "No migration and no stored-row change."
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [],
+  "commits": [
+    "029624a2 test(comms): FR-023 period allowance across periods, in-flight sends and predicates",
+    "efd1e290 fix(comms): hold the period allowance at dispatch without suppressing on a double count",
+    "58b997a3 test(comms): hold the queued-body tenant and school predicates",
+    "plus the docs commit that carries this report"
+  ],
+  "gates_on_head": "green: [36, 43, 44, own tests] on 58b997a3; 17 and 60 not run (no migration), 32 not run (no portal guard)",
+  "checks": {
+    "gate_36": "PASS: 7171 backend suites \u2014 0 orphans ; PASS: 627 Flutter test files \u2014 0 orphans",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8565 files ; PASS",
+    "gate_44": "both checkers and selftests PASS",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors",
+    "operation_catalogue": "node scripts/generate-operation-catalogue.mjs --check: exit 0, last line 'sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check'",
+    "own_tests": {
+      "comm-dispatch-effect-budget.fr-023.spec.ts": "12 passed, 12 total",
+      "comm-dispatch-effect-gates.fr-023.spec.ts": "6 passed, 6 total",
+      "comm-dispatch-reference.fr-023.spec.ts": "25 passed, 25 total",
+      "comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts": "13 passed, 13 total",
+      "fr-023-gate-recheck.spec.ts": "2 passed, 2 total"
+    },
+    "all_communication_specs": "Test Suites: 207 passed; Tests: 2340 passed",
+    "related_tests": "jest --findRelatedTests on the four changed sources: 154 suites, 2282 tests passed",
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0 (run on the final tree)",
+    "lint": "eslint on each changed backend file: no findings",
+    "spec_check": "features/check_specs.py . BPA-COMMUNICATION-MODERATION: problems 0",
+    "worker_death_integration": "Tests: 3 passed, 3 total on local PostgreSQL 16 after replaying all 735 migrations (canonical is 17; supporting evidence only)"
+  },
+  "environment": [
+    "A stopped throwaway cluster remains at /var/lib/postgresql/bp-p537fix.",
+    "No MCP tool or connector was called."
+  ],
+  "not_done": [
+    "Not run: canonical Docker backend verification and coverage (Docker is forbidden here), and the gate sections outside the merge bar."
+  ]
+}

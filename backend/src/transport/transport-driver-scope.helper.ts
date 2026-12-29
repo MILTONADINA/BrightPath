@@ -24,10 +24,8 @@ export const holdsDriverAuthority = (authorizedRoles?: string[]): boolean =>
   !!authorizedRoles?.includes(APP_ROLES.DRIVER);
 
 export function requiresDriverAssignment(authorizedRoles?: string[]): boolean {
-  return (
-    !!authorizedRoles?.includes(APP_ROLES.DRIVER) &&
-    authorizedRoles.every((role) => role === APP_ROLES.DRIVER)
-  );
+  // FR-009.b: no role is restricted like a plain driver, never fleet-wide.
+  return (authorizedRoles ?? []).every((role) => role === APP_ROLES.DRIVER);
 }
 
 async function assignments(

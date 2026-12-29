@@ -1,9 +1,11 @@
 // J175/J196: one publication through the HTTP route, run in a child process by
 // finance-governed-publication.repo-contract.test.ts (jest cannot load PGlite).
-// Real: controller, service, SupabaseGuard, SupabaseStrategy, RolesGuard,
-// validation pipe and PrismaService over the whole migration chain in PGlite.
-// The token is signed by a throwaway key served as the issuer's JWKS. Who may
-// write is decided only by the rows stored below.
+// Real: controller, its guards, service, SupabaseStrategy, validation pipe and
+// PrismaService over the whole migration chain in PGlite. The token is signed
+// by a throwaway key served as the issuer's JWKS. The writers hold only
+// access_grants rows (FR-035-AC-6): their named capabilities are issued by the
+// product's grant writer (feature 30 FR-080). Seeded by SQL: people, staff and
+// administrator role grants, and each session's proved second factor.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -86,6 +88,12 @@ const { SupabaseStrategy } = require('./src/auth/supabase.strategy.ts');
 const {
   BrightPathValidationPipe,
 } = require('./src/common/validation/brightpath-validation.pipe.ts');
+const {
+  grantCapability,
+} = require('./src/school-capability-grants/school-capability-grants.lifecycle.helper.ts');
+const {
+  ROLE_CAPABILITIES,
+} = require('./src/auth/role-grants/first-school-role.catalogue.ts');
 
 // No module in the product registers this controller at the pinned base, so
 // this one declares the real classes with nothing overridden.
@@ -98,12 +106,15 @@ Module({
 
 const tenant = randomUUID();
 const school = randomUUID();
-const [drafter, approver, administrator, installer] = [
+const [drafter, approver, administrator, labelled] = [
   randomUUID(),
   randomUUID(),
   randomUUID(),
   randomUUID(),
 ];
+const sessions = new Map(
+  [drafter, approver, labelled].map((id) => [id, randomUUID()]),
+);
 await db.query(
   'INSERT INTO tenants(id,name,type,slug,country_code,currency,timezone,status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
   [
@@ -131,7 +142,7 @@ for (const [index, id] of [
   drafter,
   approver,
   administrator,
-  installer,
+  labelled,
 ].entries()) {
   const email = `publication-${index}@example.test`;
   await db.query('INSERT INTO auth.users(id) VALUES ($1)', [id]);
@@ -144,28 +155,45 @@ for (const [index, id] of [
     [id, tenant, school],
   );
 }
-for (const id of [drafter, approver])
-  await db.query(
-    'INSERT INTO user_roles(user_id,tenant_id,organization_id,role) VALUES ($1,$2,$3,$4)',
-    [id, tenant, school, 'finance'],
-  );
+// The label-only principal: the finance role row and no grant of any kind.
+await db.query(
+  'INSERT INTO user_roles(user_id,tenant_id,organization_id,role) VALUES ($1,$2,$3,$4)',
+  [labelled, tenant, school, 'finance'],
+);
 
-async function grant(principal, operations, role, grantedBy) {
+/** A live staff role grant: what makes a person a member of the school. */
+async function roleGrant(principal, role) {
   await db.query(
-    "INSERT INTO access_grants(id,tenant_id,organization_id,scope_kind,principal_id,operations,status,effective_from,granted_by,intent_id,request_digest,grant_key,role) VALUES ($1,$2,$3,'SCHOOL',$4,$5,'ACTIVE',$6,$7,$8,$9,$10,$11)",
+    "INSERT INTO access_grants(id,tenant_id,organization_id,scope_kind,principal_id,operations,status,effective_from,granted_by,intent_id,request_digest,grant_key,role,mfa_condition) VALUES ($1,$2,$3,'SCHOOL',$4,$5,'ACTIVE',$6,$7,$8,$9,$10,$11,$12)",
     [
       randomUUID(),
       tenant,
       school,
       principal,
-      operations,
-      new Date(Date.now() - 1000),
-      grantedBy,
+      [...ROLE_CAPABILITIES[role]],
+      new Date(Date.now() - 60_000),
+      randomUUID(),
       randomUUID(),
       'digest-proof',
       `proof-${randomUUID()}`,
       role,
+      role === 'teacher' ? 'NONE' : 'REQUIRED',
     ],
+  );
+}
+await roleGrant(administrator, 'school_administrator');
+await roleGrant(drafter, 'teacher');
+await roleGrant(approver, 'teacher');
+
+/** The provider-verified second factor of one signed-in session. */
+async function proveSecondFactor(principal) {
+  await db.query(
+    'INSERT INTO bff_session_principals(user_id) VALUES ($1) ON CONFLICT DO NOTHING',
+    [principal],
+  );
+  await db.query(
+    'INSERT INTO auth_mfa_elevations(subject_user_id,provider_session_id,factor_id,principal_epoch) VALUES ($1,$2,$3,0)',
+    [principal, sessions.get(principal), randomUUID()],
   );
 }
 
@@ -175,9 +203,9 @@ app.setGlobalPrefix('api/v1');
 await app.listen(0, '127.0.0.1');
 const base = `${await app.getUrl()}/api/v1/finance/governance`;
 
-async function post(principal, path, body) {
-  const token = sign(
-    { role: 'authenticated', session_id: randomUUID() },
+function bearer(principal) {
+  return `Bearer ${sign(
+    { role: 'authenticated', session_id: sessions.get(principal) },
     keys.privateKey,
     {
       algorithm: 'ES256',
@@ -187,16 +215,29 @@ async function post(principal, path, body) {
       issuer: `${issuerUrl}/auth/v1`,
       expiresIn: '5m',
     },
-  );
-  const response = await fetch(`${base}/${path}`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
+  )}`;
+}
+async function answerOf(response) {
   return { status: response.status, body: await response.json() };
+}
+async function post(principal, path, body) {
+  return answerOf(
+    await fetch(`${base}/${path}`, {
+      method: 'POST',
+      headers: {
+        authorization: bearer(principal),
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+async function get(principal, path) {
+  return answerOf(
+    await fetch(`${base}/${path}`, {
+      headers: { authorization: bearer(principal) },
+    }),
+  );
 }
 const created = (answer) => {
   assert.equal(answer.status, 201, JSON.stringify(answer.body));
@@ -248,30 +289,50 @@ const publicationBody = (draft, from, to) => ({
 });
 
 try {
-  // The roles alone admit nobody: the school's stored grant is what decides.
-  const refused = await post(
-    drafter,
-    'drafts',
-    draftBody(policyFamily, 'policy', { rules: [content] }),
-  );
-  assert.equal(refused.status, 403, JSON.stringify(refused.body));
-  assert.equal(refused.body.code, 'OPERATION.NOT_PERMITTED');
-  // RolesGuard answers the same code; this message is the grant check's own.
-  assert.equal(refused.body.message, 'An institution-named grant is required.');
-  console.log(`${item} before the grant is stored: 403 ${refused.body.code}`);
+  const policyBody = () =>
+    draftBody(policyFamily, 'policy', { rules: [content] });
+  const refusedWith = async (principal, code, message) => {
+    const answer = await post(principal, 'drafts', policyBody());
+    assert.equal(answer.status, 403, JSON.stringify(answer.body));
+    assert.equal(answer.body.code, code);
+    if (message) assert.equal(answer.body.message, message);
+  };
+  const NO_GRANT = 'An institution-named grant is required.';
+  // A role label admits nobody, proved second factor or not.
+  await proveSecondFactor(labelled);
+  await refusedWith(labelled, 'OPERATION.NOT_PERMITTED', NO_GRANT);
+  await refusedWith(drafter, 'OPERATION.NOT_PERMITTED', NO_GRANT);
+  console.log(`${item} before the grant is stored: 403 for label and member`);
 
-  await grant(
-    administrator,
-    ['BP-GRANT-ISSUE-001'],
-    'school_administrator',
-    installer,
-  );
-  const operations = (duty) =>
-    [family, policyFamily].map(
-      (kind) => `finance.governance.${kind.toLowerCase()}.${duty}`,
+  const prisma = app.get(PrismaService);
+  const issue = (personId, duty) =>
+    Promise.all(
+      [family, policyFamily].map((kind) =>
+        grantCapability(
+          prisma,
+          {
+            tenantId: tenant,
+            principalId: administrator,
+            impersonated: false,
+            mfaVerified: true,
+          },
+          {
+            organizationId: school,
+            capability: `finance.governance.${kind.toLowerCase()}.${duty}`,
+            personId,
+            intentId: randomUUID(),
+            effectiveTo: new Date(Date.now() + 86_400_000),
+            reason: 'Appointed by the head of school',
+          },
+        ),
+      ),
     );
-  await grant(drafter, operations('draft'), null, administrator);
-  await grant(approver, operations('publish'), null, administrator);
+  await issue(drafter, 'draft');
+  await issue(approver, 'publish');
+  await refusedWith(drafter, 'SECURITY.STEP_UP.REQUIRED');
+  console.log(`${item} grant without a second factor: 403 step-up`);
+  await proveSecondFactor(drafter);
+  await proveSecondFactor(approver);
 
   const policyDraft = created(
     await post(
@@ -302,6 +363,17 @@ try {
     ),
   );
   assert.equal(version.policy_version_id, policy.id);
+
+  const listed = await get(drafter, 'drafts');
+  assert.equal(listed.status, 200, JSON.stringify(listed.body));
+  assert.equal(listed.body.total, 2);
+  const unlisted = await get(labelled, 'drafts');
+  assert.equal(unlisted.status, 403, JSON.stringify(unlisted.body));
+  const labels = await db.query(
+    'SELECT 1 FROM user_roles WHERE user_id = ANY($1::uuid[]) LIMIT 1',
+    [[drafter, approver]],
+  );
+  assert.equal(labels.rows.length, 0);
 
   const stored =
     item === 'J175'

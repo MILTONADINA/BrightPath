@@ -24,10 +24,10 @@ function publishThroughRoute(item: 'J175' | 'J196'): string {
   return output;
 }
 
-it('J175 FR-035-AC-1/AC-2 publishes a restricted fund through the route for a stored school grant', () => {
+it('J175 FR-035-AC-1/AC-6 publishes a restricted fund through the route for a grant-only holder', () => {
   expect(publishThroughRoute('J175')).toContain('J175 route publication: PASS');
 }, 190_000);
 
-it('J196 FR-035-AC-1/AC-2 publishes a provider operation decision through the route for a stored school grant', () => {
+it('J196 FR-035-AC-1/AC-6 publishes a provider operation decision through the route for a grant-only holder', () => {
   expect(publishThroughRoute('J196')).toContain('J196 route publication: PASS');
 }, 190_000);

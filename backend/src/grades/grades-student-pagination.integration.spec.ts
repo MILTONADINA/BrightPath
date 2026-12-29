@@ -84,7 +84,13 @@ describe('GET /grades/student/:studentId pagination contract', () => {
         },
       })
       .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({
+        // As the real gate does, record the roles that admitted the request.
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest().userRoles = ['teacher'];
+          return true;
+        },
+      })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();

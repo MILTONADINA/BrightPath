@@ -1,0 +1,153 @@
+{
+ "verdict": "DONE",
+ "base": "feature/cloud-b1229-j007 cut from dev 663dc5a435; dev moved to 76dd5762a5 during the session and was merged in; all final results below are on that merge.",
+ "items": {
+  "J007": {
+   "state": "Route/call census evidence repaired on this branch; not joined to dev (no pull request, by the brief).",
+   "six_points": {
+    "1_real_route_or_screen": "not applicable: documents only, no route or screen",
+    "2_backend_binding": "not applicable: no operation added",
+    "3_capability_ids": "not applicable: no screen",
+    "4_stored_record_chain": "not applicable: no record",
+    "5_way_in": "not applicable: no screen",
+    "6_record_producible": "not applicable: no record"
+   }
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "AC-8: a row whose portal calls no rendered screen reaches says reached:false and its job is check_by_hand",
+   "clause": "INV-VERIFY-013",
+   "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py Reach",
+   "red": "Ran 27 tests; FAILED (failures=4), e.g. {'J1': 'still_open', 'J2': 'do_not_build'} != {'J1': 'check_by_hand', 'J2': 'check_by_hand'}",
+   "green": "Ran 27 tests; OK",
+   "code": "docs/evidence/unbuilt-product-audit-20261221/census.py, docs/evidence/unbuilt-product-audit-20261221/reach.cjs"
+  },
+  {
+   "criterion": "AC-8: a function a hook returns is reached only when that member is used",
+   "clause": "INV-VERIFY-013",
+   "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py Reach.test_references_from_the_entry_point_decide_reached",
+   "red": "'dropped': True, 'renamed': True != 'dropped': False, 'renamed': False; Ran 27 tests; FAILED (failures=1)",
+   "green": "Ran 27 tests; OK",
+   "code": "docs/evidence/unbuilt-product-audit-20261221/reach.cjs"
+  },
+  {
+   "criterion": "W-10: same tree gives same output under any hash seed",
+   "clause": "INV-VERIFY-013",
+   "test": "docs/evidence/unbuilt-product-audit-20261221/test_stores.py SameBytes",
+   "red": "AssertionError: 3 != 1; Ran 1 test; FAILED (failures=1)",
+   "green": "Ran 33 tests; OK",
+   "code": "docs/evidence/unbuilt-product-audit-20261221/picked_reader.py:30"
+  },
+  {
+   "criterion": "V-1 to V-3: saved snapshots equal a fresh census of this tree and every route citation resolves",
+   "clause": "INV-VERIFY-013",
+   "test": "docs/evidence/unbuilt-product-audit-20261221/verify.py",
+   "red": "against the dev 663dc5a435 snapshots: V-1 FAIL (dispatch, handlers, new_missing, screens), V-2 FAIL (writers), V-3 FAIL 156 citations, 1 unresolved apps/portal/src/lib/api/grades/reports.ts:204; VERIFY FAIL",
+   "green": "V-1 PASS, V-2 PASS, V-3 PASS 155 citations, 0 unresolved; VERIFY PASS",
+   "code": "docs/evidence/unbuilt-product-audit-20261221/verify.py"
+  },
+  {
+   "criterion": "AC-1 to AC-7, W-1 to W-9, G-1 to G-5 (already on dev, rerun)",
+   "clause": "INV-VERIFY-013",
+   "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py and test_stores.py",
+   "red": "not captured: these were already on dev",
+   "green": "Ran 27 tests; OK and Ran 33 tests; OK",
+   "code": "docs/evidence/unbuilt-product-audit-20261221/"
+  }
+ ],
+ "census_last_line": "CENSUS handlers[call_removed=1 declared_unregistered=4 has_handler=4 no_handler=30 unchecked=1] screens[calls_api=44 no_call=3 wrapper_only=1] jobs[check_by_hand=16 do_not_build=11 gone=1 still_open=11] new_missing=2 unreadable=0 unreached=25",
+ "stores_last_line": "STORES unchecked_12_21[could_not_tell=3 no_writer=93 writer_exists=5] has_writer_12_21[could_not_tell=1 no_writer=26 writer_exists=3] grants[no_grant_path=28] jobs[check_by_hand=4 do_not_build=8 still_open=142]",
+ "findings": {
+  "route_call_jobs": {
+   "do_not_build": [
+    "J044",
+    "J046",
+    "J047",
+    "J048",
+    "J049",
+    "J050",
+    "J051",
+    "J052",
+    "J053",
+    "J054",
+    "J055"
+   ],
+   "still_open": [
+    "J045",
+    "J056",
+    "J057",
+    "J058",
+    "J059",
+    "J060",
+    "J067",
+    "J068",
+    "J075",
+    "J077",
+    "J082"
+   ],
+   "check_by_hand": [
+    "J061",
+    "J062",
+    "J064",
+    "J065",
+    "J066",
+    "J069",
+    "J070",
+    "J071",
+    "J072",
+    "J073",
+    "J074",
+    "J076",
+    "J078",
+    "J079",
+    "J080",
+    "J081"
+   ],
+   "gone": [
+    "J063"
+   ]
+  },
+  "moved_to_check_by_hand": "J061 J062 J064 J065 J066 J069 J070 J071 J072 J073 J074 J076 J078 J079 J080 J081 were still_open on dev; no screen reaches their calls.",
+  "moved_by_dev_76dd5762": "Tables academic_programs, participation_indicator_definitions, institution_schema_variants, jurisdiction_profiles, privacy_legal_holds now have writers; jobs J084 J117 J126 J127 J128 are do_not_build.",
+  "unchecked_row": "GET /api/v1/grades/list is unchecked because two portal files hold both path segments. Hand check: a text search of non-test portal source finds no '/grades/list', and apps/portal/src/tests/lib/api/grades.test.ts:1262 asserts no reader of it exists (that test was not run). Do not build a handler from this row."
+ },
+ "checks": {
+  "unbounded-queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+  "god-files": "PASS: 8300 source files scanned with four per-tree floors",
+  "type_check": "not run: no TypeScript package changed",
+  "gate_sections_36_43_44": "not run: owner order allows no gate sections and only evidence files changed"
+ },
+ "migrations": [],
+ "changed_assertions": [
+  "test_census.py: AC-8 cases added (Reach); test_stores.py: SameBytes added; no existing assertion weakened.",
+  "verify.py, 12-21 form -> current form: source digests against inputs.json -> none (file not carried); counts and samples over tables.json, grants.json, calls.md, jobs.md, sample-checks.json -> none (files not carried; test_census.py and test_stores.py cover current rows); citations are in-range line numbers -> cited line reads as quoted (route/call snapshot); changes confined to the lane against a pinned head -> dropped (no permanent pinned head); new: both saved snapshots equal a fresh census."
+ ],
+ "join_steps": [],
+ "design_choices": [
+  "Carried only the reachability (AC-8) commits from origin/feature/cloud-build-unbuilt-product-audit-20261222; not its 12-21 history files, which dev's spec says are not carried, and not its deletions of dev's writer census.",
+  "Conflicted snapshots were regenerated with census.py --write rather than taken from the old branch."
+ ],
+ "owner_questions": [
+  "PROVISIONAL (spec.md, Saved snapshots): dev had no verify.py and the 12-21 one cannot run here, so it was rewritten to check the saved snapshots against the current tree. Default taken: a check run by hand, wired into no gate."
+ ],
+ "commits": [
+  "75dde83863 test(evidence): a census row says whether any screen reaches its call (J007 AC-8)",
+  "1d30425fa4 feat(evidence): the census says when no screen reaches a call, and stops dispatching it (J007 AC-8)",
+  "edd80ab5ac test(evidence): a function a hook returns is reached only when that member is used (J007 AC-8)",
+  "71976d751f test(evidence): every unreached row names where its chain ends (J007 AC-8)",
+  "10bb3b9118 fix(evidence): a returned function counts only for callers of that member (J007 AC-8)",
+  "4de999fffc test(evidence): the stores census gives the same bytes for the same tree (J007 W-10)",
+  "6254421af2 fix(evidence): read picker files in a fixed order (J007 W-10)",
+  "bb60394a78 feat(evidence): verify.py checks the saved snapshots against the tree it runs on (J007)",
+  "71e8bcec84 docs(evidence): census snapshots for dev 76dd5762 (J007)",
+  "9e28ca72a3 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-j007",
+  "then the commit that adds this report"
+ ],
+ "not_done": [
+  "Joining to dev.",
+  "The 16 check_by_hand screens were not wired or deleted: product code is outside this lane.",
+  "reached:true is an upper bound and proves no route or role; no browser or product test run was made.",
+  "The 12-21 verify.py itself was not run: inputs.json is not carried."
+ ]
+}

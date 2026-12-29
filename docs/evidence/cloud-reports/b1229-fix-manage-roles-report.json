@@ -1,0 +1,15 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b1229-fix-manage-roles-f1-dev-r3.md",
+  "ledger": "BM-048",
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "A roles read is fresh only when its fetch is idle. A paused refetch (offline, or a retry waiting on a hidden tab) is not fresh: the boxes and Save stay disabled.",
+      "test": "ManageRolesDialog.stale-roles.test.tsx",
+      "red": "",
+      "green": "",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx"
+    }
+  ]
+}

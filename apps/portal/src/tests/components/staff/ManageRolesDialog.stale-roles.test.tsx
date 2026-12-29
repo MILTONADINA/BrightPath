@@ -6,10 +6,10 @@
  * defaults (refetchOnMount: false), which is where a reopened dialog reuses its
  * cached copy.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 
 /** The roles the server holds now, by user id. */
 const stored = vi.hoisted(() => new Map<string, string[]>());
@@ -142,6 +142,10 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
       .mockImplementation((path: string, body?: unknown) => Promise.resolve(write(path, body)));
   });
 
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
   it('shows the saved roles after a late save, and builds the next save on them', async () => {
     renderTable();
     const answerSave = await removeTeacherFromAWithTheSaveHeld();
@@ -224,5 +228,39 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(screen.getByLabelText(ADMIN)).not.toBeChecked();
     expect(screen.getByLabelText(TEACHER)).not.toBeChecked();
     expect(save()).toBeDisabled();
+  });
+
+  it('keeps the boxes and Save locked while the read after a late save is paused', async () => {
+    const client = renderTable();
+    const rolesOfA = () => client.getQueryState(['staff-roles', 'user-a', 'org-a']);
+    const answerSave = await removeTeacherFromAWithTheSaveHeld();
+    await closeWithEscape();
+    await openFor('Person A');
+    // This opening's read answers before the server applies the save.
+    await waitFor(() => expect(readsOfA()).toHaveLength(2));
+    await waitFor(() => expect(rolesOfA()?.fetchStatus).toBe('idle'));
+    await waitFor(() => expect(screen.getByLabelText(TEACHER)).toBeChecked());
+
+    act(() => onlineManager.setOnline(false));
+    await act(async () => answerSave());
+    await waitFor(() => expect(save()).toHaveTextContent('Save Changes'));
+    await waitFor(() => expect(rolesOfA()?.fetchStatus).toBe('paused'));
+
+    expect(screen.getByLabelText(TEACHER)).toBeDisabled();
+    expect(screen.getByLabelText(EXAMS)).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(EXAMS));
+    expect(save()).toBeDisabled();
+
+    act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(screen.getByLabelText(ADMIN)).toBeChecked());
+    expect(screen.getByLabelText(TEACHER)).not.toBeChecked();
+    await waitFor(() => expect(screen.getByLabelText(EXAMS)).toBeEnabled());
+    fireEvent.click(screen.getByLabelText(EXAMS));
+    fireEvent.click(save());
+    await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(2));
+    expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
+      roles: ['admin', 'exam_officer'],
+      organization_id: 'org-a',
+    });
   });
 });

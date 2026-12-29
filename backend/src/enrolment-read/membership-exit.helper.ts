@@ -56,11 +56,12 @@ export async function lockLearnerEnds(
   );
 }
 
-const END_SELECT = {
+export const END_SELECT = {
   id: true,
   tenant_id: true,
   organization_id: true,
   membership_id: true,
+  ended_on: true,
   effective_at: true,
   reason_code: true,
   reason_text: true,
@@ -183,6 +184,7 @@ export function membershipExitOf(end: MembershipEnd) {
     tenant_id: end.tenant_id,
     organization_id: end.organization_id,
     enrolment_id: end.membership_id,
+    ended_on: end.ended_on,
     effective_at: end.effective_at,
     reason_code: end.reason_code,
     reason_text: end.reason_text,

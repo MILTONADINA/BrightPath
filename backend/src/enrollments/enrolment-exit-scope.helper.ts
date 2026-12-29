@@ -15,15 +15,8 @@ import {
   type DomainPersistenceActor,
 } from '../domain-persistence/domain-persistence-identity.helper';
 import type { EnrolmentExitView } from './dto/enrolment-exit-response.dto';
-import {
-  findMembershipEnd,
-  findMembershipTarget,
-  membershipExitOf,
-} from '../enrolment-read/membership-exit.helper';
-import {
-  hasMembershipStore,
-  type MembershipReader,
-} from '../enrolment-read/membership-store';
+import { findMembershipTarget } from '../enrolment-read/membership-exit.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
 
 type ScopeReader = Pick<Prisma.TransactionClient, 'student_enrollments'> &
   MembershipReader;
@@ -112,6 +105,8 @@ export interface StoredExit {
   tenant_id?: string | null;
   organization_id?: string | null;
   enrolment_id: string;
+  /** A membership withdrawal only: the civil day, column @db.Date. */
+  ended_on?: Date;
   effective_at: Date;
   reason_code: string;
   reason_text: string | null;
@@ -131,6 +126,9 @@ export function toEnrolmentExitView(
   return {
     exit_id: exit.id,
     enrolment_id: exit.enrolment_id,
+    ...(exit.ended_on
+      ? { ended_on: exit.ended_on.toISOString().slice(0, 10) }
+      : {}),
     effective_at: exit.effective_at.toISOString(),
     reason_code: exit.reason_code,
     reason_text: exit.reason_text,
@@ -161,27 +159,17 @@ export const EXIT_SELECT = {
   request_digest: true,
 } as const;
 
-/** Read the exit and its end events, both under tenant + leaf predicates. */
+/** Read a legacy exit and its end events, under tenant + leaf predicates. */
 export async function readEnrolmentExit(
   prisma: Pick<
     Prisma.TransactionClient,
     'enrolment_exits' | 'membership_end_events'
-  > &
-    MembershipReader,
-  ctx: { tenantId: string; organizationId: string; store?: 'membership' },
+  >,
+  ctx: { tenantId: string; organizationId: string },
   where: { enrolment_id: string } | { intent_id: string },
 ): Promise<
   (StoredExit & { request_digest: string; events: StoredEndEvent[] }) | null
 > {
-  if (ctx.store === 'membership') {
-    if (!hasMembershipStore(prisma)) return null;
-    const end = await findMembershipEnd(
-      prisma,
-      ctx,
-      'intent_id' in where ? where : { membership_id: where.enrolment_id },
-    );
-    return end ? membershipExitOf(end) : null;
-  }
   const exit = await prisma.enrolment_exits.findFirst({
     where: {
       ...where,

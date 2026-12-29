@@ -10160,6 +10160,7 @@
 "backend/src/onboarding/onboarding-otp-ownership.helper.ts",
 "backend/src/onboarding/onboarding-otp.service.ts",
 "backend/src/onboarding/onboarding-principal-invitation.helper.ts",
+"backend/src/onboarding/onboarding-state-adoption.helper.ts",
 "backend/src/onboarding/onboarding-state-page.helper.ts",
 "backend/src/onboarding/onboarding-validation.controller.ts",
 "backend/src/onboarding/onboarding-validation.service.ts",

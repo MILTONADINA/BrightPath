@@ -18,13 +18,13 @@ import { classifyCollectionError } from './collection-errors';
 import type { FeePolicyVersion } from './collection-types';
 import {
   CollectionCommitNotices,
-  CollectionEmpty,
   CollectionFailureNotice,
   CollectionLoading,
   CollectionOfflineBanner,
 } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationBatchResults } from './ObligationBatchResults';
+import { PublishedVersionPicker } from './PublishedVersionPicker';
 import { useCollectionAction } from './use-collection-action';
 
 const cohortText = (version: FeePolicyVersion): string =>
@@ -161,9 +161,7 @@ export default function ObligationIssuePage() {
         ) : versionId ? (
           <VersionPreview versionId={versionId} onIssued={(id) => setParams({ batch: id })} />
         ) : (
-          <CollectionEmpty title="Choose a published fee version">
-            Open Fee drafts and versions and choose “Issue invoices” on a published version.
-          </CollectionEmpty>
+          <PublishedVersionPicker onPick={(id) => setParams({ version: id })} />
         )}
         {!batchId && !versionId && (
           <Box sx={{ textAlign: 'center' }}>

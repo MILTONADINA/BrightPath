@@ -1,0 +1,54 @@
+{
+  "verdict": "ACCEPT",
+  "head": "5bc1c972a552578f8855de58db479c9247c417b5",
+  "compared_with": "origin/dev 484bfc1aa3",
+  "repaired_from": "0cee6bd22b",
+  "summary": "ACCEPT covers the repair's document corrections and claims only. J081, J082 and J172 are still not built and none holds any of the six points. Old finding 1 is not closed: closing it needs new routes, and for J082 and J172 a new holder, which a repair may not add.",
+  "criteria": [
+    {
+      "criterion": "Every finding of the repaired verdict is closed",
+      "met": false,
+      "line": "Finding 2 closed (features/feature-16-employment-protected-decisions.md:1031, report items J082 missing[1]); finding 3 closed (features/feature-43-work-and-leave.md:829, report J172 missing[1] and owner_questions[2]); finding 4 closed (report commits[2] is 0cee6bd22b); finding 1 NOT closed, stated as not repaired with three QUESTION lines (report repair_2026_12_29), as the restart rules require."
+    },
+    {
+      "criterion": "Every claim of the repair report holds",
+      "met": true,
+      "line": "Grant-table rows at a43d35e025 lines 885 and 886 as quoted, and no employment.exit.read text in that file; backend/src/common/capabilities/employment.capabilities.ts:28,35,54,63 are role-label entries; backend/src/staff/employment-transition.controller.ts:43,75 and backend/src/staff/staff.controller.ts:103-104 are RolesGuard plus @Roles with no AdmitsSchoolGrant door (backend/src/auth/roles.guard.ts, canActivate); backend/src/staff/work-leave/work-leave.module.ts:38 binds deny-all; backend/src/auth/role-grants/school-capability.catalogue.ts has neither id; backend/openapi.json publishes /api/v1/access/schools/{organizationId}/capabilities; both check counts match a rerun on this head."
+    },
+    {
+      "criterion": "No tenant or school boundary can be crossed",
+      "met": true,
+      "line": "git diff origin/dev...HEAD is four documents (the builder report and features 16, 24, 43); no product code. The tree of merge 5bf0441b00 equals git merge-tree of 0cee6bd22b and 484bfc1aa3 (d0a4c4fdea), so the merge added no hand edit."
+    },
+    {
+      "criterion": "No permission or sign-in check is weaker than on dev",
+      "met": true,
+      "line": "Same evidence: no guard, controller, capability, catalogue, migration, profile or flag differs from dev."
+    },
+    {
+      "criterion": "Admitting cases go over the real route with access_grants only",
+      "met": null,
+      "line": "Not applicable: the branch adds no admitting case and claims none. Nobody is newly admitted."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: docs/evidence/cloud-screens-people-report.json repair_2026_12_29.commits[1] is a description, not hashes (the same shape as old finding 4). The commits are 8b8f6f7d9e, d0f9bec499 and 5bc1c972a5.",
+    "LOW: two citations in that report moved with the dev merge: backend/prisma/schema.prisma:10043 is now 10048 (optional_group_id) and 7727-7735 is now 7731-7744 (subject_option_groups, still no organization_id). The repair says it did not recheck other citations.",
+    "J081, J082 and J172 need the owner's answers to the three QUESTION lines before another build round."
+  ],
+  "checks": {
+    "spec_tests": "none: the repair brief and repaired verdict name no test file, and the repair wrote none",
+    "type_check": "not run: no package changed against origin/dev",
+    "unbounded-queries": "exit 0: PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "exit 0: PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "J081 route and screen: not built, no point of the six holds",
+    "J082 read route: not built, no point of the six holds",
+    "J172 writer: not built, no point of the six holds",
+    "Gate sections [36], [43] and [44], the required-check scripts for them, and any test campaign (owner order 12-23 05:45)",
+    "features/check_specs.py",
+    "Roadmap entries: kept outside the repository"
+  ]
+}

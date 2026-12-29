@@ -320,5 +320,93 @@
     "verdict_note": "M1 and M2 are repaired and their tests pass. PARTIAL because the six-point bar stays open (3, 5, 6 and point 4 for pay records) and no concurrency has run on PostgreSQL.",
     "head_before_report": "9888a41803",
     "extra_runs": "The specs above that change a source then instruct or export, or that use a payroll_runs double, were run to check no existing assertion depended on the old behaviour. None did."
+  },
+  "repair_b1229_payroll_period_2": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-payroll-period-2-0e3949: verifier findings H1, H2, B1 (ledger BM-200)",
+    "base": "feature/cloud-b1229-join-payroll at 0e39496921; origin/dev 9139bb620b merged before the work (4b28cf99ce) and already contained before the report",
+    "payroll_state": "OFF: no release list entry, way-in or profile edit. No money verifier has accepted these repairs.",
+    "six_points": {
+      "1": "holds (real staff module and routes)",
+      "2": "holds for grant-only holders; database, step-up reader, limit counter and sign-in guard replaced",
+      "3": "does not hold: no screen",
+      "4": "holds by reading for the grants; does not hold for the pay records",
+      "5": "does not hold: no way in",
+      "6": "does not hold"
+    },
+    "spec_map": [
+      {
+        "criterion": "AC-PERIOD-ONCE-6 (H1)",
+        "clause": "D29-PERIOD-ONCE-004",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-PERIOD-ONCE-004' (6 cases)",
+        "red": "10 failed, 13 passed, 23 total (all three findings' new cases)",
+        "green": "Tests: 24 passed, 24 total",
+        "code": "backend/src/staff/payroll/payroll-period.ts requireCalendarMonth"
+      },
+      {
+        "criterion": "AC-RETURN-BOUND-1 (H2)",
+        "clause": "D29-RETURN-BOUND",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-RETURN-BOUND' (2 cases)",
+        "red": "'names no instruction': Received [201]; expected [422, payroll.provider_evidence_unauthenticated]. The second-instruction case was red at its first send, because the old code does not accept the new statement",
+        "green": "Tests: 24 passed, 24 total",
+        "code": "backend/src/staff/payroll/payroll-payment.service.ts recordReturn"
+      },
+      {
+        "criterion": "AC-PERIOD-ONCE-7 (B1)",
+        "clause": "D29-PERIOD-ONCE-005",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-PERIOD-ONCE-005' (3 cases)",
+        "red": "10 failed, 13 passed, 23 total",
+        "green": "Tests: 24 passed, 24 total",
+        "code": "backend/src/staff/payroll/payroll-period.ts admitInstructions, admitBankFile"
+      }
+    ],
+    "design_choices": [
+      "The month check sits after the overlap check, so an unequal overlapping period keeps its own refusal; a successor of a stored run of another period is refused too.",
+      "No amount is prorated or netted: each repair only refuses.",
+      "A file of an earlier version also blocks a later version's file (the finding names it; the verifier's suggested default did not cover it).",
+      "Repeating an intent still returns its file, and an initiation with nothing new is still answered.",
+      "A stale approval still answers before the bank-file refusals."
+    ],
+    "owner_questions": [
+      "Pay period basis. Default: one whole calendar month (PROVISIONAL). Weekly or fortnightly payroll is refused until terms record a basis.",
+      "Withdrawing a bank file. Default: no route, so once a period has a file it gets no second file and no instruction, including after a source change (the difference cannot be paid through the product).",
+      "A period whose instructions all returned may get a bank file, unless it already has one."
+    ],
+    "changed_assertions": [
+      "fr-019, journey, rows 017-022, fr-020, return response-shape: the signed return statement gains the instructionId.",
+      "fr-002: a second file with the approval standing, and the successor's file: employeeCount 2 -> payroll.period_bank_file_exists.",
+      "fr-003: file after instructions, '2 INSTRUCTED' -> file first, no instructions, then initiation refused.",
+      "fr-009: file after instructions succeeds -> payroll.period_already_instructed.",
+      "fr-015 and rows 010-016 (row 015): initiation after a file succeeds -> refused; initiation proven on a period with no file.",
+      "rows 001-009 (FR-008 row): file after instructions -> refused; replayed export proven on an uninstructed period.",
+      "fr-008: the replayed-export case runs on a period with no instructions and asserts initiation refused."
+    ],
+    "join_steps": [
+      "PayrollReturnDto signature description changed: covered by the pending openapi and projection regeneration. Any sandbox signer must sign return:<returnId>:<instructionId>.",
+      "The earlier join steps stay open."
+    ],
+    "commits": [
+      "4b28cf99ce merge dev",
+      "ab9df711c0 spec",
+      "681ee1e2ca tests (red)",
+      "fa66dbc7cd code",
+      "4b475479be older specs"
+    ],
+    "migrations": [],
+    "last_lines": {
+      "spec_tests": "payroll-period-once 24/24",
+      "tsc": "exit 0",
+      "unbounded-queries": "PASS: 8446 backend files, 1745 findMany calls, zero unbounded",
+      "god-files": "PASS: 8311 source files scanned with four per-tree floors",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans; portal orphan check run",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "extra_runs": "Beyond the owner order, the payroll specs were run together (86 suites, 538/538) to find older specs that asserted the old behaviour.",
+    "not_done": [
+      "Points 3, 5 and 6 open; point 4 open for the pay records.",
+      "No independent money verifier, no Docker, PostgreSQL, full suite or openapi freshness run; /verify was not run (owner order: spec tests only).",
+      "The file-against-initiation race has no test; on one version it relies on the run revision compare-and-set."
+    ]
   }
 }

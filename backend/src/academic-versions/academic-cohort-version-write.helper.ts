@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { deriveCohortClass } from './academic-cohort-class-derive.helper';
 import {
   CohortAnswer,
-  withOneClassDerivation,
+  publicationAnswer,
 } from './academic-cohort-class-state.helper';
 import {
   COHORT_SELECT,
@@ -55,7 +55,7 @@ export function write(
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
-      return withOneClassDerivation(prisma, tenantId, org, toCohortView(row));
+      return publicationAnswer(prisma, tenantId, org, toCohortView(row));
     } catch (error) {
       if (error instanceof DomainException) throw error;
       const winner = await byIntent(
@@ -105,7 +105,7 @@ async function byIntent(
   });
   if (!row) return null;
   assertSameIntentDigest(row.intent_digest, digest);
-  return withOneClassDerivation(prisma, tenantId, org, toCohortView(row));
+  return publicationAnswer(prisma, tenantId, org, toCohortView(row));
 }
 
 export function guarded<T>(work: () => Promise<T>): Promise<T> {

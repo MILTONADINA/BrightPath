@@ -50,14 +50,17 @@ export async function deriveCohortClass(
     select: { name: true },
   });
   const source = cohort.cohort_key;
-  await retireOtherYears(tx, school, source, yearId);
-  if (!level) return;
+  if (!level) {
+    await refuseIfDerived(tx, school, source, cohort.level_code);
+    return;
+  }
   const values = {
     name: cohort.name,
     grade_level_id: level.id,
     capacity: cohort.capacity,
     is_active: true,
   };
+  await retireOtherYears(tx, school, source, yearId);
   try {
     const classId = await upsertClass(tx, school, source, yearId, values);
     await upsertSection(tx, school, source, yearId, {
@@ -76,6 +79,28 @@ interface Values {
   grade_level_id: string;
   capacity: number;
   is_active: boolean;
+}
+
+/**
+ * BM-198: a cohort that has a class never keeps it stale or loses it as a side
+ * effect, so a level without an active grade level cannot replace its level.
+ */
+async function refuseIfDerived(
+  tx: Prisma.TransactionClient,
+  school: School,
+  source: string,
+  levelCode: string,
+): Promise<void> {
+  const derived = await tx.classes.findFirst({
+    where: { ...school, source_cohort_key: source },
+    select: { id: true },
+  });
+  if (!derived) return;
+  throw new DomainException(
+    ErrorCode.ACADEMIC_COHORT_GRADE_LEVEL_MISSING,
+    `Level ${levelCode} has no active grade level. Create it, then supersede this cohort.`,
+    { level_code: levelCode },
+  );
 }
 
 /** A move to another year never re-points the earlier rows: they go inactive. */

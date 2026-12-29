@@ -234,9 +234,16 @@ describe('FR-005 a cohort level is read from the structure and the legacy table'
     const history = await request(app.getHttpServer()).get(
       `/academic/cohorts/${key}/versions`,
     );
-    expect(history.body).toMatchObject([
-      { class_derivation: 'SKIPPED_NO_ACTIVE_GRADE_LEVEL' },
-    ]);
+    // A read cannot tell why no class exists, so it names no cause.
+    expect(history.body).toMatchObject([{ class_derivation: 'NONE' }]);
+    const list = await request(app.getHttpServer()).get(
+      '/academic/cohorts?limit=100',
+    );
+    expect(
+      (list.body.data as { cohort_key: string }[]).find(
+        (row) => row.cohort_key === key,
+      ),
+    ).toMatchObject({ class_derivation: 'NONE' });
   });
 
   it.each([

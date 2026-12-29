@@ -95,11 +95,9 @@ export class RecordBoundaryCohortViewDto {
   @ApiProperty({ enum: ['published', 'superseded'] }) status!: string;
   @ApiProperty() published_at!: string;
   @ApiProperty({
-    enum: ['DERIVED', 'SKIPPED_NO_ACTIVE_GRADE_LEVEL'],
-    nullable: true,
-    type: String,
+    enum: ['DERIVED', 'SKIPPED_NO_ACTIVE_GRADE_LEVEL', 'NONE'],
     description:
-      'Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version',
+      'DERIVED: the class of this cohort and academic year exists. SKIPPED_NO_ACTIVE_GRADE_LEVEL: answered by the publication that derived none. NONE: a read found no class',
   })
-  class_derivation!: string | null;
+  class_derivation!: string;
 }

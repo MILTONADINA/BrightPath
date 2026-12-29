@@ -37,6 +37,14 @@ export const COHORT_CLASS_ERROR_ROWS: readonly ErrorRegistryEntry[] =
       retryability: 'after_user_action',
       client_transition: 'show_field_errors',
     }),
+    row(ErrorCode.ACADEMIC_COHORT_GRADE_LEVEL_MISSING, {
+      meaning:
+        'The level has no active grade level and the cohort already has a class: create the grade level first',
+      message_key: 'error.academic.cohort.grade_level_missing',
+      details: ['level_code'],
+      retryability: 'after_user_action',
+      client_transition: 'show_field_errors',
+    }),
     row(ErrorCode.CLASS_FROM_COHORT_READ_ONLY, {
       meaning:
         'The class comes from a cohort: only its teacher and room are set here',

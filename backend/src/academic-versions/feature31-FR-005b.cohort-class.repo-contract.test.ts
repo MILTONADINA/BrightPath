@@ -448,7 +448,11 @@ describe('BP-ACADEMIC-COHORT-001 FR-005.b the cohort is the class', () => {
         scope(),
         cohort.cohort_key,
       );
-      expect(history.map((v) => v.class_derivation)).toEqual(['DERIVED', null]);
+      // Both versions share the year, and so the class keyed to it.
+      expect(history.map((v) => v.class_derivation)).toEqual([
+        'DERIVED',
+        'DERIVED',
+      ]);
     } finally {
       guard.mockRestore();
       await prisma.grade_levels.updateMany({
@@ -456,5 +460,64 @@ describe('BP-ACADEMIC-COHORT-001 FR-005.b the cohort is the class', () => {
         data: { is_active: true },
       });
     }
+  });
+
+  it('BM-198 a supersede to a level with no active grade level is refused once a class exists, and nothing is written', async () => {
+    const cohort = await publish('Probe Old');
+    const [classBefore] = await classesOf(cohort.cohort_key);
+    const [sectionBefore] = await sectionsOf(cohort.cohort_key);
+    const versions = await cohortCount();
+    const guard = jest
+      .spyOn(versionReads, 'assertCohortInputs')
+      .mockResolvedValue(undefined);
+    try {
+      await expect(
+        service().supersede(actor, tenantId, scope(), cohort.cohort_key, {
+          ...input('Probe New'),
+          level_code: 'UNGRADED',
+          capacity: 5,
+          base_version_no: 1,
+        }),
+      ).rejects.toMatchObject({
+        code: 'ACADEMIC.COHORT.GRADE_LEVEL_MISSING',
+        status: 409,
+        details: { level_code: 'UNGRADED' },
+      });
+    } finally {
+      guard.mockRestore();
+    }
+    await expect(cohortCount()).resolves.toBe(versions);
+    await expect(classesOf(cohort.cohort_key)).resolves.toEqual([classBefore]);
+    await expect(sectionsOf(cohort.cohort_key)).resolves.toEqual([
+      sectionBefore,
+    ]);
+  });
+
+  it('BM-198 a supersede to another graded level updates that class and section in place', async () => {
+    const scoped = { tenant_id: tenantId, organization_id: school.schoolId };
+    const other = await prisma.grade_levels.create({
+      data: {
+        ...scoped,
+        name: 'Grade Six',
+        code: 'G6',
+        level: 6,
+        education_level: 'primary',
+      },
+    });
+    const cohort = await publish('Grade 6 Move');
+    const [before] = await classesOf(cohort.cohort_key);
+    await service().supersede(actor, tenantId, scope(), cohort.cohort_key, {
+      ...input('Grade 6 Move'),
+      level_code: 'G6',
+      capacity: 12,
+      base_version_no: 1,
+    });
+    const moved = { grade_level_id: other.id, capacity: 12 };
+    await expect(classesOf(cohort.cohort_key)).resolves.toEqual([
+      expect.objectContaining({ id: before.id, ...moved }),
+    ]);
+    await expect(sectionsOf(cohort.cohort_key)).resolves.toEqual([
+      expect.objectContaining(moved),
+    ]);
   });
 });

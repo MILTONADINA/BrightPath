@@ -6,7 +6,7 @@
  */
 export const APPROVER_DUTY_FAMILIES = {
   // Reason: no release selector reads a disabled marker, so a list A id would enable the rows.
-  // Ledger BM-147, BM-126. Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+  // Ledger BM-147. Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
   // supervisor ruling 2026-12-23, owner confirms before main
   cohort_section_link: {
     id: 'BP-ENROLMENT-SECTION-LINK-001',

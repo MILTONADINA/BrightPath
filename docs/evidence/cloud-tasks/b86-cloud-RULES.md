@@ -9,6 +9,8 @@
 - A session may have been cut off on 12-23. If your deliver branch already exists on origin, fetch it, read its report and CONTINUE it
   instead of starting over. Never amend, rebase or force-push it.
 - The report format is unchanged.
+- MIGRATION NUMBERS (CTO): ask main for migration version numbers before naming or renaming a migration; never pick your own. A cloud session
+  gets its number in its brief. With none there: do the rest, add no migration file, and report `migration_numbers_needed` with the count.
 - `git switch -c <branch>` on a CLEAN tree is right: the guard refuses `git checkout` because that one command can also throw away work.
 - Never `git switch` with `--discard-changes` or `-f`, no `git restore`, no `reset --hard`, no stash; on a tree that is not clean, commit first.
 - If the guard refuses anything ELSE, stop and report the exact refusal: never try another spelling of a refused command.

@@ -11,3 +11,7 @@ two different published fee versions must never read the same, in the list, in t
 failing test, then the fix, using reads that exist; if a read lacks what tells two versions apart, say so and stop on that screen. Do not touch fee
 structure publish or fee lines (a Mac builder owns those). Run the piece's spec tests, the portal typecheck and both required checks. Append to
 `docs/evidence/cloud-reports/b1229-finance-pickers-report.json`. Your final message is one line starting with DONE or PARTIAL.
+
+## ADDED 12-29 (CTO)
+The row must show what tells versions apart (version label and effective dates) and the invoice must carry the chosen version's id. The re-check
+will try to invoice the wrong version.

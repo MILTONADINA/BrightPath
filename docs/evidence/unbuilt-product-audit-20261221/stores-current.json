@@ -294,7 +294,13 @@
    "note": null,
    "writers": [],
    "doubts": [],
-   "beside": []
+   "beside": [
+    {
+     "at": "backend/src/university/university-thesis-read.postgres.integration.spec.ts:78",
+     "quote": "INSERT INTO public.thesis_submissions",
+     "why": "test code"
+    }
+   ]
   },
   {
    "model": "transport_handover_authorities",
@@ -352,7 +358,13 @@
    "note": null,
    "writers": [],
    "doubts": [],
-   "beside": []
+   "beside": [
+    {
+     "at": "backend/src/auth/web-ceremonies/user-2fa-lifecycle.J105.repo-contract.test.ts:212",
+     "quote": "await db.prisma.user_2fa.create({",
+     "why": "test code"
+    }
+   ]
   },
   {
    "model": "invoice_items",
@@ -638,6 +650,11 @@
    "writers": [],
    "doubts": [],
    "beside": [
+    {
+     "at": "backend/src/common/testing/whole-chain-school.spec-helper.ts:67",
+     "quote": "return prisma.institution_schema_variants.create({",
+     "why": "test code"
+    },
     {
      "at": "supabase/migrations/tests/BP-ACADEMIC-SUBJECT-001.effective-dates.test.mjs:70",
      "quote": "INSERT INTO institution_schema_variants (id, kind, code, name, version, institution_types, status, admitted_by_decision)",
@@ -1208,13 +1225,13 @@
    ],
    "doubts": [
     {
-     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:52",
-     "quote": "'alumni_purpose_grants' | 'alumni_field_visibility_grants';",
+     "at": "backend/src/alumni/alumni-field-visibility.helper.ts:62",
+     "quote": "table: 'alumni_field_visibility_grants',",
      "why": "named to a delegate picked by string"
     },
     {
-     "at": "backend/src/alumni/alumni-field-visibility.helper.ts:62",
-     "quote": "table: 'alumni_field_visibility_grants',",
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:52",
+     "quote": "'alumni_purpose_grants' | 'alumni_field_visibility_grants';",
      "why": "named to a delegate picked by string"
     }
    ],
@@ -1244,13 +1261,13 @@
    ],
    "doubts": [
     {
-     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:52",
-     "quote": "'alumni_purpose_grants' | 'alumni_field_visibility_grants';",
+     "at": "backend/src/alumni/alumni-directory-state.helper.ts:107",
+     "quote": "table: 'alumni_purpose_grants',",
      "why": "named to a delegate picked by string"
     },
     {
-     "at": "backend/src/alumni/alumni-directory-state.helper.ts:107",
-     "quote": "table: 'alumni_purpose_grants',",
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:52",
+     "quote": "'alumni_purpose_grants' | 'alumni_field_visibility_grants';",
      "why": "named to a delegate picked by string"
     },
     {

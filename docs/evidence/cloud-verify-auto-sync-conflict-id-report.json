@@ -1,0 +1,90 @@
+{
+  "verdict": "FIX",
+  "head": "cf69c33ece59a57b88a0fbd88005199184f0505d",
+  "base": "fd25abc8d65159ec77e983d8b28556cfece6eff2",
+  "method": "Read the diff and ran the named spec tests. No probe, mutant or sweep: every finding below comes from reading the code and was not executed. The builder's red-before-code lines were not re-run.",
+  "verdict_reason": "FIX, not REJECT: the approach is right and the defects are repairable. Finding 1 lets a same-school caller read a record they were not authorized for once the routes are admitted; a strict reading of 'widens authority' would call that REJECT. It is FIX here because the sync routes are profile-denied today, no tenant or school crossing was found, the grade id must already be known, and the intents path had the same chain on the base.",
+  "findings": [
+    {
+      "file": "backend/src/sync/sync-record-conflict.helper.ts",
+      "line": 97,
+      "clause": "FR-030 (authorized caller); feature 01 FR-004 per-grade narrowing",
+      "severity": "medium",
+      "command": "grep -n \"assertSameGradeIdentity(existing, dto)\\|await authority.assertUpdatable\" backend/src/sync/sync-upsert.runners.ts",
+      "last_line": "554:        await authority.assertUpdatable(existing);",
+      "what": "A grade conflict is stored with the whole stored row, and its id handed out, before the caller is authorized for that row. upsertGrade checks the grant and assignment of the PAYLOAD's context, finds the stored grade by the caller-supplied id, and assertSameGradeIdentity (sync-upsert.runners.ts:467) throws SYNC.CONFLICT before any assertUpdatable (:473, :501, :526, :554). That error has only server_id and fields, so nameRecordConflict falls back to readConflictServerRecord (helper :96-97; tenant and id only, sync-operation-base.helper.ts:122) and returns conflict_id. GET /sync/conflicts/:conflictId checks school and operation role only (sync-conflict-access.helper.ts:41,59) and returns server_version (sync-conflict-view.helper.ts:33). Result: a teacher who sends their own valid context with another class's grade id can read that grade's marks and remarks. Limits: same school (the conflict is filed under the stored grade's school) and the grade id must be known. On the base the record route stored nothing; this diff adds it as a new writer. POST /sync/intents has the same store on the base (sync-operation.service.ts:161-162), and GET /sync/intents/:intentId/status already returned its conflict id to the author, so that half is pre-existing."
+    },
+    {
+      "file": "backend/src/sync/sync-record-conflict-id.FR-030.spec.ts",
+      "line": 283,
+      "clause": "b86-cloud-RULES: THE ADMITTING CASE; SIX POINTS 1, 2 and 4",
+      "severity": "medium",
+      "command": "grep -n \"const records = new\\|withOperationDefaults(db\\|grades-ownership.service', ()\" backend/src/sync/sync-record-conflict-id.FR-030.spec.ts",
+      "last_line": "283:  const records = new SyncRecordController(helper, upsert, deleteAuthz);",
+      "what": "No admitting case runs the real guard chain. Controller and services are called directly (:283, :310); the grade grant and ownership checks are jest.mock stand-ins (:36-46); the admitted holder is seeded user_roles rows (:191-194, :268); the security grant source is faked (:269-271); release admission is spied off (:398). The rules make this a FIX in a verdict."
+    },
+    {
+      "file": "backend/src/sync/sync-record-conflict.helper.ts",
+      "line": 103,
+      "clause": "FR-030 / FR-021 (keep mine against a named conflict)",
+      "severity": "medium",
+      "command": "grep -n \"readRecordUpdatedAt\\|conflict.record_id,\\|_base_updated_at: current\" backend/src/sync/sync-conflict-apply.helper.ts",
+      "last_line": "81:      _base_updated_at: current?.toISOString(),",
+      "what": "A natural-key conflict (the phone's new id; the server already holds that class and day, or that student, subject, assessment and term) is stored with record_id = the phone's id (sync-record-write.helper.ts:41). APPLY_AUTHORED reads the current version by that id (sync-conflict-apply.helper.ts:70-81), finds none, sends no base, and the runner finds the row by natural key and refuses again. The conflict the 409 names cannot be kept-mine; it fails closed, nothing is written. The keep-mine test covers only the same-id case. The intents path shares this from the base."
+    },
+    {
+      "file": "backend/src/sync/sync-operation-school.helper.ts",
+      "line": 178,
+      "clause": "FR-030 (another school can neither read nor resolve)",
+      "severity": "low",
+      "command": "grep -n \"organizationId === null\" backend/src/common/organization-scope.helper.ts",
+      "last_line": "196:  if (organizationId === null || organizationId === undefined) return true;",
+      "what": "A round whose officer profile has no school is filed with a null school, which every school scope in the tenant covers. The clause states no such exception. The base filed every round conflict under null, so the diff narrows this."
+    },
+    {
+      "file": "backend/src/sync/sync-record-conflict.helper.ts",
+      "line": 145,
+      "clause": "FR-030 (delete follows the update rule)",
+      "severity": "low",
+      "command": "grep -n \"updatedAt.getTime() > Date.parse\" backend/src/sync/sync-record-conflict.helper.ts",
+      "last_line": "145:    if (updatedAt && (!base || updatedAt.getTime() > Date.parse(base))) {",
+      "what": "A base later than the server version deletes. This matches the clause's wording ('older than') and the intents rule, but is looser than the attendance update's exact-version predicate."
+    },
+    {
+      "file": "backend/src/common/errors/error-codes.ts",
+      "line": 339,
+      "clause": "error contract (pre-existing, outside the piece)",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest src/sync/sync-record-conflict-id.FR-030.spec.ts --maxWorkers=2",
+      "last_line": "registry_unknown_code code=SYNC.BASE_VERSION.REQUIRED status=400",
+      "what": "SYNC.BASE_VERSION.REQUIRED is not in the error registry; the delete intent now answers it too. Comes from the base."
+    }
+  ],
+  "criteria": [
+    { "criterion": "Spec sentence added to FR-030", "result": "met", "evidence": "features/feature-57-api-sync.md:122" },
+    { "criterion": "Record-route 409, missing and stale base, carries conflict_id and current version (the three intent kinds)", "result": "met at unit level (a round has no stale-base 409 on the record route: 403)", "evidence": "sync-record-conflict-id.FR-030.spec.ts 21 passed" },
+    { "criterion": "Stored once under the caller's tenant and school; another tenant or school cannot read or resolve", "result": "met in the tested cases; see the null-school finding", "evidence": "same spec" },
+    { "criterion": "DELETE without a base version refused like an update", "result": "met", "evidence": "same spec; sync-record.controller.spec.ts 20 passed" },
+    { "criterion": "Response shape stated", "result": "met", "evidence": "builder report response_shape" },
+    { "criterion": "Operation catalogue registered", "result": "met", "evidence": "generate-operation-catalogue.mjs --check: count=3326 unclassified=67 check" },
+    { "criterion": "Six-point bar", "result": "1 does not hold; 2 does not hold; 3 not applicable (no screen); 4 does not hold; 5 not applicable (no screen); 6 not proven" },
+    { "criterion": "Money, enablement", "result": "no money path touched; nothing admitted or enabled" }
+  ],
+  "spec_tests": [
+    "src/sync/sync-record-conflict-id.FR-030.spec.ts: Tests: 21 passed, 21 total",
+    "src/sync/sync-no-base-version.FR-030.spec.ts: Tests: 18 passed, 18 total",
+    "src/sync/sync-record.controller.spec.ts: Tests: 20 passed, 20 total"
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "changed_assertions_reviewed": "sync-record.controller.spec.ts moves from softDeleteSafe to deleteAtBase, the call the route now makes; consistent with the diff.",
+  "not_done": [
+    "Gate sections [36], [43], [44] and the required-check scripts: not run by the builder, and this brief forbids gate sections.",
+    "OpenAPI freshness and shared projection checks: not re-run; the builder reports PASS.",
+    "Join steps the builder lists, still open: Dart SDK regeneration, Flutter sending the delete base and recording conflict_id, conflict_id on batch item results.",
+    "Outside the piece: conflict access decides from user_roles rows, so a grant-only holder was not shown to be able to read or resolve a conflict."
+  ]
+}

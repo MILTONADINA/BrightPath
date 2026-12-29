@@ -1,4 +1,7 @@
 import { ErrorCode } from '../common/errors';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { auditOver } from './alumni-doubles.spec-helper';
+import { UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS } from './alumni-jobs-community.ports';
 import {
   ALUMNI_DISPATCH_BATCH_MAX,
   enqueuePurposeMessage,
@@ -12,6 +15,10 @@ import {
   APPROVER,
   NOW,
 } from './alumni-dispatch-worker-fixture.spec-helper';
+import {
+  ADMITTED_PORTS,
+  quietReceipt,
+} from './governed-policies/governed-policy.spec-helper';
 
 const job = { tenantId: T, organizationId: ORG, approverUserId: APPROVER };
 
@@ -38,12 +45,8 @@ function harness(
   };
   const prisma = {
     alumni_newsletter_dispatches: dispatches,
-    alumni_quiet_hours_policies: {
-      findFirst: jest.fn(async () => ({
-        timezone: 'Africa/Nairobi',
-        start_minute: 0,
-        end_minute: 0,
-      })),
+    alumni_governed_policy_receipts: {
+      findFirst: jest.fn(async () => quietReceipt(0, 0)),
     },
     alumni_purpose_consents: {
       findFirst: jest.fn(async () =>
@@ -65,7 +68,18 @@ function harness(
     deliver: jest.fn(async () => (over.outcome ?? 'SENT') as never),
     hasCapability: jest.fn(async () => true),
   };
-  return { deps: { prisma, audit, ports } as never, dispatches, audit, ports };
+  const deps: Parameters<typeof runAlumniDispatchBatch>[0] = {
+    prisma: prismaClientDouble(prisma),
+    audit: auditOver(audit.logAwait),
+    ports: { ...UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS, ...ports },
+    policyPorts: ADMITTED_PORTS,
+  };
+  return {
+    deps,
+    dispatches,
+    audit,
+    ports,
+  };
 }
 
 describe('runAlumniDispatchBatch edge outcomes', () => {

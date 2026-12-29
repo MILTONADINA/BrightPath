@@ -21,6 +21,18 @@ import { buildProjectionAdmission } from '../release-authority/staging-projectio
 import { UxJourneysModule } from '../ux-journeys/ux-journeys.module';
 import { matches, Row } from '../staff/hire/hire-world.spec-helper';
 import { PENDING_SCHOOL_ADMISSIONS } from '../auth/role-grants/pending-route-admissions';
+import {
+  FINANCE_APPROVAL_CAPABILITIES,
+  ROLE_CAPABILITIES,
+} from '../auth/role-grants/first-school-role.catalogue';
+import { releaseRequirementOf } from '../auth/role-grants/school-capability-holding.helper';
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import { rowOfCapability } from './approve-duty-publication.helper';
+import { PLATFORM_ROUTE_OPERATION_IDS } from './platform-operator-operations.helper';
+import {
+  UNCITED_NAMED_CAPABILITIES,
+  UNCITED_ROLE_IDS,
+} from './publication-uncited.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   pendingPublishedTo,
@@ -206,14 +218,40 @@ const RESTRICTED = [
   ['absent', undefined],
 ] as const;
 
-describe('FR-009d every published id is one a catalogue row cites', () => {
-  it.each(Object.entries(PENDING_SCHOOL_ADMISSIONS))(
-    'FR-009d: a catalogued route cites the id published for %s',
-    (_row, { id }) => {
-      const cited = RELEASE_CATALOGUE_ENTRIES.map((e) => e.requirement_id);
-      expect(cited).toContain(id);
-    },
+describe('FR-009e every published id is one a catalogue row cites', () => {
+  /** Every id the publication can emit, read from its own tables. */
+  const emittable = [
+    ...new Set<string>([
+      ...Object.values(ROLE_CAPABILITIES).flat(),
+      ...FINANCE_APPROVAL_CAPABILITIES,
+      ...Object.keys(SCHOOL_CAPABILITIES),
+      ...Object.values(PENDING_SCHOOL_ADMISSIONS).map((row) => row.id),
+      ...PLATFORM_ROUTE_OPERATION_IDS,
+    ]),
+  ];
+  const requirements = new Set<string>(
+    RELEASE_CATALOGUE_ENTRIES.map((e) => e.requirement_id),
   );
+  const operations = new Set<string>(
+    RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id),
+  );
+  // A row cites an id as its requirement or its operation; an approve duty by
+  // its row, a named capability by the requirement the capability names.
+  const cited = (id: string) =>
+    requirements.has(rowOfCapability(id)) ||
+    operations.has(id) ||
+    requirements.has(releaseRequirementOf(id) ?? '');
+  const listed = [...UNCITED_ROLE_IDS, ...UNCITED_NAMED_CAPABILITIES];
+
+  it('FR-009e: an id with no citing row is one listed by name', () => {
+    const known = new Set(listed);
+    expect(emittable.filter((id) => !cited(id) && !known.has(id))).toEqual([]);
+  });
+
+  it('FR-009e: the list holds only ids that are published and still uncited', () => {
+    const published = new Set(emittable);
+    expect(listed.filter((id) => !published.has(id) || cited(id))).toEqual([]);
+  });
 });
 
 describe('FR-009d the pending ids in the projection', () => {

@@ -444,14 +444,15 @@ describe('ParentChildGuard', () => {
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
   });
 
-  it('should pass through when user has no roles', async () => {
+  it('FR-009.a refuses a user with no roles and no staff proof', async () => {
     const context = createMockContext({
       userRoles: [],
       params: { studentId: 'student-1' },
     });
 
-    const result = await guard.canActivate(context);
-    expect(result).toBe(true);
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
   });
 
@@ -569,15 +570,16 @@ describe('ParentChildGuard', () => {
 
   // Branch coverage: L66 arm=1 — userRoles is undefined on request
   describe('canActivate branch: undefined userRoles', () => {
-    it('should default to empty array when userRoles is undefined', async () => {
+    it('FR-009.a treats undefined userRoles as no roles and refuses', async () => {
       const req = { user: { sub: 'user1' }, params: {}, query: {}, body: {} };
       const context = {
         switchToHttp: () => ({ getRequest: () => req }),
         getHandler: () => ({}),
         getClass: () => ({}),
       } as any;
-      const result = await guard.canActivate(context);
-      expect(result).toBe(true); // empty roles means not parent-only, so allowed
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
   });
 
@@ -755,16 +757,16 @@ describe('validateParentChildAccess', () => {
     },
   );
 
-  it('should skip check for empty roles', async () => {
-    await validateParentChildAccess(
-      asPrisma(prisma),
-      'user-1',
-      'student-1',
-      [],
-      'tenant-1',
-    );
-
-    expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+  it('FR-009.a refuses an empty role set', async () => {
+    await expect(
+      validateParentChildAccess(
+        asPrisma(prisma),
+        'user-1',
+        'student-1',
+        [],
+        'tenant-1',
+      ),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('should skip check for mixed parent+staff roles', async () => {

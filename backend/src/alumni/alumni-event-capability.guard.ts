@@ -12,6 +12,7 @@ import { Reflector } from '@nestjs/core';
 import { type RoleScopedRequest } from '../auth/roles.guard';
 import { type AlumniEventCapability } from '../common/capabilities/alumni-events.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isImpersonatedRequest } from '../common/request-identity';
 
 /** BP-ERROR-CONTRACT-001: the registered refusal code (403, fail-safe row). */
 export const ALUMNI_EVENT_CAPABILITY_REQUIRED =
@@ -47,7 +48,7 @@ export interface AlumniEventGrantSource {
   }): Promise<string[]>;
 }
 
-/** Production default: no grant source exists yet, so nothing is granted. */
+/** Grants nothing. The module binds StoredAlumniEventGrantSource. */
 @Injectable()
 export class DenyAllAlumniEventGrantSource implements AlumniEventGrantSource {
   schoolsHolding(): Promise<string[]> {
@@ -101,6 +102,8 @@ export class AlumniEventCapabilityGuard implements CanActivate {
     if (!required?.length || !tenantId || !principalId) {
       return deny('no capability policy or identity');
     }
+    // `sub` is the impersonated person; their grants are never lent.
+    if (isImpersonatedRequest(request)) return deny('impersonation');
     const schools = new Set<string>();
     for (const capability of required) {
       const held = await this.grants.schoolsHolding({

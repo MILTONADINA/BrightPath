@@ -7,7 +7,7 @@
 > merge nothing. Call no MCP tool.
 
 You are an independent, READ-ONLY verifier of money, sign-in, permission and tenant-scope behaviour. You did not build or repair this work: try to
-prove the repair wrong. The repair brief is `docs/evidence/cloud-tasks/lead-b1229-fix-sync-conflict.md` on the briefs branch (it names the verdict it repairs); the repair
+prove the repair wrong. The repair brief is `docs/evidence/cloud-tasks/lead-b1229-fix-sync-conflict-id.md` on the briefs branch (it names the verdict it repairs); the repair
 report is `docs/evidence/cloud-reports/b1229-fix-sync-conflict-id-report.json` on the base branch. Judge who is admitted and what each admitted or refused answer discloses, over the real route, including a holder of another school.
 
 One line each in `criteria`, with file and line: every finding of the repaired verdict is closed; every claim of the repair report; no tenant or

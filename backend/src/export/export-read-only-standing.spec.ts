@@ -5,17 +5,30 @@ import {
   type NestInterceptor,
   type Type,
 } from '@nestjs/common';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { buildRequestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { CacheService } from '../cache/cache.service';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
+import {
+  ALUMNI_DM_ENABLED_OPERATIONS,
+  DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
+} from '../alumni/alumni-dm-operations';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
+import {
+  FOUNDER,
+  founderReads,
+  founderStore,
+  type FounderStore,
+} from './export-founder-holder.spec-helper';
 import { SchoolReadOnlyGuard } from '../school-standing/school-read-only.guard';
 import {
   SCHOOL_STANDING,
@@ -35,7 +48,6 @@ import {
 import { ExportController } from './export.controller';
 import { ExportStudentsController } from './export-students.controller';
 import { ExportGradesController } from './export-grades.controller';
-import { ExportLifecycleGuard } from './export-lifecycle-guard';
 import { DataExportService } from './export.service';
 import { ApiCohortExportController } from './api-cohort-export.controller';
 import { ApiCohortExportLifecycleController } from './api-cohort-export-lifecycle.controller';
@@ -43,69 +55,31 @@ import { ProviderDataExchangeController } from './provider-data-exchange.control
 import { CohortExportService } from './cohort-export.service';
 import { cohortExportCapability } from '../common/capabilities/api-cohort-export.capabilities';
 import { BackupController } from '../backup/backup.controller';
-import { BackupProfileGuard } from '../backup/backup-profile.guard';
 import { GdprController } from '../gdpr/gdpr.controller';
-import { FinanceAdjustmentsAdmissionGuard } from '../finance-adjustments/finance-adjustments-admission.guard';
 import { FinanceLedgerReportsController } from '../finance-adjustments/finance-ledger-reports.controller';
 import { SecurityAuditController } from '../audit/security-audit.controller';
 import { AlumniDirectoryMentorshipController } from '../alumni/alumni-directory-mentorship.controller';
-import { AlumniDmOperationGuard } from '../alumni/alumni-dm-operation.guard';
 import { ReportTemplatesController } from '../analytics/report-templates.controller';
 
 const SCHOOL_B = '22222222-2222-4222-8222-2222222222bb';
 const TENANT_B = '11111111-1111-4111-8111-1111111111bb';
-const ACTOR = '99999999-9999-4999-8999-999999999999';
+const ACTOR = FOUNDER;
 const ID = '88888888-8888-4888-8888-888888888888';
 
-/** Stands for BFF intake: the principal is server state. */
+/** Stands for SupabaseGuard: it supplies the session and no authority. */
 class PrincipalGuard implements CanActivate {
   static tenant = scope.tenantId;
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Record<string, unknown>>();
     req.user = { sub: ACTOR, id: ACTOR, tenant_id: PrincipalGuard.tenant };
-    req.userRoles = ['admin'];
-    req.authorizedRoles = ['admin'];
-    req.organizationScope = {
-      tenantWide: false,
-      organizationIds: [scope.schoolId],
-    };
     return true;
   }
 }
 
-/** Grants the export authority OWNER-EXPORT-001 has not decided, so that only
- * the plan and subscription checks are under test. The served runtime keeps
- * the real guard (see the last describe block). */
-const grantedLifecycle: CanActivate = {
-  canActivate(context: ExecutionContext) {
-    const req = context.switchToHttp().getRequest<{
-      path: string;
-      exportLifecycle?: unknown;
-    }>();
-    const dataset = req.path.includes('grades')
-      ? 'grades'
-      : req.path.includes('staff')
-        ? 'staff'
-        : 'students';
-    req.exportLifecycle = {
-      dataset,
-      purpose: 'statutory_return',
-      recipientId: ID,
-      organizationId: scope.schoolId,
-      columns: ['admission_number'],
-    };
-    return true;
-  },
-};
-
-/** The feature 18 routes are dark; its own admission is not under test. */
-const financePrincipal: CanActivate = {
-  canActivate(context: ExecutionContext) {
-    const req = context.switchToHttp().getRequest<Record<string, unknown>>();
-    req.financeAdjustmentsPrincipal = { tenantId: PrincipalGuard.tenant };
-    return true;
-  },
-};
+let holder: FounderStore;
+beforeAll(async () => {
+  holder = await founderStore();
+});
 
 let admittedHandlers = 0;
 const countAdmitted: NestInterceptor = {
@@ -162,7 +136,7 @@ const prisma = {
     return Promise.resolve(known ? [row] : []);
   },
   tenant_subscription: { findUnique: jest.fn().mockResolvedValue(null) },
-  profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+  ...founderReads(() => holder),
 };
 const entitlements = {
   getTenantEntitlements: jest.fn().mockResolvedValue([]),
@@ -200,13 +174,14 @@ const CONTROLLERS: Type[] = [
   ReportTemplatesController,
 ];
 
-async function exportApp(servedAuthority = false): Promise<INestApplication> {
+/** The served guard chain: only SupabaseGuard (the session) is stood in. */
+async function exportApp(): Promise<INestApplication> {
   const standing = new SchoolStanding(
     prisma as never,
     { assertPractice: () => undefined },
     { now: () => at },
   );
-  let builder = Test.createTestingModule({
+  const module = await Test.createTestingModule({
     controllers: CONTROLLERS,
     providers: [
       { provide: PrismaService, useValue: prisma },
@@ -215,29 +190,21 @@ async function exportApp(servedAuthority = false): Promise<INestApplication> {
       { provide: EntitlementsService, useValue: entitlements },
       { provide: SupabaseService, useValue: supabaseFake() },
       { provide: DataExportService, useValue: students },
+      { provide: RELEASE_ADMISSION_SET, useValue: EMPTY_RELEASE_ADMISSION },
+      {
+        provide: ALUMNI_DM_ENABLED_OPERATIONS,
+        useValue: DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
+      },
       { provide: APP_GUARD, useClass: PrincipalGuard },
       { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
       { provide: APP_GUARD, useClass: SubscriptionGuard },
       { provide: APP_INTERCEPTOR, useValue: countAdmitted },
     ],
-  }).useMocker(recording);
-  for (const guard of [
-    SupabaseGuard,
-    RolesGuard,
-    BackupProfileGuard,
-    AlumniDmOperationGuard,
-  ])
-    builder = builder
-      .overrideGuard(guard)
-      .useValue({ canActivate: () => true });
-  builder = builder
-    .overrideGuard(FinanceAdjustmentsAdmissionGuard)
-    .useValue(financePrincipal);
-  if (!servedAuthority)
-    builder = builder
-      .overrideGuard(ExportLifecycleGuard)
-      .useValue(grantedLifecycle);
-  const module = await builder.compile();
+  })
+    .useMocker(recording)
+    .overrideGuard(SupabaseGuard)
+    .useValue({ canActivate: () => true })
+    .compile();
   const app = module.createNestApplication();
   app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
@@ -246,23 +213,29 @@ async function exportApp(servedAuthority = false): Promise<INestApplication> {
 
 type Route = readonly [method: 'get' | 'post', path: string];
 
-/** Every export route the portal offers a school administrator. */
-const EXPORT_ROUTES: readonly Route[] = [
-  ['get', '/export/students/csv'],
-  ['get', '/export/students/json'],
-  ['get', '/export/staff/json'],
-  ['get', '/export/grades/csv'],
-  ['post', '/exports'],
-  ['get', '/exports'],
-  ['get', `/exports/${ID}`],
-  ['post', `/exports/${ID}/retrievals`],
-  ['get', `/exports/${ID}/content?retrieval_id=${ID}`],
-  ['post', '/backup/export'],
-  ['post', '/gdpr/data-export'],
-  ['post', '/finance/exports'],
-  ['post', '/audit-logs/exports'],
-  ['post', '/exchange/export-snapshots'],
-  ['post', '/alumni/directory/exports'],
+/** The founder holds a grant and no user_roles row: RolesGuard refuses. */
+const NO_ROLE = [403, 'OPERATION.NOT_PERMITTED'] as const;
+/** The release profile admits none of these operations to anyone. */
+const DARK = [404, 'RELEASE.OPERATION.DISABLED'] as const;
+
+/** Every export route the portal offers a school administrator, with the
+ * authorization refusal the owner of record gets on it today. */
+const EXPORT_ROUTES: readonly (readonly [...Route, number, string])[] = [
+  ['get', '/export/students/csv', ...NO_ROLE],
+  ['get', '/export/students/json', ...NO_ROLE],
+  ['get', '/export/staff/json', ...NO_ROLE],
+  ['get', '/export/grades/csv', ...NO_ROLE],
+  ['post', '/exports', ...NO_ROLE],
+  ['get', '/exports', ...NO_ROLE],
+  ['get', `/exports/${ID}`, ...NO_ROLE],
+  ['post', `/exports/${ID}/retrievals`, ...NO_ROLE],
+  ['get', `/exports/${ID}/content?retrieval_id=${ID}`, ...NO_ROLE],
+  ['post', '/backup/export', ...DARK],
+  ['post', '/gdpr/data-export', ...NO_ROLE],
+  ['post', '/finance/exports', ...DARK],
+  ['post', '/audit-logs/exports', ...NO_ROLE],
+  ['post', '/exchange/export-snapshots', ...NO_ROLE],
+  ['post', '/alumni/directory/exports', ...DARK],
 ];
 
 /** Writes beside the export routes. Read-only refuses every one. */
@@ -276,7 +249,7 @@ const WRITE_ROUTES: readonly (readonly ['post', string])[] = [
   ['post', '/reports/templates'],
 ];
 
-describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
+describe('INV-AUTHZ-558 billing and standing only: no export is admitted (export NOT_PROVEN)', () => {
   let app: INestApplication;
   const call = (verb: 'get' | 'post', path: string) =>
     request(app.getHttpServer())[verb](path).send({});
@@ -293,6 +266,26 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
     reached.length = 0;
     filters.length = 0;
     students.exportStudents.mockClear();
+  });
+
+  it('the owner of record is a stored grant with no user_roles row', async () => {
+    expect(holder.user_roles).toEqual([]);
+    expect(holder.access_grants).toEqual([
+      expect.objectContaining({
+        tenant_id: scope.tenantId,
+        principal_id: ACTOR,
+        role: 'school_administrator',
+      }),
+    ]);
+    const snapshot = await buildRequestAuthorizationSnapshot(prisma as never, {
+      subjectId: ACTOR,
+      sessionId: null,
+    });
+    expect([snapshot.principalTenantId, snapshot.roleRows]).toEqual([
+      scope.tenantId,
+      [],
+    ]);
+    expect(snapshot.mfa.grantRequiresMfa).toBe(true);
   });
 
   const paidUntil = new Date(now.getTime() + 90 * day);
@@ -346,7 +339,7 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
   };
   const modes = Object.keys(STANDINGS) as TrialAccess['mode'][];
 
-  it('AC6: a school exports its own data in every standing except restricted', () => {
+  it('AC6 (export NOT_PROVEN): only the restricted standing is refused for billing', () => {
     expect(modes.filter((mode) => !STANDINGS[mode].exports)).toEqual([
       'restricted',
     ]);
@@ -397,37 +390,30 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
       return;
     }
 
-    it.each(EXPORT_ROUTES)('%s %s passes every guard', async (verb, path) => {
-      const response = await ask(verb, path);
-      // The interceptor runs only after every guard admitted the request.
-      expect([admittedHandlers, response.body?.error?.code]).toEqual([
-        1,
-        expect.not.stringMatching(/SUBSCRIPTION|ENTITLED/),
-      ]);
-    });
+    it.each(EXPORT_ROUTES)(
+      '%s %s is not refused for billing and is not admitted: %i %s',
+      async (verb, path, status, code) => {
+        const response = await ask(verb, path);
+        expect([
+          response.status,
+          response.body?.error?.code,
+          admittedHandlers,
+        ]).toEqual([status, code, 0]);
+        expect(reached).toEqual([]);
+        expect(filters).toEqual([]);
+      },
+    );
 
-    it('returns the own-school data and reads no other school', async () => {
-      const response = await ask(
+    it('refuses the founder another tenant claim and reads nothing', async () => {
+      const refused = await ask(
         'get',
         `/export/students/csv?tenantId=${TENANT_B}&organizationId=${SCHOOL_B}`,
-      ).expect(200);
-      expect(response.text).toBe('admission_number\n');
-      expect(filters).toEqual([
-        ['tenant_id', scope.tenantId],
-        ['organization_id', scope.schoolId],
-      ]);
+      ).expect(403);
+      // The tenant-claim refusal of the real RolesGuard.
+      expect(refused.body.error.code).toBe('FORBIDDEN');
+      expect(students.exportStudents).not.toHaveBeenCalled();
+      expect(filters).toEqual([]);
     });
-  });
-
-  it('keeps the student export to the caller tenant and granted school', async () => {
-    await call(
-      'get',
-      `/export/students/csv?tenantId=${TENANT_B}&organizationId=${SCHOOL_B}`,
-    ).expect(200);
-    expect(filters).toEqual([
-      ['tenant_id', scope.tenantId],
-      ['organization_id', scope.schoolId],
-    ]);
   });
 
   it('gives another tenant without a trial no exemption from this one', async () => {
@@ -440,28 +426,43 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
     expect(filters).toEqual([]);
   });
 
-  it('asks no plan of a paid tenant that has no trial record', async () => {
+  it('does not admit a paid tenant without a trial record: refused by role, not billing', async () => {
     // A tenant of its own: a refused status is cached between requests.
     PrincipalGuard.tenant = '11111111-1111-4111-8111-1111111111cc';
     prisma.tenant_subscription.findUnique.mockResolvedValueOnce({
       status: 'active',
       current_period_end: null,
     });
+    const refused = await call('get', '/export/students/csv').expect(403);
+    expect(refused.body.error.code).toBe('OPERATION.NOT_PERMITTED');
+  });
+
+  /** FeatureEntitlementGuard alone. It admits nobody to a route. */
+  const planCheck = (controller: Type, handler: string) =>
+    new FeatureEntitlementGuard(
+      new Reflector(),
+      entitlements as never,
+    ).canActivate({
+      getClass: () => controller,
+      getHandler: () =>
+        (controller.prototype as Record<string, () => void>)[handler],
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { tenant_id: scope.tenantId } }),
+      }),
+    } as object as ExecutionContext);
+
+  it('plan guard alone: never asks the plan about a marked export', async () => {
     entitlements.getTenantEntitlements.mockClear();
-    await call('get', '/export/students/csv').expect(200);
+    await expect(
+      planCheck(ExportStudentsController, 'exportStudents'),
+    ).resolves.toBe(true);
     expect(entitlements.getTenantEntitlements).not.toHaveBeenCalled();
   });
 
-  it('never asks the plan about a school data export', async () => {
-    entitlements.getTenantEntitlements.mockClear();
-    at = now;
-    await call('get', '/export/students/csv').expect(200);
-    expect(entitlements.getTenantEntitlements).not.toHaveBeenCalled();
-  });
-
-  it('widens no entitlement on a route that is not a data export', async () => {
-    const refused = await call('get', '/reports/templates').expect(403);
-    expect(refused.body.error.code).toBe('FEATURE_NOT_ENTITLED');
+  it('plan guard alone: keeps the entitlement on a route that is not a data export', async () => {
+    await expect(
+      planCheck(ReportTemplatesController, 'getReportTemplates'),
+    ).rejects.toMatchObject({ response: { code: 'FEATURE_NOT_ENTITLED' } });
   });
 
   it.each(WRITE_ROUTES)('%s %s stays refused', async (verb, path) => {
@@ -473,11 +474,9 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
 
 describe('INV-AUTHZ-558 export authority is unchanged for a read-only school', () => {
   let app: INestApplication;
-  const audit = jest.fn().mockResolvedValue({});
 
   beforeAll(async () => {
-    Object.assign(prisma, { audit_logs: { create: audit } });
-    app = await exportApp(true);
+    app = await exportApp();
   });
   afterAll(() => app.close());
   beforeEach(() => {
@@ -493,10 +492,10 @@ describe('INV-AUTHZ-558 export authority is unchanged for a read-only school', (
     `/export/staff/json${query}`,
     `/export/grades/csv${query}`,
   ])(
-    'the real lifecycle guard refuses %s by capability, not by billing',
+    'does not admit the founder to %s: refused by role, not by billing',
     async (path) => {
       const refused = await request(app.getHttpServer()).get(path).expect(403);
-      expect(refused.body.error.code).toBe('EXPORT.CAPABILITY.REQUIRED');
+      expect(refused.body.error.code).toBe('OPERATION.NOT_PERMITTED');
     },
   );
 

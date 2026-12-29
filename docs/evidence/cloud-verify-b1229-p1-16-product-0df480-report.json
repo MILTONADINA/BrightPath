@@ -1,0 +1,76 @@
+{
+  "verdict": "FIX",
+  "head": "0df480f74f49e3915b539ad3efe269abb95fe339",
+  "diff_judged": "origin/dev...HEAD, merge base 76dd5762a549d363c5c39f3279b58c0402346a57",
+  "dev_note": "origin/dev moved to fe0c5f2ae0 during this run. No file is changed on both sides and git merge-tree merges cleanly. The new dev head was not judged or tested.",
+  "criteria": [
+    "1 FAIL money, not recorded twice: a same-method re-record now sends the same receipt_number (apps/portal/src/components/fees/RecordPaymentDialog.tsx:153) and the server replays it (backend/src/finance/legacy-settlement-delegation.service.ts:76,128; backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:82). The builder's M1 repair holds while the dialog stays mounted, but see finding V1.",
+    "2 PASS money exact: amount still goes as an exact decimal string (RecordPaymentDialog.tsx normalizeExactMoney path, unchanged); the backend money code is not in the diff.",
+    "3 PASS a changed request cannot overwrite a recorded payment: a different body under the same intent is refused (finance-adjustments-intent.helper.ts, assertReplayMatches); another method is stopped in the dialog (RecordPaymentDialog.tsx:139).",
+    "4 PASS new receipt number after a confirmed payment: RecordPaymentDialog.tsx:226; value fits the 1-64 ledger reference pattern (legacy-settlement-delegation.helper.ts, ledgerReference).",
+    "5 PASS tenant and school boundary: the only backend file in the diff is a new spec (backend/src/auth/public-surface-guard-paths.G25.spec.ts); no predicate, guard, role, capability or catalogue changes.",
+    "6 PASS permission and sign-in no weaker than dev: by reading the portal diff; ownOutcomeNotice only silences the generic 5xx toast (apps/portal/src/lib/api/backend-api-client.ts:128-135).",
+    "7 PASS role dialogs: no answer, 408 and 5xx read as unknown (apps/portal/src/components/staff/useRoleChangeOutcome.ts:22-28; apps/portal/src/lib/domain-persistence/save-outcome.ts); Manage roles drops ticks on close or person change (ManageRolesDialog.tsx:44-55).",
+    "8 PASS a role save that was never sent is not called unconfirmed: apps/portal/src/components/admin/EditUserRoleDialog.tsx handleSubmit, tenant check before mutate.",
+    "9 FAIL report claim, Manage roles has a way in on a phone: the changed StaffTable is mounted only by apps/portal/src/pages/staff/StaffManagement.tsx:9, which no route or module imports (also true on dev). The routed way in to ManageRolesDialog is /staff/:id (routes/shared.routes.tsx:110, pages/staff/StaffDetails.tsx, EmploymentTabsContainer.tsx:178), which this diff does not change.",
+    "10 PASS report claim, admitting cases: none added or claimed. No route changed, so no access_grants-only admitting case was owed by this diff; point 2 is NOT CHECKED.",
+    "11 PASS report claim, 58 ledger rows all PENDING and consistent: ledger test 74/74, preflight completion check PASS and its test 10/10. This proves no checklist row.",
+    "12 PASS report claim, test counts and checks: reproduced below. The builder's red (before-code) lines were not rerun.",
+    "13 PASS report claim, protected paths: nothing under docs/product, backend/openapi.json, packages or scripts is changed.",
+    "14 SIX POINTS, roadmap P1 16: 1 NOT HELD (dialogs and a table are mounted, no routed screen); 2 NOT CHECKED; 3 NOT APPLICABLE (no new capability id); 4 NOT CHECKED; 5 NOT HELD by this diff (see criterion 9; the /staff/:id entry pre-exists and its capability gating was not judged); 6 NOT CHECKED. The builder's PARTIAL is correct; its point 5 text is wrong."
+  ],
+  "findings": [
+    {
+      "id": "V1",
+      "severity": "high",
+      "kind": "money: a received payment can be reported as recorded and not stored (introduced by this diff)",
+      "files": [
+        "apps/portal/src/components/fees/RecordPaymentDialog.tsx:153",
+        "apps/portal/src/components/fees/RecordPaymentDialog.tsx:164",
+        "apps/portal/src/components/fees/RecordPaymentDialog.tsx:226",
+        "backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:82"
+      ],
+      "method": "by reading, not executed",
+      "what": "The receipt number and the payment day are now held until a send succeeds, and the dialog stays mounted on the invoice page when closed. If an unconfirmed payment had in fact been stored and the dialog is closed rather than retried, a later separate payment with the same amount and method on that invoice is the same request to the server. It replays the first one, the dialog says 'Payment recorded', and no second row is written, on the same day or a later one. A newly typed payment_reference does not change this, because the server does not read it on this route. The response carries replayed: true and the dialog ignores it. On dev each send had a new receipt number, so the second payment was stored.",
+      "limits": "Needs an unconfirmed first send that was stored, no remount, and an identical amount and method. The reopened dialog still shows the unconfirmed notice, which says a re-send is the same payment; the success message afterwards does not.",
+      "fix": "When the response is replayed: true, say the earlier payment was already recorded and nothing new was added, then rotate the operation id and day so a separate payment can be recorded. Keep the id across an unanswered retry. Add a test in g52-record-payment-receipt.test.tsx for the replayed answer. The same answer should not send a second receipt message without saying it is the earlier payment."
+    }
+  ],
+  "follow_ups": [
+    "Builder report items['P1 16']['5_way_in'] and the spec_map row 'Manage roles has a way in on a phone' describe a component no route mounts (criterion 9). Correct the report, or route or remove StaffManagement/StaffTable.",
+    "Record Payment treats a 408 as a refusal (record-payment-outcome.ts). INV-VERIFY-191 allows it, but the other-method stop is then not armed.",
+    "Record Payment treats a failure with no response raised before the send (hooks/useFees/invoices-payments.ts, requirePermission) as unconfirmed, which also arms the other-method stop.",
+    "docs/architecture/PREFLIGHT_CHECKLIST.md:277: the G1.6/G3.3 note was inserted into the middle of a sentence."
+  ],
+  "spec_tests": {
+    "g52-record-payment-receipt": "Tests 7 passed (7)",
+    "RecordPaymentDialog": "Tests 19 passed (19)",
+    "g52-role-dialog-receipt": "Tests 16 passed (16)",
+    "manage-roles-dialog-reset": "Tests 9 passed (9)",
+    "ManageRolesDialog": "Tests 9 passed (9)",
+    "StaffTable": "Tests 4 passed (4)",
+    "EditUserRoleDialog": "Tests 21 passed (21)",
+    "backend-api-client.own-outcome-notice": "Tests 2 passed (2)",
+    "g52-receipt-census": "Tests 11 passed (11)",
+    "public-surface-guard-paths.G25 (backend)": "Tests: 2 passed, 2 total",
+    "cloud-build-p1-16-ledger.test.mjs": "# pass 74 # fail 0",
+    "check-v1-preflight-completion.test.mjs": "# pass 10 # fail 0"
+  },
+  "type_checks": {
+    "portal": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+    "backend": "tsc --noEmit --incremental false: exit 0"
+  },
+  "checks": {
+    "gate_36": "PASS, exit 0; last line 'PASS: 671 Flutter test files — 0 orphans'",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8707 files; PASS",
+    "gate_44": "behavioural proofs PASS; cross-surface source proofs PASS",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8303 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "V1 was not reproduced by a test (read-only verifier, spec tests only).",
+    "No eslint, Docker, browser, device or full gate run.",
+    "The preflight ledger's 58 gap descriptions were not re-read one by one; only the ledger's own tests were run.",
+    "Who the unchanged /finance/payments and /user-roles guards admit was not judged."
+  ]
+}

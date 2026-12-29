@@ -1,4 +1,5 @@
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
@@ -16,5 +17,5 @@ export function cursorArgs(query: OnboardingListQueryDto): {
   cursor?: { id: string };
   skip?: number;
 } {
-  return query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {};
+  return callerCursorArgs(query.cursor);
 }

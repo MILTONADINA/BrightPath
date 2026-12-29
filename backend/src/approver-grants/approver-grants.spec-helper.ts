@@ -46,6 +46,10 @@ function object(value: unknown): value is Row {
 function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([name, condition]) => {
     if (condition === undefined) return true;
+    if (name === 'NOT') {
+      if (!object(condition)) throw new Error('invalid filter');
+      return !matches(row, condition);
+    }
     if (name === 'AND' || name === 'OR') {
       if (!Array.isArray(condition))
         throw new Error('logical filter must be an array');
@@ -68,6 +72,9 @@ function matches(row: Row, where: Row = {}): boolean {
           Array.isArray(value) && value.some((item) => bound.includes(item))
         );
       if (operator === 'not') return value !== bound;
+      // A to-one relation filter: the related record rides on the row.
+      if (operator === 'is' && object(bound))
+        return object(value) && matches(value, bound);
       if (operator === 'lte' && value instanceof Date && bound instanceof Date)
         return value <= bound;
       if (operator === 'gt') {
@@ -150,6 +157,9 @@ export function world() {
         tenant_id: TENANT,
         type: 'school',
         is_active: true,
+        archived_at: null,
+        parent_organization_id: null,
+        schools: { tenant_id: TENANT, is_active: true },
       })),
     ),
     $executeRaw: jest.fn((_query?: Sql) => Promise.resolve(1)),

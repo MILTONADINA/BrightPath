@@ -57,14 +57,16 @@ export function assertUsableDefinition(
   if (definition.formulaRef !== RAW_COUNT_FORMULA_REF) {
     throw denied('INDICATOR_FORMULA_NOT_PERMITTED');
   }
+  assertPermittedInputs(definition.inputs);
+  return definition;
+}
+
+/** A definition names at least one input, and only codes on the closed list. */
+export function assertPermittedInputs(inputs: readonly string[]): void {
   const permitted = new Set<string>(PARTICIPATION_SOURCES);
-  if (
-    definition.inputs.length === 0 ||
-    definition.inputs.some((input) => !permitted.has(input))
-  ) {
+  if (inputs.length === 0 || inputs.some((input) => !permitted.has(input))) {
     throw denied('INDICATOR_INPUT_NOT_PERMITTED');
   }
-  return definition;
 }
 
 function denied(code: IndicatorErrorCode): Error {

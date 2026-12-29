@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { DESTINATION, INPUTS, REPO, vendorInputs } from './vendor-backend-jest-inputs.mjs';
 
 test('the committed backend mount inputs match every canonical source', () => {
-  assert.equal(vendorInputs(), 'PASS: 22 backend Jest inputs match their canonical sources');
+  assert.equal(vendorInputs(), 'PASS: 24 backend Jest inputs match their canonical sources');
 });
 
 test('verbatim refresh rejects stale, missing-copy and missing-source inputs', () => {
@@ -16,8 +16,8 @@ test('verbatim refresh rejects stale, missing-copy and missing-source inputs', (
       mkdirSync(dirname(source), { recursive: true });
       writeFileSync(source, `fixture for ${input}\n`);
     }
-    assert.equal(vendorInputs(root, false), 'PASS: 22 backend Jest inputs vendored verbatim');
-    assert.equal(vendorInputs(root), 'PASS: 22 backend Jest inputs match their canonical sources');
+    assert.equal(vendorInputs(root, false), 'PASS: 24 backend Jest inputs vendored verbatim');
+    assert.equal(vendorInputs(root), 'PASS: 24 backend Jest inputs match their canonical sources');
     for (const input of INPUTS) {
       const target = join(root, DESTINATION, input);
       const original = readFileSync(target);

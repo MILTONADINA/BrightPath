@@ -40,6 +40,9 @@ function holds(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'AND') return (cond as Row[]).every((c) => holds(row, c));
     if (key === 'OR') return (cond as Row[]).some((c) => holds(row, c));
+    if (key === 'NOT') return !holds(row, cond as Row);
+    const { is } = (cond ?? {}) as { is?: Row };
+    if (is !== undefined) return !!row[key] && holds(row[key] as Row, is);
     const { equals, gt, lte } = (cond ?? {}) as {
       equals?: unknown;
       gt?: Date;
@@ -170,6 +173,8 @@ describe('SL-GRANT and SL-RULE routes over the real wiring', () => {
       type: 'school',
       is_active: true,
       archived_at: null,
+      parent_organization_id: null,
+      schools: { tenant_id: TENANT, is_active: true },
     });
     for (const id of [USER, GRANTEE])
       stored.seed('profiles', { id, tenant_id: TENANT, status: 'active' });

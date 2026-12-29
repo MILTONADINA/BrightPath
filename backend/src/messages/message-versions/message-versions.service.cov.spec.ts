@@ -48,6 +48,8 @@ function makePrisma() {
     conversation_messages: { findFirst: jest.fn() },
     conversation_participants: { findFirst: jest.fn() },
     message_versions: { findFirst: jest.fn(), findMany: jest.fn() },
+    // FR-006: nothing is restricted here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 

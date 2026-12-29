@@ -1,0 +1,43 @@
+{
+  "verdict": "DONE",
+  "branch": "feature/cloud-item-p6-53-fix1-20261222",
+  "base": "c00106d16ed7c236cd1e9c4d669928c6518496bb",
+  "code_head": "e72b9f7d",
+  "closed": [
+    {
+      "item": "1. Ratchet [44] passes with no INV-VERIFY-024-CLASS marker and no baseline line",
+      "test": "gate section [44]: scripts/check-behavioural-proofs.mjs and scripts/check-cross-surface-source-proofs.mjs, each with --selftest",
+      "failing_line": "backend backend/src/common/provider-key-census.spec.ts: 1 > 0",
+      "passing_line": "PASS (both halves; backend: 7173 tests (floor 1940); 2 debt files / 2 sites; 92 behavioural companions; 82 explicit exemptions)",
+      "commit": "e72b9f7d"
+    }
+  ],
+  "spec_tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/common/provider-key-census.spec.ts --maxWorkers=2",
+      "before": "Tests:       33 passed, 33 total",
+      "after": "Tests:       33 passed, 33 total"
+    }
+  ],
+  "checks": [
+    "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostic",
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8231 source files scanned with four per-tree floors"
+  ],
+  "design_choices": [
+    "The spec already passed the real tree to the imported analyser custodyGaps, but the source text reached it through Map.set inside a local function, which section [44] does not trace. The analyser input is now built in the spec from the file reads and passed to custodyGaps directly. The scan stays in the spec, no helper file changed, and the population, the excluded record files and every assertion are unchanged.",
+    "No test was added. The behaviour proof of the census claim is the existing seeded cases, including 'reports a provider key added without metadata, read or only declared'."
+  ],
+  "changed_assertions": [],
+  "not_closed": [],
+  "owner_questions": [],
+  "join_steps": [],
+  "notes": [
+    "The real-tree checks still read source text; they could not be replaced by seeded inputs without weakening FR-023. They remain in the spec, so nothing is handed to a join step.",
+    "docs/evidence/cloud-item-p6-53-report.json on the base says section [44] exits 0; on c00106d1 its second script failed. That report was not edited."
+  ],
+  "not_done": [
+    "The verifier's other findings were left as merge ledger rows, as the brief directs.",
+    "No whole suite, other gate section, Docker verification or sweep, per the owner order."
+  ]
+}

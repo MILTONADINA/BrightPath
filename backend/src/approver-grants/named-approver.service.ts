@@ -70,7 +70,7 @@ export class NamedApproverService implements NamedApproverPort {
     const ids = checkedIds(user?.tenant_id, schoolOrInstitutionId, personId);
     if (!ids || user?.actorSub || user?.impersonationSessionId)
       return 'APPROVER_NOT_NAMED';
-    const { tenantId, schoolId } = ids;
+    const { tenantId, schoolId, personId: who } = ids;
     // Lock first, so a revocation or a new duty in flight is committed before
     // anything is read: the school, then the person (FR-026, FR-037).
     if (tx) {
@@ -94,10 +94,10 @@ export class NamedApproverService implements NamedApproverPort {
       return 'APPROVER_NOT_NAMED';
     const held = { tenantId, organizationId: schoolId, family, at };
     const rows = await nominations(client, held);
-    const person = ids.personId;
-    if (rows.some((row) => row.principal_id === person))
-      // A nomination outlives a departure or a later duty (FR-022, FR-037).
-      return (await schoolMember(client, tenantId, schoolId, person, held)) &&
+    if (rows.some((row) => row.principal_id === ids.personId))
+      // A nomination outlives a departure or a forbidden duty given later;
+      // approval does not (FR-022, FR-037).
+      return (await schoolMember(client, tenantId, schoolId, who, at)) &&
         !(await holdsForbiddenDuty(client, {
           ...held,
           personId: ids.personId,
@@ -110,7 +110,7 @@ export class NamedApproverService implements NamedApproverPort {
       tenantId,
       schoolId,
       rows.map((row) => row.principal_id),
-      held,
+      at,
     ))
       ? 'APPROVER_NOT_NAMED'
       : 'APPROVER_NOT_NAMED_YET';

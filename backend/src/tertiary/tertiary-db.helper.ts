@@ -8,6 +8,7 @@ import {
   isUniqueViolation,
 } from '../attendance/attendance-intent.helper';
 import type { TertiaryCtx } from './tertiary-scope.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export type TertiaryTx = Prisma.TransactionClient;
 
@@ -147,12 +148,13 @@ export async function keysetPage<T extends { id: string }>(
   }) => Promise<T[]>,
   limit: number | undefined,
   after: string | undefined,
+  rowState?: readonly string[],
 ): Promise<KeysetPage<T>> {
   const size = pageSize(limit);
   const rows = await fetch({
     take: size + 1,
     orderBy: { id: 'asc' },
-    ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+    ...callerCursorArgs(after, rowState),
   });
   const data = rows.slice(0, size);
   return {

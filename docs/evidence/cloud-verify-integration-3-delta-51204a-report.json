@@ -1,0 +1,69 @@
+{
+  "verdict": "FIX",
+  "verdict_basis": "INCOMPLETE VERIFICATION, not a proven product defect. The repository guard refused a command and RULES (RESTART 2026-12-29) say to stop and report. Scratch-copy attacks (A), merge resolutions (C) and the four extras (D) were not judged, so ACCEPT cannot be given. No HIGH finding in what was read.",
+  "head": "51204ad31981dd539537b2a9816e41dc5ba0c28e",
+  "guard_refusal": {
+    "text": "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human",
+    "command": "A verifier-authored compound command that began with `rm -rf $R` on a not yet existing directory inside the session scratchpad, then built a scratch copy and ran the attack script. The hook refused the whole command, so none of it ran. It was not retried in any form."
+  },
+  "criteria": [
+    {
+      "id": "A",
+      "status": "PARTIAL: code read and existing tests run; verifier's own scratch attacks NOT run",
+      "judgement": "By reading, a rename maps a column only when a reached handler's DTO publishes published_as AND that handler's service class reaches the entry's model, which is the evidence the brief names. Code refuses: undeclared property, unreached model, missing model or column, a repeated column, a blank or absent reason/ledger/review_file, and a column also mapped by its own name. --write and --update return 1 before writing when renameProblems exist. The compare and update functions, ci-local-gates.sh, shrink-only-ratchet.mjs and the selftest file are unchanged from dev fe0c5f2ae0; both floors rose.",
+      "lines": [
+        "scripts/lib/wire-contract-inventory.mjs:265-286 entry review",
+        "scripts/lib/wire-contract-inventory.mjs:289-302 evidence problems",
+        "scripts/lib/wire-contract-inventory.mjs:348-355 own-name and rename mapping",
+        "scripts/check-wire-contract-roundtrip.mjs:58",
+        "scripts/check-wire-contract-roundtrip.mjs:171-174"
+      ],
+      "runs": [
+        "node --test scripts/check-wire-contract-roundtrip.test.mjs: # pass 30, # fail 0",
+        "node scripts/check-wire-contract-roundtrip.mjs --selftest: PASS: wire-contract selftest — 18/18 cases (14 reject, 4 accept)",
+        "node scripts/check-wire-contract-roundtrip.mjs: PASS: wire-contract inventory 487 fields (200 Decimal, 287 Date), 38 mapped, 449 unmapped (baseline 449), 22 known mismatches",
+        "backend jest -c jest.repo-contract.config.js wire-contract-roundtrip: Tests: 6 passed, 6 total"
+      ]
+    },
+    {
+      "id": "B",
+      "status": "HOLDS (by reading; FR-012 policy spec not run)",
+      "judgement": "The predicate is unchanged: tenant_id, organization_id, intent_id. input.intent_id is the same value as effect.intentId. The read uses the same transaction, under the same school lock, after authorize, and the actor, digest and operation check that follows is unchanged. So no new cross-tenant or cross-school read, and no replay for a different actor.",
+      "lines": [
+        "backend/src/learner-membership/progression-policy-versions.service.ts:48,69,105-117",
+        "backend/src/learner-membership/progression-policy-effect.helper.ts:66,75-84"
+      ]
+    },
+    { "id": "C", "status": "NOT JUDGED" },
+    { "id": "D", "status": "NOT JUDGED" }
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "where": "scripts/lib/wire-contract-inventory.mjs:353-355",
+      "what": "A rename does not get the ambiguity rule a plain column gets (owners.length === 1, lines 348-349) and does not require published_as to be a free or date-typed property. From the code, an entry naming published_as 'effective_from' for progression_policy_intents.answered_effective_to would be accepted, because the draft handler reaches the model and ProgressionPolicyViewDto publishes that name. The round-trip jest would not catch a wrong but date-typed property. The meaning of a rename therefore rests on review alone.",
+      "evidence": "Read from code only; NOT reproduced (the scratch attack was the refused command)."
+    },
+    {
+      "severity": "LOW",
+      "where": "scripts/wire-contract-renames.json:8",
+      "what": "review_file 'merge-receipts/verifier-wire-contract-rename.json' does not exist in the tree at this head (no merge-receipts directory), and the check only requires a non-empty string (scripts/lib/wire-contract-inventory.mjs:272). It may be kept outside the repository."
+    }
+  ],
+  "follow_ups": [
+    "Gate [93] keeps a node test floor of 23 (scripts/ci-local-gates.sh:3303) while the file now has 30 tests, so all 7 rename cases could be deleted with the floor still met.",
+    "None of the 7 new cases covers the --write/--update refusal at scripts/check-wire-contract-roundtrip.mjs:171-174.",
+    "The entry's reason says 'owner confirms before main': that confirmation is still open."
+  ],
+  "not_done": [
+    "A: the brief's own attempts to pass the check on a scratch copy (undeclared property, unreached model, missing column, duplicate, missing reason/ledger/review_file, own name, --update/--write growth).",
+    "C: merge resolutions and the 128-entry migration row-security allowlist union and sha.",
+    "D: migration renames by content hash, catalogue-shell-own.http.spec.ts against BM-100, the two lint fixes, the census pin 173 to 181.",
+    "B: FR-012.progression-policy-versions.spec.ts not run.",
+    "The advisor review tool was rate limited; no second opinion was taken."
+  ],
+  "checks_before_push": {
+    "unbounded-queries": "PASS: 8471 backend files, 1748 findMany calls, zero unbounded",
+    "god-files": "PASS: 8305 source files scanned with four per-tree floors"
+  }
+}

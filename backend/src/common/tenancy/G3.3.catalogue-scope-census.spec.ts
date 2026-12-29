@@ -56,6 +56,7 @@ import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.cont
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
+import { BoardingDietLimitsController } from '../../boarding/boarding-diet-limits.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -102,7 +103,8 @@ type Decider =
   | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
-  | 'ParticipationDefinitionApprover'; // lifecycle service assertApprover in all four methods
+  | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
+  | 'GuardianLinkHandler'; // findCurrentDietLimitGuardian in all three methods
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -127,6 +129,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   InstitutionRulesCapabilityGuard: 3,
   NamedApproverOnWrite: 1,
   ParticipationDefinitionApprover: 4,
+  // The three guardian diet-limit routes (feature-06 FR-014).
+  GuardianLinkHandler: 3,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
@@ -136,7 +140,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
 // School capability grants add their two: 122 -> 124 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132.
-const CATALOGUED_TENANT_ROUTES = 132;
+// Guardian diet limits add three: 132 -> 135 (measured).
+const CATALOGUED_TENANT_ROUTES = 135;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -186,6 +191,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
+  if (r.controller === BoardingDietLimitsController)
+    return 'GuardianLinkHandler';
   return 'NONE';
 }
 

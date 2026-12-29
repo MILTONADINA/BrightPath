@@ -190,6 +190,10 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // FR-014: one guardian acts on their own learner; no second actor is required.
+  'boarding.diet_limit.declare',
+  'boarding.diet_limit.list',
+  'boarding.diet_limit.withdraw',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',

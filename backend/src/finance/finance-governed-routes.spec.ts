@@ -25,6 +25,7 @@ import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-c
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { FinanceGovernanceController } from './finance-governance.controller';
+import { FinanceGovernanceGrantGuard } from './finance-governance-grant.guard';
 import { FinanceGovernanceService } from './finance-governance.service';
 import { ProcurementGovernanceController } from './procurement-governance.controller';
 import { ProcurementGovernanceService } from './procurement-governance.service';
@@ -79,6 +80,8 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
       .overrideGuard(SupabaseGuard)
       .useValue(signIn)
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FinanceGovernanceGrantGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
@@ -317,7 +320,7 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
     expect(procurement.draft).not.toHaveBeenCalled();
   });
 
-  it('FR-035-AC-5 every governed route carries finance roles and is refused in a release runtime', async () => {
+  it('FR-035-AC-5/AC-6 every governed route keeps its admission declaration and is refused in a release runtime', async () => {
     const reflector = new Reflector();
     const module = await Test.createTestingModule({
       providers: [
@@ -346,11 +349,15 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     try {
       for (const route of routes) {
-        expect(reflector.get(ROLES_KEY, route.handler)).toEqual([
-          'admin',
-          'finance',
-          'bursar',
-        ]);
+        // Procurement keeps its role narrowing; the fund and provider
+        // routes declare a grant duty and no role (FR-035-AC-6).
+        const governed = route.binding.includes('/finance/governance/');
+        expect(reflector.get(ROLES_KEY, route.handler)).toEqual(
+          governed ? undefined : ['admin', 'finance', 'bursar'],
+        );
+        expect(
+          reflector.get('financeGovernanceDuties', route.handler) !== undefined,
+        ).toBe(governed);
         await expect(
           guard.canActivate(routeContext(route)),
         ).rejects.toMatchObject({

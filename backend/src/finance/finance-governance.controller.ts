@@ -16,9 +16,6 @@ import {
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
   requestGrantPrincipalId,
@@ -26,6 +23,11 @@ import {
   requestTenantId,
 } from '../common/request-identity';
 import { financeForbidden } from './finance-refusal';
+import {
+  FinanceGovernanceDuties,
+  FinanceGovernanceGrantGuard,
+  mfaProven,
+} from './finance-governance-grant.guard';
 import {
   FinanceGovernanceDraftDto,
   FinanceGovernancePublicationDto,
@@ -40,27 +42,15 @@ import { RequisitionPageQueryDto } from './dto/requisition-page-query.dto';
 import type { FinanceGovernanceActor } from './finance-governance-contract.helper';
 import { FinanceGovernanceService } from './finance-governance.service';
 
-const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
-
-/** Only the current session's provider-owned elevation counts as verified. */
-function mfaProven(req: RoleScopedRequest, userId: string): boolean {
-  try {
-    const snapshot = requireRequestSnapshot(req);
-    return snapshot.subjectId === userId && snapshot.mfa.sessionProven === true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Feature 19 FR-035. Not mounted: the module and release-catalogue owners admit
- * it. The role narrows the route; the school's exact grant decides.
+ * it. The school's stored named grant decides (FR-035-AC-6), no role label.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/governance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, FinanceGovernanceGrantGuard)
 export class FinanceGovernanceController {
   constructor(private readonly governance: FinanceGovernanceService) {}
 
@@ -81,7 +71,7 @@ export class FinanceGovernanceController {
   }
 
   @Get('drafts')
-  @Roles(...FIN_ROLES)
+  @FinanceGovernanceDuties('draft', 'publish')
   @ApiOperation({ summary: 'Fund and provider drafts (one bounded page)' })
   @ProjectedResponse(FinanceGovernanceDraftPageResponseDto)
   listDrafts(
@@ -102,7 +92,7 @@ export class FinanceGovernanceController {
   }
 
   @Post('drafts')
-  @Roles(...FIN_ROLES)
+  @FinanceGovernanceDuties('draft')
   @ApiOperation({ summary: 'Draft a school fund or provider version' })
   @ProjectedResponse(FinanceGovernanceDraftResponseDto, { created: true })
   draft(@Req() req: RoleScopedRequest, @Body() dto: FinanceGovernanceDraftDto) {
@@ -111,7 +101,7 @@ export class FinanceGovernanceController {
   }
 
   @Post('publications')
-  @Roles(...FIN_ROLES)
+  @FinanceGovernanceDuties('publish')
   @ApiOperation({ summary: 'Publish or retire a draft as a named approver' })
   @ApiConflictResponse({ description: 'Not available or stale version' })
   @ProjectedResponse(FinanceGovernanceVersionResponseDto, { created: true })

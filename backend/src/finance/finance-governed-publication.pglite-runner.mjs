@@ -366,7 +366,7 @@ try {
 
   const listed = await get(drafter, 'drafts');
   assert.equal(listed.status, 200, JSON.stringify(listed.body));
-  assert.equal(listed.body.total, 2);
+  assert.equal(listed.body.meta.total, 2);
   const unlisted = await get(labelled, 'drafts');
   assert.equal(unlisted.status, 403, JSON.stringify(unlisted.body));
   const labels = await db.query(

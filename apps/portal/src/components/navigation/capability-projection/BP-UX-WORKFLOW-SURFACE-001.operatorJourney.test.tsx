@@ -3,7 +3,7 @@
  * no role label. The real root guard, route guard, capability hook and
  * projection store; only the signed-in user and the transport are stubbed.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -166,11 +166,15 @@ const inviteForm = () => screen.queryByRole('button', { name: 'Invite administra
 describe('INV-AUTHZ-343 the first-administrator invitation page', () => {
   beforeEach(() => { auth.profile.tenant_id = null; });
 
-  it('a grant-only operator sees the lifecycle link and follows it to the page', async () => {
+  // The lifecycle page holds a tenant id and no school id, so a link from it could not
+  // fill the invitation form. The way in is the provisioning result (FR-010.b).
+  it('a grant-only operator who may invite is offered no invite link on the lifecycle page, which holds no school id', async () => {
     serves(['BP-SAAS-ACTIVATE-001', OPERATION]);
     openScreens(lifecyclePath);
-    fireEvent.click(await screen.findByRole('link', { name: INVITE_LINK }));
-    expect(await screen.findByRole('button', { name: 'Invite administrator' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Activate terms' })).toBeInTheDocument();
+    await waitFor(() => expect(state.get).toHaveBeenCalledWith('/me/capabilities', expect.anything()));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByRole('link', { name: INVITE_LINK })).not.toBeInTheDocument();
   });
 
   it('a labelled operator with a live grant opens a direct link from a cold store', async () => {

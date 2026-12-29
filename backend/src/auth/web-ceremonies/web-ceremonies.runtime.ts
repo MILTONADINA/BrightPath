@@ -42,7 +42,7 @@ import {
 import { ElevationProofCeremony } from './elevation-proof.helper';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import {
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   liveReleaseOwnerGrantRead,
 } from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
@@ -137,13 +137,8 @@ export function createWebCeremoniesRuntime(
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();
-  const platformOperator = async (userId: string, nowMs: number) =>
-    (
-      await livePlatformRoleGrants(prisma, {
-        principalId: userId,
-        now: new Date(nowMs),
-      })
-    ).length > 0;
+  const platformOperator = (userId: string, nowMs: number) =>
+    holdsLivePlatformOperator(prisma, userId, new Date(nowMs));
   // ADR-007 Amendment 4: PLATFORM_RELEASE_CONTROL also needs a live release-owner grant.
   const releaseOwner = async (userId: string, nowMs: number) =>
     (
@@ -211,11 +206,7 @@ export function createWebCeremoniesRuntime(
       completePending: (ctx, binding, tx) =>
         completePendingElevation(tx ?? prisma, ctx, binding),
       firstSchoolProvisioning: async (userId, nowMs, binding) => {
-        const grants = await livePlatformRoleGrants(prisma, {
-          principalId: userId,
-          now: new Date(nowMs),
-        });
-        if (grants.length === 0) return false;
+        if (!(await platformOperator(userId, nowMs))) return false;
         // Point 10: admitted by more than the boot baseline, the bound
         // step-up may be issued for a further school; else point 7 applies.
         if ((await beyondBaseline?.(TENANT_PROVISION_OPERATION)) === true)

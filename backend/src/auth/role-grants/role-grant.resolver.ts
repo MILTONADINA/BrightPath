@@ -219,23 +219,37 @@ export async function livePlatformRoleGrants(
 }
 
 /**
- * INV-AUTHZ-355: the one rule for who acts as platform operator, a principal
- * with no tenant that holds a live operator grant. The issue writer refuses a
- * school-bound profile (INV-AUTHZ-174); this refuses it at use too.
+ * INV-AUTHZ-355: the platform authority of a caller, the ONE rule for every
+ * decision that admits or widens on a platform grant: a principal with no
+ * tenant that holds a live operator grant. A school-bound or profile-less
+ * principal holds none, whatever rows exist. Reads that only refuse or demand
+ * more use livePlatformRoleGrantRead instead.
  */
+export async function platformOperatorAuthorityRead(
+  client: RoleGrantClient,
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  const none = { rows: [], complete: true };
+  if (!input.principalId) return none;
+  const profile = await client.profiles.findUnique({
+    where: { id: input.principalId },
+    select: { tenant_id: true },
+  });
+  if (!profile || profile.tenant_id !== null) return none;
+  return livePlatformRoleGrantRead(client, input);
+}
+
+/** The yes/no form of platformOperatorAuthorityRead. */
 export async function holdsLivePlatformOperator(
   client: RoleGrantClient,
   principalId: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  if (!principalId) return false;
-  const profile = await client.profiles.findUnique({
-    where: { id: principalId },
-    select: { tenant_id: true },
+  const held = await platformOperatorAuthorityRead(client, {
+    principalId,
+    now,
   });
-  if (!profile || profile.tenant_id !== null) return false;
-  const grants = await livePlatformRoleGrants(client, { principalId, now });
-  return grants.length > 0;
+  return held.rows.length > 0;
 }
 
 /**
@@ -275,11 +289,8 @@ export async function liveReleaseOwnerGrantRead(
     input,
   );
   if (owner.rows.length === 0) return owner;
-  const operator = await livePlatformGrantReadFor(
-    client,
-    'platform_operator',
-    input,
-  );
+  // INV-AUTHZ-355: ownership is platform authority, anchored on it.
+  const operator = await platformOperatorAuthorityRead(client, input);
   return {
     rows: owner.rows.filter((grant) =>
       operator.rows.some(
@@ -328,7 +339,17 @@ export async function liveOperatorGrants(
   client: RoleGrantClient,
   now: Date,
 ): Promise<RoleGrantRow[]> {
-  return (await liveOperatorGrantRead(client, now)).rows;
+  const { rows } = await liveOperatorGrantRead(client, now);
+  if (rows.length === 0) return rows;
+  // INV-AUTHZ-355: an inert, school-bound holder is not another operator.
+  const ids = [...new Set(rows.map((r) => r.principal_id))];
+  const profiles = await client.profiles.findMany({
+    where: { id: { in: ids }, tenant_id: null },
+    select: { id: true },
+    take: ids.length,
+  });
+  const tenantless = new Set(profiles.map((p) => p.id));
+  return rows.filter((r) => tenantless.has(r.principal_id));
 }
 
 /**

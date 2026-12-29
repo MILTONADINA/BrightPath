@@ -20805,9 +20805,11 @@ or widen what the holder may do. Each path is under `backend/src/`:
   `auth/role-grants/platform-grant-revoke.helper.ts` (the revoker, and who counts
   as another live operator);
   `auth/role-grants/release-owner-grant.helper.ts`;
-- reads: `auth/role-grants/role-grant-list-helper.ts`;
-  `auth/role-grants/role-grant-candidates-helper.ts`;
-  `ux-journeys/platform-operator-operations.helper.ts`;
+- reads: `ux-journeys/platform-operator-operations.helper.ts`;
+  `auth/role-grants/role-grant-list-helper.ts` and
+  `auth/role-grants/role-grant-candidates-helper.ts` (these two need a school
+  session, so they give no platform-wide view to anyone and read no platform
+  grant);
 - step-up and release control: `auth/web-ceremonies/web-ceremonies.runtime.ts`;
   `auth/web-credentials/release-control-elevation.helper.ts`;
   `release-authority/release-authority-operator-session.source.ts`;

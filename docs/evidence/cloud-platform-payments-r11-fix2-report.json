@@ -128,20 +128,22 @@
       "No migration added."
     ],
     "checks": {
-      "tested_head": "e45020de34",
+      "tested_head": "dd63150a60 (after the last merge of origin/dev; same results at e45020de34)",
       "settlement repo-contract": "Tests: 21 passed, 21 total",
       "settlement binding spec": "Tests: 13 passed, 13 total",
       "separation census": "Tests: 18 passed, 18 total",
       "backend tsc --noEmit --incremental false": "exit 0",
       "unbounded-queries": "PASS: 8465 backend files, 1743 findMany calls, zero unbounded",
-      "god-files": "PASS: 8312 source files scanned with four per-tree floors"
+      "god-files": "PASS: 8315 source files scanned with four per-tree floors"
     },
     "commits": [
       "9179bca672",
       "83a495bbfc",
       "7a492d8368",
       "aed9f73774",
-      "e45020de34"
+      "e45020de34",
+      "668e0acd5e",
+      "dd63150a60"
     ]
   }
 }

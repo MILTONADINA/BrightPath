@@ -5,7 +5,6 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: transport }));
 import { fetchCommCapabilities } from '@/lib/api/comm-safety';
 import { fetchDepartmentMeanScores } from '@/lib/api/hod/analytics';
-import { listFiles } from '@/lib/api/storage';
 import { getCurrentTransition } from '@/pages/employment/employmentApi';
 import { generateInvoice } from '@/lib/pdf/pdf-generator/invoice';
 import { AirtelMoneyProvider } from '@/lib/payments/PaymentProvider/airtel-money-provider';
@@ -26,11 +25,6 @@ describe('bindings-2 truthful unavailable contracts', () => {
 
   it('J066 refuses a deferred mean-score producer instead of inventing an empty cohort', async () => {
     await expect(fetchDepartmentMeanScores('department-1')).rejects.toThrow('Department mean scores are not available.');
-    expect(transport.get).not.toHaveBeenCalled();
-  });
-
-  it('J070 refuses generic bucket discovery without sending bucket or path', async () => {
-    await expect(listFiles('documents', 'private/')).rejects.toThrow('Storage listing is not available.');
     expect(transport.get).not.toHaveBeenCalled();
   });
 

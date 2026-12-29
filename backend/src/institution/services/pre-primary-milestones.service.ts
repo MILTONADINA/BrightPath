@@ -1,14 +1,16 @@
+import { organizationRecordScopeWhere } from '../../common/organization-scope.helper';
 import {
   Injectable,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import { startOfTenantLocalDay } from '../../common/tenant-timezone.util';
 import { RecordMilestoneProgressDto } from '../dto/institution.dto';
 import {
   assertLearnerWritable,
   learnerReadScopeWhere,
+  staffSchoolScope,
 } from './institution-learner-scope.helper';
 
 @Injectable()
@@ -22,7 +24,13 @@ export class PrePrimaryMilestonesService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.developmental_milestones.findMany({
-      where: { tenant_id: profile.tenant_id, domain: domain || undefined },
+      where: {
+        tenant_id: profile.tenant_id,
+        domain: domain || undefined,
+        ...organizationRecordScopeWhere(
+          await staffSchoolScope(this.prisma, profile.tenant_id, userId),
+        ),
+      },
       orderBy: { age_range_months_min: 'asc' },
       take: 100,
     });
@@ -103,7 +111,7 @@ export class PrePrimaryMilestonesService {
     // client-supplied date-only string is honored as-is.
     const observedDate = data.observed_date
       ? new Date(data.observed_date)
-      : await resolveTenantLocalDate(this.prisma, profile.tenant_id);
+      : await startOfTenantLocalDay(this.prisma, profile.tenant_id);
 
     if (existing) {
       return this.prisma.child_milestone_progress.update({

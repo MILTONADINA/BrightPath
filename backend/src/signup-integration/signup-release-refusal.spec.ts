@@ -23,16 +23,15 @@ import {
   SchoolStanding,
 } from '../school-standing/school-standing.service';
 import { SearchService } from '../search/search.service';
+import { ApprovedPriceReader } from '../platform-pricing/approved-price.reader';
 import { SignupPersonBffController } from './signup-person-bff.controller';
+import { SignupSchoolOfferController } from './signup-school-offer.controller';
 import { SIGNUP_PERSON_BFF_RUNTIME } from './signup-person-bff.runtime';
 import {
   SIGNUP_TRIAL_OFFERS,
   type SignupTrialOffers,
 } from './signup-trial-opening.helper';
-import {
-  refusingSignupTrialTerms,
-  SIGNUP_TRIAL_TERMS,
-} from './signup-trial-terms.port';
+import { SIGNUP_TRIAL_TERMS } from './signup-trial-terms.port';
 
 // No environment files, network clients or real credentials in this proof.
 const configForRoot = ConfigModule.forRoot.bind(ConfigModule);
@@ -60,6 +59,7 @@ const { AppModule } =
 const CONTROLLERS: Type[] = [
   SignupPersonBffController,
   SchoolStandingController,
+  SignupSchoolOfferController,
 ];
 const bindingsOf = (controllers: Type[]) =>
   discoverReleaseControllers(controllers)
@@ -73,14 +73,9 @@ const ROUTES = bindingsOf(CONTROLLERS);
 /** No register row and no sign-up spec line names these: kept in source, unmounted. */
 const UNMOUNTED = bindingsOf([CommercialPolicyController]);
 
-/** The pending-registration ceremony: the disabled 404, never a 503. */
-const CEREMONY: ReadonlySet<string> = new Set(
-  discoverReleaseControllers([SignupPersonBffController]).flatMap(
-    (controller) =>
-      controller.handlers.flatMap((handler) =>
-        handlerBindings(controller.metatype, handler),
-      ),
-  ),
+/** The pending-registration routes: the disabled 404, never a 503. */
+const PENDING: ReadonlySet<string> = new Set(
+  bindingsOf([SignupPersonBffController, SignupSchoolOfferController]),
 );
 
 const queried = jest.fn().mockResolvedValue([]);
@@ -140,13 +135,14 @@ describe('the sign-up modules in the booted application', () => {
     );
   });
 
-  it('resolves every controller and the refusing defaults', () => {
+  it('resolves every controller, the price list binding and the refusing defaults', () => {
     const held = (token: unknown): unknown =>
       app.get(token as Type, { strict: false });
     for (const controller of CONTROLLERS)
       expect(held(controller)).toBeInstanceOf(controller);
     expect(held(SCHOOL_STANDING)).toBeInstanceOf(SchoolStanding);
-    expect(held(SIGNUP_TRIAL_TERMS)).toBe(refusingSignupTrialTerms);
+    expect(held(ApprovedPriceReader)).toBeInstanceOf(ApprovedPriceReader);
+    expect(held(SIGNUP_TRIAL_TERMS)).toHaveProperty('read');
     expect(held(SIGNUP_PERSON_BFF_RUNTIME)).toBeNull();
     expect(held(COMMERCIAL_POLICY_AUTHORITY)).toBeInstanceOf(
       RefusingCommercialPolicyAuthority,
@@ -157,9 +153,11 @@ describe('the sign-up modules in the booted application', () => {
     const offers = app.get<SignupTrialOffers>(SIGNUP_TRIAL_OFFERS, {
       strict: false,
     });
+    const nothing = { price_list: null, region_map: null, trial_terms: null };
     const school = jest
       .fn()
-      .mockResolvedValue([{ country_code: 'KE', currency: 'KES' }]);
+      .mockResolvedValueOnce([{ country_code: 'KE', currency: 'KES' }])
+      .mockResolvedValueOnce([{ document: nothing }]);
     await expect(
       offers({ $queryRaw: school })({
         tenantId: 'tenant-1',
@@ -168,11 +166,12 @@ describe('the sign-up modules in the booted application', () => {
     ).rejects.toMatchObject({
       response: { code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE' },
     });
-    expect(school).toHaveBeenCalledTimes(1);
+    // The school's country, then the price in force: no offer is inserted.
+    expect(school).toHaveBeenCalledTimes(2);
   });
 
-  it('has six sign-up routes', () => {
-    expect(ROUTES).toHaveLength(6);
+  it('has seven sign-up routes', () => {
+    expect(ROUTES).toHaveLength(7);
   });
 
   it('mounts no commercial-policy controller', () => {
@@ -211,7 +210,7 @@ describe('the sign-up modules in the booted application', () => {
       : server.post(path).send({}));
     env.restore();
     expect([refused.status, refused.body.error?.code]).toEqual(
-      CEREMONY.has(binding)
+      PENDING.has(binding)
         ? [404, 'RELEASE.OPERATION.DISABLED']
         : [503, 'RELEASE_AUTHORITY_UNAVAILABLE'],
     );

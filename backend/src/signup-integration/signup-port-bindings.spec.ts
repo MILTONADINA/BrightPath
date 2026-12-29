@@ -10,6 +10,8 @@ import {
 } from './signup-payment.port';
 import { SignupVerifiedPayment } from './signup-verified-payment.helper';
 import { signupTrialOffers } from './signup-published-trial-offer.helper';
+import { ApprovedPriceReader } from '../platform-pricing/approved-price.reader';
+import { priceListSignupTrialTerms } from './signup-price-list-terms.helper';
 import {
   refusingSignupTrialTerms,
   SIGNUP_TRIAL_TERMS,
@@ -169,14 +171,14 @@ describe('delivered approver and verified-payment port bridges', () => {
 describe('INV-AUTHZ-554 the price and payment ports sign-up owns refuse by default', () => {
   const scope = { tenantId: 'tenant-1', schoolId: 'school-1' };
 
-  it('is what the module binds for published trial terms', () => {
+  it('is not what the module binds: the price list is', () => {
     const providers = Reflect.getMetadata(
       'providers',
       SignupIntegrationModule,
-    ) as Array<{ provide?: symbol; useValue?: unknown }>;
-    expect(
-      providers.find((p) => p.provide === SIGNUP_TRIAL_TERMS)?.useValue,
-    ).toBe(refusingSignupTrialTerms);
+    ) as Array<{ provide?: symbol; useFactory?: unknown; inject?: unknown[] }>;
+    const bound = providers.find((p) => p.provide === SIGNUP_TRIAL_TERMS);
+    expect(bound?.useFactory).toBe(priceListSignupTrialTerms);
+    expect(bound?.inject).toEqual([ApprovedPriceReader]);
   });
 
   it('publishes no trial terms, so no offer is issued and nothing is written', async () => {

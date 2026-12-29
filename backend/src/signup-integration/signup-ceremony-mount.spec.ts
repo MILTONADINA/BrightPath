@@ -39,7 +39,11 @@ function mountedUnder(env: Record<string, string | undefined>): Type[] {
 }
 
 const names = (controllers: Type[]) => controllers.map((c) => c.name).sort();
-const BOTH = ['SchoolStandingController', 'SignupPersonBffController'];
+const ALL = [
+  'SchoolStandingController',
+  'SignupPersonBffController',
+  'SignupSchoolOfferController',
+];
 
 describe('where the sign-up ceremony routes are mounted', () => {
   it.each([
@@ -48,8 +52,8 @@ describe('where the sign-up ceremony routes are mounted', () => {
     ['a Vercel deployment', { NODE_ENV: 'test', VERCEL: '1' }],
     ['development', { NODE_ENV: 'development' }],
     ['test', { NODE_ENV: 'test' }],
-  ])('mounts both controllers under %s', (_, env) => {
-    expect(names(mountedUnder(env))).toEqual(BOTH);
+  ])('mounts every controller under %s', (_, env) => {
+    expect(names(mountedUnder(env))).toEqual(ALL);
   });
 
   it('mounts exactly the sign-up routes the shared catalogue lists in a release build', () => {
@@ -63,7 +67,7 @@ describe('where the sign-up ceremony routes are mounted', () => {
         handlerBindings(controller.metatype, handler),
       ),
     );
-    expect(listed).toHaveLength(6);
+    expect(listed).toHaveLength(7);
     expect([...bindings].sort()).toEqual([...listed].sort());
   });
 });

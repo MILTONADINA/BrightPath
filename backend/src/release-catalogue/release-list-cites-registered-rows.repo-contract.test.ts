@@ -46,6 +46,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-041',
   },
   {
+    operation: 'signup.school-offer.read',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'GET /api/v1/practice/school-offer',
+    ledger: 'BM-041',
+  },
+  {
     operation: 'signup.intent.bootstrap',
     requirement: 'BP-TENANT-SELF-SIGNUP-001',
     binding: 'POST /api/v1/practice/signup/bootstrap',

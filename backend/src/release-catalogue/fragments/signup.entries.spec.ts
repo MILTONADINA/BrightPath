@@ -17,6 +17,7 @@ import {
 } from '../../common/release-operation-catalogue.helper';
 import { SchoolStandingController } from '../../school-standing/school-standing.controller';
 import { SignupPersonBffController } from '../../signup-integration/signup-person-bff.controller';
+import { SignupSchoolOfferController } from '../../signup-integration/signup-school-offer.controller';
 import { discoverReleaseControllers } from '../adr007-release-inventory.helper';
 import { releaseLists } from '../release-catalogue-excluded-family.helper';
 import { handlerBindings } from '../release-catalogue-binding.helper';
@@ -46,6 +47,7 @@ const bindingsOf = (
 const mounted = bindingsOf([
   SignupPersonBffController,
   SchoolStandingController,
+  SignupSchoolOfferController,
 ]);
 const ceremony = bindingsOf([SignupPersonBffController]);
 const withoutRow = bindingsOf([CommercialPolicyController]);
@@ -53,6 +55,7 @@ const withoutRow = bindingsOf([CommercialPolicyController]);
 describe('sign-up release-catalogue entries', () => {
   it('holds exactly one entry for each mounted sign-up route', () => {
     expect(mounted).toEqual([
+      'GET /api/v1/practice/school-offer',
       'GET /api/v1/practice/school-standing',
       'GET /api/v1/practice/signup/resume',
       'POST /api/v1/practice/signup/bootstrap',
@@ -91,9 +94,10 @@ describe('sign-up release-catalogue entries', () => {
     ).toEqual([]);
   });
 
-  it('cites the trial row for the read and the proposed id for the ceremony, with no boot rule', () => {
+  it('cites the trial row for standing and the proposed id elsewhere, with no boot rule', () => {
     expect(entries.map((entry) => entry.requirement_id)).toEqual([
       'BP-SAAS-TRIAL-001',
+      SIGNUP_PROPOSED_REQUIREMENT,
       ...ceremony.map(() => SIGNUP_PROPOSED_REQUIREMENT),
     ]);
     for (const entry of entries) {
@@ -118,8 +122,8 @@ describe('sign-up release-catalogue entries', () => {
     expect(releaseLists().operationIds).not.toContain('signup.school.open');
   });
 
-  it('joins all six to the shared catalogue, unchanged', () => {
-    expect(entries).toHaveLength(6);
+  it('joins all seven to the shared catalogue, unchanged', () => {
+    expect(entries).toHaveLength(7);
     for (const entry of entries) {
       const shared = RELEASE_CATALOGUE_ENTRIES.filter(
         (candidate) =>
@@ -132,7 +136,7 @@ describe('sign-up release-catalogue entries', () => {
       RELEASE_CATALOGUE_ENTRIES.filter(
         (entry) => entry.requirement_id === SIGNUP_PROPOSED_REQUIREMENT,
       ).map((entry) => entry.binding),
-    ).toHaveLength(ceremony.length);
+    ).toHaveLength(ceremony.length + 1);
   });
 
   it('leaves every route refused: the listed ones unadmitted, the rest unlisted', () => {

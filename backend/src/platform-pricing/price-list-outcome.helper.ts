@@ -31,9 +31,12 @@ export type PricingOutcome<T> =
   | { ok: true; document: T }
   | { ok: false; reason: string; would_supersede?: string[] };
 
+/** The service's pool or one open transaction. */
+export type PricingConnection = Pick<Prisma.TransactionClient, '$queryRaw'>;
+
 /** Runs one statement that selects exactly one `document` column and row. */
 export async function pricingDocument<T>(
-  prisma: PrismaService,
+  prisma: PricingConnection,
   statement: Prisma.Sql,
 ): Promise<T> {
   const rows = await prisma.$queryRaw<Array<{ document: T }>>(statement);

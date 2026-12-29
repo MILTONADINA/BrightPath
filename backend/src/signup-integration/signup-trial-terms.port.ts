@@ -28,7 +28,7 @@ export interface SignupTrialTermsSource {
 
 export const SIGNUP_TRIAL_TERMS = Symbol('SIGNUP_TRIAL_TERMS');
 
-/** The default binding: nothing is published until the price list binds it. */
+/** A source that publishes nothing. The module binds the price list instead. */
 export const refusingSignupTrialTerms: SignupTrialTermsSource = {
   read: () => Promise.resolve(null),
 };

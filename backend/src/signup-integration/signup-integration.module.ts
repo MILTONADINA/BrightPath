@@ -25,10 +25,13 @@ import {
 } from './signup-trial-opening.helper';
 import { signupTrialOffers } from './signup-published-trial-offer.helper';
 import {
-  refusingSignupTrialTerms,
   SIGNUP_TRIAL_TERMS,
   type SignupTrialTermsSource,
 } from './signup-trial-terms.port';
+import { ApprovedPriceReader } from '../platform-pricing/approved-price.reader';
+import { priceListSignupTrialTerms } from './signup-price-list-terms.helper';
+import { SignupSchoolOfferController } from './signup-school-offer.controller';
+import { SignupSchoolOfferService } from './signup-school-offer.service';
 import { SignupPracticeAdmission } from './signup-practice-admission.helper';
 import { SchoolStandingController } from '../school-standing/school-standing.controller';
 import {
@@ -46,12 +49,23 @@ import {
     ReleaseAuthorityModule,
     ApproverGrantsModule,
   ],
-  controllers: [SignupPersonBffController, SchoolStandingController],
+  controllers: [
+    SignupPersonBffController,
+    SchoolStandingController,
+    SignupSchoolOfferController,
+  ],
   providers: [
     SignupApprovalBoundary,
     // INV-AUTHZ-554: published terms issue the offer; nothing published refuses.
-    // The price list binds the source; until then nothing is published.
-    { provide: SIGNUP_TRIAL_TERMS, useValue: refusingSignupTrialTerms },
+    // The terms are the price list's approved versions. The pricing module is
+    // not imported: that would mount its operator routes.
+    ApprovedPriceReader,
+    SignupSchoolOfferService,
+    {
+      provide: SIGNUP_TRIAL_TERMS,
+      inject: [ApprovedPriceReader],
+      useFactory: priceListSignupTrialTerms,
+    },
     {
       provide: SIGNUP_TRIAL_OFFERS,
       inject: [SIGNUP_TRIAL_TERMS],

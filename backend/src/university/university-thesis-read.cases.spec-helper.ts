@@ -66,7 +66,7 @@ function submission(
     INSERT INTO public.research_thesis_submissions
       (id, tenant_id, organization_id, project_id, version, content_digest, receipt_id, submitted_by, intent_id, intent_digest, created_at)
       VALUES ('${id(400 + n)}', '${tenant}', '${school}', '${projectId}', ${version},
-        repeat('${n}', 64), 'receipt-${n}', '${ACTOR}', '${id(500 + n)}', repeat('a', 64), '${createdAt}');`;
+        repeat('${n % 10}', 64), 'receipt-${n}', '${ACTOR}', '${id(500 + n)}', repeat('a', 64), '${createdAt}');`;
 }
 
 function result(n: number, tenant: string, school: string, projectId: string) {
@@ -85,6 +85,96 @@ function legacy(n: number): string {
       VALUES ('${id(800 + n)}', '${T1}', '${id(201)}', '${PR1}', 'Old thesis ${n}', 'masters', '${ACTOR}', 'submitted', 'A');`;
 }
 
+// Adverse tenants, apart from the counts above: moved schools, a foreign
+// tenant's rows naming this tenant's theses, cross-tenant links, bad zones.
+const [TM, TF, TZ, TY] = [id(3), id(4), id(5), id(6)];
+const [SA, SB, SC, SD] = [id(14), id(15), id(16), id(17)];
+const PR4 = id(34);
+const [M1, M2, M3, M4] = [111, 112, 113, 115].map((n) => id(n));
+const [Z1, Y1] = [id(117), id(118)];
+const tenantIds = [T1, T2, TM, TF, TZ, TY].map((t) => `'${t}'`).join(', ');
+
+function examiner(
+  n: number,
+  tenant: string,
+  school: string,
+  projectId: string,
+) {
+  return `
+    INSERT INTO public.examiner_appointments
+      (id, tenant_id, organization_id, project_id, examiner_id, external, rule_version, appointed_by, intent_id, intent_digest)
+      VALUES ('${id(900 + n)}', '${tenant}', '${school}', '${projectId}', '${ACTOR}', false, 1, '${ACTOR}', '${id(940 + n)}', repeat('a', 64));`;
+}
+
+function timePolicy(
+  n: number,
+  tenant: string,
+  school: string,
+  zone: string,
+  recordedAt: string,
+) {
+  return `
+    INSERT INTO public.research_school_time_policies
+      (id, tenant_id, organization_id, timezone, timezone_rule_version, intent_id, intent_digest, recorded_by, recorded_at)
+      VALUES ('${id(920 + n)}', '${tenant}', '${school}', '${zone}', '2026a', '${id(930 + n)}', repeat('a', 64), '${ACTOR}', '${recordedAt}');`;
+}
+
+/** A foreign-tenant thesis whose student, enrolment or project is TM's. */
+function crossLink(
+  n: number,
+  studentOf: string,
+  enrolmentOf: string,
+  projectOf: string,
+) {
+  return `
+    INSERT INTO public.students
+      (id, tenant_id, organization_id, admission_number, first_name, last_name)
+      VALUES ('${id(200 + n)}', '${studentOf}', '${SA}', 'FR025-${n}', 'Other', 'Tenant${n}');
+    INSERT INTO public.student_program_enrollments
+      (id, tenant_id, student_id, program_id, admission_year, expected_completion_year, registration_number)
+      VALUES ('${id(300 + n)}', '${enrolmentOf}', '${id(200 + n)}', '${PR4}', 2025, 2027, 'FR025-REG-${n}');
+    INSERT INTO public.research_projects
+      (id, tenant_id, student_program_enrollment_id, title, research_type, supervisor_id)
+      VALUES ('${id(100 + n)}', '${projectOf}', '${id(300 + n)}', 'Linked ${n}', 'thesis', '${ACTOR}');
+    ${submission(n, TF, SA, id(100 + n), 1, '2026-04-01T09:00:00Z')}`;
+}
+
+const adverse = [
+  `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
+     VALUES ('${TM}', 'FR-025 moves', 'standalone', 'fr025-moves', 'KE', 'Africa/Nairobi'),
+            ('${TF}', 'FR-025 foreign', 'standalone', 'fr025-foreign', 'KE', 'Africa/Nairobi'),
+            ('${TZ}', 'FR-025 bad zone', 'standalone', 'fr025-bad-zone', 'KE', 'Foo/Bar'),
+            ('${TY}', 'FR-025 bad policy', 'standalone', 'fr025-bad-policy', 'KE', 'Africa/Nairobi');`,
+  project(11, TM, SA, PR4),
+  project(12, TM, SA, PR4),
+  project(13, TM, SA, PR4),
+  project(15, TM, SA, PR4),
+  // Submitted in school A; the result or the examiner is stamped school B.
+  submission(11, TM, SA, M1, 1, '2026-04-03T09:00:00Z'),
+  result(11, TM, SB, M1),
+  submission(12, TM, SA, M2, 1, '2026-04-02T09:00:00Z'),
+  examiner(12, TM, SB, M2),
+  // Resubmitted in school B, which dates in America/Chicago.
+  submission(13, TM, SA, M3, 1, '2026-03-01T09:00:00Z'),
+  submission(14, TM, SB, M3, 2, '2026-04-02T02:00:00Z'),
+  timePolicy(11, TM, SB, 'America/Chicago', '2026-01-01T00:00:00Z'),
+  // Another tenant's rows naming this tenant's theses decide nothing.
+  submission(15, TM, SA, M4, 1, '2026-04-01T09:00:00Z'),
+  examiner(15, TF, SA, M4),
+  submission(16, TF, SB, M4, 9, '2026-05-01T09:00:00Z'),
+  timePolicy(12, TF, SB, 'Asia/Tokyo', '2026-12-01T00:00:00Z'),
+  // Cross-tenant links: project, then enrolment, then student is TM's.
+  crossLink(21, TF, TF, TM),
+  crossLink(22, TF, TM, TF),
+  crossLink(23, TM, TF, TF),
+  // Zones stored before validation existed.
+  project(17, TZ, SC, PR4),
+  submission(17, TZ, SC, Z1, 1, '2026-03-04T22:30:00Z'),
+  project(18, TY, SD, PR4),
+  submission(18, TY, SD, Y1, 1, '2026-03-04T22:30:00Z'),
+  timePolicy(13, TY, SD, 'Not/AZone', '2026-01-01T00:00:00Z'),
+].join('\n');
+
 const tables = [
   'thesis_submissions',
   'research_results',
@@ -97,10 +187,8 @@ const tables = [
 ];
 export const removeRows =
   tables
-    .map(
-      (t) => `DELETE FROM public.${t} WHERE tenant_id IN ('${T1}', '${T2}');`,
-    )
-    .join('\n') + `DELETE FROM public.tenants WHERE id IN ('${T1}', '${T2}');`;
+    .map((t) => `DELETE FROM public.${t} WHERE tenant_id IN (${tenantIds});`)
+    .join('\n') + `DELETE FROM public.tenants WHERE id IN (${tenantIds});`;
 
 export const fixtures = [
   `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
@@ -145,6 +233,7 @@ export const fixtures = [
   legacy(3),
   legacy(4),
   legacy(5),
+  adverse,
 ].join('\n');
 
 function context(
@@ -223,4 +312,66 @@ export function thesisReadCases(reads: ThesisReads): void {
     expect(page.items.map((row) => row.id)).toEqual([P1, P2]);
     expect(page.meta.total).toBe(2);
   });
+
+  const facts = async (context_: UniversityAuthorizationContext) =>
+    (await reads.theses(context_)).map((row) => [
+      row.id,
+      row.status,
+      row.submission_date,
+    ]);
+
+  it('reads a result and an examiner stamped with another school', async () => {
+    await expect(facts(context(TM, [SA]))).resolves.toEqual([
+      [M1, 'result_issued', '2026-04-03'],
+      [M2, 'under_review', '2026-04-02'],
+      [M4, 'submitted', '2026-04-01'],
+    ]);
+    await expect(reads.stats(context(TM, [SA]))).resolves.toMatchObject({
+      thesisSubmissions: 3,
+      pendingTheses: 2,
+    });
+    const page = await reads.pending(context(TM, [SA]), 1, 25);
+    expect(page.items.map((row) => row.id)).toEqual([M2, M4]);
+  });
+
+  it('gives a resubmitted thesis to the school of its latest version', async () => {
+    await expect(facts(context(TM, [SB]))).resolves.toEqual([
+      [M3, 'submitted', '2026-04-01'],
+    ]);
+    await expect(reads.stats(context(TM, [SB]))).resolves.toMatchObject({
+      thesisSubmissions: 1,
+      pendingTheses: 1,
+    });
+  });
+
+  it("ignores another tenant's examiner, version and time policy", async () => {
+    await expect(facts(context(TM, null))).resolves.toEqual([
+      [M1, 'result_issued', '2026-04-03'],
+      [M2, 'under_review', '2026-04-02'],
+      [M3, 'submitted', '2026-04-01'],
+      [M4, 'submitted', '2026-04-01'],
+    ]);
+  });
+
+  it('follows no project, enrolment or student link into another tenant', async () => {
+    await expect(reads.theses(context(TF, null))).resolves.toEqual([]);
+    await expect(reads.stats(context(TF, null))).resolves.toMatchObject({
+      thesisSubmissions: 0,
+      pendingTheses: 0,
+    });
+  });
+
+  it.each([
+    ['the tenant zone', TZ, Z1, '2026-03-04'],
+    ['a school policy zone', TY, Y1, '2026-03-05'],
+  ])(
+    'still reads when %s is not valid',
+    async (_label, tenant, thesis, day) => {
+      await expect(facts(context(tenant, null))).resolves.toEqual([
+        [thesis, 'submitted', day],
+      ]);
+      const page = await reads.pending(context(tenant, null), 1, 25);
+      expect(page.items.map((row) => row.submission_date)).toEqual([day]);
+    },
+  );
 }

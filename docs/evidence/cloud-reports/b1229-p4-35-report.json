@@ -30,8 +30,8 @@
     {
       "criterion": "57 FR-007 native",
       "clause": "BP-OFFLINE-INTENT-001",
-      "test": "apps/flutter/test/sync/feature57_native_rows_a_test.dart, 'BP-OFFLINE-INTENT-001 FR-007: a supported mutation is retained atomically ...'",
-      "red": "IntentRefusal(sealUnavailable)",
+      "test": "apps/flutter/test/sync/feature57_native_rows_a_test.dart, 'BP-OFFLINE-INTENT-001 FR-007: a supported mutation is retained atomically ...' (includes the schema 8 to current upgrade over a retained intent and a changed ciphertext)",
+      "red": "IntentRefusal(sealUnavailable) with the refusing default, on the first version of the test; the tamper and schema-upgrade assertions were added after the code and had no red run",
       "green": "00:00 +7: All tests passed!",
       "code": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart; intent_providers.dart intentPayloadSealerProvider"
     },
@@ -41,7 +41,7 @@
       "test": "apps/flutter/test/sync/feature57_native_fr012_test.dart",
       "red": "IntentRefusal(sealUnavailable)",
       "green": "00:00 +1: All tests passed!",
-      "code": "device_key_intent_sealer.dart; intent_session_dispatcher.dart and background_sync.dart default sealer"
+      "code": "device_key_intent_sealer.dart; intent_session_dispatcher.dart default sealer (exercised); background_sync.dart default sealer (changed, not exercised)"
     }
   ],
   "other_spec_tests_last_lines": {
@@ -60,7 +60,8 @@
     "flutter_analyze": "No issues found!",
     "unbounded-queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
     "god-files": "PASS: 8301 source files scanned with four per-tree floors",
-    "ratchets_36_43_44": "NOT RUN: the owner order (no gate sections) is stated to win over everything below it"
+    "ratchets_36_43_44": "NOT RUN: the owner order (no gate sections) is stated to win over everything below it",
+    "check_specs": "exit 1 with output identical to origin/dev (pre-existing)"
   },
   "design_choices": [
     "Sealing key derived by HKDF-SHA256 from the ADR-011 local-store key per partition, instead of a new secure-storage entry. A new entry would have to join the INV-SEC-070 key census and Semgrep rule, which are outside this lane. Erasing the store key erases the sealing keys too.",
@@ -70,31 +71,42 @@
   ],
   "migrations": [],
   "changed_assertions": [
-    "feature57_native_rows_a FR-007: title NOT_PROVEN with FakeSealer -> credited with the production sealer; added ciphertext-at-rest, relabelled-partition, lost-key and replaced-key assertions; the failing-fake refusal became a deleted-store-key refusal; the rows retained before storage pressure are re-authored after the key replacement.",
-    "feature57_native_rows_b_2 FR-012 (NOT_PROVEN, FakeSealer): moved to feature57_native_fr012_test.dart and rewritten on the production sealer. Kept: seven typed outcomes, credential refusal, receive timeout, HTML 200, never-connected, process death. Dropped from the FR-012 test: the SYNC.X code pass-through, parse of a bare HTML string, the SYNC.RESULT.MALFORMED and interrupted codes, and the two-intent process death (now one intent). Now unused helpers in b_2 removed.",
+    "feature57_native_rows_a FR-007: title NOT_PROVEN with FakeSealer -> credited with the production sealer; added ciphertext-at-rest, relabelled-partition, lost-key and replaced-key assertions; the failing-fake refusal became a deleted-store-key refusal; the rows retained before storage pressure are re-authored after the key replacement. Also added: schema upgrade from user_version 8 and a changed ciphertext.",
+    "feature57_native_rows_b_2 FR-012 (NOT_PROVEN, FakeSealer): moved to feature57_native_fr012_test.dart on the production sealer. Its assertions are kept (typed outcomes and SYNC.X, bare and 200 HTML, SYNC.RESULT.MALFORMED, credential refusal, receive timeout, never-connected, two-intent process death with the interrupted code). The separate scripted-transport indeterminate sub-case is now covered by the receive-timeout path. Unused helpers in b_2 removed.",
     "feature57_native_custody_prerequisite: title no longer lists FR-012 and no longer says the production sealer is unavailable; assertions unchanged (RefusingIntentSealer retains nothing).",
     "feature26_remaining_rows: 'FR-012 NOT_PROVEN (legacy FileUploadProtocol still persists signed capabilities and paths)' -> credited title; the reason is no longer true and contradicted the crediting custody test. Assertions unchanged."
   ],
   "join_steps": [
     "docs/architecture/ADR/ADR-011: record the answer to Unresolved 2, and that the sealer is a second reader of the store key.",
     "test/helpers/fake_sealer_credit_scan.dart and test/sync/fake_sealer_row_credit_guard_test.dart: header comments still say production has only RefusingIntentSealer.",
-    "Titles for feature 57 FR-010, FR-011 and others in feature57_native_rows_b_2, b_3 and fr011_dispatch_paths still give 'sealer pending' as the NOT_PROVEN reason; re-prove them with test/helpers/production_intent_sealer.dart."
+    "Titles for feature 57 FR-010, FR-011 and others in feature57_native_rows_b_2, b_3 and fr011_dispatch_paths still give 'sealer pending' as the NOT_PROVEN reason; re-prove them with test/helpers/production_intent_sealer.dart.",
+    "Row titles changed and one test file was added: regenerate any row census, pin or derived traceability file at join.",
+    "docs/evidence/native/adr-012-device-tier-20261127.md still describes the refusing sealer."
   ],
   "owner_questions": [
-    "PROVISIONAL (features/feature-57-api-sync.md): per-partition sealing on top of SQLCipher, keys derived from the local-store key. Accept, or choose SQLCipher alone or independent stored keys?"
+    "PROVISIONAL (features/feature-57-api-sync.md): per-partition sealing on top of SQLCipher, keys derived from the local-store key. Accept, or choose SQLCipher alone or independent stored keys?",
+    "Derived keys give no independent custody and no per-principal crypto-erase; conduct drafts have both. Is that acceptable?",
+    "The sealer reads the store key on every seal and open; ADR-011 says the key is read once per database open. Accept or amend?"
   ],
   "commits": [
-    "ef826e4d53 spec(57)",
-    "6048e7625b test red",
-    "1fe7484c5b feat sealer",
-    "2cfb68b4f5 test(26)",
-    "fda34419a4 merge origin/dev"
+    "ef826e4d53 spec(57): provisional per-partition intent sealing and native FR-007/FR-012 rows",
+    "6048e7625b test(flutter): feature 57 FR-007 and FR-012 against the production intent sealer (red)",
+    "1fe7484c5b feat(flutter): per-partition intent sealer over the ADR-011 local-store key, wired as the default (gate stays disabled)",
+    "2cfb68b4f5 test(flutter): feature 26 FR-012 checkpoint title no longer contradicts its custody proof",
+    "fda34419a4 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p4-35",
+    "1788cf524e docs(evidence): b1229 P4 35 cloud report",
+    "e5e8e097e7 test(flutter): tamper, schema upgrade and restored FR-012 assertions; narrow the spec row to what is asserted"
   ],
   "owner_must_add": [],
   "not_done": [
     "27 FR-007, 73 FR-007, 73 FR-012 (not apps/flutter rows).",
-    "FR-007 schema-migration survival is not exercised by the credited test.",
     "No device or real keystore proof; the platform keystore channel is mocked.",
-    "Existing tests outside the spec tests that resolve the default sealer were not run (owner order)."
+    "Existing tests outside the spec tests that resolve the default sealer were not run (owner order).",
+    "26 FR-012: bp_file_transfer_rows_test.dart keeps a helper-only NOT_PROVEN title and was not run.",
+    "The background worker's own default sealer is not exercised by a test."
+  ],
+  "outside_apps_flutter": [
+    "ef826e4d53 and the last test commit edit features/feature-57-api-sync.md (the spec rows)",
+    "this report"
   ]
 }

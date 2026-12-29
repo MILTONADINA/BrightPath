@@ -96,7 +96,9 @@
   "commits": [
     "7b94f0aaf4716fe701305e9578151cd31f5403be",
     "8c8ae200665ab4ee0004db196807d61e4adca167 (merge of origin/dev)",
-    "the commit that adds this report"
+    "6b13a58a06ec2216e38d5cf5bdfebb0245ede800 (report)",
+    "b0b65ba341ebe85a9259f378dd69d4f8ff29f591",
+    "the commit that records these hashes"
   ],
   "not_done": [
     "Gate registration and the canary name sources (join_steps).",

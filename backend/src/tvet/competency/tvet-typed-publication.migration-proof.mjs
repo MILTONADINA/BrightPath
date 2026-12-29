@@ -1,5 +1,5 @@
 // Run from the checkout root. Repo-contract tier only: replays the migration
-// corpus up to the one before 20261223235300, stores rows of the old JSON shape,
+// corpus up to the one before 20261229200700, stores rows of the old JSON shape,
 // then applies the migration. Parent rows are stored with replica triggers so
 // that only the rows under test need their real columns.
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ require('ts-node/register/transpile-only');
 const {
   assertCompetencyPublicationCurrent,
 } = require('./tvet-rule-publication.helper.ts');
-const NAME = '20261223235300_tvet_typed_publication_and_invalidation_reviews.sql';
+const NAME = '20261229200700_tvet_typed_publication_and_invalidation_reviews.sql';
 const { replayChain } = await import(
   pathToFileURL(resolve(root, 'scripts/lib/pglite-whole-chain-replay.mjs'))
 );

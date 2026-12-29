@@ -38,12 +38,12 @@ CREATE FUNCTION public.bp_history_no_truncate_guard() RETURNS trigger
   LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'NO_TRUNCATE'; END; $$;
 `;
 const MIGRATIONS = [
-  '20261223225500_alumni_governed_policy_receipts.sql',
-  '20261223225600_tvet_producer_submission_reviews.sql',
-  '20261223225700_alumni_governed_evidence_lifecycle.sql',
-  '20261223225900_alumni_policy_receipt_disclosure_operations.sql',
-  '20261223230000_alumni_policy_receipt_cost_approval_operations.sql',
-  '20261223230100_alumni_wire_prerequisite_lifecycle.sql',
+  '20261229200000_alumni_governed_policy_receipts.sql',
+  '20261229200100_tvet_producer_submission_reviews.sql',
+  '20261229200200_alumni_governed_evidence_lifecycle.sql',
+  '20261229200400_alumni_policy_receipt_disclosure_operations.sql',
+  '20261229200500_alumni_policy_receipt_cost_approval_operations.sql',
+  '20261229200600_alumni_wire_prerequisite_lifecycle.sql',
 ];
 
 const id = (n: number) =>

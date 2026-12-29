@@ -1,4 +1,5 @@
 import { AlumniMetricsService as F49MetricsService } from '../alumni-outcomes/alumni-metrics.service';
+import { GovernedAlumniEvidenceService as F49EvidenceService } from '../alumni-outcomes/governed-evidence/governed-alumni-evidence.service';
 import { ErrorCode as F49ErrorCode } from '../common/errors/error-codes';
 import {
   COMPLETE_DEFINITION as F49_DEFINITION,
@@ -7,6 +8,7 @@ import {
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniStatsService } from './alumni-stats.service';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -335,9 +337,26 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
           as_of: new Date(),
         }),
       },
+      alumni_evidence_publications: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'pub-1',
+          submission_id: 'value-1',
+          version: 1,
+          state: 'AVAILABLE',
+          snapshot_at: new Date(),
+          expires_at: new Date(Date.now() + 86_400_000),
+        }),
+      },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const service = new F49MetricsService(prisma as never);
+    // The real governed reader with the release admitted and one version in force.
+    const client = prismaClientDouble(prisma);
+    const service = new F49MetricsService(
+      client,
+      new F49EvidenceService(client, undefined, undefined, {
+        isAdmitted: async () => true,
+      }),
+    );
     for (const element of [
       'event_inventory_ref',
       'denominator_rule',
@@ -371,6 +390,17 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
       completeness: 'NOT_MEASURED',
       numerator: null,
     });
+
+    // Under the complete definition the version in force is the claim (FR-002),
+    // so the refusals around it are not vacuous.
+    def = { ...def, nonresponse_rule: 'reported separately' };
+    expect(await service.read(F49_CTX, 'm-1')).toMatchObject({
+      completeness: 'COMPLETE',
+      numerator: '30',
+    });
+    expect(
+      prisma.alumni_metric_values.findFirst.mock.calls.at(-1)?.[0].where,
+    ).toMatchObject({ id: 'value-1', metric_id: 'm-1' });
 
     // Correction withdraws the claim (state flip + audit), never edits a value.
     const withdrawn = await service.withdraw(F49_CTX, 'm-1', {

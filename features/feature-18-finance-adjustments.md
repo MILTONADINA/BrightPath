@@ -1353,3 +1353,10 @@ The Record Payment dialog sends one `receipt_number` for one logical payment, be
 settlement intent from it. A re-record after a lost or 5xx answer sends the same number. PROVISIONAL, awaiting the
 owner: while such a payment is unresolved the dialog refuses to send it under another payment method, since another
 method is another ledger namespace and would not replay.
+
+When the server answers `replayed: true`, the send stored nothing new: an earlier send under that number had already
+stored the payment. The dialog MUST NOT report it as recorded. It says the earlier payment was already recorded and
+nothing new was added, closes with a cleared form, and takes a new operation id and payment day, so a separate
+payment recorded afterwards is stored as its own fact. An unanswered or 5xx retry keeps the id. PROVISIONAL, awaiting
+the owner: a replayed answer generates no receipt and sends no email or SMS, because the dialog cannot tell a retry
+from a separate payment.

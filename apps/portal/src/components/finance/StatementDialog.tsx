@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { statementCurrencyLines, type StatementCurrencyRow } from '@/hooks/useFinanceExport/statement-currency';
+import { StatementRecordLinks } from './StatementRecordLinks';
 
 interface Student {
   id: string;
@@ -213,6 +214,7 @@ export function StatementDialog({
                   {statementData.payments.length !== 1 ? 's' : ''}
                 </p>
               </Box>
+              <StatementRecordLinks invoices={statementData.invoices} payments={statementData.payments} />
             </Box>
           )}
         </Box>

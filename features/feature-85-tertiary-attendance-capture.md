@@ -401,6 +401,21 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ---
 
+### Route proofs for SL-GRANT, SL-RULE and SL-ENGAGE
+
+Each row is proved over the real route with the real guard chain; only sign-in supplies the session.
+
+| Row | Slice | What the route does | State |
+|-----|-------|---------------------|-------|
+| RP-1 | SL-RULE | A school-named drafter drafts an engagement model and a second school-named person publishes it | proved; the callers also hold a role label |
+| RP-2 | SL-GRANT | A school-named person grants a capability to another person of the school | proved; the caller and the grantee also hold a role label |
+| RP-3 | SL-ENGAGE | The grantee computes one audited indicator from the records of RP-1 and RP-2 | proved; the caller also holds a role label |
+| RP-4 | SL-ENGAGE | A person with stored grants and no role label is refused by the role guard | current behaviour, not the target |
+| RP-5 | SL-GRANT | A grantee with stored grants and no role label can be granted a capability | expected to fail until the staff admission rebind |
+| RP-6 | SL-GRANT | A grantee with only a role label and no stored grant is refused | expected to fail until the staff admission rebind (PROVISIONAL) |
+
+PROVISIONAL (owner question): the ruling behind RP-6 names a "grantor"; the membership check it cites judges the grantee, so RP-6 is written for the grantee.
+
 ## DevSecOps & Supply Chain
 
 **STRIDE per operation**

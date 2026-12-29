@@ -1,0 +1,62 @@
+FR-029 repair: probes on a local, throwaway PostgreSQL 16 (no Docker).
+Schema: supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql, then all 735
+committed migrations in name order, plus the auth.users columns of the Prisma model auth_users.
+Services: the shipped services and helpers through the real Prisma client, called directly (no HTTP,
+so no throttles), one process.
+Probe source: group-send-race-fix1-pg-probe.spec.ts.txt (copy to backend/src/messages/*.spec.ts to
+rerun, with DATABASE_URL pointing at such a database).
+
+== lock queue behaviour, three connections ==
+row FOR SHARE vs UPDATE: with A holding, exclusive B granted=false, later shared C granted=true
+row FOR SHARE vs UPDATE: after A commits, exclusive B granted=false, shared C granted=true
+advisory shared vs exclusive: with A holding, exclusive B granted=false, later shared C granted=false
+advisory shared vs exclusive: after A commits, exclusive B granted=true, shared C granted=false
+
+== before: the four source files as at f0cd2af3, PG_POOL_MAX=40 ==
+send refused: You are not a participant of this conversation state { messages: 0, events_for_sender: 0, sender_left: true }
+order send then removal state { messages: 1, events_for_sender: 1, sender_left: true }
+replay same id true foreign refused: You are not a participant of this conversation
+concurrent sends fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled
+F1 the removed member keeps sending k=8: removal done after 538 ms; accepted around it 109; events for the removed member on later messages 104; other errors You are not a participant of this conversation
+F1 the removed member keeps sending k=16: removal still waiting after 8002 ms; accepted around it 1549; events for the removed member on later messages 1649; other errors none
+F1 the removed member keeps sending k=32: removal still waiting after 8000 ms; accepted around it 1734; events for the removed member on later messages 1827; other errors none
+F1 another member keeps sending k=16: removal still waiting after 8000 ms; accepted around it 1794; events for the removed member on later messages 1905; other errors none
+F1 another member keeps sending k=32: removal still waiting after 8001 ms; accepted around it 1628; events for the removed member on later messages 1708; other errors none
+F4 mark-read under 16 parallel senders: still waiting after 8002 ms
+F6 events for 2,3,4 suppressed 4
+upper-case removal while a send is open: still waiting after 1001 ms
+289 |     console.log(`F4 mark-read under 16 parallel senders: ${result}`);
+Tests:       7 failed, 5 passed, 12 total
+
+== after: this branch, PG_POOL_MAX=40 ==
+send refused: You are not a participant of this conversation state { messages: 0, events_for_sender: 0, sender_left: true }
+order send then removal state { messages: 1, events_for_sender: 1, sender_left: true }
+replay same id true foreign refused: You are not a participant of this conversation
+concurrent sends fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled
+F1 the removed member keeps sending k=8: removal done after 37 ms; accepted around it 6; events for the removed member on later messages 0; other errors You are not a participant of this conversation
+F1 the removed member keeps sending k=16: removal done after 55 ms; accepted around it 12; events for the removed member on later messages 0; other errors You are not a participant of this conversation
+F1 the removed member keeps sending k=32: removal done after 97 ms; accepted around it 28; events for the removed member on later messages 0; other errors You are not a participant of this conversation
+F1 another member keeps sending k=16: removal done after 48 ms; accepted around it 12; events for the removed member on later messages 0; other errors none
+F1 another member keeps sending k=32: removal done after 111 ms; accepted around it 29; events for the removed member on later messages 0; other errors none
+F4 mark-read under 16 parallel senders: done after 5 ms
+F6 events for 2,3 suppressed 4
+upper-case removal while a send is open: still waiting after 1000 ms
+Tests:       12 passed, 12 total
+
+== after: this branch before the last return-value commit, default pool ==
+send refused: You are not a participant of this conversation state { messages: 0, events_for_sender: 0, sender_left: true }
+order send then removal state { messages: 1, events_for_sender: 1, sender_left: true }
+replay same id true foreign refused: You are not a participant of this conversation
+concurrent sends fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled
+F1 the removed member keeps sending k=8: removal done after 39 ms; accepted around it 6; events for the removed member on later messages 0; other errors You are not a participant of this conversation
+F1 the removed member keeps sending k=16: removal done after 24 ms; accepted around it 5; events for the removed member on later messages 0; other errors You are not a participant of this conversation
+F1 the removed member keeps sending k=32: removal done after 84 ms; accepted around it 21; events for the removed member on later messages 0; other errors You are not a participant of this conversation
+F1 another member keeps sending k=16: removal done after 33 ms; accepted around it 5; events for the removed member on later messages 0; other errors none
+F1 another member keeps sending k=32: removal done after 65 ms; accepted around it 14; events for the removed member on later messages 0; other errors none
+F4 mark-read under 16 parallel senders: done after 7 ms
+F6 events for 2,3 suppressed 4
+upper-case removal while a send is open: still waiting after 1001 ms
+Tests:       12 passed, 12 total
+
+"accepted around it" counts messages accepted between the removal request and its commit: the sends
+already holding the lock when the removal asked for it.

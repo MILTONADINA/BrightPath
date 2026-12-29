@@ -1,0 +1,79 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "p5-47",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-build-p5-47-20261222",
+  "criteria": {
+    "AC1": "OPEN: 31 FR-027 and FR-029 are not proven. See items.",
+    "AC2": "OPEN: 31 FR-038 is not proven. See items.",
+    "AC3": "PARTIAL: every open row is listed in docs/evidence/cloud-build-p5-47-criteria-map.json. Of 26 open rows with a requirement id, 1 is now proven (14 FR-002). 25, plus 6 rows with no requirement id, stay open."
+  },
+  "items": {
+    "P5#47": "NOT CONNECTED. Missing: 31 FR-027 (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54 and features/feature-31-record-boundaries.md:122), 31 FR-029 (features/feature-31-record-boundaries.md:125), 31 FR-038 (backend/prisma/schema.prisma:21801, no consumer) and 25 open rows with a requirement id plus 6 without (docs/evidence/cloud-build-p5-47-criteria-map.json).",
+    "P5#47 31:FR-027": "MISSING, outside the lane. (1) backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54, direct branch of currentRecipients, does not apply user blocks, so a block made after a message is accepted does not stop dispatch or hide it at read. Found by reading the code; no test was run for it. (2) The row is disabled in V1 (OWNER-COMMS-001) and features/feature-31-record-boundaries.md:122 keeps its later-profile concurrency and read-history requirements open.",
+    "P5#47 31:FR-029": "MISSING: waits for a product decision (features/feature-31-record-boundaries.md:125). No group model exists; record-boundaries-message-group.service.ts only refuses.",
+    "P5#47 31:FR-038": "MISSING a prerequisite that is not on dev: no booking or timetable record references academic_resource_versions (backend/prisma/schema.prisma:21801), so invalidated future bookings cannot be reported (features/feature-31-record-boundaries.md:134).",
+    "P5#47 14:FR-002": "CONNECTED: proven by backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts.",
+    "P5#47 other open rows": "MISSING: 14 FR-003 to FR-009 and FR-011; 15 FR-001 to FR-003, FR-005 to FR-007 and FR-009 to FR-014; 37 FR-005; 54 FR-003; and the no-id rows 14 FR-014 to FR-016 and 15 FR-016 to FR-018. File, line and reason per row are in the criteria map."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC3",
+      "clause": "14:FR-002 (BP-BLUEPRINT-0030-001, BP-BLUEPRINT-0030-AC-001)",
+      "test": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts :: feature 14 BP-BLUEPRINT-0030-001 FR-002 (5 cases)",
+      "red": "No product code was needed, so red comes from temporary mutations that were reverted and never committed. M1 (return null before the school and role reads in backend/src/sync/sync-operation-authority.helper.ts compareCapturedAuthority): 'Expected a typed refusal', Tests: 2 failed, 3 passed, 5 total. M2 (settlement_state added to SyncPushRecordDto and SyncOperationRecordDto, payments.settle added to SYNC_OPERATION_IDS): 'Expected a typed refusal', Tests: 3 failed, 2 passed, 5 total. M3 (throw the changed-authority refusal in assertCapturedAuthorityCurrent without calling recordChangedAuthority): the kept-intent assertion 'expect(h.intents).toEqual' fails, Tests: 1 failed, 4 passed, 5 total.",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "unchanged: backend/src/sync/sync-operation-authority.helper.ts, sync-operation-validate.helper.ts, dto/, and the global validation pipe"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "bc8bd1b36 docs(evidence): map p5-47 open spec rows to tests and blockers",
+    "26e77ef0b test(sync): prove feature 14 FR-002 offline-changed state is not authority on reconnect",
+    "d707d9739 docs(evidence): report p5-47 as partial with the open rows and owner actions",
+    "e3a62e4aa docs(evidence): add the intent-retention red run and exact lines to the p5-47 report",
+    "0a3ded53 docs(evidence): list every commit in the p5-47 report"
+  ],
+  "checks": {
+    "jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts": "Tests: 5 passed, 5 total",
+    "eslint on the new spec": "exit 0, no findings",
+    "tsc --noEmit --incremental false (backend)": "exit 0",
+    "ci-local-gates [36] check-portal-orphan-tests --selftest": "PASS: classifier selftest — 45 shapes classified correctly",
+    "ci-local-gates [36] check-portal-orphan-tests apps/portal/src": "PASS: 627 Flutter test files — 0 orphans",
+    "ci-local-gates [43] check-applied-schema-deps --selftest": "PASS: 29 selftest cases",
+    "ci-local-gates [43] check-applied-schema-deps": "PASS",
+    "ci-local-gates [44] check-behavioural-proofs --selftest": "PASS: behavioural-proof selftest — 32 shapes classified correctly",
+    "ci-local-gates [44] check-behavioural-proofs": "PASS",
+    "ci-local-gates [44] check-cross-surface-source-proofs --selftest": "PASS: 34 cross-surface source-proof selftest cases",
+    "ci-local-gates [44] check-cross-surface-source-proofs": "PASS"
+  },
+  "owner_must_add": [
+    "No check that was run is red. No pin, baseline, floor, count or generated file was moved.",
+    "SECURITY: apps/flutter/lib/core/services/file_upload_reconciler.dart:81-85 sends the signed download URL as avatar_url; backend/src/users/dto/update-profile.dto.ts:35-37 accepts any URL, backend/src/users/users-profile.service.ts:64 stores it and users-directory-page.helper.ts:25 returns it in the user directory. That persists a bearer URL (54 FR-003, 15 custody criteria). Latent while the file routes stay refused in a release runtime. Fix before files are admitted: stop the client sending a signed URL and have the server refuse one.",
+    "31 FR-027: in message-audience-revalidate.helper.ts, direct branch, take the result of directRecipientsInSchool, delete every id returned by findBlockedRecipientIds(prisma, snapshot.tenant_id, snapshot.sender_user_id, [...result]) (communication/user-block-rules.helper.ts), then return it. Write the failing dispatch and read tests first.",
+    "31 FR-027, once proven, retire the NOT_PROVEN titles at: record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts:48, message-audience.row-proof-w15-31.spec.ts:47-48, message-v1-release-gate.spec.ts:95, and backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts:97 onwards.",
+    "15 FR-013: retitle backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106 from 'FR-013 message edit' to 'BP-MESSAGE-EDIT-001 FR-013 message edit', after checking it covers the whole row (not run here). apps/portal/e2e/full-communication.spec.ts:110 still carries NOT_PROVEN.",
+    "15 FR-014: retitle backend/src/messages/message-versions/fr-014-message-retract.spec.ts:115 from 'FR-014 message retract' to 'BP-MESSAGE-RETRACT-001 FR-014 message retract', after checking it covers the whole row (not run here). The same e2e title applies."
+  ],
+  "picks_for_the_owner": [
+    "31 FR-029: who manages a message group, what history a joining or removed member sees, and the removal rules.",
+    "31 FR-027: whether and when direct messaging is enabled (OWNER-COMMS-001).",
+    "14 FR-011: from which tenant status an archive is allowed.",
+    "Avatar storage: a file id resolved by the server on each read (needs a schema change, held here), or no avatar upload until a server-side attach operation exists."
+  ],
+  "design_choices": [
+    "14 FR-002 'legitimate intent MUST be preserved' is read as: after a changed-authority refusal the server keeps the intent id, idempotency key, content digest and principal and answers status CHANGED_AUTHORITY (terminal under 57 FR-013). The payload itself is retained by the client, not the server.",
+    "14 FR-002 cached settlement state is refused at the request boundary (unknown operation or field) and leaves the intent id unclaimed, so the legitimate intent can still be sent.",
+    "14 FR-002 client-side retention is apps/flutter/test/core/offline/custody/f15_rejected_sync_visible_test.dart. It was not run (no Flutter SDK here) and is not counted.",
+    "14 FR-002 is proven on POST /sync/intents only, not on every surface or write path.",
+    "The sync catalogue has no settlement operation, so the three settlement cases are the general unknown-operation and unknown-field refusals applied to settlement input.",
+    "A clean test under a describe title that holds the row label and requirement id counts as a proof of that row."
+  ],
+  "not_done": [
+    "31 FR-027, FR-029, FR-038: no test added. A crediting title would have claimed behaviour that does not exist or cannot be built inside the lane.",
+    "25 rows with a requirement id and 6 without stay open (criteria map).",
+    "14 FR-005, in the lane but not built because it cannot prove the row: backend/src/sync/dto/sync-push-record.dto.ts:94 and sync-push-security-round.dto.ts:33 accept a round_time with no offset. Tightening it needs a check of what clients send.",
+    "The 14 FR-002 test uses a mocked Prisma client; no real database was used.",
+    "Only sections [36], [43] and [44] of scripts/ci-local-gates.sh were run; no Flutter or portal test was run."
+  ]
+}

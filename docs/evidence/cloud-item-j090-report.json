@@ -53,7 +53,7 @@
       "test": "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs (7 cases)",
       "red": "relation \"public.boarding_diet_limits\" does not exist; # pass 0 # fail 7",
       "green": "# tests 7 # pass 7 # fail 0",
-      "code": "supabase/migrations/20261223090000_boarding_guardian_diet_limits.sql:21"
+      "code": "supabase/migrations/20261223232600_boarding_guardian_diet_limits.sql:21"
     },
     {
       "criterion": "DL-7",
@@ -96,11 +96,11 @@
     "backend/src/boarding/dto/boarding-diet-limit.dto.ts",
     "backend/src/release-catalogue/release-catalogue.entries.ts",
     "features/feature-06-boarding.md",
-    "supabase/migrations/20261223090000_boarding_guardian_diet_limits.sql",
+    "supabase/migrations/20261223232600_boarding_guardian_diet_limits.sql",
     "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs"
   ],
   "migrations": [
-    "20261223090000_boarding_guardian_diet_limits.sql (additive, new table, no existing row read or written)"
+    "20261223232600_boarding_guardian_diet_limits.sql (additive, new table, no existing row read or written)"
   ],
   "commits": [
     "b67ef94d docs(boarding): FR-014, Boarding sees only guardian-declared diet limits (J090, O81)",
@@ -167,7 +167,7 @@
   },
   "owner_must_add": [
     "A requirement register row for guardian-declared diet limits.",
-    "Apply migration 20261223090000. Until then the diet-limit routes and the catering dietary view answer 503 naming it.",
+    "Apply migration 20261223232600. Until then the diet-limit routes and the catering dietary view answer 503 naming it.",
     "Tell schools: the catering dietary counts no longer come from medical records, so they are empty until guardians declare. Nothing was backfilled."
   ],
   "not_done": [

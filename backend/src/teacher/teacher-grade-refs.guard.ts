@@ -9,6 +9,7 @@ import {
   GradeAssessmentContext,
   resolveAssessmentGradeSections,
 } from '../grades/grades-assessment-context.helper';
+import { requireGradeRowOrganizations } from '../grades/grades-row-organization.helper';
 
 /**
  * Read shape for getClassGrades: clamps the students relation to
@@ -90,7 +91,7 @@ export async function resolveEnrolledSections(
  * the transaction runs — so no partial write persists.
  */
 
-export function buildGradeUpserts(
+export async function buildGradeUpserts(
   prisma: PrismaService | Prisma.TransactionClient,
   grades: { student_id: string; marks: number; grade?: string }[],
   sectionByStudent: Map<string, string>,
@@ -103,7 +104,7 @@ export function buildGradeUpserts(
     enteredBy: string;
   },
 ) {
-  return grades.map((g) => {
+  const rows = grades.map((g) => {
     const classSectionId = sectionByStudent.get(g.student_id);
     if (!classSectionId) {
       throw new DomainException(
@@ -112,7 +113,16 @@ export function buildGradeUpserts(
         { studentId: g.student_id },
       );
     }
-    return prisma.grades.upsert({
+    return { g, classSectionId };
+  });
+  // BM-079: every section's school is known before the first row is written.
+  const schools = await requireGradeRowOrganizations(
+    prisma,
+    ctx.tenantId,
+    rows.map((row) => row.classSectionId),
+  );
+  const writes = rows.map(({ g, classSectionId }) =>
+    prisma.grades.upsert({
       where: {
         student_id_subject_id_assessment_id_term_id: {
           student_id: g.student_id,
@@ -134,13 +144,15 @@ export function buildGradeUpserts(
         subject_id: ctx.subjectId,
         term_id: ctx.termId,
         class_section_id: classSectionId,
+        organization_id: schools.get(classSectionId),
         marks_obtained: g.marks,
         max_marks: ctx.maxMarks,
         letter_grade: g.grade,
         entered_by: ctx.enteredBy,
       },
-    });
-  });
+    }),
+  );
+  return Promise.all(writes);
 }
 
 /**

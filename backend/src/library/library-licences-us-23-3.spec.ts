@@ -84,6 +84,12 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
 
     const tx = {
       library_intents: intentTable(),
+      // A seat holder is a user of the licence school (INV-TENANCY-100).
+      profiles: {
+        findFirst: jest.fn(async ({ where }: { where: Where }) => ({
+          id: where.id,
+        })),
+      },
       $queryRaw: jest.fn(async () => {
         lockCalls += 1;
         return [{ id: licenceRow.id }];

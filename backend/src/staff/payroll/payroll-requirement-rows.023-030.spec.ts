@@ -56,14 +56,22 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
     expect(
       (
         await refusalOf(() =>
-          f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1'),
+          f.payslips.payslip(
+            f.req(EMP1_USER),
+            runId,
+            'e1111111-1111-4111-8111-111111111111',
+          ),
         )
       ).status,
     ).toBe(404);
     const { approval } = await f.controller.approve(f.req(APPROVER), runId);
-    const slip = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const slip = await f.payslips.payslip(
+      f.req(EMP1_USER),
+      runId,
+      'e1111111-1111-4111-8111-111111111111',
+    );
     expect(slip).toMatchObject({
-      employeeId: 'emp-1',
+      employeeId: 'e1111111-1111-4111-8111-111111111111',
       runVersion: 1,
       currency: 'ZAR',
       calculationDigest: approval.calculationDigest,
@@ -81,15 +89,25 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
     ]);
     const text = JSON.stringify(slip);
     expect(text).not.toContain('payee-acct');
-    expect(text).not.toContain('emp-2');
+    expect(text).not.toContain('e2222222-2222-4222-8222-222222222222');
     // An authorized payroll role reads it; the other employee and the preparer do not.
     expect(
-      (await f.payslips.payslip(f.req(APPROVER), runId, 'emp-1')).contentDigest,
+      (
+        await f.payslips.payslip(
+          f.req(APPROVER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        )
+      ).contentDigest,
     ).toBe(slip.contentDigest);
     for (const principal of [EMP2_USER, PREPARER, RECOVERY]) {
       expect(
         await refusalOf(() =>
-          f.payslips.payslip(f.req(principal), runId, 'emp-1'),
+          f.payslips.payslip(
+            f.req(principal),
+            runId,
+            'e1111111-1111-4111-8111-111111111111',
+          ),
         ),
       ).toEqual({ status: 404, code: 'NOT_FOUND' });
     }
@@ -103,20 +121,28 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
       INITIATE_BODY,
     );
     await f.controller.acceptBatch(f.req(APPROVER), runId, batch());
-    const slip = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const slip = await f.payslips.payslip(
+      f.req(EMP1_USER),
+      runId,
+      'e1111111-1111-4111-8111-111111111111',
+    );
     const text = JSON.stringify(slip).toLowerCase();
     for (const claim of ['settle', 'initiat', 'accepted', 'paid']) {
       expect(text).not.toContain(claim);
     }
     expect(
       await refusalOf(() =>
-        f.payslips.payslip(f.req(EMP2_USER), runId, 'emp-1'),
+        f.payslips.payslip(
+          f.req(EMP2_USER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
       ),
     ).toEqual({ status: 404, code: 'NOT_FOUND' });
     // A source change invalidating approval withdraws the payslip altogether.
     await f.controller.sourceChange(f.req(PREPARER), runId, {
       members: createRunDto().members.map((m) =>
-        m.employeeId === 'emp-1'
+        m.employeeId === 'e1111111-1111-4111-8111-111111111111'
           ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
           : m,
       ),
@@ -124,7 +150,11 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
     expect(
       (
         await refusalOf(() =>
-          f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1'),
+          f.payslips.payslip(
+            f.req(EMP1_USER),
+            runId,
+            'e1111111-1111-4111-8111-111111111111',
+          ),
         )
       ).status,
     ).toBe(404);
@@ -192,15 +222,13 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
   });
 
   it('BP-PAYROLL-PRIVACY-001 FR-027: bank data is sealed at rest and the payroll log line carries no pay or bank values', async () => {
-    const rows = f.db.__tables.payroll_payee_accounts;
-    expect(rows).toHaveLength(2);
-    for (const row of rows) {
-      expect(String(row.encrypted_account)).toMatch(/^enc:v1:/);
-    }
-    const dump = JSON.stringify(f.db.__tables, (_k, v: unknown) =>
-      typeof v === 'bigint' ? v.toString() : v,
-    );
-    expect(dump).not.toContain('payee-acct-emp-1-7777');
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.exports.generateBankFile(f.actor(APPROVER), runId);
+    // D29-NOPAYEE-001: no bank data is stored; the file itself is sealed.
+    expect(f.db.__tables.payroll_payee_accounts).toHaveLength(0);
+    const sealed = String(f.db.__tables.payroll_exports[0].sealed_content);
+    expect(sealed).toMatch(/^enc:v1:/);
+    expect(sealed).not.toContain('e1111111-1111-4111-8111-111111111111');
 
     const lines: string[] = [];
     const spy = jest
@@ -270,7 +298,9 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
         purpose: 'payroll',
       });
       expect(out).toMatchObject({ status: 'OK', employeeCount: 2 });
-      expect(JSON.stringify(out)).not.toContain('emp-1');
+      expect(JSON.stringify(out)).not.toContain(
+        'e1111111-1111-4111-8111-111111111111',
+      );
       expect(
         await refusalOf(() =>
           ok.g.aggregates.aggregate(ok.g.req(APPROVER), ok.id, {

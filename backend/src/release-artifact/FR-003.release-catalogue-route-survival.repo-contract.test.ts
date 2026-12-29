@@ -1,23 +1,39 @@
 import 'reflect-metadata';
+import { join, resolve } from 'node:path';
+import { MetadataScanner, type DiscoveryService } from '@nestjs/core';
+import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
+import {
+  catalogueSurvival,
+  familyRouteOwners,
+  reachableIds,
+  releaseLists,
+  type ReleaseBuildView,
+} from '../release-catalogue/release-catalogue-excluded-family.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import type { ReleaseApplicationNamespace } from './release-artifact.builder';
 import type * as ReleaseArtifactBuilder from './release-artifact.builder';
 import type * as ReleaseArtifactGraph from './release-artifact-graph';
 import type * as FamilyRelease from '../common/department-family-release.helper';
+import type * as CatalogueStartup from '../release-catalogue/release-catalogue-startup.service';
 
 type BuilderModule = typeof ReleaseArtifactBuilder;
 type GraphModule = typeof ReleaseArtifactGraph;
 type FamilyModule = typeof FamilyRelease;
+type StartupModule = typeof CatalogueStartup;
 
 /**
  * Independent verification of feature 13 FR-003 (BP-BLUEPRINT-0160-001),
  * the other side of the absence proof: removing the department families
  * from the release build must not remove anything else. Every HTTP binding
  * of RELEASE_CATALOGUE_ENTRIES keeps its route in the release-restricted
- * router unless the build withholds that binding's whole family (FR-003,
- * PROVISIONAL row), and the only routes the release build loses against the unrestricted (test) build are those of the
- * declared family controllers and the six legacy family handlers.
+ * router unless it is an excluded-family operation, which must then be
+ * disabled, not admissible by requirement id and on no release list or
+ * profile. The only routes the release build loses against the unrestricted
+ * (test) build are those of the declared family controllers and the six
+ * legacy family handlers.
  *
  * Builds the real AppModule four times (preview mode, no provider
  * constructed), about 40 s each, so it runs at gate [84] with the other repo contracts.
@@ -28,7 +44,10 @@ const HTTP_BINDING = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|ALL) \//;
 interface Built {
   bindings: Map<string, string>;
   controllers: string[];
+  classes: { prototype: object; name: string }[];
   family: FamilyModule;
+  /** The startup check, loaded beside the family registry it reads. */
+  startup: StartupModule;
 }
 
 /**
@@ -46,6 +65,7 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
   let builder: BuilderModule | undefined;
   let application: ReleaseApplicationNamespace | undefined;
   let family: FamilyModule | undefined;
+  let startup: StartupModule | undefined;
   try {
     jest.isolateModules(() => {
       builder = jest.requireActual<BuilderModule>('./release-artifact.builder');
@@ -56,6 +76,9 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
         jest.requireActual<ReleaseApplicationNamespace>('../app.module');
       family = jest.requireActual<FamilyModule>(
         '../common/department-family-release.helper',
+      );
+      startup = jest.requireActual<StartupModule>(
+        '../release-catalogue/release-catalogue-startup.service',
       );
     });
   } finally {
@@ -79,74 +102,96 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
   return {
     bindings,
     controllers: artifact.controllers.map((c) => c.name),
+    classes: artifact.controllers,
     family: family!,
+    startup: startup!,
   };
-}
-
-interface Routed {
-  bindings: ReadonlyMap<string, string>;
-  controllers: readonly string[];
-}
-
-/** The declared families and whether the catalogue admits each. */
-interface Families<F extends string> {
-  controllers: ReadonlyMap<F, ReadonlySet<{ name: string }>>;
-  handlers: ReadonlyMap<F, ReadonlySet<string>>;
-  admitted: (family: F) => boolean;
 }
 
 /**
- * Owners (controller, or `Controller.handler` for a legacy door) of every family
- * the release build withholds whole: not admitted by the catalogue, and none of
- * its declared controllers or handlers routed there.
+ * The operation ids the hosted release root would ship, decided by its own
+ * rule (backend/scripts/hosted-release-root.cjs buildAllowlist). It reads the
+ * compiled catalogue and list A from dist/; the sources stand in for both.
+ * The sentinel row is only in the stand-ins, so its presence in the result
+ * proves no stale dist/ was read.
  */
-function withheldOwners<F extends string>(
-  release: Routed,
-  families: Families<F>,
-): Set<string> {
-  const routed = new Set(release.bindings.values());
-  const owners = new Set<string>();
-  const declared = [
-    ...families.controllers.keys(),
-    ...families.handlers.keys(),
+function hostedReleaseOperationIds(): string[] {
+  const backend = resolve(__dirname, '../..');
+  const sentinel = 'sentinel.sources-not-dist';
+  const entries = [
+    ...RELEASE_CATALOGUE_ENTRIES,
+    {
+      catalogue_operation_id: sentinel,
+      requirement_id: sentinel,
+      dependencies: [],
+    },
   ];
-  for (const family of new Set(declared)) {
-    const controllers = [...(families.controllers.get(family) ?? [])].map(
-      (controller) => controller.name,
+  let ids: string[] = [];
+  jest.isolateModules(() => {
+    jest.doMock(
+      join(backend, 'dist/release-catalogue/release-catalogue.entries'),
+      () => ({ RELEASE_CATALOGUE_ENTRIES: entries }),
+      { virtual: true },
     );
-    const handlers = [...(families.handlers.get(family) ?? [])];
-    if (families.admitted(family)) continue;
-    if (controllers.some((name) => release.controllers.includes(name)))
-      continue;
-    if (handlers.some((handler) => routed.has(handler))) continue;
-    for (const owner of [...controllers, ...handlers]) owners.add(owner);
-  }
-  return owners;
-}
-
-/** Catalogued bindings the release build lacks and no withheld family explains. */
-function unexplainedMissing<F extends string>(
-  catalogued: readonly string[],
-  release: Routed,
-  unrestricted: Routed,
-  families: Families<F>,
-): string[] {
-  const withheld = withheldOwners(release, families);
-  return catalogued.filter((binding) => {
-    if (release.bindings.has(binding)) return false;
-    const owner = unrestricted.bindings.get(binding);
-    if (owner === undefined) return true;
-    return !withheld.has(owner) && !withheld.has(owner.split('.')[0]);
+    jest.doMock(
+      join(backend, 'dist/auth/role-grants/first-school-role.catalogue'),
+      () => ({ LIST_A_OPERATION_IDS: [...LIST_A_OPERATION_IDS, sentinel] }),
+      { virtual: true },
+    );
+    const hosted = jest.requireActual<{
+      buildAllowlist: (root: string) => string[];
+    }>('../../scripts/hosted-release-root.cjs');
+    ids = hosted.buildAllowlist(backend);
   });
+  expect(ids).toContain(sentinel);
+  return ids.filter((id) => id !== sentinel);
 }
 
-/** The families `build` declared, as the version-controlled catalogue has them. */
-function familiesOf(build: Built) {
+const registryOf = (built: Built) => ({
+  familyControllers: built.family.declaredFamilyControllers(),
+  familyHandlers: built.family.declaredFamilyHandlers(),
+});
+
+function view(release: Built, unrestricted: Built): ReleaseBuildView {
   return {
-    controllers: build.family.declaredFamilyControllers(),
-    handlers: build.family.declaredFamilyHandlers(),
-    admitted: build.family.familyAdmittedInCatalogue,
+    ...registryOf(release),
+    unrestricted: unrestricted.bindings,
+    release: release.bindings,
+    familyInBuild: (id) =>
+      release.family.familyInBuild(id, { NODE_ENV: 'production' }),
   };
+}
+
+/** The unrouted bindings the real startup service reports for `entries`. */
+function startupRefusals(
+  release: Built,
+  entries: readonly CatalogueEntry[],
+): string[] {
+  const discovery = {
+    getControllers: () =>
+      release.classes.map((metatype) => ({
+        metatype,
+        instance: Object.create(metatype.prototype) as object,
+      })),
+  } as unknown as DiscoveryService;
+  const service = new release.startup.ReleaseCatalogueStartupService(
+    discovery,
+    new MetadataScanner(),
+    entries,
+    ['backend'],
+  );
+  try {
+    service.check({ NODE_ENV: 'production' });
+  } catch (error) {
+    // Uncatalogued routes refuse this boot too (MISSING_MAPPING); only the
+    // unrouted entries are compared here.
+    expect(String(error)).toContain('RELEASE.CATALOGUE.REFUSED');
+  }
+  return service
+    .report()!
+    .findings.filter((f) => f.defect === 'UNRECOGNIZED_BINDING')
+    .map((f) => f.subject)
+    .sort();
 }
 
 /** The remaining routes a request for `binding`'s path would reach. */
@@ -173,13 +218,19 @@ function servedBy(binding: string, routes: Map<string, string>): string[] {
 }
 
 describe('Feature 13 FR-003 verification: admitted release routes survive the family absence', () => {
-  it('every HTTP binding of RELEASE_CATALOGUE_ENTRIES outside a withheld family is routed in the release-restricted build, and the release build loses only family routes', async () => {
-    const admitted = RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding).filter(
+  it('every catalogued HTTP binding is routed in the release-restricted build unless it is a disabled, unlisted excluded-family operation, and the release build loses only family routes', async () => {
+    const catalogued = RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding).filter(
       (binding) => HTTP_BINDING.test(binding),
     );
-    expect(admitted.length).toBeGreaterThan(50);
+    expect(catalogued.length).toBeGreaterThan(50);
+    const lists = releaseLists();
+    // The shared lists reach every id the hosted release root would ship.
+    const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, lists);
+    const hosted = hostedReleaseOperationIds();
+    expect(hosted).toContain('meta.health.liveness');
+    expect(hosted.filter((id) => !reachable.has(id))).toEqual([]);
 
-    // Without the BFF switch the only admitted bindings without a route are
+    // Without the BFF switch the only other bindings without a route are
     // the four BffWebSessionController routes and seven ceremony routes
     // (INV-SEC-035, absent while BFF_WEB_SESSION_ENABLED is unset; ceremonies
     // additionally need BFF_CEREMONIES_ENABLED), in the release build and in
@@ -199,18 +250,16 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'POST /api/v1/auth/web-session/mfa/replace',
       'POST /api/v1/auth/web-session/setup/complete',
     ];
-    // A withheld family is accepted (FR-003, PROVISIONAL row), nothing else.
     expect(
-      unexplainedMissing(
-        admitted,
-        releaseNoBff,
-        unrestrictedNoBff,
-        familiesOf(releaseNoBff),
-      ),
+      catalogueSurvival(
+        RELEASE_CATALOGUE_ENTRIES,
+        view(releaseNoBff, unrestrictedNoBff),
+        lists,
+      ).missing,
     ).toEqual(webSession);
-    expect(admitted.filter((b) => !unrestrictedNoBff.bindings.has(b))).toEqual(
-      webSession,
-    );
+    expect(
+      catalogued.filter((b) => !unrestrictedNoBff.bindings.has(b)),
+    ).toEqual(webSession);
 
     const release = await buildUnder('production', true);
     const unrestricted = await buildUnder('test', true);
@@ -227,16 +276,19 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'WebSessionMfaCeremonyController.replace',
       'RecoveryCeremonyController.completeSetup',
     ]);
-    // The admitted list keeps every route in both runtimes, apart from the
-    // routes of a family the release build withholds whole.
-    const families = familiesOf(release);
-    expect(
-      unexplainedMissing(admitted, release, unrestricted, families),
-    ).toEqual([]);
-    expect(admitted.filter((b) => !unrestricted.bindings.has(b))).toEqual([]);
+    // FR-003 (a): everything else catalogued is built in both runtimes.
+    // FR-003 (b): each excluded-family operation is disabled and unlisted.
+    const survival = catalogueSurvival(
+      RELEASE_CATALOGUE_ENTRIES,
+      view(release, unrestricted),
+      lists,
+    );
+    expect(survival.missing).toEqual([]);
+    expect(survival.refused).toEqual([]);
+    expect(catalogued.filter((b) => !unrestricted.bindings.has(b))).toEqual([]);
 
     // Whatever the release build lost belongs to a declared family
-    // controller or a declared legacy family handler, and none is admitted.
+    // controller or a declared legacy family handler.
     const familyControllers = new Set(
       [...release.family.declaredFamilyControllers().values()].flatMap((set) =>
         [...set].map((c) => c.name),
@@ -265,13 +317,70 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
           !legacyHandlers.has(owner),
       ),
     ).toEqual([]);
-    const admittedSet = new Set(admitted);
-    const lostAdmitted = lost
-      .map(([binding]) => binding)
-      .filter((binding) => admittedSet.has(binding));
+    const excluded = new Set(survival.excluded);
+    const mustSurvive = new Set(catalogued.filter((b) => !excluded.has(b)));
+    expect(lost.filter(([binding]) => mustSurvive.has(binding))).toEqual([]);
+    // Exclusion goes by controller name: no family name is also a built one.
     expect(
-      unexplainedMissing(lostAdmitted, release, unrestricted, families),
+      release.controllers.filter((name) => familyControllers.has(name)),
     ).toEqual([]);
+    // Drift guard: startup has only the release build. The family routes it
+    // finds must be the ones the two builds show as lost to a family.
+    const lostToFamilies = lost
+      .filter(
+        ([, owner]) =>
+          familyControllers.has(owner.split('.')[0]) ||
+          legacyHandlers.has(owner),
+      )
+      .map(([binding]) => binding);
+    const startupOwners = familyRouteOwners(
+      registryOf(release),
+      discoverReleaseControllers(release.classes),
+    );
+    expect(
+      [...startupOwners.keys()].filter((b) => !release.bindings.has(b)).sort(),
+    ).toEqual([...lostToFamilies].sort());
+
+    // And the real startup service must refuse exactly what this check
+    // refuses, for planted entries on a real family route and elsewhere.
+    const catalogue = new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding));
+    const familyRoute = lostToFamilies.find((b) => !catalogue.has(b))!;
+    const health = RELEASE_CATALOGUE_ENTRIES.find(
+      (e) => e.binding === 'GET /api/v1/health',
+    )!;
+    const planted = (change: Partial<CatalogueEntry>): CatalogueEntry => ({
+      ...health,
+      catalogue_operation_id: 'planted.family.route',
+      binding: familyRoute,
+      requirement_id: 'BP-PLANTED-FAMILY-001',
+      boot_route_kind: undefined,
+      boot_rule: undefined,
+      dependencies: [],
+      ...change,
+    });
+    const nowhere = 'GET /api/v1/planted/nowhere';
+    const cases: [CatalogueEntry, string[]][] = [
+      [planted({}), []],
+      [planted({ boot_rule: 'TCB_ONLY' }), [familyRoute]],
+      [planted({ requirement_id: LIST_A_OPERATION_IDS[0] }), [familyRoute]],
+      [planted({ binding: nowhere }), [nowhere]],
+    ];
+    for (const [plantedEntry, refusedAtStartup] of cases) {
+      const entries = [...RELEASE_CATALOGUE_ENTRIES, plantedEntry];
+      const verdict = catalogueSurvival(
+        entries,
+        view(release, unrestricted),
+        lists,
+      );
+      const excused = new Set(verdict.exempt);
+      expect(startupRefusals(release, entries)).toEqual(
+        [
+          ...verdict.missing,
+          ...verdict.excluded.filter((b) => !excused.has(b)),
+        ].sort(),
+      );
+      expect(startupRefusals(release, entries)).toEqual(refusedAtStartup);
+    }
     // Every legacy handler is among the lost routes.
     const lostOwners = new Set(lost.map(([, owner]) => owner));
     expect([...legacyHandlers].filter((h) => !lostOwners.has(h))).toEqual([]);
@@ -303,65 +412,4 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       ),
     ).toEqual([]);
   }, 900_000);
-
-  it('accepts a missing route only when the build withholds its whole family', () => {
-    const owners: [string, string][] = [
-      ['GET /withheld', 'WithheldController.list'],
-      ['POST /withheld-door', 'SharedController.withheldDoor'],
-      ['GET /included', 'IncludedController.list'],
-      ['GET /admitted-unbuilt', 'UnbuiltController.list'],
-      ['GET /half', 'HalfAController.list'],
-      ['GET /door-left', 'DoorLeftController.list'],
-      ['GET /no-family', 'SharedController.list'],
-    ];
-    const names = (...list: string[]) =>
-      new Set(list.map((name) => ({ name })));
-    const families: Families<string> = {
-      controllers: new Map([
-        ['withheld', names('WithheldController')],
-        ['included', names('IncludedController')],
-        ['admitted-unbuilt', names('UnbuiltController')],
-        ['half', names('HalfAController', 'HalfBController')],
-        ['door-left', names('DoorLeftController')],
-      ]),
-      handlers: new Map([
-        ['withheld', new Set(['SharedController.withheldDoor'])],
-        ['door-left', new Set(['SharedController.servedDoor'])],
-      ]),
-      admitted: (family) =>
-        family === 'included' || family === 'admitted-unbuilt',
-    };
-    const release: Routed = {
-      bindings: new Map([
-        ['GET /included/other', 'IncludedController.other'],
-        ['GET /half/b', 'HalfBController.list'],
-        ['GET /door', 'SharedController.servedDoor'],
-      ]),
-      controllers: [
-        'IncludedController',
-        'HalfBController',
-        'SharedController',
-      ],
-    };
-    const unrestricted: Routed = {
-      bindings: new Map(owners),
-      controllers: [],
-    };
-
-    expect(
-      unexplainedMissing(
-        [...owners.map(([binding]) => binding), 'GET /nowhere'],
-        release,
-        unrestricted,
-        families,
-      ),
-    ).toEqual([
-      'GET /included',
-      'GET /admitted-unbuilt',
-      'GET /half',
-      'GET /door-left',
-      'GET /no-family',
-      'GET /nowhere',
-    ]);
-  });
 });

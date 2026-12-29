@@ -25,6 +25,7 @@ import {
   dispatchRequestFor,
 } from './provider-operation-dispatch.helper';
 import type { ProviderOperationListQueryDto } from './dto/provider-money-messages-identity.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const DEFAULT_PAGE = 25;
 const MAX_PAGE = 100;
@@ -76,7 +77,7 @@ export class ProviderOperationsReadService {
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
     })) as IntentRow[];
     const page = rows.slice(0, take);
     const effects = await this.prisma.operation_effects.findMany({

@@ -60,7 +60,8 @@ export class UniversityResearchGrantsService {
       RESEARCH_CAPABILITY.GRANT_ISSUE,
       project.organizationId,
     );
-    if (dto.holder_user_id === userId)
+    // One identity: the columns are uuid, which ignore letter case (INV-AUTHZ-358).
+    if (dto.holder_user_id.toLowerCase() === userId.toLowerCase())
       await refuseGrant(
         this.prisma,
         context,

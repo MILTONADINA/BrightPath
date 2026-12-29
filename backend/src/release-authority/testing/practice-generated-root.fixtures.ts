@@ -85,8 +85,8 @@ interface Core {
   };
 }
 
-function loadCore(): Core {
-  const loaded: unknown = createRequire(__filename)(CORE);
+function loadCore(path: string): Core {
+  const loaded: unknown = createRequire(__filename)(path);
   return loaded as Core;
 }
 
@@ -120,6 +120,8 @@ export interface GeneratedPractice {
   sign(body: ProfileManifestBody): string;
   school(tenant: string, school: string): Record<string, string>;
   initial_files: string[];
+  /** Every file the builder emitted, by name, exactly as it was written. */
+  files: Record<string, string>;
 }
 
 export function generatePractice(
@@ -129,6 +131,8 @@ export function generatePractice(
   contractSet = false,
   /** The generator's `--omit` list; the default keeps the historical fixture. */
   omit: readonly string[] = ['publication.grade.history.read'],
+  /** A host test may run the repository's own builder, not the vendored copy. */
+  core: string = CORE,
 ): GeneratedPractice {
   const fixture = spawnSync(
     process.execPath,
@@ -143,7 +147,7 @@ console.log(fixtureArtifact({}).root);`,
   if (fixture.status !== 0) throw new Error(fixture.stderr);
   ownResponseArtifact(fixture.stdout.trim());
   const dir = join(mkdtempSync(join(tmpdir(), 'bp-practice-gen-')), 'root');
-  const built = loadCore().buildPracticeRoot(
+  const built = loadCore(core).buildPracticeRoot(
     {
       backend: join(BACKEND, 'src'),
       instance,
@@ -244,5 +248,6 @@ console.log(fixtureArtifact({}).root);`,
     sign: (body) => signEnvelope(body, [owner]),
     school: (tenant, school) => built.school(tenant, school),
     initial_files: Object.keys(built.files),
+    files: built.files,
   };
 }

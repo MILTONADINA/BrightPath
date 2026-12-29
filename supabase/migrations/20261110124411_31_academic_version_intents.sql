@@ -20,7 +20,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261229990000_re_enrolment_after_ended_membership).
+--   (20261229202300_re_enrolment_after_ended_membership).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove trigger

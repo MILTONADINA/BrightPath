@@ -67,9 +67,7 @@ export class EnrolmentPolicyController {
     description:
       'Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools.',
   })
-  published(
-    @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
-  ) {
+  published(@Req() req: AuthenticatedRequest & SchoolCapabilityRequest) {
     return this.service.published(
       requireTenantId(req.user?.tenant_id),
       guardedSchools(req.organizationScope),

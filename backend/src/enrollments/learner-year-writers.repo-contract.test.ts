@@ -9,8 +9,19 @@
  * only a transaction client, so they have no other client to read with.
  */
 import { randomUUID } from 'node:crypto';
+import { type ExecutionContext, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { EnrolmentCreateController } from '../enrolment-create/enrolment-create.controller';
 import { EnrolmentCreateService } from '../enrolment-create/enrolment-create.service';
+import { EnrolmentPolicyController } from '../enrolment-create/enrolment-policy.controller';
+import { EnrolmentPolicyService } from '../enrolment-create/enrolment-policy.service';
+import { EnrolmentPrerequisiteController } from '../enrolment-create/enrolment-prerequisite.controller';
+import { EnrolmentPrerequisiteService } from '../enrolment-create/enrolment-prerequisite.service';
 import {
   seedCohort,
   seedLegacy,
@@ -25,6 +36,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StudentsEnrollOpsService } from '../students/students-enroll-ops.service';
 import { bulkEnrollRows } from './enrollment-bulk-enroll.helper';
 import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
+import { EnrolmentBatchController } from './enrolment-batch/enrolment-batch.controller';
+import { EnrolmentBatchService } from './enrolment-batch/enrolment-batch.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
@@ -56,14 +69,46 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
   let blind: PrismaService;
   let audit: AuditService;
 
+  let app: INestApplication;
+  let session: NonNullable<AuthenticatedRequest['user']>;
+
   beforeAll(async () => {
     db = await startChainDb();
     prisma = db.prisma;
     blind = blindOutsideTransactions(prisma);
     audit = new AuditService(prisma);
+    const module = await Test.createTestingModule({
+      controllers: [
+        EnrolmentBatchController,
+        EnrolmentCreateController,
+        EnrolmentPolicyController,
+        EnrolmentPrerequisiteController,
+      ],
+      providers: [
+        EnrolmentBatchService,
+        EnrolmentCreateService,
+        EnrolmentPolicyService,
+        EnrolmentPrerequisiteService,
+        AuditService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<AuthenticatedRequest>().user =
+            session;
+          return true;
+        },
+      })
+      .compile();
+    app = module.createNestApplication();
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    await app.init();
   }, 600_000);
 
   afterAll(async () => {
+    await app?.close();
     await db?.stop();
   });
 
@@ -148,9 +193,10 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     const w = await world();
     const learner = await free(w);
     await seedMembership(prisma, w.s, learner, w.cohort);
-    await expect(
-      bulkEnrollRows(blind, [rowFor(w, learner)]),
-    ).resolves.toEqual({ count: 0, skipped: 1 });
+    await expect(bulkEnrollRows(blind, [rowFor(w, learner)])).resolves.toEqual({
+      count: 0,
+      skipped: 1,
+    });
   });
 
   it('BP-ENROLMENT-CREATE-001 FR-023: bulk enrolment by learners decides inside its transaction', async () => {
@@ -203,6 +249,8 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
 
   it('BP-PROGRESSION-WITHDRAW-001 FR-023: both promotion writers decide inside their transactions', async () => {
     const w = await world();
+    // Promotion needs the school's published prerequisite policy.
+    await granted(w);
     const one = await held(w);
     const promotions = new EnrollmentsPromotionsService(blind, audit);
     await expect(
@@ -222,6 +270,7 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
       w.s.gradeLevelId,
       w.s.yearId,
       w.actorId,
+      w.s.yearId,
     );
     await expect(statusOf(one.row)).resolves.toBe('enrolled');
     await expect(stored(one.learner)).resolves.toBe(1);
@@ -264,74 +313,81 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     await expect(stored(learner)).resolves.toBe(0);
   });
 
-  /** The single membership route's service, with its real grant. */
-  async function place(w: World, learner: string, cohortId: string) {
-    await prisma.access_grants.createMany({
-      data: [
-        {
-          tenant_id: w.s.tenantId,
-          scope_kind: 'SCHOOL',
-          organization_id: w.s.schoolId,
-          principal_id: w.actorId,
-          operations: ['BP-ENROLMENT-CREATE-001'],
-          role: 'school_administrator',
-          status: 'ACTIVE',
-          effective_from: new Date(Date.now() - 86_400_000),
-          granted_by: randomUUID(),
-          intent_id: randomUUID(),
-          request_digest: 'a'.repeat(64),
-          grant_key: `${w.actorId}${w.s.schoolId}`.replace(/-/g, ''),
-        },
-      ],
-      skipDuplicates: true,
-    });
-    const prerequisite = await prisma.enrolment_prerequisite_records.create({
+  /** The real routes, the real capability guard; authentication is a fixture. */
+  const signedIn = (w: World) => {
+    session = {
+      sub: w.actorId,
+      tenant_id: w.s.tenantId,
+      email: 'admin@example.test',
+    };
+  };
+  const post = (path: string, body: object) =>
+    request(app.getHttpServer()).post(path).send(body);
+
+  async function granted(w: World) {
+    await prisma.access_grants.create({
       data: {
         tenant_id: w.s.tenantId,
+        scope_kind: 'SCHOOL',
         organization_id: w.s.schoolId,
-        learner_id: learner,
-        prerequisite_kind: 'EXISTING_LEARNER',
-        authorized_by: randomUUID(),
+        principal_id: w.actorId,
+        operations: ['BP-ENROLMENT-CREATE-001', 'BP-ENROLMENT-BATCH-001'],
+        role: 'school_administrator',
+        status: 'ACTIVE',
+        effective_from: new Date(Date.now() - 86_400_000),
+        granted_by: randomUUID(),
+        intent_id: randomUUID(),
+        request_digest: 'a'.repeat(64),
+        grant_key: `${w.actorId}${w.s.schoolId}`.replace(/-/g, ''),
       },
-      select: { id: true },
     });
-    return new EnrolmentCreateService(prisma).create(w.s.tenantId, w.actorId, {
+    signedIn(w);
+    const draft = await post('/enrolment-prerequisite-policies', {
+      organization_id: w.s.schoolId,
+      prerequisite_kinds: ['EXISTING_LEARNER'],
+      intent_id: randomUUID(),
+    });
+    expect(draft.status).toBe(201);
+    const published = await post(
+      `/enrolment-prerequisite-policies/${draft.body.id}/publish`,
+      { organization_id: w.s.schoolId, intent_id: randomUUID() },
+    );
+    expect(published.body.status).toBe('published');
+  }
+  async function authorized(w: World, learner: string): Promise<string> {
+    const record = await post('/enrolment-prerequisites', {
+      organization_id: w.s.schoolId,
+      learner_id: learner,
+      prerequisite_kind: 'EXISTING_LEARNER',
+      intent_id: randomUUID(),
+    });
+    expect(record.status).toBe(201);
+    return record.body.id;
+  }
+  const place = async (w: World, learner: string, cohortId: string) =>
+    post('/enrolment-memberships', {
       organization_id: w.s.schoolId,
       learner_id: learner,
       cohort_version_id: cohortId,
       effective_from: '2026-01-05',
-      prerequisite_record_id: prerequisite.id,
+      prerequisite_record_id: await authorized(w, learner),
       intent_id: randomUUID(),
     });
-  }
-  const openMemberships = (learner: string) =>
+  const memberships = (learner: string) =>
     prisma.enrolment_memberships.count({ where: { learner_id: learner } });
 
-  it('BP-ENROLMENT-CREATE-001 FR-023: a second cohort of the year is refused; an old row and an ended membership are not in the way', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-023: the single route refuses a second cohort of the year; an old row and an ended membership are not in the way', async () => {
     const w = await world();
-    await prisma.enrolment_prerequisite_policy_versions.create({
-      data: {
-        tenant_id: w.s.tenantId,
-        organization_id: w.s.schoolId,
-        version_no: 1,
-        status: 'published',
-        configuration: { prerequisite_kinds: ['EXISTING_LEARNER'] },
-        intent_id: randomUUID(),
-        request_digest: 'c'.repeat(64),
-        published_by: randomUUID(),
-        published_at: new Date(),
-      },
-    });
+    await granted(w);
     const second = await seedCohort(prisma, w.s);
     const learner = await free(w);
     await seedLegacy(prisma, w.s, learner);
-    await expect(place(w, learner, w.cohort)).resolves.toMatchObject({
-      learner_id: learner,
-    });
-    await expect(place(w, learner, second)).rejects.toMatchObject({
-      response: { code: 'ENROLMENT_DUPLICATE_ACTIVE' },
-    });
-    await expect(openMemberships(learner)).resolves.toBe(1);
+    expect((await place(w, learner, w.cohort)).status).toBe(201);
+
+    const refused = await place(w, learner, second);
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('ENROLMENT_DUPLICATE_ACTIVE');
+    await expect(memberships(learner)).resolves.toBe(1);
 
     const first = await prisma.enrolment_memberships.findFirstOrThrow({
       where: { learner_id: learner },
@@ -350,8 +406,46 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
         actor_id: randomUUID(),
       },
     });
-    await expect(place(w, learner, second)).resolves.toMatchObject({
-      learner_id: learner,
+    expect((await place(w, learner, second)).status).toBe(201);
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-023: a batch item with its own prerequisite record is refused a second cohort of the year', async () => {
+    const w = await world();
+    await granted(w);
+    const second = await seedCohort(prisma, w.s);
+    const learner = await free(w);
+    expect((await place(w, learner, w.cohort)).status).toBe(201);
+    const { admission_number } = await prisma.students.findFirstOrThrow({
+      where: { id: learner },
+      select: { admission_number: true },
     });
+    const intent_id = randomUUID();
+    const batch = await post('/enrolment-batches', {
+      organization_id: w.s.schoolId,
+      cohort_version_id: second,
+      effective_from: '2026-01-05',
+      intent_id,
+      items: [
+        {
+          item_id: randomUUID(),
+          learner_id: learner,
+          learner_number: admission_number,
+          prerequisite_record_id: await authorized(w, learner),
+        },
+      ],
+    });
+    expect(batch.status).toBe(201);
+    const stored = await prisma.learner_batches.findFirstOrThrow({
+      where: { tenant_id: w.s.tenantId, intent_id },
+      select: { id: true },
+    });
+    await post(`/enrolment-batches/${stored.id}/commit`, { intent_id });
+    const item = await prisma.learner_batch_items.findFirstOrThrow({
+      where: { batch_id: stored.id },
+      select: { outcome: true, error_code: true },
+    });
+    expect(item.outcome).not.toBe('committed');
+    expect(item.error_code).toContain('DUPLICATE');
+    await expect(memberships(learner)).resolves.toBe(1);
   });
 });

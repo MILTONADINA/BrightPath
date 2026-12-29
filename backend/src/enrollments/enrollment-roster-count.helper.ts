@@ -12,8 +12,7 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
  * school's memberships are read once.
  */
 export async function enrolledInSections(
-  tx: MembershipReader &
-    Pick<Prisma.TransactionClient, 'student_enrollments'>,
+  tx: MembershipReader & Pick<Prisma.TransactionClient, 'student_enrollments'>,
   tenantId: string,
   sectionIds: readonly string[],
 ): Promise<Map<string, number>> {

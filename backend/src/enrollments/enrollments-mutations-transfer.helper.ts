@@ -52,6 +52,12 @@ export async function transferEnrollment(
     // was transferred to this exact section; withdrawn/completed sources 409.
     if (existingTarget.id === id) return existingTarget;
     return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+      await lockLearnerYears(tx, tenantId, [
+        {
+          learnerId: existing.student_id,
+          academicYearId: existing.academic_year_id,
+        },
+      ]);
       await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
         studentId: existing.student_id,
         classSectionId: newClassSectionId,

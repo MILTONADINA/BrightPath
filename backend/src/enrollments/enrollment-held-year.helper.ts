@@ -33,8 +33,7 @@ export async function assertYearNotHeld(
 
 /** The learner's enrolled rows, in any year, that belong to a held year. */
 export async function heldRowsOfLearner(
-  db: MembershipReader &
-    Pick<Prisma.TransactionClient, 'student_enrollments'>,
+  db: MembershipReader & Pick<Prisma.TransactionClient, 'student_enrollments'>,
   tenantId: string,
   studentId: string,
 ): Promise<Set<string>> {
@@ -84,8 +83,7 @@ export async function heldRowIds(
  * those of a held year, which no legacy route changes.
  */
 export async function closeUnheldEnrollments(
-  db: MembershipReader &
-    Pick<Prisma.TransactionClient, 'student_enrollments'>,
+  db: MembershipReader & Pick<Prisma.TransactionClient, 'student_enrollments'>,
   tenantId: string,
   studentId: string,
 ): Promise<void> {

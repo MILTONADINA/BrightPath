@@ -78,8 +78,7 @@ export async function schoolsOfSections(
  * stored rows exactly as before.
  */
 export async function rosterCounts(
-  db: MembershipReader &
-    Pick<Prisma.TransactionClient, 'student_enrollments'>,
+  db: MembershipReader & Pick<Prisma.TransactionClient, 'student_enrollments'>,
   q: SchoolScope,
   sectionIds: readonly string[],
 ): Promise<Map<string, number>> {

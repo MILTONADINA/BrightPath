@@ -52,11 +52,7 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       .spyOn(transaction, 'createEnrolmentInTransaction')
       .mockResolvedValue(view);
     try {
-      await new EnrolmentCreateService(prisma).create(
-        'tenant',
-        'actor',
-        dto,
-      );
+      await new EnrolmentCreateService(prisma).create('tenant', 'actor', dto);
       expect(create).toHaveBeenCalledWith(tx, 'tenant', 'actor', dto, {
         replay: stored,
       });
@@ -70,7 +66,11 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       .spyOn(transaction, 'createEnrolmentInTransaction')
       .mockResolvedValue(view);
     try {
-      const result = await new EnrolmentCreateService(prisma).create('tenant', 'actor', dto);
+      const result = await new EnrolmentCreateService(prisma).create(
+        'tenant',
+        'actor',
+        dto,
+      );
       expect(create).toHaveBeenCalledTimes(1);
       // The replay read is the service's own, tenant-scoped, and its result is handed on.
       expect(findReplay).toHaveBeenCalledWith({

@@ -192,6 +192,15 @@ describe('atomic pre-school to normal BFF handoff', () => {
     expect(f.password).not.toHaveBeenCalled();
     expect(f.db.$transaction).not.toHaveBeenCalled();
   });
+  it('refuses a missing or malformed intent key before the password exchange or any write', async () => {
+    const f = setup();
+    for (const intent of ['', 'two words', 'x'.repeat(129)])
+      await expect(
+        f.handoff.open(f.handle, 'test-password-1!', intent, schoolInput),
+      ).rejects.toThrow('SCHOOL_SIGNUP_INPUT_INVALID');
+    expect(f.password).not.toHaveBeenCalled();
+    expect(f.dbQuery).not.toHaveBeenCalled();
+  });
   it('INV-AUTHZ-556 deletes the provider sessions when the provider will not revoke, keeping the refusal', async () => {
     const f = setup();
     const executeRaw = jest.fn().mockResolvedValue(1);

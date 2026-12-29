@@ -1,6 +1,9 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { endAllProviderSessions } from '../auth/provider-session-revocation.helper';
-import { normalizeSchoolName } from '../school-signup/school-signup-input.helper';
+import {
+  assertSchoolSignupInput,
+  normalizeSchoolName,
+} from '../school-signup/school-signup-input.helper';
 import { trialOfferUnavailable } from './signup-published-trial-offer.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { BffSessionCrypto } from '../auth/bff-session-crypto.helper';
@@ -73,6 +76,8 @@ export class SignupSchoolHandoff {
     input: SchoolSignupInput,
   ) {
     this.admission.assertPractice();
+    // A request the school write would refuse never reaches the provider.
+    assertSchoolSignupInput(input, intent);
     const session = await this.sessions.read(handle);
     if (session.stage !== 'school_details' || !session.subject_id)
       throw new ForbiddenException('SCHOOL_SIGNUP_CONFIRMED_PERSON_REQUIRED');

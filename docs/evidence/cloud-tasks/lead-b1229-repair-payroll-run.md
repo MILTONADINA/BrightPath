@@ -14,4 +14,6 @@ versions in force for the period, the employee's stored terms); the run records 
 refused with a stable error, not ignored.
 Tests first, over the real route: a request carrying a figure is refused; two runs of the same period give the same figures; a holder of another
 school's grant gets nothing. Payroll stays OFF: no release list entry, no screen way-in.
+Also repair the verdict on this branch (`feature/cloud-verify-b1229-join-payroll-833057`, FIX): the payroll route test seeds `user_roles` rows for
+every admitted holder (`payroll-grant-binding.spec.ts:128`). Admit with `access_grants` only, real guard chain, `SupabaseGuard` the only stub.
 Append to the report. Your final message is one line starting with DONE or PARTIAL.

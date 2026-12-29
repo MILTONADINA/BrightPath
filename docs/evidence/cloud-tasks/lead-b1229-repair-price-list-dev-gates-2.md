@@ -11,6 +11,9 @@ f) the test FR-008 openapi-projected-response fails: `backend/openapi.json` lack
    `scripts/check-openapi-freshness.mjs` uses), then the TS projection and both Dart clients by their generators, then the freshness check. If the
    export cannot run here, say so (`QUESTION:`); never edit a generated file by hand.
 g) `check-migration-review` fails on the pricing tables: write the review declarations for those migrations by their generator.
+h) the backend role-grant-rebinding spec fails on dev since the price list: `DenyAllPriceListAuthority` is not on that spec's closed list. FIRST prove the
+   class really denies everyone in every runtime (or say what it admits); only then add it to the list, with a test that a made-up authority missing
+   from the list fails.
 Also run, and paste, the five commands of the BM-228 brief (`lead-b1229-repair-price-list-dev-gates.md`); finish any of them still red.
 Report: append to `docs/evidence/cloud-reports/b1229-repair-price-list-dev-gates-report.json`. Your final message is one line starting with DONE or
 PARTIAL.

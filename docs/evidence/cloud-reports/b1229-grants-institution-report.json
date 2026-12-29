@@ -149,5 +149,48 @@
     "Organization-module institution authorities and the two lifecycle sources (see missing_bindings).",
     "No portal screen or menu entry.",
     "Not run, by the owner order: other institution-model specs, catalogue and census specs, OpenAPI freshness."
-  ]
+  ],
+  "repair_f1": {
+    "verdict": "DONE",
+    "finding": "F1 HIGH of docs/evidence/cloud-verify-b1229-grants-institution-77a407-report.json: the guard chose the school source from the request method, so a HEAD request was decided on the body school while the GET handler ran for the query school.",
+    "base": "continued from 77a4075139; origin/dev 76dd5762a5 already merged",
+    "spec_map": [
+      {
+        "criterion": "F1: the school checked is the school the handler reads, on every method the route is served on",
+        "clause": "feature-62 ITEM44-ROUTE-GRANTS (sentence added)",
+        "test": "institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS <replay|outcome_access.read> school source, refuses a get|head whose query names a school the grant is not for",
+        "red": "both head cases: expected status 403, touched false; received status 200, touched true (2 failed, 54 passed of 56; the get cases already held)",
+        "green": "Tests: 56 passed, 56 total",
+        "code": "backend/src/institution-model/institution-model-capability.guard.ts: InstitutionModelCapability(capability, 'query'|'body')"
+      }
+    ],
+    "changed_assertions": [],
+    "changed_test_support": [
+      "institution-model-guard.spec-fixture.ts declares 'body' and no longer sets a request method; no assertion changed"
+    ],
+    "design_choices": [
+      "Each route declares its school source beside its capability; the guard never reads the request method. A HEAD by a holder with the school in the query is now decided like the GET."
+    ],
+    "commits": [
+      "17b41adac1 fix(institution-model): check the capability at the school the handler reads, on every method",
+      "8a27b562b8 test(institution-model): HEAD cannot name one school to the guard and another to the handler (red)"
+    ],
+    "checks": {
+      "spec_tests": [
+        "named-grants.route.spec.ts: Tests: 56 passed, 56 total",
+        "fr-001.spec.ts: Tests: 8 passed, 8 total",
+        "fr-020.spec.ts: Tests: 5 passed, 5 total"
+      ],
+      "tsc": "backend tsc --noEmit --incremental false: exit 0",
+      "eslint": "src/institution-model: exit 0",
+      "gate_36": "PASS: 671 Flutter test files — 0 orphans",
+      "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8709 files",
+      "gate_44": "PASS (behavioural and cross-surface checkers)",
+      "unbounded-queries": "PASS: 8412 backend files, 1741 findMany calls, zero unbounded",
+      "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "The verdict's follow_ups and the not_done items above are unchanged (outside this repair)."
+    ]
+  }
 }

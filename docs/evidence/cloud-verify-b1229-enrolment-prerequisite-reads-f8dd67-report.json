@@ -6,26 +6,56 @@
   "brief": "lead-b1229-verify-enrolment-prerequisite-reads-f8dd67",
   "criteria": [
     "F1 of the repaired verdict is CLOSED: both rows cite pending BP-ENROLMENT-PREREQUISITE-READ-001 (backend/src/release-catalogue/release-catalogue.entries.ts:698, fragments/enrolment-prerequisite-reads.entries.ts:39). Evaluated on the built dist: hosted buildAllowlist (backend/scripts/hosted-release-root.cjs:58), reachableIds(releaseLists()) and the practice allowlist() (deploy/selfhost/practice/practice-root-core.cjs:113) select neither id, all three select enrolment.prerequisite.authorize, and no entry depends on either id.",
-    "Who may read, permission: both controllers use SupabaseGuard + SchoolCapabilityGuard with BP-ENROLMENT-CREATE-001, the same as the POST (enrolment-prerequisite-record-reads.controller.ts:34-35, enrolment-prerequisite-kind-reads.controller.ts:31-32). Each service re-reads the caller's current grants and refuses none with 403 (enrolment-create/enrolment-grant-scope.helper.ts). Impersonation is refused by the guard.",
-    "Across schools: the school comes only from the caller's own grants; more than one is 422 (enrolment-prerequisite-school.helper.ts). Naming another school is 404, naming any school is 400, a sibling school's holder gets nothing of this school (http spec, 'AC2' and 'FR-004' blocks).",
-    "Across tenants: the tenant comes only from the session; a supplied foreign tenant is 403. Policy, learner, status and record queries predicate tenant and school, the record query also learner (enrolment-prerequisite-record-reads.service.ts); the cursor binds tenant, school and learner. PGlite spec 3/3.",
-    "Not weaker than dev: the diff against merge base 58f36fce26 adds two GET routes, one app.module import, catalogue rows and tests; it changes no existing guard, controller or service. The unrelated operation-catalogue.json hunks add SchoolCapabilityGuard, or replace RolesGuard with InstitutionModelCapabilityGuard, matching source this branch does not change; the build check matches the committed catalogue to the source.",
+    "Who may read, permission: both controllers use SupabaseGuard + SchoolCapabilityGuard with BP-ENROLMENT-CREATE-001, the same as the POST (enrolment-prerequisite-record-reads.controller.ts:34-35, enrolment-prerequisite-kind-reads.controller.ts:31-32). Each service re-reads the caller's current grants and refuses none with 403 (enrolment-create/enrolment-grant-scope.helper.ts:24). Impersonation is refused by the guard.",
+    "Across schools: the school comes only from the caller's own grants; more than one is 422 (enrolment-prerequisite-school.helper.ts:17). A query organization_id is 400 for the caller's own school and 404 for another school; a sibling school's holder gets nothing of this school (FR-021 http spec:253 and :392).",
+    "Across tenants: the tenant comes only from the session; a supplied foreign tenant is 403. Policy, learner, status and record queries predicate tenant and school, the record query also learner (enrolment-prerequisite-record-reads.service.ts:82-85); the cursor binds tenant, school and learner. PGlite spec 3/3.",
+    "Not weaker than dev: the diff against merge base 58f36fce26 adds two GET routes, one app.module import (backend/src/app.module.ts:419), catalogue rows and tests; it changes no existing guard, controller or service. The unrelated operation-catalogue.json hunks add SchoolCapabilityGuard, or replace RolesGuard with InstitutionModelCapabilityGuard, matching source this branch does not change; the build check matches the committed catalogue to the source.",
     "Admitting cases: real routes, real SchoolCapabilityGuard, a holder with access_grants only, no user_roles row, only SupabaseGuard overridden (FR-021 http spec:132,356,675). Storage is an in-memory double whose access_grants fake ignores status, scope and dates; global app guards are not installed. The PGlite spec runs the services without the guard.",
-    "Release refusal: with nothing admitted in a production runtime both reads are refused (http spec 'in a release runtime'; release-list-cites-registered-rows.repo-contract.test.ts it.each(PENDING_REGISTRATION), 21/21). The served direction is the http spec under NODE_ENV=test.",
+    "Release refusal: with nothing admitted in a production runtime both reads are refused (FR-021 http spec:687; release-list-cites-registered-rows.repo-contract.test.ts it.each(PENDING_REGISTRATION) at :237, 21/21). The served direction is the http spec under NODE_ENV=test.",
     "Repair report, counts and last lines: CONFIRMED on this head: entries 7/7, rule test 21/21, http 49/49, PGlite 3/3, wiring 2/2, dto-invariants 7/7, G3.6 census 11/11, tsc exit 0, build catalogue sha256:50561276... count=3341 built_routes=2931 withheld=326, openapi freshness, [36] 672 files, [43], [44] both, unbounded-queries, god-files.",
     "Repair report, other claims: CONFIRMED for the changed assertion, the two PENDING_REGISTRATION rows, the selector consequence, the dev catalogue having been behind its source, and the last commit being documents only. NOT VERIFIED: the red lines before the fix, ledger row BM-041 (not in the repository), and that the earlier pin join steps are stale."
   ],
   "spec_tests": [
-    { "test": "fragments/enrolment-prerequisite-reads.entries.spec.ts", "last_line": "Tests:       7 passed, 7 total" },
-    { "test": "release-list-cites-registered-rows.repo-contract.test.ts (-c jest.repo-contract.config.js)", "last_line": "Tests:       21 passed, 21 total" },
-    { "test": "FR-021.enrolment-prerequisite-reads.http.spec.ts", "last_line": "Tests:       49 passed, 49 total" },
-    { "test": "FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts (-c jest.repo-contract.config.js)", "last_line": "Tests:       3 passed, 3 total" },
-    { "test": "enrolment-prerequisite-reads.wiring.spec.ts", "last_line": "Tests:       2 passed, 2 total" },
-    { "test": "dto-invariants.spec.ts", "last_line": "Tests:       7 passed, 7 total" },
-    { "test": "G3.6.release-route-validation-census.spec.ts", "last_line": "Tests:       11 passed, 11 total" },
-    { "test": "backend tsc --noEmit --incremental false", "last_line": "exit 0" },
-    { "test": "python3 scripts/code-quality-subgates.py unbounded-queries", "last_line": "PASS: 8431 backend files, 1744 findMany calls, zero unbounded" },
-    { "test": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8310 source files scanned with four per-tree floors" }
+    {
+      "test": "fragments/enrolment-prerequisite-reads.entries.spec.ts",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "test": "release-list-cites-registered-rows.repo-contract.test.ts (-c jest.repo-contract.config.js)",
+      "last_line": "Tests:       21 passed, 21 total"
+    },
+    {
+      "test": "FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "last_line": "Tests:       49 passed, 49 total"
+    },
+    {
+      "test": "FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts (-c jest.repo-contract.config.js)",
+      "last_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "test": "enrolment-prerequisite-reads.wiring.spec.ts",
+      "last_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "test": "dto-invariants.spec.ts",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "test": "G3.6.release-route-validation-census.spec.ts",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "test": "backend tsc --noEmit --incremental false",
+      "last_line": "exit 0"
+    },
+    {
+      "test": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8431 backend files, 1744 findMany calls, zero unbounded"
+    },
+    {
+      "test": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8310 source files scanned with four per-tree floors"
+    }
   ],
   "findings": [],
   "follow_ups": [
@@ -34,6 +64,7 @@
     "Before main: register BP-ENROLMENT-PREREQUISITE-READ-001 and its acceptance id, or decide option (a). The shared BM-041 ledger row is unconfirmed.",
     "A holder of enrolment grants at two schools can use neither read (422) while the writes accept organization_id. It is listed under owner_questions; the FR-021 spec row states the one-school limit without naming the two-school case.",
     "Header comment of the entries spec still says 'DISABLED release-catalogue entry'; wording only.",
+    "Release refusal is not tested in hosted-runtime, unknown-marker or no-marker environments for these two routes (the repair report says so under not_covered); this applies to every pending row.",
     "Six-point bar: 1 holds; 2 is split (real guard on a storage double, real database without the guard); 4 and 6 are not shown (grants are seeded); 3 and 5 do not apply (no screen)."
   ],
   "not_done": [

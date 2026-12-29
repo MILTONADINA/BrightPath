@@ -1,0 +1,54 @@
+{
+  "verdict": "FIX",
+  "head": "6ab2277e0847f61252c2c47b838dcf6b8fcb71bd",
+  "summary": "F1 is fixed. F2 and F3 are not (the repair report marks both left). The repair diff shows no new money, tenant-boundary or sign-in/permission defect. F<n> is the n-th entry of the earlier verifier's findings array, as the repair brief numbers them (F1, F2 and F3 are that report's criteria F5, F7 and the gate [48] red). This was repair round 2 of at most 2.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/gdpr/gdpr-erasure-legal-hold.spec.ts --maxWorkers=2",
+      "last_line": "Test Suites: 1 passed, 1 total; Tests: 33 passed, 33 total"
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "ls backend/src/privacy-rights/rights-case-legal-hold.helper.ts; git show origin/dev:backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "last_line": "ls: cannot access 'backend/src/privacy-rights/rights-case-legal-hold.helper.ts': No such file or directory. On origin/dev e7b44ea5a9, registerHoldBasis still narrows to the case's school and matches learner and profile ids only. No repair and no test exist."
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "python3 -B scripts/masterpiece/reachability.py --check",
+      "last_line": "RuntimeError: reachable manifest is stale (expected 12679 paths but recorded 12678; missing 1; extra 0; first missing: backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts). Regenerate it with `python3 scripts/masterpiece/reachability.py --write`."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 92,
+      "severity": "low",
+      "what": "F2 (file on origin/dev only). The hold check used at decision and completion covers a narrower scope than the execution check: a case with a school reads that school's holds only, and subject references are learner and profile ids only. The repair report's owner_must_add 1 gives the join step."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/masterpiece/reachable_files.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "F3. The manifest does not list privacy-register-legal-holds.ts, so the reachability check fails on this head. The repair report's owner_must_add 2 gives the join step: run reachability.py --write on the tree joined with dev and commit the manifest."
+    }
+  ],
+  "follow_ups": [],
+  "checks": {
+    "weakened_tests": "Across af992f5198..6ab2277e08 the only spec or test file changed is gdpr-erasure-legal-hold.spec.ts: 38 lines added, 0 removed. No expectation changed and nothing is skipped.",
+    "unbounded_queries": "PASS: 8271 backend files, 1698 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "F1's failing run before the repair (commit 6b862374) was not reproduced; the builder report records it.",
+    "Type check, lint and the other GDPR suites were not re-run: only the listed findings' checks were in scope.",
+    "No Docker, real PostgreSQL, staging or hosted service.",
+    "Not merged with or tested against origin/dev.",
+    "The advisor reviewer was rate-limited, so this verdict had no second review."
+  ]
+}

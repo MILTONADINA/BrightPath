@@ -6947,6 +6947,7 @@
 "backend/src/common/guards/throttler-tiers.helper.ts",
 "backend/src/common/guards/upload-admission.guard.ts",
 "backend/src/common/guards/workflow-transition.guard.ts",
+"backend/src/common/guards/zero-role-staff-proof.ts",
 "backend/src/common/health-admin-checks.controller.ts",
 "backend/src/common/health-admin-tenant.helper.ts",
 "backend/src/common/health-admin.controller.ts",

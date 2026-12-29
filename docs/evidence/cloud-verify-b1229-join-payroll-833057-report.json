@@ -1,0 +1,100 @@
+{
+  "verdict": "FIX",
+  "head": "83305778b9bdf9a4b99ba521e19d565655f4961e",
+  "diff": "origin/dev...HEAD; merge base is dev 76dd5762a5, still the dev head when this was run. 71 files.",
+  "criteria": [
+    "Payroll grant source is the stored grant reader, not deny-all: HOLDS. backend/src/staff/staff.module.ts:166; payroll/payroll-stored-grants.ts.",
+    "Work-leave grant source is the stored grant reader: HOLDS. backend/src/staff/work-leave/work-leave.module.ts:36; work-leave-stored-grants.ts.",
+    "Impersonation holds no grant: HOLDS. payroll-capability.guard.ts:92; work-leave-access.helper.ts:104; every requireGrant caller gets its actor from actorOf (work-leave-deps.provider.ts).",
+    "Second factor comes from the request's server-built snapshot, never from the client: HOLDS by reading. payroll-capability.guard.ts:61 and :99; assurance is set in auth/request-authorization-snapshot.helper.ts from the proven session.",
+    "Run and correction approval need a named approver, re-read inside the writing transaction: HOLDS. payroll-approval.service.ts:45 and :76; payroll-correction.service.ts:111 and :131; payroll-run.repository.ts:100.",
+    "Preparer never approves: HOLDS (stricter than dev). payroll-approval.ts approveRun; payroll-corrections.ts approveCorrection.",
+    "No correction approval once the run approval ended: HOLDS. payroll-correction.service.ts:117.",
+    "Payslip self account comes from the staff record, not the request: HOLDS. payroll-staff-scope.helper.ts:60. A member frozen in a predecessor version keeps that version's account.",
+    "Request rule set stored for the run's school only: HOLDS. payroll-run-persist.helper.ts:101; partial unique index payroll_rule_sets_school_version_key (20261110124529 migration) permits one per school.",
+    "Run creation confined to the schools where payroll.prepare is held: HOLDS. payroll-run.service.ts:50.",
+    "Admitting cases go over the real route with access_grants only: DOES NOT HOLD for payroll (finding V1); HOLDS for work leave.",
+    "No tenant or school boundary crossed, no sign-in or permission check weaker than dev: no breach found by reading. Payroll and work-leave operations that dev refused to everyone now admit stored holders, which is the piece's intent.",
+    "Money exact and not recorded twice: no new defect found; arithmetic and intent keys are not changed by this diff. See follow-up on request-supplied rates and pay.",
+    "payroll_run_grants no longer written: no database trigger or constraint reads it (20261110124529 migration), so approval does not depend on it."
+  ],
+  "findings": [
+    {
+      "id": "V1",
+      "severity": "HIGH (proof rule; no runtime bypass or refusal found)",
+      "title": "The payroll admitting cases seed a user_roles row for every admitted holder.",
+      "where": "backend/src/staff/payroll/payroll-grant-binding.spec.ts:128 (user_roles table with a row at the school for PREPARER, APPROVER, OFFICER, ADMIN and SIBLING_PREPARER)",
+      "why": "The rules' ADMITTING CASE section makes this a FIX. It also matters here: approver membership checks the label first (backend/src/approver-grants/approver-grants-read.helper.ts:215), so the approval step in 'prepares, approves, ...' and [J167] never exercises the grant-only membership branch.",
+      "repair": "Seed no user_roles rows (keep the table, empty) and rerun this one spec. By reading, the grant-only path (staff role grant, then isStaffMemberOfSchool) admits; that was not run, because the order forbids probes."
+    }
+  ],
+  "six_points": {
+    "40 payroll": {
+      "1": "holds in form (real StaffModule, real routes, real capability guard); proof for a grant-only holder is open under V1",
+      "2": "not proven for a grant-only holder (V1). The sign-in guard, database, step-up reader and limit counter are replaced; PayrollStepUpGuard itself runs",
+      "3": "does not hold: no screen",
+      "4": "by reading only; the test's label rows are not written by the chain (V1)",
+      "5": "does not hold",
+      "6": "does not hold"
+    },
+    "40 work leave": {
+      "1": "holds for payroll.input.admit and employment.clock.manual",
+      "2": "holds: grant-only holder, no user_roles; real RolesGuard with SkipRoles",
+      "3": "not applicable: no screen",
+      "4": "holds by reading for the catalogued ids",
+      "5": "does not hold",
+      "6": "does not hold"
+    },
+    "J167": {
+      "1": "holds in form; open under V1",
+      "2": "not proven for a grant-only holder (V1)",
+      "3": "does not hold",
+      "4": "by reading only (V1)",
+      "5": "does not hold",
+      "6": "does not hold"
+    }
+  },
+  "builder_report_claims": {
+    "spec_test_counts": "confirmed, all as stated",
+    "tsc, unbounded-queries, god-files, [36], [43], [44]": "confirmed",
+    "items 40 payroll and J167, points 1, 2, 4": "overstated because of V1",
+    "points 3, 5, 6 open and PARTIAL": "agreed",
+    "eslint and openapi freshness": "not re-run",
+    "red lines before code": "not re-proven"
+  },
+  "runs": {
+    "payroll-grant-binding.spec.ts": "Tests: 47 passed, 47 total",
+    "work-leave-grant-binding.spec.ts": "Tests: 8 passed, 8 total",
+    "fr-012-hr-payroll-separation.spec.ts": "Tests: 7 passed, 7 total",
+    "payroll-own-work.spec.ts": "Tests: 4 passed, 4 total",
+    "payroll-stored-approver.spec.ts": "Tests: 12 passed, 12 total",
+    "payroll-no-payee-account.spec.ts": "Tests: 8 passed, 8 total",
+    "payroll-payee-injection.spec.ts": "Tests: 40 passed, 40 total",
+    "payroll-correction.service.cov.spec.ts": "Tests: 6 passed, 6 total",
+    "payroll-run-persist.helper.cov.spec.ts": "Tests: 11 passed, 11 total",
+    "payroll-capabilities.spec.ts": "Tests: 6 passed, 6 total",
+    "payroll-capability.guard.admit.spec.ts": "Tests: 2 passed, 2 total",
+    "named-capability-projection.FR-009a.spec.ts": "Tests: 11 passed, 11 total",
+    "FR-011.leave-policy.spec.ts": "Tests: 9 passed, 9 total",
+    "leave.controller.spec.ts": "Tests: 16 passed, 16 total",
+    "approver-family-census.spec.ts": "Tests: 8 passed, 8 total",
+    "backend tsc --noEmit": "exit 0",
+    "[36]": "PASS: 671 Flutter test files - 0 orphans (exit 0)",
+    "[43]": "PASS (exit 0)",
+    "[44]": "PASS (both scripts, exit 0)",
+    "unbounded-queries": "PASS: 8414 backend files, 1740 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "payroll-grant-binding.spec.ts:302 'a grant at a sibling school' is refused because OFFICER is not a member of that school, so it does not test the school predicate. The sibling read case in the same spec does.",
+    "Before any live payroll: rule sets and pay figures still come from the run request (builder's ledger 7a, owner question). Stored grants now make that path reachable where payroll is enabled and the runtime is not release-restricted. Keep payroll off.",
+    "Payroll approve, export and payment capability is read at the guard and not re-read inside the writing transaction (the approver nomination is).",
+    "PayrollStepUpGuard's production reader is faked in the route spec; no route test covers it with a stored proof.",
+    "The builder report's changed_assertions lists only the last session's changes. The branch also removes older assertions, for example 'FR-001: where the profile permits it, the preparer may approve their own run' (D29-OWN-WORK, owner conflict recorded in features/feature-29-payroll.md)."
+  ],
+  "not_done": [
+    "Type check of packages/dart-sdk: no dart or flutter in this container.",
+    "No Docker, PostgreSQL, full suite, eslint, openapi freshness run or mutation probe (owner order).",
+    "Work-leave writes beyond the two tested capabilities were only spot-read for school scope and separation of duties."
+  ]
+}

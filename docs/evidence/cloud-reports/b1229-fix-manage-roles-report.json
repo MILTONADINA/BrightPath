@@ -1,15 +1,66 @@
 {
-  "verdict": "PARTIAL",
+  "verdict": "DONE",
   "brief": "lead-b1229-fix-manage-roles-f1-dev-r3.md",
   "ledger": "BM-048",
+  "branch": "feature/cloud-manage-roles-f1-dev-r3-20261222",
+  "start_head": "1bd87bc2b75a42f3d7d7c83b1c178f5929fcc1b2",
+  "dev_head": "81df2b322e458e39cb862db87bcdfd77a83542e3",
+  "head_checked": "b0cc8be626031ed012841c27fbd3e626844e36b1 (this report is the only later change)",
+  "verdict_repaired": "origin/feature/cloud-verify-auto-manage-roles-f1-dev-r3-20261222: one HIGH/MEDIUM finding, F1 (permission)",
   "spec_map": [
     {
       "criterion": "F1",
       "clause": "A roles read is fresh only when its fetch is idle. A paused refetch (offline, or a retry waiting on a hidden tab) is not fresh: the boxes and Save stay disabled.",
-      "test": "ManageRolesDialog.stale-roles.test.tsx",
-      "red": "",
-      "green": "",
-      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx"
+      "test": "ManageRolesDialog.stale-roles.test.tsx: keeps the boxes and Save locked while the read after a late save is paused",
+      "red": "expect(element).toBeDisabled() / Received element is not disabled (role-teacher, checked; line 249)",
+      "green": "Test Files 1 passed (1); Tests 5 passed (5)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:90"
     }
+  ],
+  "spec_tests": [
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.stale-roles.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 5 passed (5)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.pending-save.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 4 passed (4)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 2 passed (2)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 9 passed (9)" }
+  ],
+  "checks": {
+    "portal_typecheck": "PASS (0 errors, baseline 0)",
+    "gate_36": "PASS: classifier selftest and every orphan-test suite count (last: PASS: 671 Flutter test files — 0 orphans)",
+    "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0)",
+    "gate_44": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
+    "unbounded_queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8302 source files scanned with four per-tree floors"
+  },
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: real StaffTable, dialog, checkboxes and query client on the app's defaults, with useAllStaff and backendApi faked. Not mounted through a router route.",
+    "2_stored_holder": "Not assessed: no backend change.",
+    "3_capability_ids": "Not assessed: the change asks for no capability id.",
+    "4_stored_record_chain": "Not assessed: no record or grant change.",
+    "5_way_in": "Not assessed: no new screen.",
+    "6_record_producible": "Not assessed: no product route change."
+  },
+  "changed_assertions": [],
+  "commits": [
+    "dd313243 merge origin/dev f42165f7",
+    "44b87288 test(portal): show a paused roles read is treated as fresh (BM-048)",
+    "6f17fd70 fix(portal): lock role saves while the roles read is paused (BM-048)",
+    "b0cc8be6 merge origin/dev 81df2b32",
+    "this report"
+  ],
+  "design_choices": [
+    "The fix is the verdict's suggestion: fetchStatus === 'idle' replaces !isFetching, which is false for a paused fetch in query-core."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "join_steps": [
+    "No invariant clause was edited (cloud rules bar it). The F1 clause above is recorded here and in the test; add it to PLATFORM_INVARIANTS_SPEC.md at the join if BM-048 should have one."
+  ],
+  "not_done": [
+    "Verdict follow-up, not a finding: PUT /user-roles/:id and /:id/account have no version or expected-previous check, so a write made elsewhere after the dialog's read can be overwritten.",
+    "Verdict follow-up, not a finding: a read still in flight from an earlier opening is joined on reopen and accepted as fresh.",
+    "Verdict follow-up, not a finding: a save that fails after the server may have committed does not invalidate the roles query.",
+    "While the roles are being read again, or the read is paused, the boxes are locked with no text saying why.",
+    "Offline with no cached copy the boxes show unticked and locked, which reads as 'no roles' (INV-TRUTH-001); predates this change.",
+    "The hidden-tab retry pause has no test of its own; it is the same 'paused' fetchStatus the offline test covers."
   ]
 }

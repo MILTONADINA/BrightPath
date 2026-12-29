@@ -1,0 +1,85 @@
+{
+  "verdict": "FIX",
+  "head": "0e394969219f68762d094acd7b0ab89a982ea371",
+  "dev": "origin/dev 58f36fce26 when run; it is the merge base of the head.",
+  "criteria": [
+    "M1 (later version adds instead of superseding): CLOSED for payment instructions. backend/src/staff/payroll/payroll-period.ts:56 (instructedElsewhere), payroll-initiation-run.helper.ts:73-76. The bank-file channel is only netted one way (finding M1 below), and a release can be forged by replay (H2).",
+    "M2 (overlap and no period basis): HALF CLOSED. Unequal overlap is refused (payroll-period.ts:31-48, payroll-run.repository.ts:114). The amount-basis half of the 4e00f8 M2 is open (H1).",
+    "Concurrency, superseded version: HOLDS by reading and by spec. Revision compare-and-set (payroll-run-persist.helper.ts, writeRunState); source change closes the predecessor and ends its approvals in one transaction (payroll-run.service.ts:151-164); approval refuses a CLOSED run and calculation refuses it.",
+    "Concurrency, two freezes: HOLDS by reading under READ COMMITTED (no other default isolation is set in prisma.service.ts). Advisory lock then overlap read, payroll-period.ts:36-48; equal periods fall to the unique key payroll_runs_period_version_key (20261110124529_29_payroll_core.sql:201). Modelled in memory only.",
+    "Repair claim, spec rows D29-PERIOD-ONCE-001..003 and AC-PERIOD-ONCE-1..5: the tests exist and pass 13/13 (features/feature-29-payroll.md:85; payroll-period-once.spec.ts). Returned value is seeded straight into the fact table (payroll-period-once.spec.ts:137-154), not recorded through the return route. Red lines before the code were not re-proven.",
+    "Repair claim, no migration, no changed assertions, payroll off: HOLDS. Since 4e00f87af8 the branch's own commits touch payroll source, one new spec, the memory fixture, the feature spec and the report; no release list, profile, screen, script or existing spec.",
+    "Tenant and school boundary: HOLDS by reading. Every new read names tenant_id and organization_id (payroll-period.ts:39-47, 56-68, 95-102).",
+    "Permission and sign-in: HOLDS. The repair changes no route, guard or capability.",
+    "Admitting cases over the real route with access_grants only: HOLDS. payroll-grant-world.spec-helper.ts:131 has an empty user_roles table; the only guard override is SupabaseGuard (:214); database, identity, step-up reader and limit counter are replaced ports.",
+    "Corrections add no money: HOLDS by reading. Correction record and approval create no instruction and no file (payroll-correction.service.ts). Headroom on a successor ignores earlier versions' instructions (follow-up)."
+  ],
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "Adjacent periods each instruct the whole stored pay amount, so one employee is paid several times for one month",
+      "where": "backend/src/staff/payroll/payroll-stored-sources.ts:108-121 (members: any period the terms cover takes the whole base and adjustments); payroll-period.ts:39-48 (only overlap is refused); payroll-period-once.spec.ts:255 (adjacent accepted)",
+      "what": "Freeze 11-01..11-15 and 11-16..11-30 for a school with monthly terms: both runs carry the full month and both can be approved and instructed. Thirty one-day runs would each carry it.",
+      "origin": "Second half of the 4e00f8 M2, whose safest repair named a pay period basis (PROVISIONAL: one calendar month). The repair brief narrowed M2 to overlap; the builder lists this as an owner question with default 'not prorated', which moves money.",
+      "basis": "By reading; not run.",
+      "repair": "Safest default, moving no money and rewriting no row: admit a run only for one whole calendar month (PROVISIONAL), or record the basis in new terms and refuse any other period. Spec row and route test.",
+      "latent": "Payroll is off and no product route writes pay terms."
+    },
+    {
+      "id": "H2",
+      "severity": "HIGH",
+      "title": "One signed bank return can be replayed onto another employee's instruction, releasing value that was never returned so that it is paid again",
+      "where": "backend/src/staff/payroll/payroll-payment.service.ts:105-131 (statement is return:<returnId>); payroll-evidence.ts:30 (HMAC over batchId|evidenceRef|environment: no instruction, run, amount or school); payroll-payment.ts appendPaymentFact (replay check within one ledger only); 20261110124529_29_payroll_core.sql:525 (fact key unique per instruction only); payroll-period.ts:70 (RETURNED releases)",
+      "what": "After the bank returns employee A, a payroll.reconcile holder posts the same returnId, evidenceRef and signature with employee B's instructionId. B's instruction becomes RETURNED. At the next version instructedElsewhere drops it and B is instructed again in full. A mistyped instructionId does the same. The route needs no step-up.",
+      "origin": "The unbound signature is dev code (FR-019). This repair makes RETURNED release money (D29-PERIOD-ONCE-001), and the join branch admits stored reconcile holders.",
+      "basis": "By reading; not run. payroll-fr-019.spec.ts ret() signs only returnId, evidenceRef and environment.",
+      "repair": "Bind the signed return statement to the instructionId (which carries the run id), or let only instruction-bound provider evidence release value (as the reconciliation route does). Route test: the same signed return on a second instruction is refused.",
+      "latent": "Payroll is off; only the SANDBOX provider is admitted."
+    },
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "A bank file taken from a superseded version is not counted: the successor gets a second whole-net file or whole-net instructions",
+      "where": "backend/src/staff/payroll/payroll-export.service.ts:111 and payroll-initiation-run.helper.ts:73 (both consult instructions only, payroll-period.ts:56-85)",
+      "what": "Generate and retrieve the file on version 1, change the source, approve version 2: its file again lists the full net, and so does its initiation. If both files or channels reach the bank the period is paid twice.",
+      "origin": "D29-PERIOD-ONCE-003 refuses only instructions then file. Builder owner question ('exports are not proof of payment').",
+      "basis": "By reading; not run.",
+      "repair": "Safest default: refuse a file and initiation on a version while another run of the period holds a generated bank file (PROVISIONAL), until an owner decides how a file is withdrawn."
+    }
+  ],
+  "six_points": {
+    "40 payroll": {
+      "1": "holds (real StaffModule and routes)",
+      "2": "holds for grant-only holders; sign-in guard, database, step-up reader and limit counter replaced",
+      "3": "does not hold: no screen (payroll stays off)",
+      "4": "holds by reading for the grants; does not hold for rule sets and pay terms (no product route writes them)",
+      "5": "does not hold: no way in",
+      "6": "does not hold"
+    }
+  },
+  "runs": {
+    "spec": "payroll-period-once 13/13",
+    "builder_also_run_and_related": "fr-002 2/2, fr-004 6/6, fr-005 5/5, fr-006 4/4, fr-009 6/6, fr-019 3/3, fr-027 4/4, no-payee-account 8/8, payee-injection 40/40, us-29-2 10/10, us-29-4 10/10, rows 001-009 9/9, rows 010-016 7/7, rows 023-030 8/8, stored-figures 18/18, grant-binding 46/46, own-work 4/4, run-persist.cov 11/11, initiation-run.cov 2/2, complete-read.pagination 3/3, memory-prisma.cov 5/5, bounded-take 2/2",
+    "tsc": "backend tsc --noEmit exit 0",
+    "[36]": "PASS: 672 Flutter test files — 0 orphans",
+    "[43]": "PASS",
+    "[44]": "PASS (both scripts)",
+    "unbounded-queries": "PASS: 8428 backend files, 1745 findMany calls, zero unbounded",
+    "god-files": "PASS: 8306 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "A calendar-invalid date such as 2026-11-31 passes the DTO pattern (dto/payroll.dto.ts ISO_DATE) and is shifted to the next month when stored. An inverted period is stopped only by the database check payroll_runs_period, with no mapped error.",
+    "No route cancels a run, so a wrongly dated run blocks every unequal overlapping period of the school (builder owner question).",
+    "Correction headroom on a later version reads only that version's instructions; settle before any correction can move money.",
+    "The once-only rule is per school: an employee with approved terms in two schools for one period is not netted across them (spec scope, PROVISIONAL). Whether a product route can move a staff record between schools was not checked.",
+    "The database has no overlap constraint; a writer outside the backend is not stopped.",
+    "Join steps from repair_b1229_payroll_run (openapi and projections, migration review declarations) are still open."
+  ],
+  "not_done": [
+    "H1, H2 and M1 are not demonstrated by a test: no probe (owner order).",
+    "No PostgreSQL, Docker or full suite: the advisory lock and the date filters have not run on PostgreSQL.",
+    "Portal, Flutter and packages were not type checked: the repair changes only backend code.",
+    "No eslint or openapi freshness run."
+  ]
+}

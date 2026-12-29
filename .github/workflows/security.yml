@@ -173,6 +173,11 @@ jobs:
       image: returntocorp/semgrep:1.172.0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install node for the concurrency cases
+        shell: sh
+        run: |
+          apk add --no-cache nodejs
+          node --version
       - name: Semgrep gate regression tests
         shell: sh
         run: sh scripts/tests/semgrep-gates-regression.sh

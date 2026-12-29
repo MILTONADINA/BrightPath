@@ -34,24 +34,32 @@ import {
   GradeLifecycleWorkspace,
   isAppealStageEnabled,
 } from "@/components/grades/lifecycle-publication";
+import GradesTable from "@/components/assessments/GradesTable";
+import { useIsOperationAdmitted } from "@/components/navigation/capability-projection/useCapabilityProjection";
 
 import Box from "@mui/material/Box";
 
-type ManagerTab = "assessments" | "scale" | "gpa";
+type ManagerTab = "assessments" | "published" | "scale" | "gpa";
 
 export default function GradesManager() {
-  const [tab, setTab] = useState<ManagerTab>("assessments");
+  const [chosenTab, setTab] = useState<ManagerTab>("assessments");
   const leave = useGuardedLeave();
+  // FR-019: the grade list is offered on the admitted operation, never a role
+  // label. A projection that stops admitting it takes the list away again.
+  const listAdmitted = useIsOperationAdmitted("BP-GRADE-PUBLISH-001");
+  const tab = chosenTab === "published" && !listAdmitted ? "assessments" : chosenTab;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grades Manager" description="View and manage student grades" />
       <Tabs value={tab} onChange={(_, value: ManagerTab) => { void leave(async () => setTab(value)); }} aria-label="Grades manager sections">
         <Tab value="assessments" label="Assessments" id="grades-tab-assessments" aria-controls="grades-panel-assessments" />
+        {listAdmitted && <Tab value="published" label="Published grades" id="grades-tab-published" aria-controls="grades-panel-published" />}
         <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
         <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
       </Tabs>
       <Box role="tabpanel" id={`grades-panel-${tab}`} aria-labelledby={`grades-tab-${tab}`}>
         {tab === "assessments" && <AssessmentsOverview />}
+        {tab === "published" && <GradesTable searchQuery="" />}
         {tab === "scale" && <GradingScaleEditor />}
         {tab === "gpa" && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

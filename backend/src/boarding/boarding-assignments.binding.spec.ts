@@ -397,6 +397,18 @@ describe('boarding and HR assignments answer to the school-named approver', () =
       id: 'staff-1',
       user_id: self.toUpperCase(),
     });
+    db.w.db.profiles.rows.push({
+      id: self,
+      tenant_id: TENANT,
+      status: 'active',
+    });
+    db.w.db.user_roles.rows.push({
+      id: 'self-role',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      user_id: self,
+    });
+    db.name('employment.assignments', self);
     const app = await application(db);
     await expect(decide(app, 'hr', self)).rejects.toMatchObject({
       response: { code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' },

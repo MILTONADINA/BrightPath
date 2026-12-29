@@ -127,6 +127,8 @@ describe('J122 append-only confidential welfare assignment producer', () => {
     await expect(f.service.append(context, input)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+    // A named assignee: only the self check can refuse them.
+    f.port.isNamedApprover.mockResolvedValue(true);
     await expect(
       f.service.append(
         { ...context, actorId: input.staff_user_id },
@@ -154,7 +156,10 @@ describe('J122 append-only confidential welfare assignment producer', () => {
         NotFoundException,
       );
       expect(f.assignments).toHaveLength(0);
-      expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+      // Named or not is asked before any target; only scope refuses earlier.
+      expect(f.port.isNamedApprover).toHaveBeenCalledTimes(
+        missing === 'scope' ? 0 : 1,
+      );
     },
   );
   it('appends a correction and scheduled revocation without overwriting the original; the live consumer changes exactly at the window', async () => {

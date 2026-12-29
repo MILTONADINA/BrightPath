@@ -155,7 +155,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
       .send(decisionBody(family))
       .expect(403);
     expect(res.body.error.code).toBe('ASSIGNMENT_SELF_APPROVAL_REFUSED');
-    expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+    expect(f.port.isNamedApprover).toHaveBeenCalledTimes(1);
     expect(f.assignments).toHaveLength(0);
   });
 
@@ -202,7 +202,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
         values: expect.arrayContaining([httpIds.other, httpIds.school]),
       }),
     );
-    expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+    expect(f.port.isNamedApprover).toHaveBeenCalledTimes(1);
     expect(f.assignments).toHaveLength(0);
     expect(f.audits).toHaveLength(0);
   });

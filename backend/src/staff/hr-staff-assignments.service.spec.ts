@@ -144,7 +144,10 @@ describe('J164 effective-dated employment assignment producer', () => {
         NotFoundException,
       );
       expect(f.assignments).toHaveLength(0);
-      expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+      // Named or not is asked before any target; only scope refuses earlier.
+      expect(f.port.isNamedApprover).toHaveBeenCalledTimes(
+        missing === 'scope' ? 0 : 1,
+      );
     },
   );
   it('refuses times of day rather than silently truncating PostgreSQL DATE', async () => {

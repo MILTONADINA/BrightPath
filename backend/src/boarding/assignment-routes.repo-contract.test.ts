@@ -70,6 +70,7 @@ const items = [
     family: 'boarding.welfare_assignments' as const,
     path: 'boarding/schools/:school/welfare-assignments',
     target: assignment('WELFARE_READ'),
+    unknown: [{ dormitory_id: ref(98) }, { staff_user_id: ref(97) }],
     table: 'boarding_welfare_assignments' as const,
   },
   {
@@ -79,6 +80,7 @@ const items = [
     family: 'boarding.placement_assignments' as const,
     path: 'boarding/schools/:school/placement-assignments',
     target: assignment('BOARDING_PLACE'),
+    unknown: [{ dormitory_id: ref(98) }, { staff_user_id: ref(97) }],
     table: 'boarding_placement_assignments' as const,
   },
   {
@@ -92,6 +94,7 @@ const items = [
       kind: 'department',
       target_id: department,
     },
+    unknown: [{ employment_id: ref(98) }],
     table: 'hr_staff_assignments' as const,
   },
 ];
@@ -299,6 +302,27 @@ function assignmentCases(entry: (typeof items)[number]): void {
       error: { code: 'ASSIGNMENT_NAMED_APPROVER_REQUIRED' },
     });
     expect((await read(school)).status).toBe(403);
+    await expect(stored()).resolves.toEqual([]);
+  });
+
+  it(`${entry.ac}-AC10: a person the school did not name cannot tell a real target from an unknown one`, async () => {
+    caller = unnamed;
+    const answers: unknown[] = [];
+    for (const changes of [{}, ...entry.unknown]) {
+      const res = await request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .send({ ...body(), ...changes });
+      const { error } = res.body as { error?: Record<string, unknown> };
+      answers.push({
+        status: res.status,
+        error: { ...error, correlation_id: '-', request_id: '-' },
+      });
+    }
+    expect(answers[0]).toMatchObject({
+      status: 403,
+      error: { code: 'ASSIGNMENT_NAMED_APPROVER_REQUIRED' },
+    });
+    for (const other of answers) expect(other).toEqual(answers[0]);
     await expect(stored()).resolves.toEqual([]);
   });
 

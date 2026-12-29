@@ -64,17 +64,13 @@ export async function requireNamedAssignmentApprover(
   }
 }
 
-export async function requireAssignmentApprover(
-  port: AssignmentApproverPort,
-  schoolId: string,
-  family: AssignmentFamily,
-  actorId: string,
-  subjectId: string,
-  tx: Prisma.TransactionClient,
-): Promise<void> {
+/** Second half of the approver check, once the subject is read: the first,
+ * requireNamedAssignmentApprover, comes before any target is looked up so a
+ * person who is not named learns nothing about one.
+ */
+export function refuseOwnAssignment(actorId: string, subjectId: string): void {
   // A uuid has one value and several spellings; the database ignores case.
   if (actorId.toLowerCase() === subjectId.toLowerCase()) {
     throw new ForbiddenException({ code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' });
   }
-  await requireNamedAssignmentApprover(port, schoolId, family, actorId, tx);
 }

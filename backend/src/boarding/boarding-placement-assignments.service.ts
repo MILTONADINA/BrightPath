@@ -6,7 +6,8 @@ import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
   type AssignmentApproverPort,
   RefusingAssignmentApprover,
-  requireAssignmentApprover,
+  refuseOwnAssignment,
+  requireNamedAssignmentApprover,
 } from './assignment-approver.port';
 import {
   type AssignmentContext,
@@ -52,6 +53,14 @@ export class BoardingPlacementAssignmentsService {
         };
         // School grant lock first, as every approver write takes it (FR-026).
         await lockApproverSchool(tx, context.tenantId, context.schoolId);
+        // Named or not is settled before any target is read.
+        await requireNamedAssignmentApprover(
+          this.approvers,
+          context.schoolId,
+          'boarding.placement.assignments',
+          context.actorId,
+          tx,
+        );
         // Serialize all decisions on this resource, including independent intents.
         const locked = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT id FROM public.dormitories
@@ -63,15 +72,8 @@ export class BoardingPlacementAssignmentsService {
         if (locked.length !== 1 || !subject) {
           throw new NotFoundException('Assignment target not found');
         }
-        await requireAssignmentApprover(
-          this.approvers,
-          context.schoolId,
-          'boarding.placement.assignments',
-          context.actorId,
-          // The database's value, never the request's spelling of it.
-          subject.user_id,
-          tx,
-        );
+        // The database's value, never the request's spelling of it.
+        refuseOwnAssignment(context.actorId, subject.user_id);
         const request = assignmentRequest(context, input, {
           dormitory_id: input.dormitory_id,
           staff_user_id: input.staff_user_id,

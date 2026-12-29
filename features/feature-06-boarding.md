@@ -188,6 +188,7 @@ Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, 
 - **AS-BA-AC7**: An assignment and its scheduled replacement can be ended after their person is offboarded; creating or replacing needs a live staff member.
 - **AS-BA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409).
 - **AS-BA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
+- **AS-BA-AC10** (PROVISIONAL, ledger BM-185): Whether the caller is the school's named approver is decided before any target is read. A staff member of the school who is not gets the same 403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` for a real target and an unknown one, and nothing is written.
 
 - **Placement route admission (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: `POST /boarding/placements` MUST take the school from the stored room under the caller's tenant, never from the request. Only a live staff member of that school (feature-30 FR-072) outside a support session is admitted, and the service still requires `BOARDING_PLACE` for the dormitory.
 

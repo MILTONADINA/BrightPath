@@ -60,7 +60,9 @@ import {
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 // Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
-const COMPILED_BINDINGS = 3270;
+// Two operator draft routes mounted (feature 30 FR-062) and wiring wave a2's
+// eight routes: 3246 -> 3256 (measured).
+const COMPILED_BINDINGS = 3272;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -87,10 +89,26 @@ const COMPILED_BINDINGS = 3270;
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
-const TYPED_CATALOGUE_BINDINGS = 198;
-/** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
+// The grant-only teacher's by-id assessment read and the two mounted operator
+// draft routes type three more, and wiring wave a2 eight, all disabled:
+// 174 -> 185 (measured). Listing is not enabling.
+const TYPED_CATALOGUE_BINDINGS = 201;
+/**
+ * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
+ * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like
+ * their uncatalogued approval routes, until execution definitions exist: each
+ * line below is approved by "supervisor ruling 2026-12-23, owner confirms
+ * before main" (ledger BM-043), review
+ * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
+ */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',
+  // Draft of a release manifest for another operator to admit; supervisor
+  // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/control/manifest-drafts',
+  // Locale evidence for another operator to admit; supervisor ruling
+  // 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/profile/locales/:locale/evidence-submissions',
   'POST /api/v1/release-control/activations',
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',

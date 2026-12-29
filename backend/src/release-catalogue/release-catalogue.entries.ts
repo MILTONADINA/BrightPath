@@ -6124,6 +6124,109 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  // The three draft routes of the staff permission authority sources
+  // (feature 30 FR-062), as written in ./fragments/authority-sources.entries.ts.
+  // Listing is not enabling: nothing is admitted until an activated manifest
+  // names the exact id.
+  {
+    catalogue_operation_id: 'profile.locale.evidence_submit',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/profile/locales/:locale/evidence-submissions',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0024-001',
+    acceptance_ids: ['BP-BLUEPRINT-0024-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-intake',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-operator-draft-and-control-audit',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'repeat the same intent; a stored draft is never changed or removed',
+    purpose: 'store locale evidence for another operator to admit',
+    resource_scope: 'server deployment publication; one append-only draft row',
+    duty_separation:
+      'live profile.locale.submit roster entry; the submitter never admits it',
+    projection: 'draft id, kind, content digest and time',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:profile.locale.evidence_submit',
+  },
+  {
+    catalogue_operation_id: 'release.manifest.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/control/manifest-drafts',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TRUST-001',
+    acceptance_ids: ['BP-RELEASE-AC-006'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-intake',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-operator-draft-and-control-audit',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'repeat the same intent; a stored draft is never changed or removed',
+    purpose: 'store manifest bytes for another operator to admit',
+    resource_scope: 'server deployment publication; one append-only draft row',
+    duty_separation:
+      'live release.manifest.draft roster entry; the drafter never admits or transitions it',
+    projection: 'draft id, kind, content digest and time',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:release.manifest.draft',
+  },
+  // The by-id assessment read a grant-only teacher is admitted to; a literal
+  // copy of fragments/teacher-grant-reads.entries.ts. Its label path holds only
+  // the tenant predicate, so the scope is TENANT. Listing is not enabling.
+  {
+    catalogue_operation_id: 'assessments.assessment.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/assessments/:id',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-DRAFT-001',
+    acceptance_ids: ['BP-GRADE-DRAFT-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'tenant-predicate', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'read the one assessment a teacher is about to mark',
+    resource_scope:
+      'one assessment inside the caller tenant; a grant-only teacher reads it only for a granted school and a class and subject assigned now',
+    duty_separation:
+      'read-only; the draft grant admits no statistics, grade rows or other assessment operation',
+    projection:
+      'the assessment with its class, subject and term labels; no learner or grade row',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:assessments.assessment.read',
+  },
   ...WAVE_A2_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {

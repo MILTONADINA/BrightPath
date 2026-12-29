@@ -87,7 +87,7 @@ export class CommercialOfferController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.catalog.manage');
+    await this.authority.assert(actor, 'saas.catalog.manage', req);
     return this.offers.createDraft(actor, dto);
   }
 
@@ -108,7 +108,7 @@ export class CommercialOfferController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.catalog.approve');
+    await this.authority.assert(actor, 'saas.catalog.approve', req);
     return this.offers.approve(actor, offerId);
   }
 }

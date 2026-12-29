@@ -17,6 +17,7 @@ import {
   type World,
   world,
 } from './payroll-grant-world.spec-helper';
+import { sandboxEvidenceSignature } from './payroll-evidence';
 import {
   createRunDto,
   PAYROLL_ENV,
@@ -328,5 +329,153 @@ describe('D29-PERIOD-ONCE-003 no second bank file for instructed value', () => {
       'payroll.period_already_instructed',
     ]);
     expect(w.db.__tables.payroll_exports).toEqual([]);
+  });
+});
+
+const bankFile = (runId: string, intentId: string) =>
+  call(app, 'post', `${RUNS}/${runId}/bank-exports`, OFFICER, { intentId });
+
+const refusal = (r: { status: number; body: { code?: string } }) => [
+  r.status,
+  r.body.code,
+];
+
+describe('D29-PERIOD-ONCE-004 a run covers one whole calendar month', () => {
+  const NOT_A_MONTH = [422, 'payroll.run_period_not_a_month'];
+
+  it.each([
+    ['the first half', '2026-11-01', '2026-11-15'],
+    ['the second half', '2026-11-16', '2026-11-30'],
+    ['one day', '2026-11-05', '2026-11-05'],
+    ['two months', '2026-11-01', '2026-12-31'],
+    ['a day past the month', '2026-11-01', '2026-11-31'],
+  ])('refuses %s and writes nothing', async (_n, from, to) => {
+    const w = await start();
+    expect(refusal(await freeze(from, to))).toEqual(NOT_A_MONTH);
+    expect(w.db.__tables.payroll_runs).toEqual([]);
+    expect(w.db.__tables.payroll_cohort_members).toEqual([]);
+  });
+
+  it('neither instructs nor exports a stored run of another period', async () => {
+    const w = await start();
+    const runId = await approvedRun();
+    // A row stored before this rule.
+    w.db.__tables.payroll_runs.find((r) => r.id === runId)!.period_end =
+      new Date('2026-11-15T00:00:00Z');
+    expect(refusal(await initiate(runId))).toEqual(NOT_A_MONTH);
+    expect(refusal(await bankFile(runId, 'intent-half'))).toEqual(NOT_A_MONTH);
+    expect(instructions(w)).toEqual([]);
+    expect(w.db.__tables.payroll_exports).toEqual([]);
+  });
+});
+
+describe('D29-PERIOD-ONCE-005 one payment channel per period', () => {
+  const HAS_FILE = [409, 'payroll.period_bank_file_exists'];
+
+  it('refuses instructions and a second file beside a bank file', async () => {
+    const w = await start();
+    const runId = await approvedRun();
+    await bankFile(runId, 'intent-file-one').expect(201);
+    expect(refusal(await initiate(runId))).toEqual(HAS_FILE);
+    expect(refusal(await bankFile(runId, 'intent-file-two'))).toEqual(HAS_FILE);
+    await bankFile(runId, 'intent-file-one').expect(201);
+    expect(instructions(w)).toEqual([]);
+    expect(w.db.__tables.payroll_exports).toHaveLength(1);
+  });
+
+  it('refuses a bank file beside instructions of the same version', async () => {
+    const w = await start();
+    const runId = await approvedRun();
+    await initiate(runId).expect(201);
+    expect(refusal(await bankFile(runId, 'intent-file-one'))).toEqual([
+      409,
+      'payroll.period_already_instructed',
+    ]);
+    expect(w.db.__tables.payroll_exports).toEqual([]);
+    await initiate(runId).expect(201);
+  });
+
+  it('counts the bank file of an earlier version', async () => {
+    const w = await start();
+    const first = await approvedRun();
+    await bankFile(first, 'intent-file-one').expect(201);
+    pay(w, '1500.00', '2000.00');
+    const second = await successorOf(first);
+    expect(refusal(await initiate(second))).toEqual(HAS_FILE);
+    expect(refusal(await bankFile(second, 'intent-file-two'))).toEqual(
+      HAS_FILE,
+    );
+    expect(instructions(w)).toEqual([]);
+    expect(w.db.__tables.payroll_exports).toHaveLength(1);
+  });
+});
+
+describe('D29-RETURN-BOUND a signed return names its instruction', () => {
+  it('records nothing on any other instruction', async () => {
+    const w = await start();
+    w.named(OFFICER, 'payroll.reconcile');
+    const runId = await approvedRun();
+    await initiate(runId).expect(201);
+    const key = PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY;
+    const statement = (batchId: string, evidenceRef: string) => ({
+      evidenceRef,
+      environment: 'SANDBOX' as const,
+      signature: sandboxEvidenceSignature(key, {
+        batchId,
+        evidenceRef,
+        environment: 'SANDBOX',
+      }),
+    });
+    await call(
+      app,
+      'post',
+      `${RUNS}/${runId}/payment-batches/acceptance`,
+      OFFICER,
+      { batchId: 'batch-bound', ...statement('batch-bound', 'accept-1') },
+    ).expect(201);
+    const send = (instructionId: string) =>
+      call(app, 'post', `${RUNS}/${runId}/payment-returns`, OFFICER, {
+        returnId: 'ret-bound',
+        instructionId,
+        ...statement(`return:ret-bound:${runId}:${STAFF1}`, 'bank-return-1'),
+      });
+    await send(`${runId}:${STAFF1}`).expect(201);
+    const before = w.db.__tables.payroll_instruction_facts.length;
+    expect(refusal(await send(`${runId}:${STAFF2}`))).toEqual([
+      422,
+      'payroll.provider_evidence_unauthenticated',
+    ]);
+    expect(w.db.__tables.payroll_instruction_facts).toHaveLength(before);
+  });
+
+  it('records nothing for a statement that names no instruction', async () => {
+    const w = await start();
+    w.named(OFFICER, 'payroll.reconcile');
+    const runId = await approvedRun();
+    await initiate(runId).expect(201);
+    const refused = await call(
+      app,
+      'post',
+      `${RUNS}/${runId}/payment-returns`,
+      OFFICER,
+      {
+        returnId: 'ret-unbound',
+        instructionId: `${runId}:${STAFF1}`,
+        evidenceRef: 'bank-return-2',
+        environment: 'SANDBOX',
+        signature: sandboxEvidenceSignature(
+          PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY,
+          {
+            batchId: 'return:ret-unbound',
+            evidenceRef: 'bank-return-2',
+            environment: 'SANDBOX',
+          },
+        ),
+      },
+    );
+    expect(refusal(refused)).toEqual([
+      422,
+      'payroll.provider_evidence_unauthenticated',
+    ]);
   });
 });

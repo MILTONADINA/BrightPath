@@ -8,9 +8,13 @@
 # receipt: it applies rebind.patch, refreshes digest pins and generated files,
 # commits locally and runs the checks, stopping at the first failure and
 # restoring the tree it started from. It signs nothing, pushes nothing, calls no
-# hosted service and opens no pull request. Run from the repository root.
-# It takes no argument: the owner's key is the one committed in the repository
-# (OWNER_FINGERPRINT), never a signers file the caller supplies.
+# hosted service and opens no pull request.
+#
+# Run it from a FRESH CLONE OF dev taken from GitHub, never from the signing clone:
+#   bash <dev clone>/docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh \
+#       --allowed-signers <absolute path> <signing clone>
+# The gate takes the owner's fingerprint and its own code only from that clone's
+# commit (on origin/dev); the signers file is the owner's and must hold that one key.
 #
 # INV-AUTHZ-323 method: never trusts the receipt's Status line. Any state the
 # verifier does not accept refuses with a reason, before any write.
@@ -20,10 +24,16 @@ PACKET=docs/evidence/owner-cells-packet-20261223
 RECEIPT=docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md
 BRIEF_COMMIT=1033ef052
 
-# Read what the commits hold, never substitutes: no replace refs, grafts or commit-graph.
+# No inherited GIT_* variable may choose the repository, index or code (GIT_DIR and friends).
+for name in $(compgen -e); do
+  case $name in GIT_*) unset "$name" ;; esac
+done
+# Read what the commits hold, never substitutes; run no program a repository's config names.
 export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
-n=${GIT_CONFIG_COUNT:-0}
-export "GIT_CONFIG_KEY_$n=core.commitGraph" "GIT_CONFIG_VALUE_$n=false" GIT_CONFIG_COUNT=$((n + 1))
+export GIT_CONFIG_COUNT=3
+export GIT_CONFIG_KEY_0=core.commitGraph GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_KEY_1=core.fsmonitor GIT_CONFIG_VALUE_1=false
+export GIT_CONFIG_KEY_2=core.hooksPath GIT_CONFIG_VALUE_2=/dev/null
 
 written=""
 head0=""
@@ -45,37 +55,34 @@ run() {
   [ "$status" -eq 0 ] || stop "'$*' exited $status"
 }
 
-root=$(git rev-parse --show-toplevel 2>/dev/null) || stop "not inside a git repository"
+usage="usage: $0 --allowed-signers <absolute path> <signing clone>; nothing applied"
+[ "$#" -eq 3 ] && [ "$1" = --allowed-signers ] || stop "$usage"
+allowed=$2
+gate=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P) || stop "cannot find the gate directory; nothing applied"
+root=$(cd "$3" && git rev-parse --show-toplevel) || stop "$3 is not a git repository; nothing applied"
 cd "$root" || stop "cannot enter $root"
 
 step "1. the owner's signed commit, bound to these exact bytes"
-[ "$#" -eq 0 ] || stop "usage: $0 (takes no argument); nothing applied"
-# The verifier runs as the signing commit holds it (HEAD when no commit added the
-# receipt), never as the working tree does: a hidden edit there is not executed.
-signed=$(git log --diff-filter=A --format=%H -n 1 HEAD -- "$RECEIPT") || stop "cannot read history; nothing applied"
-code=$(mktemp -d) || stop "mktemp failed"
-git cat-file blob "${signed:-HEAD}:$PACKET/verify-owner-commit.py" > "$code/verify-owner-commit.py" \
-  || stop "cannot read the committed verifier; nothing applied"
-python3 -I "$code/verify-owner-commit.py" gate --root "$root"
-verified=$?
-rm -f "$code/verify-owner-commit.py"
-rmdir "$code"
-[ "$verified" -eq 0 ] || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
+verified=$(mktemp -d) || stop "mktemp failed"
+trap 'rm -rf "$verified"' EXIT
+python3 -I "$gate/verify-owner-commit.py" gate --root "$root" --allowed-signers "$allowed" --export "$verified" \
+  || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
 
 step "2. a clean tree, the signed cells still present, and the reconciliation's brief commit"
-[ -z "$(git status --porcelain=v1 --untracked-files=all)" ] || stop "the working tree is not clean; nothing applied"
+state=$(git status --porcelain=v1 --untracked-files=all) || stop "git status failed; nothing applied"
+[ -z "$state" ] || stop "the working tree is not clean; nothing applied"
 git apply --reverse --check "$PACKET/cells.patch" \
   || stop "the signed register and code-table change is no longer present; nothing applied"
 git cat-file -e "${BRIEF_COMMIT}^{commit}" 2>/dev/null \
   || stop "commit $BRIEF_COMMIT is missing (shallow clone?): run 'git fetch --unshallow origin' first; nothing applied"
 
 step "3. apply rebind.patch, then refresh digest pins and generated files"
-git apply --check "$PACKET/rebind.patch" || stop "rebind.patch does not apply (the base moved); nothing applied"
+git apply --check "$verified/rebind.patch" || stop "rebind.patch does not apply (the base moved); nothing applied"
 head0=$(git rev-parse HEAD) || stop "cannot read HEAD; nothing applied"
 written=yes
-run git apply "$PACKET/rebind.patch"
-run python3 docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py --root .
-run python3 "$PACKET/refresh-coverage-pin.py" --root .
+run git apply "$verified/rebind.patch"
+run python3 -I "$verified/refresh-register-pin.py" --root .
+run python3 -I "$verified/refresh-coverage-pin.py" --root .
 run python3 scripts/masterpiece/build_blueprint_task_catalog.py --write
 run python3 docs/product/release-profiles/k14-tools/reconcile.py --write
 run node scripts/vendor-backend-jest-inputs.mjs --write

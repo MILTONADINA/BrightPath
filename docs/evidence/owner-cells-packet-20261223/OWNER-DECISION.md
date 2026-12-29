@@ -60,14 +60,27 @@ or `rebind.patch` no longer applies, the packet has to be rebuilt.
    Yes makes one signed local commit with three files: your receipt under
    `docs/product/receipts/`, the requirement register and the code table that
    mirrors it. No writes the receipt only. Nothing is pushed.
-4. A person (you or an engineer, not an AI agent) then runs, on that commit,
-   because it also writes generated files and one tool under
-   `docs/product/release-profiles/`:
-   `bash docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh`
-   It takes no argument. It refuses unless the commit carries a valid SSH
-   signature of your registered key (the fingerprint committed in the
-   repository) and names the exact bytes it would apply. It then makes one local commit that
-   brings the tests, pins and generated files in line, and runs their checks.
+4. A person (you or an engineer, not an AI agent) then applies it, because this
+   also writes generated files and one tool under `docs/product/release-profiles/`.
+   The check of your signature must come from code you did not get from the branch
+   you signed on. Take a fresh clone of `dev` from GitHub, never from a local path
+   (a local copy can carry altered files or a moved `origin/dev`):
+
+       git clone https://github.com/MILTONADINA/BrightPath.git bp-gate
+       git -C bp-gate switch dev
+       bash bp-gate/docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh \
+           --allowed-signers /absolute/path/to/allowed_signers /absolute/path/to/signing-clone
+
+   The allowed-signers file holds exactly one line, your key:
+   `owner ssh-ed25519 AAAA...`. The step refuses unless that key has the
+   fingerprint committed on `dev`, unless your signed commit is the last commit of
+   the signing clone, and if that clone's history ever changed the gate code or the
+   fingerprint. Its first line of success names the `dev` commit it trusted:
+   **check that this commit is on `dev` on GitHub.** A clone's own `origin/dev`
+   can be moved by anyone who can write to it, so only the fresh clone makes this
+   check mean something. It then makes one local commit in the signing clone that
+   brings the tests, pins and generated files in line, and runs their checks. The
+   checks run code from the branch you signed, so read its commits before this step.
 
 ## What engineering still owes after that run
 

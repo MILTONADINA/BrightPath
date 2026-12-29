@@ -1,45 +1,41 @@
 #!/usr/bin/env python3
 """Verify the owner's signed commit for OWNER-CELLS-ROW17 before anything trusts it.
 
-INV-AUTHZ-323 method. A Status line is never trusted on its own. The decision
-counts only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
+THE TRUST ANCHOR NEVER COMES FROM WHAT IS BEING VERIFIED (repair r4).
 
-1. The signed receipt in the working tree equals HEAD's bytes, says ACCEPTED,
-   and no later commit changed it.
-2. The commit that added it has one parent and changes exactly the receipt, the
-   register and the code table.
-3. That commit carries a valid SSH signature of the owner key (the checks of
-   scripts/owner-cells-accept.py, which are those of
-   scripts/sign-adr007-amendment-4.py). The SSH armour is required: git picks the
-   signature format from the armour, so a PGP block would be answered by whatever
-   gpg.program the git config names. The only trust anchor is the committed
-   OWNER_FINGERPRINT: the public key is the one inside the signature, and no
-   caller-supplied allowed-signers file is read.
-4. The receipt is the draft at the parent commit with only the status line
-   replaced, and the draft names a degraded-network test and the dev commit that
-   holds it. That commit is in the parent's history and holds the parent's bytes
-   of the test; in mode `gate` it is also an ancestor of origin/dev.
-5. The register and code table in that commit are the parent's bytes with
-   cells.patch applied, nothing else.
-6. Every file the receipt's "## Bound bytes" table names has that sha256:
-   cells.patch and the register as they were at the parent, the follow-up patch
-   and both helpers as they are in the working tree.
+    python3 -I <dev checkout>/docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py \\
+        gate --root <signing clone> --allowed-signers <absolute path> [--export <empty dir>]
 
-What it reads and what it runs (repair r3):
-- Every git call ignores replace refs, grafts and the commit-graph file, so the signature, the tree and
-  the parents are those of one real commit; and the gate refuses while any
-  replace ref exists.
-- The signature checks and OWNER_FINGERPRINT are scripts/owner-cells-accept.py
-  and scripts/sign-adr007-amendment-4.py as the signing commit's objects hold
-  them, never as the working tree does. The apply script runs this file from that
-  commit too.
-- It runs only under `python3 -I`, and refuses a clone whose index hides edits
-  (skip-worktree, assume-unchanged).
+`gate` decides a write. It exits 1 with "REFUSED: <reason>" unless ALL of these hold:
 
-Modes `gate` (before the apply script writes) and `signed` (for reconcile.py
-afterwards, also in clones without origin/dev) differ only in that origin/dev
-check: every register check reads commit bytes. It signs nothing, reads no
-private key and makes no network call.
+1. It runs from its own checkout, not the signing clone: clean, at a commit that is on that
+   checkout's origin/dev, with no replace ref or hidden index entry. The gate code (CHECKS and
+   the apply script) is read from that commit, and so is OWNER_FINGERPRINT. The output names it.
+2. Nothing in the signing clone beyond that commit holds other bytes of the gate code or of the
+   file that pins the fingerprint, at any point of its history.
+3. The signers file the owner passes holds one key with that fingerprint, and the signing commit
+   carries a valid SSH signature of it (a PGP block is refused before git is asked).
+4. The signed commit is the signing clone's HEAD, has one parent and changes exactly the receipt,
+   the register and the code table.
+5. The receipt is the reviewed draft with only the status line replaced, names a degraded-network
+   test held by a commit on origin/dev, and its "## Bound bytes" table has the sha256 of
+   cells.patch, rebind.patch, both helpers, and each target before and after. The two targets in the
+   signed commit are the parent's bytes with cells.patch applied, nothing else.
+
+Every byte of the signing clone is fetched into a fresh scratch repository first: git names each
+object by hashing it there, so overwritten loose objects, replace refs, grafts, a commit-graph and
+the clone's git config cannot substitute content. --export writes the verified patch and helpers,
+which are what the apply script then uses.
+
+What this cannot show: a local origin/dev ref, like this file, can be changed by anyone who can
+write to the checkout the gate runs from. The owner must run it from a fresh clone of dev taken
+from GitHub and compare the named commit with dev on GitHub.
+
+`signed` is NOT a gate. reconcile.py and tests use it in the merged tree to check that a committed
+receipt, its signature and the bound bytes still agree. It reads the fingerprint from that tree, so
+it proves nothing about who the owner is, and it never prints VERIFIED.
+
+It signs nothing, reads no private key and makes no network call.
 """
 import sys
 
@@ -59,27 +55,38 @@ import subprocess
 import tempfile
 
 _HERE = Path(__file__).resolve()
-ROOT = _HERE.parents[min(3, len(_HERE.parents) - 1)]  # --root replaces it for a committed copy
+CHECKOUT = _HERE.parents[min(3, len(_HERE.parents) - 1)]  # the checkout this file belongs to
+ROOT = CHECKOUT  # the repository git commands read; `verify` moves it
 PACKET = "docs/evidence/owner-cells-packet-20261223"
 DRAFT = PACKET + "/OWNER-CELLS-ROW17.draft.md"
 PATCH = PACKET + "/cells.patch"
 RECEIPT = "docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md"
 REGISTER = "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv"
 CATALOGUE = "backend/src/locale-policy/locale-policy-operations.catalogue.ts"
-PRE_PATCH = REGISTER + " (before cells.patch)"
-BOUND = (PATCH, PACKET + "/rebind.patch", PACKET + "/refresh-coverage-pin.py",
-         "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", PRE_PATCH)
 DRAFT_STATUS = "Status: DRAFT, NOT SIGNED."
 ACCEPTED = re.compile(r"^Status: ACCEPTED BY THE OWNER (\d{4}-\d{2}-\d{2} [A-Za-z0-9+:-]+)"
                       r" — SIGNED \(document decision only; activates nothing for production\)\.\n\n"
                       r"Draft status before the decision: DRAFT, NOT SIGNED\.$", re.M)
 
+APPLY = PACKET + "/apply-after-owner-decision.sh"
+SELF = PACKET + "/verify-owner-commit.py"
 CHECKS = ("scripts/owner-cells-accept.py", "scripts/sign-adr007-amendment-4.py")
-# No inherited GIT_* variable, and no substitute for what a commit holds.
+# What only dev may change: the code that decides, and the file that pins the owner's fingerprint.
+ANCHOR = (SELF, APPLY, *CHECKS)
+TARGETS = (REGISTER, CATALOGUE)
+EXPORTED = (PACKET + "/rebind.patch", PACKET + "/refresh-coverage-pin.py",
+            "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py")
+BOUND = (PATCH, *EXPORTED, *(path + when for path in TARGETS
+                             for when in (" (before cells.patch)", " (after cells.patch)")))
+# No inherited GIT_* variable, no substitute for what a commit holds, and no program from a
+# repository's git config.
+_CONFIG = {"core.commitGraph": "false", "core.fsmonitor": "false", "core.hooksPath": os.devnull,
+           "log.showSignature": "false"}
 ENV = dict({name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
            GIT_OPTIONAL_LOCKS="0", LC_ALL="C", GIT_NO_REPLACE_OBJECTS="1",
-           GIT_GRAFT_FILE=os.devnull + "/none",
-           GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.commitGraph", GIT_CONFIG_VALUE_0="false")
+           GIT_GRAFT_FILE=os.devnull + "/none", GIT_CONFIG_COUNT=str(len(_CONFIG)),
+           **{f"GIT_CONFIG_KEY_{n}": key for n, key in enumerate(_CONFIG)},
+           **{f"GIT_CONFIG_VALUE_{n}": value for n, value in enumerate(_CONFIG.values())})
 
 
 class Refused(Exception):
@@ -117,7 +124,7 @@ def committed_checks(commit: str):
         checks = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(checks)
     # Their git calls read this repository, with the same environment as ours.
-    checks.ROOT = checks.A4.ROOT = ROOT
+    checks.ROOT = checks.A4.ROOT = ROOT  # the scratch repository
     checks.A4.ENV = ENV
     checks.Refused = Refused
     return checks
@@ -133,8 +140,9 @@ def check_clone_state() -> None:
 
 def signing_commit() -> tuple[str, str]:
     """The commit that added the receipt, and its parent."""
-    added = git_bytes("log", "--diff-filter=A", "--format=%H", "HEAD", "--", RECEIPT).decode().split()
-    last = git_bytes("log", "-1", "--format=%H", "HEAD", "--", RECEIPT).decode().strip()
+    history = ("log", "--no-show-signature", "--format=%H")
+    added = git_bytes(*history, "--diff-filter=A", "HEAD", "--", RECEIPT).decode().split()
+    last = git_bytes(*history, "-1", "HEAD", "--", RECEIPT).decode().strip()
     need(len(added) == 1 and added[0] == last, "the receipt was changed after the commit that added it")
     commit = added[0]
     parents = git_bytes("rev-list", "--parents", "-n", "1", commit).decode().split()[1:]
@@ -163,20 +171,18 @@ def check_patch_result(commit: str, parent: str) -> None:
                  path + " in the signing commit is not the reviewed patch applied to its parent")
 
 
-def check_bound_bytes(receipt: str, parent: str) -> None:
+def check_bound_bytes(receipt: str, commit: str, parent: str) -> None:
     rows = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$", receipt, re.M))
     need(sorted(rows) == sorted(BOUND), "the receipt's Bound bytes table must name exactly " + ", ".join(BOUND))
+    held = {PATCH: (parent, PATCH), **{path: ("HEAD", path) for path in EXPORTED},
+            **{path + " (before cells.patch)": (parent, path) for path in TARGETS},
+            **{path + " (after cells.patch)": (commit, path) for path in TARGETS}}
     for name, pinned in rows.items():
-        if name == PRE_PATCH:
-            actual = sha256(git_bytes("show", parent + ":" + REGISTER))
-        elif name == PATCH:
-            actual = sha256(git_bytes("show", parent + ":" + PATCH))
-            need((ROOT / PATCH).is_file() and sha256((ROOT / PATCH).read_bytes()) == actual,
-                 PATCH + " changed after the owner signed")
-        else:
-            target = ROOT / name
-            actual = sha256(target.read_bytes()) if target.is_file() else "missing"
+        rev, path = held[name]
+        actual = sha256(git_bytes("cat-file", "blob", rev + ":" + path))
         need(actual == pinned, name + " is " + actual[:12] + ", the owner's receipt names " + pinned[:12])
+    need(git_bytes("cat-file", "blob", "HEAD:" + PATCH) == git_bytes("cat-file", "blob", parent + ":" + PATCH),
+         PATCH + " changed after the owner signed")
 
 
 def is_ancestor(commit: str, of: str) -> bool:
@@ -184,57 +190,154 @@ def is_ancestor(commit: str, of: str) -> bool:
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode == 0
 
 
-def check_degraded_test(receipt: str, parent: str, mode: str) -> None:
+def check_degraded_test(receipt: str, parent: str, dev: str | None) -> None:
     named = re.search(r"^- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[^`]+\.degraded\.test\.tsx)`"
                       r" at dev commit `([0-9a-f]{40})`$", receipt, re.M)
     need(named is not None, "the receipt names no degraded-network test of SubjectVersionsPage with its dev commit")
     path, commit = named.group(1), named.group(2)
     need(is_ancestor(commit, parent), "dev commit " + commit[:12] + " is not in the signed commit's history")
-    if mode == "gate":
-        need(is_ancestor(commit, "refs/remotes/origin/dev"), "dev commit " + commit[:12]
-             + " is not an ancestor of origin/dev (run 'git fetch origin dev' if that ref is old)")
+    if dev is not None:
+        need(is_ancestor(commit, dev), "dev commit " + commit[:12] + " is not an ancestor of origin/dev")
     need(git_bytes("cat-file", "blob", commit + ":" + path) == git_bytes("cat-file", "blob", parent + ":" + path),
          path + " was not the bytes of dev commit " + commit[:12] + " when the owner signed")
 
 
-def verify(mode: str) -> str:
-    receipt_path = ROOT / RECEIPT
+def gate_checkout() -> tuple[str, str]:
+    """The dev commit this gate runs from, and that checkout's origin/dev."""
+    global ROOT
+    ROOT = CHECKOUT
+    head = git_bytes("rev-parse", "HEAD").decode().strip()
+    dev = git_bytes("rev-parse", "refs/remotes/origin/dev").decode().strip()
+    need(is_ancestor(head, dev), "the gate checkout is at " + head[:12] + ", which is not on origin/dev;"
+         " run the gate from a fresh clone of dev")
+    need(not git_bytes("status", "--porcelain=v1", "--untracked-files=all"), "the gate checkout is not clean")
+    check_clone_state()
+    for path in ANCHOR:
+        need(git_bytes("cat-file", "blob", head + ":" + path) == (CHECKOUT / path).read_bytes(),
+             "the gate checkout's " + path + " is not what " + head[:12] + " holds")
+    return head, dev
+
+
+def check_signing_clone(root: Path) -> None:
+    """The clone the apply step will write in: clean, separate, and with nothing hidden."""
+    global ROOT
+    common = []
+    for ROOT in (CHECKOUT, root):
+        common.append(Path(ROOT, git_bytes("rev-parse", "--git-common-dir").decode().strip()).resolve())
+    need(root != CHECKOUT and common[0] != common[1],
+         "run the gate from a separate checkout (a fresh clone of dev), not from the signing clone")
+    check_clone_state()
+
+
+def fetch_into(scratch: Path, source: Path, refspec: str) -> None:
+    """Copy commits across git's transport, which names every object by hashing what arrived."""
+    result = subprocess.run(["git", "-c", "fetch.fsckObjects=true", "fetch", "-q", "--no-tags",
+                             "--no-write-fetch-head", str(source), refspec],
+                            cwd=scratch, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    need(result.returncode == 0, "cannot read " + str(source) + " object by object (damaged, altered or"
+         " shallow): " + (result.stderr.decode().strip().splitlines() or ["no message"])[-1])
+
+
+def check_history_keeps_anchor(dev_commit: str) -> None:
+    """No commit of the signing clone beyond the gate's commit holds other gate code or another pin."""
+    pinned = {path: git_bytes("rev-parse", dev_commit + ":" + path) for path in ANCHOR}
+    for commit in git_bytes("rev-list", "HEAD", "^" + dev_commit).decode().split():
+        listed = git_bytes("ls-tree", commit, "--", *ANCHOR).decode().splitlines()
+        held = {line.split("\t", 1)[1]: line.split()[2] for line in listed}
+        for path in ANCHOR:
+            need(held.get(path) == pinned[path].decode().strip(),
+                 "commit " + commit[:12] + " changes " + path + ", which only dev may change")
+
+
+def verify(mode: str, root: Path, allowed: str | None, export: str | None) -> tuple[str, str | None]:
+    global ROOT
+    dev_commit = dev = None
+    if mode == "gate":
+        need(allowed is not None, "gate needs --allowed-signers <absolute path> from the owner")
+        dev_commit, dev = gate_checkout()
+        check_signing_clone(root)
+    ROOT = root
+    check_clone_state()
+    receipt_path = root / RECEIPT
     need(receipt_path.is_file() and not receipt_path.is_symlink(), RECEIPT + " is missing")
     receipt = receipt_path.read_bytes()
-    need(git_bytes("show", "HEAD:" + RECEIPT) == receipt, RECEIPT + " differs from HEAD's committed bytes")
-    text = receipt.decode()
-    status = next((line for line in text.splitlines() if line.startswith("Status: ")), "")
-    need(status.startswith("Status: ACCEPTED BY THE OWNER "), RECEIPT + " is not accepted by the owner ("
-         + (status or "no Status line") + ")")
-    commit, parent = signing_commit()
-    # None = no override: the signer is read out of the commit's own SSH signature, so a commit
-    # without SSH armour is refused before git is asked to verify anything.
-    committed_checks(commit).owner_signed(commit, None)
-    draft = git_bytes("show", parent + ":" + DRAFT).decode()
-    match = ACCEPTED.search(text)
-    need(match is not None and draft.count(DRAFT_STATUS) == 1 and text == draft.replace(DRAFT_STATUS, match.group(0)),
-         "the receipt is not the reviewed draft with only the owner's status line")
-    check_degraded_test(text, parent, mode)
-    check_patch_result(commit, parent)
-    check_bound_bytes(text, parent)
-    check_clone_state()
-    return commit
+    with tempfile.TemporaryDirectory(prefix="bp-owner-row17-objects-") as directory:
+        scratch = Path(directory)
+        ROOT = scratch
+        git_bytes("init", "-q", "--bare")
+        if mode == "gate":
+            fetch_into(scratch, CHECKOUT, "+refs/remotes/origin/dev:refs/heads/trusted-dev")
+        fetch_into(scratch, root, "+HEAD:refs/heads/candidate")
+        need(git_bytes("rev-parse", "--is-shallow-repository").strip() == b"false", "the clone is shallow")
+        git_bytes("symbolic-ref", "HEAD", "refs/heads/candidate")
+        need(git_bytes("show", "HEAD:" + RECEIPT) == receipt, RECEIPT + " differs from HEAD's committed bytes")
+        text = receipt.decode()
+        status = next((line for line in text.splitlines() if line.startswith("Status: ")), "")
+        need(status.startswith("Status: ACCEPTED BY THE OWNER "), RECEIPT + " is not accepted by the owner ("
+             + (status or "no Status line") + ")")
+        commit, parent = signing_commit()
+        if mode == "gate":
+            check_history_keeps_anchor(dev_commit)
+            # The dev commit's own modules; a commit without SSH armour is refused before git verifies it.
+            checks = committed_checks(dev_commit)
+            with tempfile.TemporaryDirectory(prefix="bp-owner-row17-signer-") as signer:
+                checks.embedded_signer(commit, signer)
+            signers = Path(allowed).expanduser()
+            need(signers.is_absolute() and signers.is_file() and not signers.is_symlink(),
+                 "--allowed-signers must be the absolute path of a regular file")
+            try:
+                checks.A4.require_owner_signers(signers)
+            except RuntimeError as error:
+                raise Refused("allowed-signers is not the one key dev pins for the owner (" + str(error) + ")") from error
+            need(checks.A4.verified_commit(commit, signers),
+                 "the signing commit " + commit[:12] + " has no valid owner SSH signature")
+        else:
+            committed_checks(commit).owner_signed(commit, None)
+        draft = git_bytes("show", parent + ":" + DRAFT).decode()
+        match = ACCEPTED.search(text)
+        need(match is not None and draft.count(DRAFT_STATUS) == 1
+             and text == draft.replace(DRAFT_STATUS, match.group(0)),
+             "the receipt is not the reviewed draft with only the owner's status line")
+        check_degraded_test(text, parent, dev)
+        check_patch_result(commit, parent)
+        check_bound_bytes(text, commit, parent)
+        if mode == "gate":
+            need(git_bytes("rev-parse", "HEAD").decode().strip() == commit,
+                 "commits follow the owner's signed commit; the gate decides only on the signed state")
+            ROOT = root
+            need(not git_bytes("status", "--porcelain=v1", "--untracked-files=all"),
+                 "the signing clone is not clean")
+            ROOT = scratch
+            if export:
+                for path in EXPORTED:
+                    Path(export, Path(path).name).write_bytes(git_bytes("cat-file", "blob", commit + ":" + path))
+    return commit, dev_commit
 
 
 def main() -> int:
-    global ROOT
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("mode", choices=("gate", "signed"))
-    parser.add_argument("--root", help="the repository, when this file runs from a committed copy outside it")
+    parser.add_argument("--root", help="gate: the signing clone; signed: defaults to this file's checkout")
+    parser.add_argument("--allowed-signers", help="gate: the owner's signers file (one key)")
+    parser.add_argument("--export", help="gate: an empty directory for the verified patch and helpers")
     args = parser.parse_args()
-    if args.root:
-        ROOT = Path(args.root).resolve()
+    if args.mode == "gate" and not args.root:
+        print("REFUSED: gate needs --root <signing clone>")
+        return 1
+    if args.mode == "signed" and (args.allowed_signers or args.export):
+        print("REFUSED: signed takes no --allowed-signers or --export; it is not a gate")
+        return 1
     try:
-        commit = verify(args.mode)
+        commit, dev_commit = verify(args.mode, Path(args.root).resolve() if args.root else CHECKOUT,
+                                    args.allowed_signers, args.export)
     except Refused as refusal:
         print("REFUSED: " + str(refusal))
         return 1
-    print("OWNER ACCEPT VERIFIED: " + RECEIPT + " signed by the owner in " + commit)
+    if args.mode == "gate":
+        print("OWNER ACCEPT VERIFIED: " + RECEIPT + " signed by the owner in " + commit
+              + "; owner fingerprint and gate code from dev commit " + dev_commit)
+    else:
+        print("OWNER-CELLS-ROW17 CONSISTENT (not a gate; no proof of who signed): " + RECEIPT + " in " + commit)
     return 0
 
 

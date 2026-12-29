@@ -94,7 +94,7 @@ No money is involved in this row.
 
 ACCEPT approves exactly these bytes and no others. The signing tool, the
 verifier and the apply script refuse any other patch or helper bytes, and refuse
-if the register no longer has the bytes it had when this text was drafted:
+if the register or the code table no longer has the bytes it had when this text was drafted:
 
 | File | sha256 |
 | --- | --- |
@@ -103,6 +103,9 @@ if the register no longer has the bytes it had when this text was drafted:
 | `docs/evidence/owner-cells-packet-20261223/refresh-coverage-pin.py` | `446cda96aba2ede2c9ffc580f8e0e5f59fa3722cbcf71d922f7c201b60b03c1b` |
 | `docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py` | `68540346a3a1d8ede511b51b8e40edc98f7d03f52c6a4e7ed7fb3e9a5bee7e5e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (before cells.patch)` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
+| `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (after cells.patch)` | `1379311c330f471aef71c7d9d784bbd2edac19ef4bdf5869578a53dc30d6f01c` |
+| `backend/src/locale-policy/locale-policy-operations.catalogue.ts (before cells.patch)` | `a574a86380b74a237f281b1a33f3f5a559a4ab5ede0dfc9ff70649a74de43eea` |
+| `backend/src/locale-policy/locale-policy-operations.catalogue.ts (after cells.patch)` | `7877703f3c628dc6ed69cd0b20f5f4246dc335f7f76d38ddc80fc2da09581941` |
 
 ## What the signed commit holds, and what follows
 

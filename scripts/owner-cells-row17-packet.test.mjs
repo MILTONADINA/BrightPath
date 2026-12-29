@@ -80,12 +80,17 @@ test('AC1: what the owner reads says what admission really does (ADM-1, repair F
 test('AC1: the bound-bytes table names the packet bytes in this tree', () => {
   const rows = Object.fromEntries([...read(DRAFT).matchAll(/^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$/gm)]
     .map((m) => [m[1], m[2]]));
-  const register = `${REGISTER} (before cells.patch)`;
-  assert.deepEqual(Object.keys(rows).sort(), [PATCH, REBIND, row17.PIN_HELPER, row17.LEDGER_HELPER, register].sort());
+  const targets = [REGISTER, CATALOGUE].flatMap((path) => ['before', 'after'].map((w) => `${path} (${w} cells.patch)`));
+  assert.deepEqual(Object.keys(rows).sort(), [PATCH, REBIND, row17.PIN_HELPER, row17.LEDGER_HELPER, ...targets].sort());
   for (const path of [PATCH, REBIND, row17.PIN_HELPER, row17.LEDGER_HELPER]) {
     assert.equal(rows[path], sha256(readFileSync(join(ROOT, path))), path);
   }
-  if (!applied()) assert.equal(rows[register], sha256(readFileSync(join(ROOT, REGISTER))), register);
+  for (const path of [REGISTER, CATALOGUE]) {
+    const when = applied() ? 'after' : 'before';
+    if (when === 'before' || path === REGISTER) {
+      assert.equal(rows[`${path} (${when} cells.patch)`], sha256(readFileSync(join(ROOT, path))), path);
+    }
+  }
 });
 
 test('AC2: the signed patch changes exactly row 17 AC-005/006 and the subject row of the code table', () => {
@@ -547,9 +552,8 @@ test('AC9: an index-hidden edit of the fingerprint, a module or the verifier cha
       s.git('update-index', flag, path);
       s.write(path, text);
       cleanStatus(s);
-      // The apply script runs the committed verifier, whatever the working tree holds.
-      refused(s, NOT_OWNER_KEY);
-      if (path !== VERIFIER) neverVerifies(s, NOT_OWNER_KEY);
+      // The gate runs dev's code, and a hidden entry in the signing clone is itself a refusal.
+      refused(s, /REFUSED: index entries are marked skip-worktree or assume-unchanged: /);
     }
   }
 });
@@ -650,6 +654,7 @@ test('rule 4: a branch that changes the gate code in its own history is refused,
 
 test('rule 1: the gate refuses to run from the signing clone or any other checkout state', () => {
   const own = accepted();
+  own.onDev(own.git('rev-parse', 'HEAD')); // even a clone whose own origin/dev has been moved
   const out = spawnSync('python3', ['-I', own.at(VERIFIER), ...gateArgs(own)], { cwd: own.repo, env, encoding: 'utf8' });
   assert.equal(out.status, 1, out.stdout + out.stderr);
   assert.match(out.stdout, /REFUSED: run the gate from a separate checkout/);

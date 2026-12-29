@@ -165,10 +165,12 @@ ROW17_PATCH = ROW17_PACKET + "/cells.patch"
 ROW17_RECEIPT = "docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md"
 ROW17_REGISTER = "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv"
 ROW17_CATALOGUE = "backend/src/locale-policy/locale-policy-operations.catalogue.ts"
-ROW17_PRE_PATCH = ROW17_REGISTER + " (before cells.patch)"
+# Each target as it is (before) and as cells.patch leaves it (after).
+ROW17_TARGET_ROWS = {path + " (" + when + " cells.patch)": (path, when)
+                     for path in (ROW17_REGISTER, ROW17_CATALOGUE) for when in ("before", "after")}
 ROW17_BOUND = (ROW17_PATCH, ROW17_PACKET + "/rebind.patch", ROW17_PACKET + "/refresh-coverage-pin.py",
-               "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", ROW17_PRE_PATCH)
-ROW17_DRAFT_SHA256 = "ae7fa2cbf68aa2ccfdfcc2fe53faaa203f2a7a74a5f5a1aa426e2dd52d4c2524"
+               "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", *ROW17_TARGET_ROWS)
+ROW17_DRAFT_SHA256 = "0753fca38b2d6cc4e98e68e2d6d1afef4c081642f6f832862f3d930ac178bc89"
 ROW17_PATCH_SHA256 = "51ba3e3e489c6f99ebfa52baea3891d05b79f98cc3a1589093aeb918c14dfba4"
 ROW17_STATUS = "Status: DRAFT, NOT SIGNED."
 
@@ -207,8 +209,14 @@ def row17_stale() -> list[str]:
             + ", ".join(ROW17_BOUND))
     stale = []
     for name, pinned in rows.items():
-        target = ROOT / (ROW17_REGISTER if name == ROW17_PRE_PATCH else name)
-        actual = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else "missing"
+        path, when = ROW17_TARGET_ROWS.get(name, (name, ""))
+        target = ROOT / path
+        if when == "after" and not stale:  # only once every "before" matches does the patch mean anything
+            actual = hashlib.sha256(patched(ROW17_PATCH, path)).hexdigest()
+        elif when == "after":
+            continue
+        else:
+            actual = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else "missing"
         if actual != pinned:
             stale.append(name + " is " + actual[:12] + ", the draft names " + pinned[:12])
     return stale

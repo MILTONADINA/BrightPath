@@ -15,6 +15,7 @@ import {
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { Roles } from '../auth/roles.decorator';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityAppointmentsService } from './university-appointments.service';
@@ -39,6 +40,7 @@ import { TERTIARY_APPOINTMENT_ROLES } from './university-tertiary-roles';
 export class UniversityAppointmentsController {
   constructor(private readonly appointments: UniversityAppointmentsService) {}
 
+  @AdmitsSchoolGrant('tertiary.office.appointment.record')
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...TERTIARY_APPOINTMENT_ROLES)
@@ -61,6 +63,7 @@ export class UniversityAppointmentsController {
     return this.appointments.record(universityAuthorizationContext(req), dto);
   }
 
+  @AdmitsSchoolGrant('tertiary.office.appointment.end')
   @Post(':id/end')
   @HttpCode(HttpStatus.OK)
   @Roles(...TERTIARY_APPOINTMENT_ROLES)
@@ -84,6 +87,7 @@ export class UniversityAppointmentsController {
     return this.appointments.end(universityAuthorizationContext(req), id, dto);
   }
 
+  @AdmitsSchoolGrant('tertiary.office.appointment.read')
   @Get()
   @Roles(...TERTIARY_APPOINTMENT_ROLES)
   @ApiOperation({

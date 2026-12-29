@@ -675,16 +675,11 @@ const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
 
 // Literal copy of fragments/enrolment-prerequisite-reads.entries.ts (the build
 // check refuses a runtime import here); its spec holds the two equal.
+// PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
+// BP-ENROLMENT-CREATE-001: that is on list A and would join the first release.
 /** FR-021 reads. Listing is not admission: nothing below is enabled. */
 const ENROLMENT_PREREQUISITE_READ_ACCEPTANCE: readonly string[] = [
-  'BP-ENROLMENT-CREATE-AC-001',
-  'BP-BLUEPRINT-0051-R01-AC-001',
-  'BP-BLUEPRINT-0204-R01-AC-001',
-  'BP-BLUEPRINT-0205-R01-AC-001',
-  'BP-BLUEPRINT-0215-R02-AC-001',
-  'BP-BLUEPRINT-0470-R04-AC-001',
-  'BP-BLUEPRINT-0471-R01-AC-001',
-  'BP-BLUEPRINT-0545-R04-AC-001',
+  'BP-ENROLMENT-PREREQUISITE-READ-AC-001',
 ];
 
 function enrolmentPrerequisiteReadEntry(
@@ -700,7 +695,7 @@ function enrolmentPrerequisiteReadEntry(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding,
     client_versions: [],
-    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    requirement_id: 'BP-ENROLMENT-PREREQUISITE-READ-001',
     acceptance_ids: ENROLMENT_PREREQUISITE_READ_ACCEPTANCE,
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',

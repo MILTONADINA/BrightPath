@@ -2,9 +2,9 @@
  * Release-catalogue entries of the two FR-021 enrolment prerequisite reads.
  *
  * A catalogue entry is identity and grants nothing: a release runtime serves an
- * id only when its signed authority names it. The requirement id is in
- * LIST_A_OPERATION_IDS, so the hosted first-school build allowlist
- * (backend/scripts/hosted-release-root.cjs) includes both handlers.
+ * id only when its signed authority names it. The requirement id is pending
+ * registration and on no release list, so no list-A selector (hosted build
+ * allowlist, practice profile) includes either handler.
  *
  * The release-catalogue build check evaluates release-catalogue.entries.ts as
  * text and refuses a runtime import, so that file carries a literal copy of
@@ -16,16 +16,11 @@ const BACKEND_ARTIFACT_MEMBER = 'backend';
 const DENIAL_SIGNAL = 'operation_gate_denied_total';
 
 // ---------------------------------------------------------------- copied block
+// PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
+// BP-ENROLMENT-CREATE-001: that is on list A and would join the first release.
 /** FR-021 reads. Listing is not admission: nothing below is enabled. */
 const ENROLMENT_PREREQUISITE_READ_ACCEPTANCE: readonly string[] = [
-  'BP-ENROLMENT-CREATE-AC-001',
-  'BP-BLUEPRINT-0051-R01-AC-001',
-  'BP-BLUEPRINT-0204-R01-AC-001',
-  'BP-BLUEPRINT-0205-R01-AC-001',
-  'BP-BLUEPRINT-0215-R02-AC-001',
-  'BP-BLUEPRINT-0470-R04-AC-001',
-  'BP-BLUEPRINT-0471-R01-AC-001',
-  'BP-BLUEPRINT-0545-R04-AC-001',
+  'BP-ENROLMENT-PREREQUISITE-READ-AC-001',
 ];
 
 function enrolmentPrerequisiteReadEntry(
@@ -41,7 +36,7 @@ function enrolmentPrerequisiteReadEntry(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding,
     client_versions: [],
-    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    requirement_id: 'BP-ENROLMENT-PREREQUISITE-READ-001',
     acceptance_ids: ENROLMENT_PREREQUISITE_READ_ACCEPTANCE,
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',

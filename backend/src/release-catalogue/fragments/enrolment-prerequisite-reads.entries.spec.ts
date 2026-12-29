@@ -17,6 +17,10 @@ import {
   buildGateIndex,
   decideCatalogueGate,
 } from '../release-catalogue-gate.helper';
+import {
+  reachableIds,
+  releaseLists,
+} from '../release-catalogue-excluded-family.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import { ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES } from './enrolment-prerequisite-reads.entries';
 
@@ -32,12 +36,6 @@ const mounted = discoverReleaseControllers([
     ),
   )
   .sort();
-
-/** The write these reads serve: its requirement is theirs. */
-const authorize = RELEASE_CATALOGUE_ENTRIES.find(
-  (entry) =>
-    entry.catalogue_operation_id === 'enrolment.prerequisite.authorize',
-);
 
 describe('enrolment prerequisite reads release-catalogue entries', () => {
   it('holds exactly one entry for each of the two reads', () => {
@@ -65,13 +63,12 @@ describe('enrolment prerequisite reads release-catalogue entries', () => {
     expect(verdict.findings).toEqual([]);
   });
 
-  it('states each as a school-bound read under the requirement of the writes it serves', () => {
+  it('states each as a school-bound read under its own pending requirement', () => {
     expect(entries).toHaveLength(2);
-    expect(authorize).toBeDefined();
     for (const entry of entries) {
       expect(entry).toMatchObject({
-        requirement_id: authorize?.requirement_id,
-        acceptance_ids: authorize?.acceptance_ids,
+        requirement_id: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+        acceptance_ids: ['BP-ENROLMENT-PREREQUISITE-READ-AC-001'],
         scope_kind: 'TENANT_SCHOOL_RESOURCE',
         authentication_class: 'USER',
         effect_class: 'NONE',
@@ -107,6 +104,18 @@ describe('enrolment prerequisite reads release-catalogue entries', () => {
       );
       expect(shared).toEqual([entry]);
     }
+  });
+
+  it('is selected by no release list, unlike the write it serves', () => {
+    const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists());
+    // The write is on list A, so the selection below is not an empty one.
+    expect(reachable.has('enrolment.prerequisite.authorize')).toBe(true);
+    expect(entries).toHaveLength(2);
+    expect(
+      entries
+        .map((entry) => entry.catalogue_operation_id)
+        .filter((id) => reachable.has(id)),
+    ).toEqual([]);
   });
 
   it('leaves both reads disabled: nothing admitted means refused', () => {

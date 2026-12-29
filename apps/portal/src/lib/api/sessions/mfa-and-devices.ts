@@ -160,11 +160,8 @@ export async function fetchLoginAttempts(
   return data;
 }
 
-export async function logLoginAttempt(
-  attempt: Omit<LoginAttempt, 'id' | 'created_at'>
-): Promise<void> {
-  await backendApi.post('/security/login-attempts', attempt);
-}
+// J069: a login attempt is written by the server only (feature 05), so there is
+// no client writer here.
 
 export async function getFailedLoginCount(
   _identifier: string,

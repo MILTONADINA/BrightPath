@@ -1,0 +1,162 @@
+{
+  "verdict": "FIX",
+  "head": "6e9cb73c588c3baed453491eacf76a12c383cfd7",
+  "findings": [
+    {
+      "file": "backend/src/platform-payment-api/platform-payment-api.spec-helper.ts",
+      "line": 443,
+      "clause": "RULES: THE ADMITTING CASE; SIX POINTS 1 and 2; PPR-AC2, PPR-AC7",
+      "severity": "high",
+      "command": "grep -n overrideGuard backend/src/platform-payment-api/platform-payment-api.spec-helper.ts",
+      "last_line": "445:    .overrideGuard(PlatformOperatorGrantGuard)",
+      "what": "The route tests replace RolesGuard and PlatformOperatorGrantGuard with stubs that trust an x-test-actor header, including the school scope and the operator grant. No test runs the real guard chain, and the repo-contract test calls the services directly. The refusal of a non-paying role (AC2) and of a missing role or grant (AC7) is proven only against the stubs. Repair: keep only the SupabaseGuard stub, back the real guards with stored rows, and add the grant-only admitting case."
+    },
+    {
+      "file": "backend/src/platform-payment-api/platform-payment.controller.ts",
+      "line": 38,
+      "clause": "RULES: GRANT SOURCES; THE ADMITTING CASE; SIX POINTS 2 and 4; R-2",
+      "severity": "high",
+      "command": "grep -n \"userRoles.length === 0\" backend/src/auth/roles.guard.ts",
+      "last_line": "220:    if (userRoles.length === 0) {",
+      "what": "The three school routes (two of them can start or settle money) are admitted by owner/admin/finance/bursar role labels read from user_roles (request-authorization-snapshot.helper.ts:243). A person on the operator chain holds only access_grants rows and is refused at roles.guard.ts:220, so an operator-provisioned school has no holder who can pay. The builder neither bound to the shared grant reader nor reported missing_bindings; it is filed as an owner question. The routes are DISABLED and unbound, so nothing is reachable today."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "line": 155,
+      "clause": "RULES: Never stop to ask (pins and invariant specs: NO); GRANT SOURCES",
+      "severity": "medium",
+      "command": "git diff 3c79bed8..HEAD -- backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "last_line": "+    return 'PlatformPaymentSchoolScope';",
+      "what": "The builder added a new authority decider to the census that accepts RolesGuard role rows for PlatformPaymentController, so the census that pins each tenant route to an authority decider now passes a role-label gate. This should be a join step approved with the grant decision, not an edit inside the piece."
+    },
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 349,
+      "clause": "RULES: Never stop to ask (pins: NO, list as join step)",
+      "severity": "medium",
+      "command": "git diff 3c79bed8..HEAD -- backend/src/common supabase/migrations/tests backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "last_line": "+    assert.equal(census.operations.length, 182);",
+      "what": "Pins were moved in the piece: COMPILED_BINDINGS 3241->3247, TYPED_CATALOGUE_BINDINGS 169->175, CATALOGUED_TENANT_ROUTES 119->122, operation count 176->182, six single-actor ids, six FR-007 id pins. They are disclosed under changed_assertions but the rules make each a join step. The table pin in the same helper was left unmoved. The verifier did not run these census files (not spec tests of the piece)."
+    },
+    {
+      "file": "backend/src/platform-payment-api/platform-payment-callback.service.ts",
+      "line": 11,
+      "clause": "R-6",
+      "severity": "low",
+      "command": "read of the diff 3c79bed841...6e9cb73c58",
+      "last_line": "  'PLATFORM_PAYMENT_UNVERIFIED',",
+      "what": "PLATFORM_PAYMENT_UNVERIFIED is treated as final, but object()/text() raise the same code for a malformed provider REPLY (e.g. an OAuth 200 without access_token, or an unknown Stripe intent status). An authentic callback is then acknowledged 200 although a redelivery could apply it. No money is created; a status read does not query the provider, so the row waits for a reconcile."
+    },
+    {
+      "file": "backend/src/platform-payment-api/platform-payment-stores.ts",
+      "line": 29,
+      "clause": "INV-SCALE-005",
+      "severity": "low",
+      "command": "read of the diff 3c79bed841...6e9cb73c58",
+      "last_line": "      max: Math.min(config.max, 2),",
+      "what": "A second pg pool of up to 2 connections per instance is opened on DATABASE_URL and is not counted in the PG_MAX_CONNECTIONS budget check of pool-config.helper.ts."
+    },
+    {
+      "file": "features/feature-93-workflow-account-release-recovery.md",
+      "line": 126,
+      "clause": "RULES: OWNER ORDER (safest default marked PROVISIONAL in the spec file)",
+      "severity": "low",
+      "command": "grep -c PROVISIONAL features/feature-93-workflow-account-release-recovery.md",
+      "last_line": "0",
+      "what": "The paying-role default is an open owner question but R-2 states it as settled, with no PROVISIONAL mark."
+    },
+    {
+      "file": "docs/evidence/cloud-bind-platform-payments-report.json",
+      "line": 4,
+      "clause": "builder brief: base branch",
+      "severity": "low",
+      "command": "git merge-base --is-ancestor bb1f32a8e5 HEAD; echo $?",
+      "last_line": "1",
+      "what": "The piece is built on r11b-fix2 (3c79bed841), not on the egress-fix head its brief names. The report predicts one inventory conflict and a removed constructor argument in two test files; the combination has never been compiled or run."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "task 1: gate [44] fix and inventory regeneration",
+      "status": "present",
+      "six_points": "n/a",
+      "note": "Commits 5df14fd033, 2a1b4c33b3 and 314fdffda6 are present. No gate section was run."
+    },
+    {
+      "criterion": "PPR-AC1",
+      "status": "proven by spec test",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "Unbound default refuses 503 before any write. Callbacks are verified before any read."
+    },
+    {
+      "criterion": "PPR-AC2",
+      "status": "partial",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "Tenant and school predicate is correct by reading (schools.organization_id against the role rows organization ids) and passes on the replayed schema. The role refusal rests on a stubbed guard. The pglite harness uses one id for school and organization, so it cannot tell those two columns apart."
+    },
+    {
+      "criterion": "PPR-AC3",
+      "status": "proven by spec test",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "Amount and currency come from the server quote; one claim per quote."
+    },
+    {
+      "criterion": "PPR-AC4",
+      "status": "proven by spec test",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "No tenant, school, merchant or provider reference in the view."
+    },
+    {
+      "criterion": "PPR-AC5",
+      "status": "proven by spec test",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "no-store; the secret is not journalled."
+    },
+    {
+      "criterion": "PPR-AC6",
+      "status": "proven by spec test",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "Signature or secret checked before store or journal access; replay leaves the journal unchanged. See the low R-6 finding."
+    },
+    {
+      "criterion": "PPR-AC7",
+      "status": "partial",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "Paging, cursor binding and the listed set pass. The 403 cases rest on stubbed guards."
+    },
+    {
+      "criterion": "PPR-AC8",
+      "status": "proven by spec test",
+      "six_points": "n/a",
+      "note": "Six DISABLED entries; BP-SAAS-RENEW-001 is in list C (disabled) of FIRST_SCHOOL_PORTAL_V1. The test itself asserts only absence from list A."
+    },
+    {
+      "criterion": "PPR-AC9",
+      "status": "proven by spec test (shape against sign-up unverified)",
+      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "note": "No sign-up binding exists on this head."
+    }
+  ],
+  "not_done": [
+    "Dart contract SDK not regenerated (builder: regenerate_contract_apis.sh --write exited 1 at dart analyze). Not rechecked here.",
+    "Ratchet sections [36], [43], [44] not run by the verifier (brief: no gate sections). The builder report gives no last line for each on this head and says [30], [44] and [51] were red.",
+    "No mutant, probe, census, whole-suite, Docker, real PostgreSQL or provider sandbox run.",
+    "Guard behaviour in the findings is from reading code, not from a running request.",
+    "Open items carried from the builder and not re-verified: F1, F2, two-connection proofs, quote publication, sign-up binding, provider binding."
+  ],
+  "spec_tests": {
+    "pnpm --filter backend exec jest src/platform-payment-api/platform-payment-api.http.spec.ts --maxWorkers=2": "Tests:       28 passed, 28 total",
+    "pnpm --filter backend exec jest src/release-catalogue/fragments/platform-payments.entries.spec.ts --maxWorkers=2": "Tests:       5 passed, 5 total",
+    "npx jest -c jest.repo-contract.config.js --runTestsByPath src/platform-payment-api/platform-payment-api.repo-contract.test.ts (from backend)": "Tests:       5 passed, 5 total"
+  },
+  "checks": {
+    "pnpm --filter backend exec tsc --noEmit --incremental false": "exit 0",
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8313 backend files, 1694 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8237 source files scanned with four per-tree floors",
+    "node scripts/generate-operation-catalogue.mjs --check": "sha256:6288f35b1a33d020c14fbd5060cd033cbc335f02b7814d4884dbfbc0427577c6 count=3332 unclassified=67 check"
+  },
+  "notes": [
+    "The rules file command for a .test.ts repo contract matches no test (testRegex is *.spec.ts); jest.repo-contract.config.js was used.",
+    "origin/dev was 58f36fce26 at verification time; the pinned base of this brief was judged."
+  ]
+}

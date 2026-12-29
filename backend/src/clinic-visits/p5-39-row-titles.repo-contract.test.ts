@@ -91,6 +91,45 @@ const UNTITLED_ROWS: Row[] = [
   ],
 ];
 
+const SHARED_LABEL_ROWS: Row[] = [
+  [
+    '10',
+    'FR-008',
+    'BP-AUDIT-WRITE-001',
+    'backend/src/counseling/FR-008.audit-minimization.spec.ts',
+  ],
+  [
+    '23',
+    'FR-001',
+    'BP-GLOBAL-AC-003',
+    'backend/src/library/library-copies-us-23-2.spec.ts',
+  ],
+  [
+    '23',
+    'FR-002',
+    'BP-GLOBAL-AC-002',
+    'backend/src/library/library-list-query.spec.ts',
+  ],
+  [
+    '23',
+    'FR-003',
+    'BP-GLOBAL-AC-004',
+    'backend/src/library/library-intent-fr-003.spec.ts',
+  ],
+  [
+    '23',
+    'FR-004',
+    'BP-AUDIT-WRITE-001',
+    'backend/src/library/library-audit-atomic.spec.ts',
+  ],
+  [
+    '23',
+    'FR-005',
+    'BP-RELEASE-AC-001',
+    'backend/src/library/library-release-gate.spec.ts',
+  ],
+];
+
 /** Every literal title given to describe, it or test in one file. */
 function titlesOf(proof: string): string[] {
   const path = join(REPO_ROOT, proof);
@@ -141,5 +180,9 @@ describe('P5#39 requirement row titles', () => {
 
   it('every row that had no creditable title now has one in its proof file', () => {
     expect(uncounted(UNTITLED_ROWS)).toEqual([]);
+  });
+
+  it('a row whose label and id other features share names its feature too', () => {
+    expect(uncounted(SHARED_LABEL_ROWS)).toEqual([]);
   });
 });

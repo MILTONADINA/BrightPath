@@ -139,6 +139,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import {
+  proveWaveDefinition,
+  proveWaveProgramme,
+} from './G3.3.wave-a2-rows.spec-helper';
 import { proveAlumniPolicy } from './G3.3.alumni-rows.spec-helper';
 import {
   proveTvetRequest,
@@ -169,6 +173,8 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  ACADEMIC_PROGRAMME: proveWaveProgramme,
+  PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
@@ -392,6 +398,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
+  ACADEMIC_PROGRAMME: [
+    'university.programme.draft',
+    'university.programme.publish',
+    'university.programme.draft_list',
+    'university.programme.list',
+  ],
+  PARTICIPATION_DEFINITION: [
+    'analytics.participation_definition.draft',
+    'analytics.participation_definition.publish',
+    'analytics.participation_definition.draft_list',
+    'analytics.participation_definition.version_list',
+  ],
   // The three kinds below claim no admission. Reason: RolesGuard reads a role
   // label for the TVET and wire routes, and the activation register refuses
   // the wire routes, so no grant-only holder is admitted. Ledger BM-W08 (TVET)

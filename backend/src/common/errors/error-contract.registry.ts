@@ -32,6 +32,10 @@ import {
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
 } from './error-contract-v1-rows';
 import {
+  WAVE_A2_ERROR_ROWS,
+  WAVE_A2_LEGACY_ALIASES,
+} from './error-contract-wave-a2-rows';
+import {
   WAVE_C1_ERROR_ROWS,
   WAVE_C1_LEGACY_ALIASES,
 } from './error-contract-wave-c1-rows';
@@ -307,6 +311,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
+  ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
 ]);
 
@@ -335,6 +340,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     // to the registered 403 refusal without renaming the emitted code.
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
+    ...WAVE_A2_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
   });

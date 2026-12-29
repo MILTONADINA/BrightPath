@@ -274,7 +274,7 @@ Storage for the bound cohort-change and invitation step-ups is migration
 
 ### V1 row ledger (P1#16)
 
-Read at dev `44978dfb4c4b` on 2026-12-23. One entry per checkbox row, under this G1.6 and G3.3 were re-read at dev `663dc5a435` on 2026-12-29.
+Read at dev `44978dfb4c4b` on 2026-12-23. One entry per checkbox row, under this G1.6 and G3.3 were re-read at dev `76dd5762a5` on 2026-12-29.
 checklist's own rule that silence is `PENDING`. No row is `PASS`: no evidence for a
 whole row was produced at this commit. No row is `FAIL`: no whole-row check was run.
 This ledger moves no status in the dated record, the classification or the
@@ -302,7 +302,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G1.3 | PENDING | 126 reconciled PENDING cells, 3 of them settled since by a signed receipt: 123 open. | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21` | source | OWNER |
 | G1.4 | PENDING | No independent span-bound review of the Blueprint reconciliation. | `docs/architecture/BLUEPRINT_RECONCILIATION.md:7` | source | REVIEW |
 | G1.5 | PENDING | Stale-example fixtures are not extended, and agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:65` | record | ENG |
-| G1.6 | PENDING | The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2). | `backend/src/common/separation-of-duty.census.spec.ts:162` | source | ENG |
+| G1.6 | PENDING | The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2). | `backend/src/common/separation-of-duty.census.spec.ts:177` | source | ENG |
 | G1.7 | PENDING | The Blueprint reconciliation data delta is not reviewed. | `docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18` | source | REVIEW |
 | G2.1 | PENDING | 3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review. | `backend/release-catalogue-unmapped.baseline:1` | source | ENG |
 | G2.2 | PENDING | Gate [6] retains a clean-build receipt, but none is retained here for this commit and no candidate is selected. | `scripts/ci-local-gates.sh:391` | check | ENG |
@@ -312,7 +312,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G2.6 | PENDING | The real-PostgreSQL fence proof exists and gate [17] runs it, but no run at this commit is retained; reconciliation readability is unproven. | `scripts/run-r124-finance-postgres-regression.sh:1096` | check | DOCKER |
 | G3.1 | PENDING | No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained. | `docs/evidence/preflight-v1-classification-20261217.md:74` | record | DOCKER |
 | G3.2 | PENDING | No enrolled-factor rehearsal against the auth provider of the local stack. | `docs/evidence/preflight-v1-classification-20261217.md:75` | record | DOCKER |
-| G3.3 | PENDING | Not shown for every enabled operation: some catalogue entries still have no scenario row, and no retained run reads the spec against the whole row. | `backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:423` | check | ENG |
+| G3.3 | PENDING | Not shown for every enabled operation: some catalogue entries still have no scenario row, and no retained run reads the spec against the whole row. | `backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441` | check | ENG |
 | G3.4 | PENDING | No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed. | `docs/evidence/preflight-v1-classification-20261217.md:77` | record | ENG |
 | G3.5 | PENDING | The abuse budget is not approved and the load harness has not run. | `backend/src/common/abuse-budget/abuse-budget.config.ts:50` | source | OWNER |
 | G3.6 | PENDING | The two hand-written sanitizers have no independent review or parser-differential test. | `docs/evidence/preflight-v1-classification-20261217.md:79` | record | ENG |

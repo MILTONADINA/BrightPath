@@ -159,7 +159,11 @@ async function upsertSection(
 function nameTaken(name: string, year: string): DomainException {
   return new DomainException(
     ErrorCode.ACADEMIC_COHORT_CLASS_NAME_TAKEN,
-    'A class or section named "' + name + '" already exists in the academic year "' + year + '".',
+    'A class or section named "' +
+      name +
+      '" already exists in the academic year "' +
+      year +
+      '".',
     { name, academic_year: year },
   );
 }

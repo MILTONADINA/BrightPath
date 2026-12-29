@@ -24,10 +24,7 @@ export function refuseDerivedClassChange(): never {
  * is refused. Only those two are written, so a supersede committed in between is
  * never written over.
  */
-export function derivedClassEdit<T extends object>(
-  stored: object,
-  data: T,
-): T {
+export function derivedClassEdit<T extends object>(stored: object, data: T): T {
   const current = stored as Record<string, unknown>;
   const edit: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(data)) {

@@ -116,9 +116,7 @@ describe('FR-013 CohortSectionLinkService', () => {
       cohort_version_id: 'c1',
       drafted_by: 'a1',
     });
-    await expect(
-      h.service.publish('t1', 'a2', publish),
-    ).rejects.toMatchObject({
+    await expect(h.service.publish('t1', 'a2', publish)).rejects.toMatchObject({
       response: { code: 'ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED' },
     });
     // The second ask is made on the writing transaction.

@@ -42,11 +42,19 @@ const ROUTES = [
   [
     'post',
     links,
-    { ...intent, cohort_version_id: randomUUID(), class_section_id: randomUUID() },
+    {
+      ...intent,
+      cohort_version_id: randomUUID(),
+      class_section_id: randomUUID(),
+    },
   ],
   ['post', `${links}/${randomUUID()}/publication`, intent],
   ['get', links, undefined],
-  ['get', `${links}/section-options?cohort_version_id=${randomUUID()}`, undefined],
+  [
+    'get',
+    `${links}/section-options?cohort_version_id=${randomUUID()}`,
+    undefined,
+  ],
 ] as const;
 
 const RESTRICTED = [

@@ -15,10 +15,16 @@ import request from 'supertest';
 import { approverOperation } from '../approver-grants/approver-families';
 import { AuditModule } from '../audit/audit.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { EnrolmentCreateModule } from '../enrolment-create/enrolment-create.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  CohortSectionLinkPageDto,
+  CohortSectionLinkViewDto,
+  CohortSectionOptionPageDto,
+} from './dto/cohort-section-link.dto';
 import {
   seedCohort,
   seedSchool,
@@ -425,7 +431,9 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
   const refusedCursor = async (call: request.Test) => {
     const response = await call;
     expect(response.status).toBe(400);
-    expect(JSON.stringify(response.body)).toContain('Invalid pagination cursor');
+    expect(JSON.stringify(response.body)).toContain(
+      'Invalid pagination cursor',
+    );
   };
   /** Every id met by following nextCursor one row at a time. */
   async function walk(
@@ -496,5 +504,23 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     await options(drafter, {}, undefined, true).expect(403);
     // Another school's cohort is not found at this school.
     await options(siblingAdmin, {}, sibling.schoolId).expect(404);
+  });
+
+  it('BP-BLUEPRINT-0387-001 FR-006 each link route answers only keys its response DTO declares', async () => {
+    const drafted = await draft(drafter).expect(201);
+    const published = await publish(
+      approver,
+      (drafted.body as { id: string }).id,
+    ).expect(201);
+    const listed = await list(drafter).expect(200);
+    const offered = await options(drafter).expect(200);
+    for (const [dto, body] of [
+      [CohortSectionLinkViewDto, drafted.body],
+      [CohortSectionLinkViewDto, published.body],
+      [CohortSectionLinkPageDto, listed.body],
+      [CohortSectionOptionPageDto, offered.body],
+    ] as const) {
+      expect(undeclaredResponseKeys(dto, body)).toEqual([]);
+    }
   });
 });

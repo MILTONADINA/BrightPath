@@ -26,10 +26,10 @@ import {
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestGrantPrincipalId } from '../common/request-identity';
-import { requireTenantId } from '../common/require-tenant-id';
 import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { ENROLMENT_CREATE_CAPABILITY } from '../enrolment-create/enrolment-grant-scope.helper';
+import { caller, type LinkRequest } from './cohort-section-link-caller.helper';
 import { CohortSectionLinkService } from './cohort-section-link.service';
 import { CohortSectionOptionsService } from './cohort-section-options.service';
 import {
@@ -41,16 +41,6 @@ import {
   DraftCohortSectionLinkDto,
   PublishCohortSectionLinkDto,
 } from './dto/cohort-section-link.dto';
-
-type LinkRequest = Parameters<typeof requestGrantPrincipalId>[0] & {
-  user?: { tenant_id?: string | null };
-};
-
-/** The caller: an impersonated session is refused. */
-function caller(req: LinkRequest) {
-  const actorId = requestGrantPrincipalId(req);
-  return { tenantId: requireTenantId(req.user?.tenant_id), actorId };
-}
 
 /** Feature 96 FR-013: draft, publish and list a school's cohort-to-section links. */
 @ApiTags('Enrolment')
@@ -72,6 +62,7 @@ export class CohortSectionLinkController {
   })
   @ApiOkResponse({ type: CohortSectionOptionPageDto })
   @ApiNotFoundResponse({ description: 'Cohort version not found' })
+  @ProjectResponseOnto(CohortSectionOptionPageDto)
   sectionOptions(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Query() query: CohortSectionOptionsQueryDto,
@@ -94,6 +85,7 @@ export class CohortSectionLinkController {
   @ApiConflictResponse({
     description: 'ENROLMENT_SECTION_LINK_TARGET_INVALID',
   })
+  @ProjectResponseOnto(CohortSectionLinkViewDto)
   draft(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Body() dto: DraftCohortSectionLinkDto,
@@ -120,6 +112,7 @@ export class CohortSectionLinkController {
     description:
       'ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED, ENROLMENT_SECTION_LINK_NOT_DRAFT or ENROLMENT_SECTION_LINK_TARGET_INVALID',
   })
+  @ProjectResponseOnto(CohortSectionLinkViewDto)
   publish(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('linkId', ParseUUIDPipe) linkId: string,
@@ -137,6 +130,7 @@ export class CohortSectionLinkController {
       'List the links of one school, for a drafter or the named approver',
   })
   @ApiOkResponse({ type: CohortSectionLinkPageDto })
+  @ProjectResponseOnto(CohortSectionLinkPageDto)
   list(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Query() query: CohortSectionLinkListQueryDto,

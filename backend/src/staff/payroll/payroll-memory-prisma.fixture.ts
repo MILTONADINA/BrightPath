@@ -78,6 +78,7 @@ const PAYROLL_MODELS: Record<string, ModelSpec> = {
     ],
   },
   payroll_payee_accounts: { generatedId: true, uniques: [] },
+  staff: { uniques: [{ name: 'staff_pkey', keys: ['id'] }] },
   payroll_cohort_members: {
     uniques: [
       {

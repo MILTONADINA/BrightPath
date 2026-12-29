@@ -90,13 +90,13 @@ export function StatementDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="student-select">Select Student</Label>
+            <Label id="student-select-label" htmlFor="student-select">Select Student</Label>
             <Select
               value={selectedStudent}
               onValueChange={onStudentChange}
               disabled={isLoadingStudents || !!studentsError}
             >
-              <SelectTrigger id="student-select">
+              <SelectTrigger id="student-select" aria-labelledby="student-select-label">
                 <SelectValue
                   placeholder={isLoadingStudents ? 'Loading students...' : 'Choose a student'}
                 />

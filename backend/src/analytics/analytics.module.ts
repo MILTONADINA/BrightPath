@@ -41,6 +41,7 @@ import { AnalyticsPredictiveController } from './analytics-predictive.controller
 import { AnalyticsPredictiveService } from './analytics-predictive.service';
 import { AnalyticsListsService } from './analytics-lists.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ParticipationDefinitionLifecycleModule } from './participation-definition-lifecycle.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { ReportDatasetsController } from './report-datasets.controller';
 import { ReportDatasetsService } from './report-datasets.service';
@@ -93,7 +94,11 @@ import { ProviderDataExchangeDiagnosticsService } from './provider-data-exchange
 import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnostics-profile-refresher.service';
 
 @Module({
-  imports: [PrismaModule, EntitlementsModule],
+  imports: [
+    PrismaModule,
+    EntitlementsModule,
+    ParticipationDefinitionLifecycleModule,
+  ],
   controllers: [
     ProviderDataExchangeDiagnosticsController,
     AnalyticsController,

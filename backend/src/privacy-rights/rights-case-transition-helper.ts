@@ -15,6 +15,7 @@ import {
   rightsTransitionAllowed,
 } from './rights-case-policy.helper';
 import { buildErasurePlan } from './rights-fulfilment.helper';
+import { withRegisterHolds } from './rights-case-legal-hold.helper';
 import {
   PrivacyActor,
   auditPrivacy,
@@ -50,11 +51,9 @@ export interface PlannedRightsWorkItem {
 export function planRightsWorkItems(
   caseType: string,
   dto: PrivacyDecideRightsCaseDto,
+  registerBasis: string | null,
 ): PlannedRightsWorkItem[] {
-  const holds = (dto.holds ?? []).map((h) => ({
-    store: h.store,
-    basisRef: h.basis_ref,
-  }));
+  const holds = withRegisterHolds(registerBasis, dto.holds);
   if (caseType === 'ERASURE') return buildErasurePlan(holds);
   const requested = [...new Set(dto.stores ?? [])] as RightsStore[];
   const held = holds.map((h) => h.store).filter((s) => !requested.includes(s));
@@ -81,6 +80,7 @@ export async function loadVersionedCase(
       case_type: true,
       version: true,
       organization_id: true,
+      subject_ref: true,
     },
   });
   if (!row) throw notFound();

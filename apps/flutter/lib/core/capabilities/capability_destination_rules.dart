@@ -55,11 +55,24 @@ class CapabilityRouteRule {
 }
 
 /// Routes that need no operation: sign-in, account ceremonies and the landing
-/// page and the not-available explanation itself.
+/// page and the not-available explanation itself. The `/sync/` and `/offline`
+/// screens are local custody (feature 41 FR-009): a person must always be able
+/// to see and settle their own unsent work. The auth redirect still runs first.
 const capabilityUngatedRoutes = <String>{
   '/login',
   '/home',
   capabilityUnavailableRoute,
+  '/sync/conflicts',
+  '/sync/repair',
+  '/offline',
+  '/offline/attention',
+  // The help and side-state pages those screens link to: local text only.
+  '/offline/support',
+  '/offline/side-state/unauthorized',
+  '/offline/side-state/revoked',
+  '/offline/side-state/profileDisabled',
+  '/offline/side-state/unsupportedAppVersion',
+  '/offline/side-state/providerDegraded',
 };
 
 /// Prefixes of account/identity ceremonies handled by the auth redirect.

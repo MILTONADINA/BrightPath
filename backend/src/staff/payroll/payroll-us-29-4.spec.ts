@@ -80,7 +80,9 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       expect(rows).toHaveLength(2);
       for (const row of rows) {
         expect(String(row.sealed_document)).toMatch(/^enc:v1:/);
-        expect(String(row.sealed_document)).not.toContain('emp-1');
+        expect(String(row.sealed_document)).not.toContain(
+          'e1111111-1111-4111-8111-111111111111',
+        );
         expect(row.tenant_id).toBe('tenant-a');
         expect(typeof row.organization_id).toBe('string');
       }
@@ -95,13 +97,16 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
     it('FR-009: the employee concerned reads their payslip; an unrelated employee gets the same 404 as a missing one', async () => {
       await approve();
       const issued = await issue();
-      const own = issued.payslips.find((p) => p.employeeId === 'emp-1');
-      if (!own) throw new Error('no payslip for emp-1');
+      const own = issued.payslips.find(
+        (p) => p.employeeId === 'e1111111-1111-4111-8111-111111111111',
+      );
+      if (!own)
+        throw new Error('no payslip for e1111111-1111-4111-8111-111111111111');
 
       const mine = await f.documents.read(f.req(EMP1_USER), own.payslipId);
       expect(mine).toMatchObject({
         payslipId: own.payslipId,
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         currency: 'ZAR',
         contentDigest: own.contentDigest,
         notice: PAYROLL_PAYSLIP_NOTICE,
@@ -142,7 +147,10 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       await issue();
       const mine = await f.documents.listMine(f.req(EMP1_USER), {});
       expect(mine.items).toHaveLength(1);
-      expect(mine.items[0]).toMatchObject({ runId, employeeId: 'emp-1' });
+      expect(mine.items[0]).toMatchObject({
+        runId,
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
+      });
       expect(mine.nextCursor).toBeNull();
       expect(JSON.stringify(mine)).not.toContain('1000.00');
       expect(
@@ -156,8 +164,11 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
     it('FR-009: once the approval is no longer current the payslip is neither readable nor listed', async () => {
       await approve();
       const issued = await issue();
-      const own = issued.payslips.find((p) => p.employeeId === 'emp-1');
-      if (!own) throw new Error('no payslip for emp-1');
+      const own = issued.payslips.find(
+        (p) => p.employeeId === 'e1111111-1111-4111-8111-111111111111',
+      );
+      if (!own)
+        throw new Error('no payslip for e1111111-1111-4111-8111-111111111111');
       const members = createRunDto().members;
       members[0].base.amount = '1100.00';
       await f.controller.sourceChange(f.req(PREPARER), runId, { members });

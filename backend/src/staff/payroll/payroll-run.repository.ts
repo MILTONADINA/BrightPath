@@ -15,11 +15,7 @@ import {
   type PayrollDb,
 } from './payroll-run-hydrate.helper';
 import { writeRunState } from './payroll-run-persist.helper';
-import {
-  assertPayrollPayeeReference,
-  payeeNotFound,
-  resolvePayrollPayee,
-} from './payroll-payee-scope.helper';
+import { resolvePayrollMembers } from './payroll-staff-scope.helper';
 
 /** One row of the runs list: identity, state and digests; no money, no payee data. */
 export interface PayrollRunListRow {
@@ -49,19 +45,21 @@ export class PayrollRunRepository {
     private readonly vault: PayrollPayeeVault,
   ) {}
 
-  /** Resolve database identity before any cohort digest or source comparison. */
-  resolveMembers<T extends { employeeId: string; payeeAccountId: string }>(
-    scope: { tenantId: string; organizationId: string },
+  /**
+   * Resolve database identity before any cohort digest or source comparison.
+   * A run passed as the scope is the predecessor of the version being built:
+   * its members are already frozen (D29-NOPAYEE-002, 003).
+   */
+  resolveMembers<T extends { employeeId: string }>(
+    scope: {
+      tenantId: string;
+      organizationId: string;
+      members?: readonly { employeeId: string }[];
+    },
     members: T[],
   ): Promise<T[]> {
-    for (const member of members)
-      assertPayrollPayeeReference(member.payeeAccountId);
-    return Promise.all(
-      members.map(async (member) => {
-        const payee = await resolvePayrollPayee(this.prisma, scope, member);
-        return { ...member, payeeAccountId: payee.id };
-      }),
-    );
+    const frozen = new Set((scope.members ?? []).map((m) => m.employeeId));
+    return resolvePayrollMembers(this.prisma, scope, members, frozen);
   }
 
   async find(
@@ -83,20 +81,6 @@ export class PayrollRunRepository {
       runId,
     );
     return rows ? hydrateRun(rows, this.vault) : null;
-  }
-
-  /** Only bank-file rendering opens the account; the cohort retains its reference. */
-  async payeeProjections(run: StoredPayrollRun) {
-    return Promise.all(
-      run.members.map(async (member) => {
-        const payee = await resolvePayrollPayee(this.prisma, run, member);
-        return {
-          employeeId: member.employeeId,
-          payeeAccountId: payee.id,
-          accountMask: `****${this.vault.open(payee.encrypted_account).slice(-4)}`,
-        };
-      }),
-    );
   }
 
   /** Append each run's new facts; all runs commit together or not at all. */
@@ -143,52 +127,6 @@ export class PayrollRunRepository {
     entry: PayrollAuditEntry,
   ): Promise<void> {
     return writeAudit(this.prisma, run, actorId, [entry]);
-  }
-
-  async sealedPayees(
-    scope: PayrollReadScope,
-    runId: string,
-  ): Promise<string[]> {
-    const members = await readAllPayrollRows(
-      'payroll cohort members',
-      (take, c) =>
-        this.prisma.payroll_cohort_members.findMany({
-          where: {
-            tenant_id: scope.tenantId,
-            organization_id: { in: [...scope.organizationIds] },
-            run_id: runId,
-          },
-          orderBy: [
-            { input_ordinal: 'asc' },
-            { organization_id: 'asc' },
-            { employee_id: 'asc' },
-          ],
-          take,
-          ...payrollCursorArgs(c),
-        }),
-      payrollPkCursor([
-        'tenant_id',
-        'organization_id',
-        'run_id',
-        'employee_id',
-      ]),
-    );
-    if (members.length === 0) return [];
-    const payees = await this.prisma.payroll_payee_accounts.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        organization_id: { in: [...scope.organizationIds] },
-        id: { in: members.map((m) => m.payee_account_id) },
-      },
-      // exact bound: one account per id, ids come from the complete member set
-      take: members.length,
-    });
-    const byId = new Map(payees.map((p) => [p.id, p]));
-    return members.map((m) => {
-      const payee = byId.get(m.payee_account_id);
-      if (!payee || payee.employee_id !== m.employee_id) throw payeeNotFound();
-      return payee.encrypted_account;
-    });
   }
 
   /**

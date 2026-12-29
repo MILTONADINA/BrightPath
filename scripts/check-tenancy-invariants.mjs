@@ -765,7 +765,7 @@ export const TRIAGE_SIZE = 296;
 // Sign-up standing (INV-AUTHZ-563): the admissions outbox relay and the tertiary notice dispatch now
 // spread a filter that leaves out read-only schools. The probe reads a spread as unreadable, so both
 // rows went stale and are removed (298 to 296 rows). Both queries still sweep every other tenant.
-export const TRIAGE_SHA256 = '987600522a00bb91c6d6bfa43071ac42610aab488a8f0b99b8c4645fbd820411';
+export const TRIAGE_SHA256 = 'c97e27a6124662ad76eb35e37d76d7d26cb5a0fc6ce2d46dccb2f5c5ec8ef207';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

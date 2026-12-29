@@ -23,6 +23,7 @@ import {
   ReferralStatusDto,
 } from './dto/referral.dto';
 import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const RESOURCE = 'CounselingReferral';
 const CREATE_OPERATION = 'counseling.referral.create';
@@ -162,7 +163,7 @@ export class CounselingReferralsService {
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: query.limit + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
     });
     await this.audit.logAwait({
       tenantId: actor.tenantId,

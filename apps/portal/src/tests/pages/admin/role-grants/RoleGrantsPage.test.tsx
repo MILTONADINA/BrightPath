@@ -6,6 +6,7 @@ import { getCsrfProof, setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { axe } from '@/tests/a11y/axe-helper';
 import RoleGrantsPage from '@/pages/admin/role-grants/RoleGrantsPage';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), fetch: vi.fn(), role: 'school_admin',
   admitted: ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'], school: '11111111-1111-4111-8111-111111111111' as string | null }));
@@ -16,7 +17,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
 }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(),
-    admitted: new Set(mocks.admitted) }),
+    admitted: emittable(mocks.admitted) }),
 }));
 const grant = { id: '33333333-3333-4333-8333-333333333333', principal_id: '22222222-2222-4222-8222-222222222222',
   principal_display_name: 'Maria Teacher', school_id: '11111111-1111-4111-8111-111111111111',

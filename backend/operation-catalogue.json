@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:24627e25cd3d9cb6f994468d900e55f336023a1c87e3b947d45f3307ba256e2c",
-  "count": 3335,
+  "digest": "sha256:774aa70e351cae1d926cf284dd9b47fe54e32c6d6e89bf14565d32c5e68de7d2",
+  "count": 3337,
   "unclassified_count": 67,
   "operations": [
     {
@@ -24909,6 +24909,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/capabilities",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/capabilities",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-grants.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/:id/withdrawals",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-grants.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities",

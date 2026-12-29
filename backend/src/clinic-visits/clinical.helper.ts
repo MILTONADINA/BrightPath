@@ -20,6 +20,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { decideClinicalProjection } from '../common/graph-clinical-policy-helper';
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import { snapshotOf } from '../clinical-encounters/clinical-encounter-correction.helper';
 import type { ClinicVisitClinicalFields } from './clinic-visit-items.helper';
 import {
@@ -498,7 +499,7 @@ export function decodeClinicalCursor(raw: string | undefined): string | null {
 function pageArgs(cursorId: string | null) {
   return {
     orderBy: [{ created_at: 'desc' as const }, { id: 'desc' as const }],
-    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+    ...callerCursorArgs(cursorId),
   };
 }
 

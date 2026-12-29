@@ -713,7 +713,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            48
+            49
           ]
         }
       ],
@@ -1107,7 +1107,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            99
+            134
           ]
         }
       ],
@@ -1171,7 +1171,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -1542,7 +1542,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            75
+            76
           ]
         }
       ],
@@ -1663,7 +1663,7 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/auth/principal-exit-fence.helper.ts",
+      "file": "backend/src/auth/principal-grant-transition.helper.ts",
       "surface": "backend",
       "uses": [
         {
@@ -1672,7 +1672,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            56
+            257
           ]
         }
       ],
@@ -6854,7 +6854,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            347
+            357
           ]
         }
       ],
@@ -7206,7 +7206,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            20
           ]
         }
       ],
@@ -11160,7 +11160,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            67
+            74
           ]
         }
       ],

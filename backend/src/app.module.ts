@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
+import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -243,6 +244,7 @@ import { CommercialPolicyModule } from './commercial-policies/commercial-policy.
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     ApproverGrantsHttpModule,
+    SchoolCapabilityGrantsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,

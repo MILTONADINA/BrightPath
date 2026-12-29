@@ -3564,16 +3564,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // The three approver naming routes (feature-30), all DISABLED: listing is not
   // enabling. ApproverGrantsHttpModule mounts them; a release runtime refuses
   // all three until a signed manifest lists them.
-  // BP-BLUEPRINT-0420-001 is on none of the release lists, on purpose: the
-  // role-grant requirement ids are on list A and would join the first release.
+  // BP-NAMED-CAPABILITY-001 is PENDING REGISTRATION (ledger BM-139) and on no
+  // release list: the role-grant ids are on list A and would join the first one.
   {
     catalogue_operation_id: 'access.named_approver.read',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/access/schools/:organizationId/approvers',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3603,8 +3603,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/access/schools/:organizationId/approvers',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3639,8 +3639,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding:
       'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3666,6 +3666,78 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the declared nomination fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:access.named_approver.withdraw',
+  },
+  // Feature 30 FR-086: the school capability routes, DISABLED. The same two
+  // rows as fragments/school-capability-grants.entries.ts.
+  {
+    catalogue_operation_id: 'access.school_capability.issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/access/schools/:organizationId/capabilities',
+    client_versions: [],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'recent-reauth',
+      'throttle-grant-write',
+      'school-administrator-authority',
+      'intent-idempotency',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-grant-event-and-audit-fact',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the first grant; a second live one is a typed conflict',
+    purpose: 'grant one named capability to one person at one leaf school',
+    resource_scope: 'one grant at the session leaf school',
+    duty_separation:
+      'nobody grants to themselves; a forbidden duty pair refuses the grant',
+    projection: 'the declared grant fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:access.school_capability.issue',
+  },
+  {
+    catalogue_operation_id: 'access.school_capability.withdraw',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding:
+      'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
+    client_versions: [],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'recent-reauth',
+      'throttle-grant-write',
+      'school-administrator-authority',
+      'intent-idempotency',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-revocation-event-and-audit-fact',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded withdrawal; the grant row stays',
+    purpose: 'end one capability grant by appending its withdrawal',
+    resource_scope: 'one grant (path id) at the session leaf school',
+    duty_separation: 'nobody withdraws their own grant',
+    projection: 'the declared grant fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:access.school_capability.withdraw',
   },
   // Rows 16 and 17 school-date reads (BP-GLOBAL-AC-006): the version in force on
   // the school's calendar date. Read only (effect NONE), so they are not part of

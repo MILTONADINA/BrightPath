@@ -239,15 +239,22 @@ void main() {
     await openFromIndicator(tester);
     await openWarning(tester, 'grade-row');
 
-    await app.queue.requeueConflictedAtomically(
+    // Handled from another screen. A re-queue no longer moves a row that has
+    // no server version (keep mine records a choice against one), so the other
+    // screen drops it.
+    final handled = await app.queue.discardConflictedAtomically(
       userId: 'user-a',
       tenantId: 'tenant-1',
       operationId: 'grade-row',
     );
+    expect(handled, 1);
     await confirmDiscard(tester);
 
     expectAnnounced(find.text('This change was already updated.'));
-    expect(await app.stored(), allConflictRows);
+    expect(
+      await app.stored(),
+      allConflictRows.where((id) => id != 'grade-row').toList(),
+    );
     expect(await app.decisions(), isEmpty);
   });
 

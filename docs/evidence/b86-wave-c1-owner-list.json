@@ -1,0 +1,136 @@
+{
+  "wave": "c1",
+  "branch": "feature/b86-wave-c1-20261222",
+  "note": "Round 2. Since the owner's 19:16 CST order the wave wires its own modules; what is left for the joiner is measurement, regeneration, pins and two decisions. Nothing here enables, admits or activates an operation.",
+  "wired_by_the_wave": {
+    "aggregate_module": "backend/src/wiring/wave-c1.wiring.module.ts (ApproverGrantsModule, AlumniOutcomesModule, AlumniModule, TvetModule)",
+    "catalogue_fragment": "backend/src/release-catalogue/fragments/wave-c1.entries.ts (16 entries, none admitted by any manifest)",
+    "connecting_lines_commit": "wiring(wave-c1): connecting lines (the last commit: app.module.ts one import and one element; release-catalogue.entries.ts the 16 literal entries)",
+    "why_the_shared_catalogue_holds_literals": "scripts/check-release-catalogue.mjs (loadCatalogueEntries) evaluates the shared file with every runtime import refused, so a spread of the fragment cannot pass. fragments/wave-c1.entries.spec.ts fails if the two ever differ. When waves meet, keep each wave's literal block."
+  },
+  "resolved_blockers": {
+    "migration_review_policy_missing": "authorised by the CTO at 21:42 CST: four deny-all CREATE POLICY statements added to 20261222211000 and 20261223201000 (neither is on dev or on the batch base). check-migration-review and check-migration-rls pass; not applied to a real PostgreSQL"
+  },
+  "regenerate_once_per_batch": [
+    "backend/operation-catalogue.json (16 new backend routes; check-release-catalogue.mjs then reports failures=0 unmapped_new=0; until then it reports 16 UNRECOGNIZED_BINDING)",
+    "backend/openapi.json, the generated TypeScript and Dart clients, the shared projection and the Supabase types",
+    "docs/security/inventories/crypto-inventory.json (node scripts/security-inventories.mjs --write; the approver-grants randomUUID site)",
+    "docs/security/inventories/portal-release-calls .json and .md (node scripts/check-portal-release-calls.mjs --write): they record catalogue_entry_count 176, now 192; its test 'real-tree inventory is deterministic' is red until then, and the two G2.1 tests in scripts/check-release-catalogue-unmapped.test.mjs are red until the operation inventory is regenerated",
+    "the production-mode admission census matrix (docs/security/inventories/production-mode-admission-census .json and .md), after the operation inventory: backend/src/release-authority/production-mode-admission-census.spec.ts stops at line 806, 'missing build operation alumni.cost_owner_approval.approve', so its 3 tests and whatever they assert afterwards are unmeasured for the 16 entries",
+    "wire-contract inventory and the DTO authority-field baseline: review organization_id on AlumniWirePrerequisiteDraftDto, AlumniWirePrerequisitePublishDto, TvetGovernedDecisionDto and TvetGovernedQueryDto"
+  ],
+  "measure_or_pin_once_per_batch": {
+    "G5.5": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: compiled bindings 3241 -> 3257, typed catalogue bindings 164 -> 180, emergency-disable count 3236 -> 3252 (deltas of 16 on this branch)",
+    "G3.4": "supabase/migrations/tests/preflight_g3_4_*.test.mjs (3 tests) fail at scripts/lib/preflight-g3-4-census.mjs:25 until backend/operation-catalogue.json is regenerated; then supabase/migrations/tests/preflight-g3-4.helper.mjs:348 census.operations.length 176 -> 192, and census.tables (line 361) and the domains must be measured",
+    "G3.3_scope_census": {
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "count": "CATALOGUED_TENANT_ROUTES 119 -> 124",
+      "new_decider_needed": "five routes are decided inside the handler by the named-approver grant, with no route capability guard; add a Decider kind for it (count 5) next to the other in-handler kinds",
+      "routes": [
+        "POST /api/v1/tvet/assessor-qualification-requests/:requestId/review",
+        "POST /api/v1/tvet/placement-record-requests/:requestId/review",
+        "POST /api/v1/alumni/directory-disclosure-policies/:id/publish",
+        "POST /api/v1/alumni/cost-owner-approvals/:id/approve",
+        "POST /api/v1/alumni/international/wire-prerequisites/:id/publish"
+      ]
+    },
+    "G3.3_first_half": {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "why": "the first half is the first floor(N/2) catalogue entries (line 111), so 16 more entries move 8 operations of other modules into it (N 176 -> 192, half 88 -> 96); the figure depends on every wave in the batch, so measure after all catalogue entries are joined",
+      "eighth_operation": "finance.due_policy.record also moves in; it already has a guard row (COLLECTION), so it does not fail",
+      "pins_after_the_first_failing_assertion": "the enumeration test stops at line 737, so lines 766-775 have not run: GUARD_IDS 73, the last first-half id finance.refund.request (on this branch it becomes platform.tenant.activation_offers_read) and NOT_PROVEN 15 must be measured",
+      "rows_to_add_as_measured_on_this_branch": [
+        "finance.provider.callback",
+        "publication.grade.published.read",
+        "publication.grade.history.read",
+        "publication.grade.draft.cohort.read",
+        "enrolment.batch.options.read",
+        "platform.tenant.subscription_activate",
+        "platform.tenant.activation_offers_read"
+      ]
+    },
+    "G3.6": "backend/src/common/validation/G3.6.release-route-validation-census.spec.ts finds handlers by openapi.json operationId, so it reports 16 unresolved until openapi.json is regenerated; its per-DTO unknown-field and hostile-shape tests have not run over the 16 new routes",
+    "FR-007": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED: add the 16 id-to-binding pairs of the fragment",
+    "G1.6": {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "two_actor_entries_with_proofs": {
+        "tvet.assessor_qualification_request.create": "src/tvet/competency/tvet-assessor-qualification.spec.ts",
+        "tvet.assessor_qualification_request.review": "src/tvet/competency/tvet-assessor-qualification.spec.ts, src/tvet/tvet.module.approvers.spec.ts",
+        "tvet.placement_record_request.create": "src/tvet/tvet-placement-record.spec.ts",
+        "tvet.placement_record_request.review": "src/tvet/tvet-placement-record.spec.ts, src/tvet/tvet.module.approvers.spec.ts",
+        "alumni.directory_disclosure_policy.draft": "src/alumni/governed-policies/directory-disclosure.spec.ts",
+        "alumni.directory_disclosure_policy.publish": "src/alumni/governed-policies/directory-disclosure.spec.ts, src/alumni/alumni.module.approvers.spec.ts",
+        "alumni.cost_owner_approval.request": "src/alumni/governed-policies/cost-approval.spec.ts",
+        "alumni.cost_owner_approval.approve": "src/alumni/governed-policies/cost-approval.spec.ts, src/alumni/alumni.module.approvers.spec.ts",
+        "alumni.wire_prerequisite.draft": "src/alumni-outcomes/alumni-wire-prerequisites.spec.ts",
+        "alumni.wire_prerequisite.publish": "src/alumni-outcomes/alumni-wire-prerequisites.spec.ts, src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts"
+      },
+      "single_actor_entries": [
+        "tvet.assessor_qualification_request.list",
+        "tvet.placement_record_request.list",
+        "alumni.directory_disclosure_policy.list",
+        "alumni.cost_owner_approval.list",
+        "alumni.cost_owner_approval.revoke",
+        "alumni.wire_prerequisite.list"
+      ]
+    }
+  },
+  "at_the_approver_grants_join": {
+    "delete_the_simulating_mock_in": [
+      "backend/src/tvet/tvet.module.approvers.spec.ts",
+      "backend/src/alumni/alumni.module.approvers.spec.ts",
+      "backend/src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts"
+    ],
+    "keep_or_drop_the_removing_mock_in": {
+      "why": "these hold the list without the pending names so their refusing cases mean the same before and after the join; they pass either way",
+      "files": [
+        "backend/src/tvet/tvet.module.wiring.spec.ts",
+        "backend/src/alumni/alumni.module.wiring.spec.ts",
+        "backend/src/alumni-outcomes/alumni-outcomes.module.wiring.spec.ts",
+        "backend/src/alumni-outcomes/governed-evidence/evidence-registration.spec.ts"
+      ]
+    },
+    "optional_cleanup": "the pending literals in ProducerApproverFamily, and the listed-family guard in the three binding files, become redundant"
+  },
+  "until_approver_grants_is_joined": "the eight families answer no in a running system (the names are not on the closed list on this branch), and no HTTP route issues a nomination",
+  "ports_of_other_owners_still_refusing": [
+    "AlumniPolicyPorts.admitted (release admission)",
+    "AlumniPolicyPorts.canPreparePolicy (preparer capability)",
+    "AlumniPolicyPorts.actingOrganizationId (server-resolved school); every alumni policy route refuses until it is bound",
+    "EVIDENCE_RELEASE_ADMISSION (release owner)",
+    "EVIDENCE_RECEIPT_READER (receipt authority)",
+    "ALUMNI_DISPATCH_POLICY_PORTS (dispatch runner; keeps the refusing ports)"
+  ],
+  "tables_for_allowlists_and_persistence_contracts": {
+    "tvet": [
+      "tvet_producer_submissions",
+      "tvet_producer_reviews",
+      "competency_assessor_qualification_withdrawals",
+      "tvet_placement_record_versions"
+    ],
+    "alumni_policies": ["alumni_governed_policy_receipts"],
+    "alumni_outcomes": ["alumni_evidence_submissions", "alumni_evidence_publications"]
+  },
+  "json_columns": [
+    "alumni_governed_policy_receipts.payload",
+    "tvet_producer_submissions.payload",
+    "alumni_evidence_publications.projection",
+    "alumni_evidence_submissions.payload (added by supabase/migrations/20261223203000)"
+  ],
+  "handed_over_by_the_merged_reports": {
+    "approver_grants_activation_blockers": [
+      "backend/src/auth/principal-exit-fence.helper.ts still updates a nomination row in place (approver-grants round 4 takes it)",
+      "backend/src/gdpr/gdpr-canonical-membership.helper.ts does the same for erasure (round 4)",
+      "backend/src/auth/principal-grant-transitions.service.ts would meet the append-only guard on a nomination id (round 4)"
+    ],
+    "screens": "none of the wave's journeys has a portal or app screen",
+    "open_decisions": [
+      "Before any outcomes publication route is enabled: the approver guard holds one pool connection and the exclusive school lock while the serializable write takes a second. With the serverless pool of 3, three publications at once can leave no connection for the inner write, which would then fail at the transaction wait limit. Not measured; all routes are disabled",
+      "TVET mapping competency_rule_versions -> tvet.competency_rules and competency_outcome_invalidations -> tvet.evidence_invalidation is UNCONFIRMED (see the round 2 report)",
+      "picks_for_the_owner in module-build-tvet-r6-report.json and the decision list in module-build-tvet-r5-report.json",
+      "decisions_needed in module-build-alumni-policies r3 and r4 reports",
+      "picks_for_the_owner in module-build-alumni-outcomes-r4-report.json",
+      "owner_or_counsel_only in approver-grants-r3-report.json"
+    ]
+  }
+}

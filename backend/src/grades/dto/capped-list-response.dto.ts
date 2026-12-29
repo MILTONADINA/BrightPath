@@ -22,6 +22,8 @@ export class GradesEnrollmentRowDto {
   @ApiPropertyOptional() grade_points?: number;
   @ApiProperty() status!: string;
   @ApiProperty({ format: 'date-time' }) enrolled_at!: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  academic_period_version_id?: string;
 }
 
 export class GradesEnrollmentsPageDto {

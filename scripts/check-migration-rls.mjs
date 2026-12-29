@@ -66,8 +66,14 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // tenant-less BFF session and its principal; deny-direct policy, anon/authenticated revoked, service_role only; scope
 // server-derived in backend/src/release-authority/control-plane-pending-elevation.helper.ts; class assigned by the CTO as
 // for control_plane_audit_facts, client-access denial proven by the G3.4 identity-platform whole-chain proof) -> 123.
-export const ALLOWLIST_SIZE = 123;
-export const ALLOWLIST_SHA256 = 'f3352fe072d9960e699560336ee1c82d216229dbd9c26803c7dcd075343e5cd8';
+// 2026-12-23 wiring wave a2: +2 GLOBAL_REFERENCE institution_schema_variant_{drafts,publications}
+// (20261223224700_24_schema_variant_lifecycle.sql; unpublished proposals and publication record of the global
+// variant catalogue, no tenant data, deny-direct, anon/authenticated revoked; class reviewed independently in
+// docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
+// 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
+// 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
+export const ALLOWLIST_SIZE = 126;
+export const ALLOWLIST_SHA256 = '242522e95448d2beed6af67da70322a2db3db1128e7647638b2ebc1fa2991c94';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

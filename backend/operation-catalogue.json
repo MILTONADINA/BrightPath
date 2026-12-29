@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c4f8ee626005e7f168b1c695dbcc984bde41676fc1f1446d428cb17d966feaa5",
-  "count": 3351,
+  "digest": "sha256:b8b7dcd8145e15608a9df0aea04b1051f5438f19ab997e9c940b269bdae85689",
+  "count": 3352,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16080,6 +16080,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-admin.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/practice/school-offer",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/practice/school-offer",
+      "owning_module": "signup-integration",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/signup-integration/signup-school-offer.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/practice/school-standing",

@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 486,
-    "decimal": 201,
+    "fields": 487,
+    "decimal": 202,
     "date": 285,
     "mappedFields": 35,
     "mappings": 38,
-    "unmapped": 451,
-    "handlersWithResponseDto": 872
+    "unmapped": 452,
+    "handlersWithResponseDto": 879
   },
   "mapped": [
     {
@@ -2513,6 +2513,13 @@
       "field": "next_billing_date",
       "kind": "Date",
       "serializer": "backend/src/auth-calendar-billing/auth-calendar-billing.service.ts:156"
+    },
+    {
+      "model": "platform_school_offers",
+      "table": "platform_school_offers",
+      "field": "amount_minor",
+      "kind": "Decimal",
+      "serializer": "NONE"
     },
     {
       "model": "practice_test_results",

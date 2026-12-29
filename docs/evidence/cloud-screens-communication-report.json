@@ -128,6 +128,14 @@
     "spec_rows": [
       "features/feature-09-communication-moderation.md: PROVISIONAL default, a check that names no school stays refused"
     ],
+    "owner_questions": [
+      {"question": "Should anyone hold communication.broadcast.send, and may the role-label check on POST /api/v1/notifications/bulk become that grant?", "default": "No holder; label check unchanged; refused."},
+      {"question": "Who binds communication.block, communication.report and communication.preference.set?", "default": "Not bound; refused (PROVISIONAL)."},
+      {"question": "Does a communication check that names no school stay refused?", "default": "Refused (PROVISIONAL, features/feature-09-communication-moderation.md)."},
+      {"question": "Does FR-022 get a requirement id?", "default": "No id."}
+    ],
+    "commits": ["8adbde4358", "60547cb4c0", "plus the commit that adds this list"],
+    "owner_must_add": [],
     "spec_map": [],
     "changed_assertions": [],
     "not_done": [

@@ -65,7 +65,7 @@ export function matches(row: Row, where: Row = {}): boolean {
     if (
       value === null &&
       typeof condition === 'object' &&
-      !Object.keys(condition as Row).some((name) => name in operators)
+      !Object.keys(condition).some((name) => name in operators)
     )
       return false;
     if (

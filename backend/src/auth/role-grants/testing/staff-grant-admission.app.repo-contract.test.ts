@@ -200,6 +200,12 @@ beforeAll(async () => {
   await app.init();
 });
 
+// The throttle counts calls across cases: without this, the sixth list call
+// inside one second is answered 429 and the case depends on machine speed.
+beforeEach(async () => {
+  await prisma.rate_limit.deleteMany();
+});
+
 /** A person with one teacher role grant at a school and nothing else. */
 async function grantedTeacher(
   operator: string,

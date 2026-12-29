@@ -70,8 +70,11 @@ export function useCurrentRead<T extends object>(
   return { query, current: online && query.isSuccess && asked === period };
 }
 
-/** A server error does not say whether the write happened: it stays indeterminate. */
+/**
+ * FR-006: a 4xx refusal says nothing was written. A lost response, a timeout or
+ * any 5xx does not say: the write may have committed, so it is indeterminate.
+ */
 export function writeOutcomeUnknown(error: unknown): boolean {
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
-  return localePolicyResponseLost(error) || (status !== undefined && status >= 500);
+  return localePolicyResponseLost(error) || status === 408 || (status !== undefined && status >= 500);
 }

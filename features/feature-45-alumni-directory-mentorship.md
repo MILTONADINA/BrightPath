@@ -180,6 +180,15 @@ All operations are NestJS with class-validator DTOs (`forbidNonWhitelisted`), Sw
 
 Error contract: 400 validation (unknown filter field), 401, 404 (cross-scope or unpublished; also the response for a lookup of a hidden person), 409 (stale version), 422 (ineligible learner, conflict flag), 429. Response bodies never include match counts that differ from the disclosure policy. The existing `GET /alumni` list/search is deprecated behind the release guard for directory use and is re-pointed to the directory operation.
 
+### Who holds a directory or mentorship capability
+
+PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.
+
+- **AD-1 Stored named grant** PROVISIONAL: a person holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing.
+- **AD-2 One school** PROVISIONAL: the request names no school, so the capability admits only when exactly one school holds it. None, or more than one, is refused.
+- **AD-3 Grantable only** PROVISIONAL: `alumni.directory.export`, `mentorship.offer`, `mentorship.request` and `mentorship.participate` are not in the closed school-capability catalogue, so nobody holds them.
+- **AD-4 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. No second factor is passed, so `mentorship.inventory.approve` is not held.
+
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 
 Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `404 RELEASE.OPERATION.DISABLED`, and `503 RELEASE.AUTHORITY.UNAVAILABLE` only while the release authority is unavailable, decided O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.

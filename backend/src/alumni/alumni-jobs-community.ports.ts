@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Logger,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -9,6 +10,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { AlumniPolicyPorts } from './governed-policies/governed-policy.ports';
 import { DomainException, ErrorCode } from '../common/errors';
 import { requireTenantId } from '../common/require-tenant-id';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type {
   AlumniJobsCommunityCapability,
   AlumniJobsCommunityFlag,
@@ -199,8 +201,17 @@ export function replayOrRefuse<T extends { intent_digest: string }>(
 
 /** Tenant and principal from the authenticated request; never from the body. */
 export function alumniJcActorFrom(req: {
-  user?: { tenant_id?: string | null; sub?: string; userId?: string } | null;
+  user?: {
+    tenant_id?: string | null;
+    sub?: string;
+    userId?: string;
+    actorSub?: string | null;
+    impersonationSessionId?: string | null;
+  } | null;
 }): AlumniJcActor {
+  // `sub` is the impersonated person; their grants are never read.
+  if (isImpersonatedRequest({ user: req.user ?? undefined }))
+    throw new ForbiddenException();
   const userId = req.user?.sub ?? req.user?.userId;
   if (!userId) throw new UnauthorizedException();
   return { tenantId: requireTenantId(req.user?.tenant_id), userId };

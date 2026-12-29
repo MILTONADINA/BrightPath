@@ -125,14 +125,8 @@ function world() {
         archived_at: null,
       })),
     ),
-    user_roles: table(
-      people.map((user_id) => ({
-        id: randomUUID(),
-        user_id,
-        tenant_id: TENANT,
-        organization_id: ORG,
-      })),
-    ),
+    // Operator chain: no role label row exists; only access_grants admits.
+    user_roles: table(),
     $executeRaw: () => Promise.resolve(1),
     $queryRaw: (query: unknown) =>
       Promise.resolve(

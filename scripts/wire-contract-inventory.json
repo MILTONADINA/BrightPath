@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 485,
+    "fields": 486,
     "decimal": 200,
-    "date": 285,
-    "mappedFields": 35,
-    "mappings": 38,
+    "date": 286,
+    "mappedFields": 36,
+    "mappings": 39,
     "unmapped": 450,
-    "handlersWithResponseDto": 862
+    "handlersWithResponseDto": 874
   },
   "mapped": [
     {
@@ -154,6 +154,16 @@
       "dtoFile": "backend/src/disciplinary/dto/conduct-case-list.dto.ts",
       "projected": false,
       "handler": "backend/src/disciplinary/conduct/conduct-fair-process-read.controller.ts:44"
+    },
+    {
+      "model": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "dto": "EnrolmentExitView",
+      "property": "ended_on",
+      "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
     },
     {
       "model": "enrolment_memberships",
@@ -1274,13 +1284,6 @@
       "field": "effective_date",
       "kind": "Date",
       "serializer": "backend/src/staff/employment-appeal.helper.ts:106"
-    },
-    {
-      "model": "enrolment_membership_ends",
-      "table": "enrolment_membership_ends",
-      "field": "ended_on",
-      "kind": "Date",
-      "serializer": "backend/src/enrolment-create/enrolment-membership-list.service.ts:83"
     },
     {
       "model": "exam_sessions",

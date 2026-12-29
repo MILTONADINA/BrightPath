@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 507,
+      "random": 506,
       "signature": 17,
       "webcrypto": 49
     },
@@ -713,7 +713,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            48
+            49
           ]
         }
       ],
@@ -1171,7 +1171,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -7076,7 +7076,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            20
           ]
         }
       ],

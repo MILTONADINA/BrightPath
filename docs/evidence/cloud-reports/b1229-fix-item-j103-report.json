@@ -1,0 +1,110 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "b1229-fix-item-j103",
+  "why_partial": "Findings 1 and 2 are repaired. Finding 3 needs an owner answer: the current reading is marked PROVISIONAL in FR-024 and the counting is unchanged. The item is not Finished under the six-point bar.",
+  "base": {
+    "origin_dev": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+    "note": "Current dev was merged (not rebased). Newer than the heads named in the rules and the verdict."
+  },
+  "code_head": "173e814aef2eb96e6d3cf23ecbf86f5f762c4f3f",
+  "spec_map": [
+    {
+      "criterion": "Finding 1 (high): merge with dev, keep its school predicates, replace only the course count",
+      "clause": "FR-024, INV-TENANCY-013",
+      "test": "backend/src/university/university-vc-course-figure.spec.ts and .repo-contract.test.ts",
+      "red": "merged tree with dev's course count: 'Tests: 3 failed, 2 passed, 5 total'; repo-contract 'Tests: 6 failed, 6 total'",
+      "green": "'Tests: 5 passed, 5 total'; repo-contract 'Tests: 6 passed, 6 total' (before the finding 2 test changes)",
+      "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"
+    },
+    {
+      "criterion": "Finding 2 (medium): prove the school scope through the real route and RolesGuard",
+      "clause": "FR-024",
+      "test": "backend/src/university/university-vc-course-figure.repo-contract.test.ts :: GET /university/vc/stats course figure (institution-wide role; school-bound role; grant holder with no user_roles row refused)",
+      "red": "none: test-only repair of code that already existed",
+      "green": "repo-contract 'Tests: 9 passed, 9 total'",
+      "code": "backend/src/university/university.controller.ts getVCStats (unchanged from dev)"
+    },
+    {
+      "criterion": "Finding 3 (medium): 100-item publication against a whole-catalogue count",
+      "clause": "FR-024 against FR-021",
+      "test": "existing case 'counts only the current publication of each school and sums the schools' shows the replacement behaviour; no new test",
+      "red": "none: no behaviour changed",
+      "green": "not applicable",
+      "code": "features/feature-88-tertiary-registration.md FR-024, PROVISIONAL sentence"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/university/university-vc-stats-school-scope.spec.ts",
+      "old": "COUNTED includes university_courses; its count rejecting refuses the request",
+      "new": "COUNTED includes published_courses; the $queryRaw read rejecting refuses the request"
+    },
+    {
+      "file": "backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts",
+      "old": "each school's course figure is seeded as university_courses rows",
+      "new": "seeded as one current catalogue publication with that many course items; expected figures unchanged"
+    },
+    {
+      "file": "backend/src/university/university-vc-course-figure.spec.ts",
+      "old": "two cases overriding RolesGuard and calling the controller through Reflect.apply",
+      "new": "replaced by the HTTP cases in the repo-contract test; this file now holds 3 cases"
+    },
+    {
+      "file": "backend/src/university/university.controller.spec.ts",
+      "old": "merge conflict in one comment (FR-024 against INV-TENANCY-013)",
+      "new": "dev's comment taken; no assertion changed"
+    }
+  ],
+  "six_point_bar": {
+    "1": "yes for the read: GET /university/vc/stats over HTTP, real controller and RolesGuard",
+    "2": "yes for the read with a stored user_roles holder; a holder of access_grants only is refused",
+    "3": "not applicable: no capability id added",
+    "4": "no: the admitted callers in the test hold user_roles labels seeded directly",
+    "5": "yes, pre-existing (verdict: useRoleNavigation/nav-academic.ts:160; not rechecked)",
+    "6": "no: no product writer of tertiary_registration_policies was found in backend/src, and a course draft requires one"
+  },
+  "missing_bindings": [
+    "GET /university/vc/stats has @Roles only and no school-grant door, so an operator-chain person with access_grants rows only gets 403 'No roles assigned to this user'. Adding a door would widen admission and was not done."
+  ],
+  "owner_questions": [
+    "QUESTION: is one catalogue publication the school's whole current catalogue, or a batch? Default taken (PROVISIONAL in FR-024): whole catalogue, as the write path has it. Consequence: a school's figure cannot exceed 100 (courses and programmes share the cap), and a second batch replaces the first."
+  ],
+  "design_choices": [
+    "The earlier builder report's statement that course drafting binds DenyAll is out of date on this dev head: university.module.ts binds StoredTertiaryCapabilityGrants.",
+    "The route test is in the existing repo-contract file, on PGlite over the migration chain, so role rows and publications are stored rows. Services not on the route's path are empty providers.",
+    "Order: the spec row for finding 3 was written after the code and tests of findings 1 and 2, which needed no spec change."
+  ],
+  "commits": [
+    "580973939c merge dev (course read resolved to dev's)",
+    "bf7990115e fix: published course count inside dev's school-scoped statistics",
+    "3538eaca41 test: real route; FR-024 provisional reading",
+    "c7f837723e merge dev again",
+    "173e814aef test: comment on doubles",
+    "plus this report"
+  ],
+  "checks": {
+    "run_on": "c7f837723e; later commits change one test comment (suite rerun, 9 passed) and this report",
+    "specs": {
+      "university-vc-course-figure.spec.ts": "Tests: 3 passed, 3 total",
+      "university-vc-course-figure.repo-contract": "Tests: 9 passed, 9 total",
+      "university-vc-stats-school-scope.spec.ts": "Tests: 8 passed, 8 total",
+      "university-vc-stats-school-scope.repo-contract": "Tests: 8 passed, 8 total",
+      "university.controller.spec.ts": "Tests: 215 passed, 215 total",
+      "university.service.spec.ts": "Tests: 88 passed, 88 total",
+      "university-request-identity.controllers.spec.ts": "Tests: 38 passed, 38 total"
+    },
+    "tsc --noEmit --incremental false": "exit 0",
+    "[36]": "PASS: 673 Flutter test files — 0 orphans (exit 0)",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8806 files; PASS",
+    "[44]": "both checkers: PASS",
+    "unbounded-queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "migration_numbers_used": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Finding 3 owner answer.",
+    "No mutant proof, no Docker, real PostgreSQL, staging or browser run; no other gate section.",
+    "university-vc-stats-school-scope.spec.ts (dev's) still overrides RolesGuard in two route cases; outside this repair."
+  ]
+}

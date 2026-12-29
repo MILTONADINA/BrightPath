@@ -109430,7 +109430,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:158",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:159",
       "column": 26,
       "source_path": "/enrollments/batches",
       "expression": "backendApi.post<LearnerBatchSummary>(BASE, input, {",
@@ -109438,7 +109438,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:155"
+        "apps/portal/src/lib/api/learner-batches.ts:156"
       ],
       "allowlist_reason": null
     },
@@ -109451,7 +109451,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:183",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:184",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/commit",
       "expression": "backendApi.post<LearnerBatchSummary>(",
@@ -109459,7 +109459,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:178"
+        "apps/portal/src/lib/api/learner-batches.ts:179"
       ],
       "allowlist_reason": null
     },
@@ -109472,7 +109472,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
@@ -109480,7 +109480,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -109493,7 +109493,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
@@ -109501,7 +109501,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -109514,7 +109514,7 @@
       "requirement_id": "BP-BLUEPRINT-0472-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
@@ -109522,7 +109522,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -109535,7 +109535,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:202",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:203",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/items",
       "expression": "backendApi.get<LearnerBatchItemPage>(`${BASE}/${batchId}/items`, {",
@@ -109543,7 +109543,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/RosterBatchOutcomeTable.tsx:46",
-        "apps/portal/src/lib/api/learner-batches.ts:197"
+        "apps/portal/src/lib/api/learner-batches.ts:198"
       ],
       "allowlist_reason": null
     },
@@ -109556,7 +109556,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:212",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:213",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/cancel",
       "expression": "backendApi.post<LearnerBatchSummary>(",
@@ -109564,7 +109564,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:208"
+        "apps/portal/src/lib/api/learner-batches.ts:209"
       ],
       "allowlist_reason": null
     },
@@ -109577,7 +109577,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:226",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:227",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/items/{*}/supersede",
       "expression": "backendApi.post<LearnerBatchSupersession>(",
@@ -109585,7 +109585,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/RosterBatchSupersedeDialog.tsx:55",
-        "apps/portal/src/lib/api/learner-batches.ts:221"
+        "apps/portal/src/lib/api/learner-batches.ts:222"
       ],
       "allowlist_reason": null
     },

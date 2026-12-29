@@ -47,6 +47,30 @@ function firstDifference(tracked, generated) {
   return 'Generated and tracked byte lengths differ.';
 }
 
+const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
+
+/** Each `{name}` of a path key that an operation under it never declares. */
+function undeclaredPathParameters(spec) {
+  const document = JSON.parse(spec);
+  const resolved = (parameter) =>
+    parameter.$ref
+      ? (document.components?.parameters?.[parameter.$ref.split('/').pop()] ?? {})
+      : parameter;
+  return Object.entries(document.paths ?? {}).flatMap(([path, item]) =>
+    HTTP_METHODS.filter((method) => item[method]).flatMap((method) => {
+      const declared = new Set(
+        [...(item.parameters ?? []), ...(item[method].parameters ?? [])]
+          .map(resolved)
+          .filter((parameter) => parameter.in === 'path')
+          .map((parameter) => parameter.name),
+      );
+      return [...path.matchAll(/\{([^}]+)\}/g)]
+        .filter(([, name]) => !declared.has(name))
+        .map(([placeholder]) => `${method.toUpperCase()} ${path}: ${placeholder}`);
+    }),
+  );
+}
+
 export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
   const backendRoot = resolve(repoRoot, 'backend');
   const trackedSpec = resolve(backendRoot, 'openapi.json');
@@ -149,6 +173,15 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
       throw new Error(
         'backend/openapi.json is stale. Run: cd backend && npm run swagger:export\n' +
           firstDifference(tracked, generated),
+      );
+    }
+
+    const undeclared = undeclaredPathParameters(tracked);
+    if (undeclared.length > 0) {
+      throw new Error(
+        'backend/openapi.json has path parameters with no in:path declaration ' +
+          '(add @ApiParam or a typed @Param):\n  ' +
+          undeclared.join('\n  '),
       );
     }
 

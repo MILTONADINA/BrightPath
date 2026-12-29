@@ -1,0 +1,44 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The two repairs in ba672f15c1...e4db478bc0 only. This is not a verdict on the J090 build underneath them, and not a merge clearance.",
+  "head": "e4db478bc07d25eac1d8b1cbc9b36e697ab43947",
+  "findings": [
+    {
+      "file": "backend/src/boarding/boarding-diet-limit-summary.helper.ts",
+      "line": 30,
+      "clause": "features/feature-06-boarding.md FR-014 DL-5; CLAUDE.md 'Paginate ALL list endpoints (max 100 per page)'",
+      "severity": "low",
+      "command": "git diff ba672f15c1...e4db478bc0 -- backend/src/boarding",
+      "last_line": "read, not a test result",
+      "what": "No limit is dropped, but the response is now one uncapped array built by one statement per 100 distinct limits, with no shared snapshot. A limit declared during a read that sorts before a page already read appears on the next load only. The repair brief allows paging through every row and the builder recorded the choice. No change required for this item."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Repair 1: the kitchen summary never drops a learner (FR-014 DL-5)",
+      "result": "PROVEN",
+      "command": "pnpm --filter backend exec jest src/boarding/boarding-diet-limit-summary.pglite.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 3 passed, 3 total (suite summary)",
+      "reading": "Keyset on lower(diet_limit), compared and ordered on the same expression, loops until a short page; a failed page rejects the whole read. Tenant predicate on both tables, school predicate and learner-school match are unchanged. The 101-learner case has 102 groups, so it crosses a page. Under the old 'count DESC, type ASC LIMIT 100' the text 'no peanuts' sorts after every 'allergy NNN' and would be cut (established by reading, not rerun on the base). The portal dashboard maps the whole array without slicing."
+    },
+    {
+      "criterion": "Repair 2: FR-003 accepts a withheld family and nothing else; PROVISIONAL row written",
+      "result": "PROVEN",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 2 passed, 2 total (suite summary)",
+      "reading": "A missing binding is excused only if the unrestricted build routes it from a controller or legacy handler of a family that is not admitted and has no controller or handler routed in the release build. An unknown owner, an admitted family, a partly built family and no family all still report, and the second case shows each. No route is listed or baselined. The spec row is marked PROVISIONAL and the question is in owner_questions. No file under docs/product, backend/openapi.json, packages, scripts or the release catalogue changed."
+    }
+  ],
+  "checks": {
+    "type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8280 backend files, 1698 findMany calls, zero unbounded",
+    "god_files": "PASS: 8232 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The J090 build below ba672f15c1 was not reviewed. Its report (docs/evidence/cloud-item-j090-report.json) is PARTIAL: red census suites and stale generated files waiting on a joiner. Not rerun here, so this head is not shown to be mergeable.",
+    "The builder's red output for both repairs was not reproduced on the base.",
+    "backend/src/boarding/boarding-catering.service.spec.ts also calls the dietary read; not a spec test of this item, so read only. Its mocks return short pages, which end the loop.",
+    "No gate sections, ratchets, sweeps, mutants, probes, Docker or browser checks (owner order of 05:45, 12-23).",
+    "Outside this piece: BoardingCateringService.listInventory cuts at LIMIT 500 without saying so (also noted by the builder)."
+  ]
+}

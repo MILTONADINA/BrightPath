@@ -20,6 +20,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { USER_ROLES } from '@/lib/constants/roles';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { prodConsole } from '@/lib/production-logger';
+import { RoleChangeUnconfirmed } from './RoleChangeUnconfirmed';
+import { RolesOnRecord } from './RolesOnRecord';
+import { useRoleChangeOutcome } from './useRoleChangeOutcome';
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
@@ -58,13 +61,19 @@ export function ManageRolesDialog(props: ManageRolesDialogProps) {
 function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: ManageRolesDialogProps) {
   const queryClient = useQueryClient();
   // Ticks, with the read they were made on.
-  const [draft, setDraft] = useState<{ base: string[]; roles: string[] } | null>(null);
+  const [draft, setDraft] = useState<{
+    base: string[];
+    roles: string[];
+    saveFailed?: boolean;
+  } | null>(null);
+  const outcome = useRoleChangeOutcome(userId, open);
 
   // Fetch current roles
   const {
     data: currentRoles,
     isLoading,
     isError,
+    isFetching,
     error,
     isSuccess,
     fetchStatus,
@@ -106,12 +115,14 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     mutationKey: saveKey,
     mutationFn: async ({ userId, organizationId, roles }: RoleSave) => {
       await withStepUp('ROLE_GRANT', () =>
-        backendApi.put(`/user-roles/${userId}`, {
-          roles,
-          organization_id: organizationId,
-        })
+        backendApi.put(
+          `/user-roles/${userId}`,
+          { roles, organization_id: organizationId },
+          { ownOutcomeNotice: true }
+        )
       );
     },
+    onMutate: outcome.reset,
     onSuccess: () => {
       toast.success('Roles updated successfully');
     },
@@ -126,6 +137,9 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     },
     onError: (err: unknown) => {
       prodConsole.error('Error updating roles:', err);
+      setDraft((failed) => failed && { ...failed, saveFailed: true });
+      // The reads are refreshed by onSettled, so only the notice is set here.
+      if (outcome.handleUnknown(err, [])) return;
       const message = err instanceof Error ? err.message : 'Failed to update roles';
       toast.error(message);
     },
@@ -137,7 +151,7 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
       if (!currentRoles) return;
       const newRoles = checked ? [...selectedRoles, role] : selectedRoles.filter((r) => r !== role);
 
-      setDraft({ base: currentRoles, roles: newRoles });
+      setDraft((prior) => ({ saveFailed: prior?.saveFailed, base: currentRoles, roles: newRoles }));
     },
     [selectedRoles, currentRoles]
   );
@@ -158,23 +172,8 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     }
   }, [pendingRoles, updateRolesMutation, userId, organizationId, onOpenChange]);
 
-  // Cancel and reset
-  const handleCancel = useCallback(() => {
-    setDraft(null);
-    onOpenChange(false);
-  }, [onOpenChange]);
-
-  // Escape and a backdrop click arrive here; unsaved ticks do not outlive them.
-  const handleOpenChange = useCallback(
-    (newOpen: boolean) => {
-      setDraft(null);
-      onOpenChange(newOpen);
-    },
-    [onOpenChange]
-  );
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Manage Staff Roles</DialogTitle>
@@ -215,8 +214,13 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
           </Box>
         )}
 
+        <RoleChangeUnconfirmed show={outcome.unconfirmed} />
+        {draft?.saveFailed && currentRoles && !isError && (
+          <RolesOnRecord roles={currentRoles} isReading={isFetching} />
+        )}
+
         <DialogFooter sx={{ gap: 1 }}>
-          <Button variant="outline" onClick={handleCancel} disabled={isSaving}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!hasChanges || isSaving || !isFresh}>

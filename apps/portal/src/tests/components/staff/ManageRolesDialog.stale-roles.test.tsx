@@ -185,7 +185,7 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('locks the boxes and Save on a reopen until the fresh roles arrive', async () => {
@@ -278,7 +278,7 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('reads the roles again when a late save fails after the server applied it', async () => {
@@ -300,6 +300,6 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 });

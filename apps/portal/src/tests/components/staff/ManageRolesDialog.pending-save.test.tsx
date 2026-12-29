@@ -139,7 +139,7 @@ describe('ManageRolesDialog keeps a pending save with its own person (BM-048)', 
     expect(backendApi.put).toHaveBeenCalledWith('/user-roles/user-a', {
       roles: ['teacher', 'admin'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('keeps a person locked while their own save is pending, after another was opened', async () => {

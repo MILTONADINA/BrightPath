@@ -204,6 +204,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { SignupIntegrationModule } from './signup-integration/signup-integration.module';
 import { CommercialPolicyModule } from './commercial-policies/commercial-policy.module';
+import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
   imports: [
@@ -418,6 +419,7 @@ import { CommercialPolicyModule } from './commercial-policies/commercial-policy.
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    WaveA2WiringModule,
   ],
   controllers: [AppController],
   providers: [

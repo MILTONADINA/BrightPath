@@ -345,8 +345,10 @@ export async function domainProof(t, domain) {
     // 170 + two own-session reads, tenant restrict/lift and journey signal read.
     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
-    // Self sign-up (measured): 185 = dev's 179 + the six sign-up entries.
-    assert.equal(census.operations.length, 185);
+    // 189 = 179 (approver naming) + the school capability grant routes' two + wiring wave a2's eight, all disabled;
+    // 333 tables measured by preflight-g3-4-census.mjs --write.
+    // Self sign-up and wave a2 joined (measured): 189 + the six sign-up entries.
+    assert.equal(census.operations.length, 195);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
@@ -359,10 +361,8 @@ export async function domainProof(t, domain) {
     // docs/evidence/b85-four-reds/measure.mjs. Relative to 2259dfdf57's 307,
     // 86ec3c0dc9 reaches stock_reservations and f72f82cb42's own-session and
     // journey-signal bindings reach eight existing tables; see measure.log.
-    // Self sign-up (measured): 340 = dev's 318 + the 22 sign-up tables the six entries
-    // reach. Twelve have no tenant_id: the census refuses them as unclassified until the
-    // reviewed control-plane allowlist entries exist (measured with them in place).
-    assert.equal(census.tables.length, 340);
+    // Self sign-up and wave a2 joined: measured with the sign-up control-plane allowlist entries, still pending, in place.
+    assert.equal(census.tables.length, 356);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

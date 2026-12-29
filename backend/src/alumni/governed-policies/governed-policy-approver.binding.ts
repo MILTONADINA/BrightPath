@@ -1,0 +1,32 @@
+import { APPROVER_FAMILIES } from '../../approver-grants/approver-families';
+import type { NamedApproverService } from '../../approver-grants/named-approver.service';
+import {
+  REFUSED_ALUMNI_POLICY_PORTS,
+  type AlumniPolicyPorts,
+} from './governed-policy.ports';
+
+/** The families this module may ask for; no other listed family is reachable. */
+const ALUMNI_FAMILIES: ReadonlySet<string> = new Set([
+  'alumni.quiet_hours',
+  'alumni.directory_disclosure',
+  'alumni.cost_owner',
+]);
+
+/**
+ * Binds only the approver question to the school-named grant (feature 47
+ * FR-007). Admission, preparer capability and acting school belong to other
+ * owners and keep refusing. A family not yet on the closed list is refused
+ * here, so it never reaches the adapter as an unknown family.
+ */
+export function alumniPolicyPorts(
+  named: Pick<NamedApproverService, 'isNamedApprover'>,
+): AlumniPolicyPorts {
+  return {
+    ...REFUSED_ALUMNI_POLICY_PORTS,
+    isNamedApprover: (schoolOrInstitutionId, family, personId, tx) =>
+      ALUMNI_FAMILIES.has(family) &&
+      APPROVER_FAMILIES.some((listed) => listed === family)
+        ? named.isNamedApprover(schoolOrInstitutionId, family, personId, tx)
+        : Promise.resolve(false),
+  };
+}

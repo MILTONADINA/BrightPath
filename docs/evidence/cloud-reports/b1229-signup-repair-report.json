@@ -259,5 +259,95 @@
     "not_done": [
       "current origin/dev not merged and sections [36], [43], [44] not run: the brief limits this session to F2, its test file, the type check and the two required checks"
     ]
+  },
+  "repair_f1": {
+    "verdict": "PARTIAL",
+    "why_partial": "F1 is built and its tests pass in the practice runtime. The operator routes that publish the price list are not mounted (PlatformPricingModule is not imported), so a running application has no approved version and sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE. The read route has no clause id and the OpenAPI projections are not regenerated.",
+    "spec_map": [
+      {
+        "criterion": "with no approved published version sign-up answers a stable error",
+        "clause": "INV-AUTHZ-554",
+        "test": "node --test deploy/selfhost/practice/signup-integration/served-journey.test.mjs 'F1 AC1 with no approved published version the route refuses before the provider'",
+        "red": "none: passed before the code, because the old default binding refused everything",
+        "green": "ok 3",
+        "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts"
+      },
+      {
+        "criterion": "a new school gets terms equal to the published version",
+        "clause": "INV-AUTHZ-554",
+        "test": "node --test deploy/selfhost/practice/signup-integration/served-journey.test.mjs 'F1 AC2 a new school gets the terms of the published version'",
+        "red": "not ok 4: expected: 200, actual: 503",
+        "green": "ok 4",
+        "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts"
+      },
+      {
+        "criterion": "the owner of record reads only their own school offer",
+        "clause": "clause id needed (backend/src/signup-integration/signup-school-offer.controller.ts)",
+        "test": "node --test deploy/selfhost/practice/signup-integration/served-journey.test.mjs 'F1 AC3 the owner of record reads only their own school offer'",
+        "red": "not ok 10: expected 200 \"OK\", got 404 \"Not Found\"",
+        "green": "ok 10",
+        "code": "backend/src/signup-integration/signup-school-offer.service.ts"
+      }
+    ],
+    "final_runs": {
+      "served journey (after merging dev e7b44ea5a9)": "# pass 18, # fail 0",
+      "signup-release-refusal / ceremony-mount / port-bindings / signup.entries specs (same head)": "16 / 6 / 7 / 7 passed",
+      "pre-school, safeguards composition, pending-registration, price-list service and module specs (before that merge)": "14 / 8 / 20 / 17 / 1 passed",
+      "backend tsc": "exit 0",
+      "[36]": "PASS: 673 Flutter test files, 0 orphans",
+      "[43]": "PASS (applied-schema deps 0/0/0)",
+      "[44]": "PASS, PASS",
+      "unbounded-queries": "PASS: 8521 backend files, 1743 findMany calls, zero unbounded",
+      "god-files": "PASS: 8342 source files scanned with four per-tree floors"
+    },
+    "six_points_P8_61": {
+      "1": "holds: POST /practice/signup/school and GET /practice/school-offer",
+      "2": "holds in the practice runtime: the founder is written by the sign-up chain. SupabaseGuard stood in for the session; the offer test runs SchoolReadOnlyGuard, SubscriptionGuard and MfaPolicyGuard, not the whole AppModule chain",
+      "3": "not applicable: no screen",
+      "4": "holds for the school and its founder grant. Price versions were written by the product database functions (draft, then a second actor approves), not through the unmounted operator routes",
+      "5": "does not hold: no screen",
+      "6": "does not hold: no mounted route publishes a price version"
+    },
+    "merge_findings": [
+      "The branch had deleted its copy of the price list; dev had not changed some of those files, so merging dropped them with no conflict. Restored from dev: backend/src/platform-pricing/postgres-pricing.adapter.ts and five Prisma models (platform_price_list_versions, platform_region_map_versions, platform_trial_term_versions, platform_pricing_publications, platform_accepted_quotes)",
+      "TRIAGE_SHA256 in scripts/check-tenancy-invariants.mjs re-measured from the merged triage file (296 rows)",
+      "operation-catalogue.json, the security inventories and the wire-contract inventory were regenerated to resolve merge conflicts"
+    ],
+    "changed_assertions": [
+      "signup-port-bindings.spec.ts: module binds useValue refusingSignupTrialTerms -> useFactory priceListSignupTrialTerms over ApprovedPriceReader",
+      "signup-release-refusal.spec.ts: held terms source is the refusing default -> price-list source with ApprovedPriceReader; offer refusal reads 1 query -> 2; six routes -> seven",
+      "signup-ceremony-mount.spec.ts: two controllers, 6 entries -> three, 7",
+      "signup.entries.spec.ts: 6 entries -> 7; one more mounted binding and one more row on the proposed id",
+      "served-journey.test.mjs: published-terms double -> the module's binding over the approved price list; 'no effective published terms' moved the double's date -> nothing approved; school B now in UG, a new founder-n carries the duplicate-name flag, trial claims 3 -> 4; unpublished and unknown countries are real region-map versions"
+    ],
+    "design_choices": [
+      "The offer is the school's stored trial terms plus the approved price of its country's region, copied as strings; no amount is computed and no student count is read",
+      "ApprovedPriceReader.require() takes an optional connection so sign-up reads inside the school transaction and takes no second pool connection",
+      "ApprovedPriceReader is provided directly by SignupIntegrationModule; importing PlatformPricingModule would mount operator routes",
+      "The catalogue row signup.school-offer.read cites the pending BP-TENANT-SELF-SIGNUP-001, is release-pending, and is on the PENDING_REGISTRATION list; no release list names it"
+    ],
+    "owner_questions": [
+      "PROVISIONAL: the offer shows the price version in force when it is read, not the version recorded at sign-up (it moves no money)",
+      "PROVISIONAL: an operator-approved school offer (FR-034) is not returned by this route"
+    ],
+    "join_steps": [
+      "Regenerate backend/openapi.json, the shared and Dart projections for GET /practice/school-offer (not done; openapi-freshness will be red)",
+      "Re-measure the route and operation count pins (G5.5, G3.4) for one new route (not run)",
+      "Mount the price list operator routes (their owner; BM-215) so a version can be published through the product",
+      "Give the school offer read a clause id",
+      "check-tenancy-invariants.mjs still reports four triage citations that do not name their query (reported earlier on dev)"
+    ],
+    "migration_numbers_needed": 0,
+    "not_done": [
+      "No portal screen or menu entry for the offer",
+      "Other gates, whole suites, the two-connection PostgreSQL proof and deploy/selfhost/practice/signup-integration/journey.test.mjs not run"
+    ],
+    "commits": [
+      "508356c58e",
+      "3b34f42b3b",
+      "37838a49f7",
+      "dc721524bf",
+      "646db9abd7"
+    ]
   }
 }

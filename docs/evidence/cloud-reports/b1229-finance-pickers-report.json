@@ -80,6 +80,9 @@
   "repairs": [
     {
       "finding": "F1 (HIGH), cloud-verify-b1229-finance-pickers-32d83c",
+      "head": "97a6aa8425",
+      "owner_questions": [{"question": "Until year and grade names can be read, are the publish time and a truncated-id reference enough to tell versions apart? The reference appears on no other screen, so it separates rows but cannot be matched to a grade.", "default_taken": "Yes: both are shown, nothing else changed, and issuing works as before."}],
+      "notes": ["Prettier rewrapped lines of ObligationIssuePage.tsx that were not otherwise changed; the change in behaviour is confined to VersionPreview."],
       "verdict": "DONE",
       "spec_map": [
         {

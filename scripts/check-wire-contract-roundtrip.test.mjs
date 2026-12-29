@@ -250,7 +250,9 @@ function renamed(renames, {
     dmmfModels: [
       { name: 'ledger', dbName: null, fields: [dateField('effective_to')] },
       { name: 'intents', dbName: null, fields: [dateField('answered_effective_to'), dateField('expires_on')] },
-      { name: 'versions', dbName: null, fields: [dateField('effective_to'), dateField('effective_from')] },
+      { name: 'versions', dbName: null, fields: [dateField('effective_to'), dateField('effective_from'),
+        { name: 'rule_ref', kind: 'scalar', type: 'String', isRequired: true, isList: false },
+        { name: 'posted_at', kind: 'scalar', type: 'DateTime', isRequired: true, isList: false }] },
     ],
     schemaText: 'model intents {\n  answered_effective_to DateTime? @db.Date\n  expires_on DateTime? @db.Date\n}\nmodel ledger {\n  effective_to DateTime? @db.Date\n}\nmodel versions {\n  effective_to DateTime? @db.Date\n  effective_from DateTime? @db.Date\n}\n',
     openapi: { components: { schemas: { ViewDto: { properties: Object.fromEntries(props.map((n) => [n, { type: 'string', format: 'date' }])) } } } },
@@ -403,3 +405,26 @@ for (const flag of ['--write', '--update']) {
     assert.deepEqual(sealed(), before);
   });
 }
+
+test('rename fails on an undeclared same-name column of any type', () => {
+  for (const column of ['rule_ref', 'posted_at']) {
+    const out = renamed([{ ...RENAME, published_as: column }], { read: BOTH, dtoProps: [column] });
+    renameFails(out, `also published by versions.${column}, which the entry does not declare`);
+  }
+});
+
+test('rename passes a declared column outside the inventory with its true type', () => {
+  const entry = { ...RENAME, published_as: 'rule_ref', also_published_by: [{ column: 'versions.rule_ref', type: 'String' }] };
+  const out = renamed([entry], { read: BOTH, dtoProps: ['rule_ref'] });
+  assert.deepEqual(out.failures.filter((f) => f.includes('rename')), []);
+});
+
+test('rename fails on a co-claimant declared with a wrong type or in the wrong form', () => {
+  const declare = (published, co) => renamed(
+    [{ ...RENAME, published_as: published, also_published_by: [co] }], { read: BOTH, dtoProps: [published] });
+  renameFails(declare('rule_ref', { column: 'versions.rule_ref', type: 'Int' }), 'versions.rule_ref is String, the entry records Int');
+  renameFails(declare('rule_ref', 'versions.rule_ref'), 'versions.rule_ref is outside the inventory and must be declared with its type String');
+  renameFails(declare('effective_to', { column: 'versions.effective_to', type: 'DateTime' }), 'versions.effective_to is a Decimal/@db.Date column and must be declared by name');
+  renameFails(declare('rule_ref', { column: 'versions.gone', type: 'String' }), 'declares versions.gone, which does not publish');
+  renameFails(declare('rule_ref', { column: 'versions.rule_ref' }), 'lacks also_published_by');
+});

@@ -61,6 +61,7 @@
   },
   "not_done": [
     "No real-PostgreSQL run (PGlite only).",
+    "Not merged or tested with a newer dev: the rules file moved dev to 76dd5762a5 during this run; the pinned head was judged.",
     "The builder's related 76 suites (1923 tests) and the combination mutant were not re-run.",
     "The unchanged parts of the c85ffb3d53 diff were not re-judged.",
     "Work was done in a second git worktree: a local hook refused `git checkout -b`."

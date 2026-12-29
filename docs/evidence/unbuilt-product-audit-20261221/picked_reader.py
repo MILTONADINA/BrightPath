@@ -21,7 +21,7 @@ def doubts(facts, sources, product):
     pickers = {p for p, code in product.items()
                if not p.startswith(RESTORE) and PICKS.search(code) and INSERTS.search(code)}
     around = pickers | {p for p, code in product.items() if imports(p, code) & pickers}
-    for path in around:
+    for path in sorted(around):
         for name, model in facts.known.items():
             m = re.search(r"""['"](?:""" + re.escape(name) + '|' + re.escape(model['table']) + r""")['"]""",
                           product[path])

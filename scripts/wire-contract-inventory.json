@@ -4,7 +4,7 @@
     "decimal": 200,
     "date": 286,
     "mappedFields": 36,
-    "mappings": 39,
+    "mappings": 41,
     "unmapped": 450,
     "handlersWithResponseDto": 874
   },
@@ -164,6 +164,26 @@
       "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
       "projected": false,
       "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
+    },
+    {
+      "model": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "ended_on",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
+    },
+    {
+      "model": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
     },
     {
       "model": "enrolment_memberships",

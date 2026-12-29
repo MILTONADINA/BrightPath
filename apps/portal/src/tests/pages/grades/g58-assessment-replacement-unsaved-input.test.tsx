@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-// No current school: the assigned-assessment picker is absent; these cases use the typed id.
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => null }),
-}));
 import GradeEntry from '@/pages/grades/GradeEntry';
 import { renderWithLeaveProbe } from '@/tests/components/unsaved-input/guarded-screen-harness';
 

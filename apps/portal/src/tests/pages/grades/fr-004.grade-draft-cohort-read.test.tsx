@@ -16,10 +16,6 @@ import {
   type GradeDraftCohort,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-drafts';
-// No current school: the assigned-assessment picker is absent; these cases use the typed id.
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => null }),
-}));
 import GradeEntry from '@/pages/grades/GradeEntry';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));

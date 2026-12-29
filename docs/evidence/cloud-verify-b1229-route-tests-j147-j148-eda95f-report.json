@@ -7,8 +7,8 @@
     "CLOSED - repaired finding 1 (HIGH, admitted holder had a user_roles row): the caller holds only access_grants rows; the one user_roles seed is the GRANTEE's (backend/src/attendance/tertiary-grant-and-rule.route.spec.ts:182-186); see finding M1 for that row.",
     "CLOSED - repaired finding 2 (MEDIUM, grant-only holder refused): backend/src/attendance/tertiary-named-route.guard.ts:38-86 admits the holder; membership is judged by the approver-grants reader, identical to dev (backend/src/approver-grants/approver-grants-read.helper.ts schoolMember).",
     "HOLDS - report claim: a caller with any role row is judged by RolesGuard as before (backend/src/attendance/tertiary-named-route.guard.ts:56, :38).",
-    "HOLDS - report claim: approver-grants, backend/src/auth and feature-30 are identical to merged dev (git diff 9b8518a900..head on those paths is empty).",
-    "HOLDS - report claim: merge 97e08426a9 kept both sides in release-catalogue.entries.ts; its other hand edit is in the route spec's database double (git show --remerge-diff).",
+    "HOLDS - report claim: approver-grants, backend/src/auth and feature-30 are identical to the merged dev 9b8518a900 (empty diff). Dev has since moved to 58f36fce26, where backend/src/auth/role-grants/school-capability.catalogue.ts differs; not reviewed.",
+    "HOLDS - report claim: merge 97e08426a9 kept both sides in release-catalogue.entries.ts and, against the automatic merge, dropped the builder's hunks in four approver-grants files and feature-30, deleted approver-grants-grant-only-member.spec.ts and widened the route spec's database double (git show 97e08426a9 --remerge-diff).",
     "HOLDS - report claim: only the report follows last code commit 27358751b7 (git diff --stat 27358751b7 eda95fcc17).",
     "HOLDS - report claim: the ratchet 44 marker is on a spec that enumerates source folders for thrown codes (backend/src/common/errors/error-contract-wave-f.spec.ts:5, :24-64); check-behavioural-proofs and check-cross-surface-source-proofs both end PASS.",
     "HOLDS - report claim: route spec 'Tests: 2 passed, 2 total'; capability-grants controller spec 4 passed; policy-rules controller spec 2 passed; tsc --noEmit --incremental false exit 0.",
@@ -16,7 +16,9 @@
     "HOLDS - another school, read: actor school comes from the granted schools (backend/src/attendance/attendance-configured-session-read.helper.ts:37-80) and every grant and rule read and write carries tenant_id and organization_id (backend/src/attendance/tertiary-grant-lifecycle.service.ts:49-50,145-146; tertiary-grant-revoke.helper.ts:59-60; tertiary-rule-lifecycle.service.ts:47-48,113-114; tertiary-rule-publish.helper.ts:70-71).",
     "HOLDS - another school, over the real route (temporary spec, deleted, not committed): school B role grant with school A nomination gives 409 TERTIARY.POLICY.MISSING naming only school B on list and publish; also nominated at B gives list 200 empty and publish of school A's draft 404 with the draft unchanged; ?organization_id=A gives 404 'School not found'; a foreign x-tenant-id gives 403.",
     "HOLDS - sign-in and tenant checks on the new path: liveness falls through to RolesGuard's refusal, supplied-tenant and named-school checks run (backend/src/attendance/tertiary-named-route.guard.ts:49-77); impersonation by actorSub alone is refused downstream (backend/src/approver-grants/named-approver.service.ts:71).",
-    "HOLDS - no shared permission check is weaker than on dev: backend/src/auth is unchanged; the new guard is used on two controllers that dev does not have (backend/src/attendance/tertiary-capability-grants.controller.ts:52-56, tertiary-policy-rules.controller.ts:52-56), both behind the development/test-only runtime guard."
+    "HOLDS - no shared permission check is weaker than on dev: backend/src/auth is unchanged; the new guard is used on two controllers that dev does not have (backend/src/attendance/tertiary-capability-grants.controller.ts:52-56, tertiary-policy-rules.controller.ts:52-56), both behind the development/test-only runtime guard.",
+    "HOLDS - report claim: section 36 passes ('PASS: 672 Flutter test files - 0 orphans') and section 43 passes (check-applied-schema-deps: 0 unapplied, PASS).",
+    "HOLDS - report claim: no script or baseline was edited (git diff --name-only 9b8518a900 head -- scripts .semgrep-baseline .github is empty)."
   ],
   "findings": [
     {
@@ -25,7 +27,7 @@
       "title": "J147 cannot name a grant-only staff member as grantee: membership is read from user_roles labels only",
       "file": "backend/src/attendance/tertiary-grant-lifecycle.service.ts",
       "line": "69-75",
-      "what": "A grantee whose school membership is a current SCHOOL role grant gets 404 TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND (reproduced over the real route with the grantee's user_roles row removed and a teacher role grant added). The rules name service-level lookups that decide from label rows; an operator-chain person has only access_grants rows. Invitation acceptance on POST /identity/invitations/accept writes a grant and no label (backend/src/identity/identity-invitations.controller.ts:60) and the legacy acceptance that wrote a label is disabled (backend/src/onboarding/onboarding-invitations.controller.ts:86-98). The generic role routes need an ADMIN label (backend/src/users/user-roles.controller.ts:46-52). The route spec passes only by seeding that label (tertiary-grant-and-rule.route.spec.ts:182). The repair report lists this under not_done; it fails closed and discloses nothing, but J147 does not work for its intended grantees.",
+      "what": "A grantee whose school membership is a current SCHOOL role grant gets 404 TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND. Reproduced over the real route with a temporary spec (deleted, not committed): the grantee's user_roles row removed and a teacher role grant added. The rules name service-level lookups that decide from label rows, say an operator-chain person has only access_grants rows, and say role labels are written only for a self-signed-up founder. Invitation acceptance writes a grant (backend/src/auth/role-grants/role-grant-invitation.ports.ts:53,72 then role-grant-issue.helper.ts:123); the legacy acceptance that wrote a label is disabled (backend/src/onboarding/onboarding-invitations.controller.ts:86-98). The generic role routes need an ADMIN label (backend/src/users/user-roles.controller.ts:46-52; backend/src/auth/roles-contexts.controller.ts:71-74). The route spec passes only by seeding that label (tertiary-grant-and-rule.route.spec.ts:182). The repair report lists this under not_done. It fails closed and discloses nothing, but J147 does not work for such grantees.",
       "fix": "Judge the grantee with the same staff-membership reader the approver grants use (schoolMember), inside the same transaction; add the grant-only grantee case to the route spec and drop the seeded label."
     }
   ],
@@ -37,7 +39,7 @@
     "Wave f catalogue rows still name the gate role-guard for these six routes."
   ],
   "six_points": {
-    "J147": "1 holds; 2 holds for the caller, fails for a grant-only grantee (M1); 3 and 5 not applicable (no screen); 4 partial; 6 fails for a grant-only grantee",
+    "J147": "1 and 2 hold (point 2 is about the caller); 3 and 5 not applicable (no screen); 4 partial; 6 fails for a grant-only grantee (M1)",
     "J148": "1 and 2 hold; 3 and 5 not applicable; 4 and 6 partial"
   },
   "checks": {
@@ -45,9 +47,9 @@
     "god_files": "PASS: 8354 source files scanned with four per-tree floors"
   },
   "not_done": [
-    "Sections [36] and [43] were not rerun; of [44] only its two node scripts were run.",
     "The builder's red lines were not reproduced.",
-    "Principal, HOD, guardian-import, owner-assign and principal-transfer writers of user_roles were not traced; none is a step of the J147 chain.",
+    "Principal, HOD, guardian-import, owner-assign and principal-transfer writers of user_roles were not traced.",
+    "Of section 44 only its two node scripts were run.",
     "The wave f content brought in by the branch outside this repair was not reviewed."
   ]
 }

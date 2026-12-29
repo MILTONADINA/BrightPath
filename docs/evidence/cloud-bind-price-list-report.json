@@ -216,11 +216,12 @@
       "test_on_dev": "docs/evidence/platform-price-list-repair.test.mjs:542 (FR-034); spec row features/feature-36-tenancy-lifecycle.md:111 (not re-run for this step)",
       "other_learner_counts": "supabase/functions/compute-usage-snapshot/index.ts:86 and backend/src/owner/owner-billing.service.ts:79 count a whole tenant; a grep found no charged amount derived from either. Outside this piece, not changed.",
       "fix_branch": "not cut: the brief cuts fix/billable-learners-live-schools-20261229 only if dev has the defect",
-      "this_branch": "has the defect at f2d03ed0c9 (20261223211003:47-51); repaired below"
+      "this_branch": "has the defect at f2d03ed0c9 (20261223211003:47-51); repaired below",
+      "quote_count": "supabase/migrations/20261223231700_platform_pricing.sql:205-235 (platform_pricing_quote) takes the learner count as an argument and counts nothing; its only caller class, PlatformPricingService (platform-pricing.service.ts:42), is referenced by no other non-spec source file"
     },
     "verdict": "PARTIAL",
     "verdict_judged": "feature/cloud-verify-b1229-price-list-binding-f2d03e at dd8498ac97",
-    "dev_merged": "9139bb620b first (merge 176b619356); the newest dev is merged again after this report",
+    "dev_merged": "9139bb620b first (176b619356), e7b44ea5a9 (98a5fb845b), then 6044e217d4 (703ef63fc5); 6044e217d4 was still the dev head at the final check",
     "findings": [
       {
         "finding": "HIGH: a school's offer bills an archived sibling school's learners",
@@ -272,6 +273,13 @@
     },
     "not_done": [
       "The join steps and red gates listed earlier in this report were not re-run or changed."
-    ]
+    ],
+    "verified_code_head": "703ef63fc5 (only this report follows it): app repo-contract 8 passed, 8 total; backend tsc exit 0; [36] [43] [44], unbounded-queries and god-files PASS. The other spec test lines under checks ran at merge 176b619356.",
+    "commits": [
+      "f9b16a7f65 step one evidence",
+      "test(pricing) commit before the first dev merge (product code as f2d03ed0c9; the red line is from it)",
+      "176b619356, 98a5fb845b, 703ef63fc5 plain merges of origin/dev"
+    ],
+    "six_point_bar": "platform.pricing.version.list now holds points 1 and 2 in the unrestricted test runtime; still not admitted when release-restricted (BM-215)"
   }
 }

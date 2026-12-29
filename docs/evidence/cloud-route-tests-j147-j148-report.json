@@ -59,7 +59,7 @@
   "repair_of_verdict_eda95f": {
     "verdict": "DONE",
     "brief": "lead-b1229-repair-route-tests-j147-j148-eda95f.md",
-    "head": "2958fa2b6dddd59a44c2a1fd0f6303eb6d8bf312 (last merge of origin/dev; only this report follows it)",
+    "head": "2958fa2b6dddd59a44c2a1fd0f6303eb6d8bf312 (last merge of origin/dev; after it only this report and the restored test title, rerun: 12 passed)",
     "merged_dev": "484bfc1aa3",
     "spec_map": [
       {

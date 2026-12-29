@@ -482,6 +482,9 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
     caller = { subject: randomUUID(), tenant: opened.a.result.tenantId };
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
+    // A session with no school yet is refused the same way.
+    caller = { subject: opened.a.founder_subject, tenant: null };
+    assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
     // The founder's grant requires a second factor here as on every route.
     as(opened.a);
     proven = false;

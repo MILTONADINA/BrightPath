@@ -40,9 +40,6 @@ export class SignupSchoolOfferController {
     const code = 'RELEASE.OPERATION.DISABLED';
     if (!this.standing.active())
       throw new NotFoundException({ code, message: code });
-    return this.offers.read(
-      req.user?.tenant_id ?? '',
-      requestGrantPrincipalId(req),
-    );
+    return this.offers.read(req.user?.tenant_id, requestGrantPrincipalId(req));
   }
 }

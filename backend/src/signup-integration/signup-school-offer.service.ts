@@ -14,6 +14,12 @@ interface OwnedOffer {
   terms_ref: string;
 }
 
+const notPermitted = () =>
+  new ForbiddenException({
+    code: 'SCHOOL_OFFER_NOT_PERMITTED',
+    message: 'SCHOOL_OFFER_NOT_PERMITTED',
+  });
+
 /**
  * A school's own offer, for its owner of record only: the founder the sign-up
  * policy authorized, while that grant is live. Role labels are not read.
@@ -26,9 +32,10 @@ export class SignupSchoolOfferService {
   ) {}
 
   async read(
-    tenantId: string,
+    tenantId: string | null | undefined,
     principalId: string,
   ): Promise<SignupSchoolOfferDto> {
+    if (!tenantId) throw notPermitted();
     const rows = await this.prisma.$queryRaw<OwnedOffer[]>(Prisma.sql`
       SELECT a.school_id::text AS school_id, t.country_code, o.trial_days, o.terms_ref
       FROM public.school_signup_founder_authorizations a
@@ -42,11 +49,7 @@ export class SignupSchoolOfferService {
         AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
           WHERE r.grant_id = g.id AND r.tenant_id = a.tenant_id)`);
     const own = rows.length === 1 ? rows[0] : null;
-    if (!own)
-      throw new ForbiddenException({
-        code: 'SCHOOL_OFFER_NOT_PERMITTED',
-        message: 'SCHOOL_OFFER_NOT_PERMITTED',
-      });
+    if (!own) throw notPermitted();
     const approved = await this.prices.require();
     const region = pricedRegion(approved, own.country_code);
     if (!region)

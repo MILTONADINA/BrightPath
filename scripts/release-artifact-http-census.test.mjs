@@ -129,7 +129,8 @@ const GENERIC_SYNC_BINDINGS = 5;
 // approver naming routes (pull request 965), two school capability routes (1003)
 // and eight wave a2 routes, university programmes and participation definitions
 // (1033). Non-catalogued, generic sync and probes are unchanged.
-const TYPED_CATALOGUE_BINDINGS = 171;
+// Then 171 -> 187: the sixteen wave c1 routes (pull request 1071).
+const TYPED_CATALOGUE_BINDINGS = 187;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

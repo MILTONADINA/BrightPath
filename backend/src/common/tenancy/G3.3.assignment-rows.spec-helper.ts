@@ -225,8 +225,9 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
     expected: {
       positive: `ADMIT effects=${writes ? 1 : 0}`,
       siblingSchool: '403 effects=0',
-      // No such resource or school in the other tenant: not disclosed.
-      foreignTenant: '404 effects=0',
+      // Not disclosed: a read finds no school there; a decision refuses a
+      // caller who is not its named approver before any target is read.
+      foreignTenant: `${writes ? 403 : 404} effects=0`,
       impersonated: '403 effects=0',
       afterRevocation: '403 effects=0',
       ...(writes ? { ownAssignment: '403 effects=0' } : {}),

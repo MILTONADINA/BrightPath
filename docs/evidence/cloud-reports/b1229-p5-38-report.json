@@ -12,7 +12,8 @@
         "5_way_in": "Does not hold for exports: no export screen or entry was built.",
         "6_record_producible": "Does not hold for exports: policy, artifact store and issuer are unconfigured, so every purpose is refused.",
         "note": "The admissions, timetable, report card and transcript parts of the item were not re-judged against the six points."
-      }
+      },
+      "limit": "The custody reference is recorded on the job only: CohortExportArtifactStore.put never receives it, and artifact rows are shared by (tenant, digest), so nothing ties stored bytes to the named arrangement."
     }
   },
   "verifier_reports": "None on origin for this piece.",
@@ -20,8 +21,8 @@
     {
       "criterion": "Row 52 FR-004 is proven",
       "clause": "feature 52 FR-004 (BP-EXPORT-001)",
-      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'FR-004: the lifecycle has every named state ...'",
-      "red": "Expected \"READY\" state to carry data_classes and key_custody_ref; both absent from the job (Tests: 3 failed, 1 passed, 4 total)",
+      "test": "backend/src/export/feature-52-export-lifecycle-rows.spec.ts: 'FR-004: the lifecycle has every named state ... becomes READY'",
+      "red": "toMatchObject diff, \"- Expected - 5 / + Received + 0\", missing lines: -   \"data_classes\": Array [ / -     \"LEARNER_IDENTITY\", / -     \"ENROLMENT_STATUS\", / -   ], / -   \"key_custody_ref\": \"custody/test-ref-v1\",",
       "green": "Tests: 4 passed, 4 total",
       "code": "backend/src/export/cohort-export.service.ts (request binds), backend/prisma/schema.prisma (export_jobs)"
     },
@@ -61,11 +62,12 @@
   ],
   "checks": {
     "typecheck": "backend tsc --noEmit --incremental false: no output, exit 0",
-    "gate_36": "PASS: 671 Flutter test files — 0 orphans (portal and backend lines PASS)",
+    "gate_36": "Unpiped, exit 0: 3407 portal test files, 61 Playwright, 10 marketing, 7296 backend, 671 Flutter: 0 orphans",
     "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
     "gate_44": "PASS (both behavioural-proof scripts)",
-    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
-    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded (exit 0)",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors (exit 0)",
+    "prettier": "prettier --check on the edited backend files: all pass"
   },
   "migrations": [
     {
@@ -106,7 +108,8 @@
   ],
   "join_steps": [
     "scripts/migration-review-declarations.json and scripts/add-migration-review-declarations.mjs: add the review declaration for 20261223225500 (gate 73; not run here).",
-    "docs/database-schema.md: add export_jobs.data_classes and export_jobs.key_custody_ref."
+    "docs/database-schema.md: add export_jobs.data_classes and export_jobs.key_custody_ref.",
+    "No pinned inventory or database test names the edited specs or seeds export_jobs (git grep), so none was changed for that."
   ],
   "owner_questions": [
     "PROVISIONAL: what is the export key-custody arrangement? Default taken: a non-secret reference on the job, none configured, every purpose stays disabled.",
@@ -122,11 +125,14 @@
     "836453ec1e354200c1c1bdf658149ba58234d779 docs(p5-38): b1229 report, PARTIAL",
     "9bcffbd59fc730a727be0cb7bcf78f544d2995f3 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
     "f0fce0a90b7b9c941a92b2a1eae3e7a347c0e9e9 chore(p5-38): order the export custody migration after current dev",
+    "100208a0d724968c24bc2cc6fe23807fb7f7d997 docs(p5-38): b1229 report on the newer dev head",
     "the commit that adds this revision of the report"
   ],
   "not_done": [
     "The six-point bar is not met for P5#38 (see items).",
     "Migration not applied to a database; gate 73 and the migration tests not run.",
-    "No export is enabled."
-  ]
+    "No export is enabled.",
+    "The custody reference is recorded on the job only: CohortExportArtifactStore.put never receives it, and artifact rows are shared by (tenant, digest), so nothing ties stored bytes to the named arrangement."
+  ],
+  "lane": "The 12-22 p5-38 brief listed backend/src/export both in its lane and as held; the b1229 brief's held list does not include it. Edited: backend/src/export, two backend/src/admissions spec titles, features/feature-52, and (outside the 12-22 lane) backend/prisma/schema.prisma and one migration."
 }

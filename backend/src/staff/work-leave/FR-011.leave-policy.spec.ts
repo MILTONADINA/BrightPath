@@ -167,6 +167,7 @@ describe('FR-011 leave rules come only from the effective policy version', () =>
         actor.tenantId,
         actor.actorUserId,
         'employment.leave.decide',
+        false,
       );
     });
 

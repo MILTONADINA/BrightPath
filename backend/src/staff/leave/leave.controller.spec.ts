@@ -209,6 +209,7 @@ describe('LeaveController (re-pointed /staff/leave routes)', () => {
       TENANT,
       ACTOR,
       'employment.leave.decide',
+      false,
     );
   });
 

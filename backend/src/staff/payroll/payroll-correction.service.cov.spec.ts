@@ -33,8 +33,21 @@ function run(versions: unknown[]) {
   return {
     id: 'run-1',
     currency: 'KES',
-    snapshot: { version: 1 },
-    calculation: { lines: [{ kind: 'NET', amount: '100.00' }] },
+    snapshot: { version: 1, cohortDigest: 'cohort-1' },
+    calculation: {
+      lines: [{ kind: 'NET', amount: '100.00' }],
+      contentDigest: 'calc-1',
+    },
+    // Corrections amend an approved run (D29-CORRECTION-APPROVED).
+    approvals: [
+      {
+        status: 'APPROVED',
+        runId: 'run-1',
+        runVersion: 1,
+        cohortDigest: 'cohort-1',
+        calculationDigest: 'calc-1',
+      },
+    ],
     ledgers: [],
     versions,
     correctionKinds: {},

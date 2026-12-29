@@ -11,8 +11,6 @@ import { CommittedRecordSection, CommittedRecordSummary } from './CommittedRecor
 import { learnerLabelFor } from './learner-label';
 
 const NOT_AVAILABLE = 'The committed record is not available to you.';
-/** AttendanceCommitReadController_committed accepts either; correcting stays with the first. */
-const READ_CAPABILITIES = ['BP-ATTENDANCE-CORRECT-001', 'BP-ATTENDANCE-PROJECTION-001'];
 const NO_ROSTER: readonly string[] = [];
 
 interface ReadFailure {
@@ -49,7 +47,9 @@ export function CommittedRegister({ sessionId, learners = NO_ROSTER }: Committed
         <Button sx={{ minHeight: 48 }} onClick={() => purgeProjection()}>Retry</Button>
       </>;
     }
-    return READ_CAPABILITIES.some((capability) => projection.admitted.has(capability))
+    // AttendanceCommitReadController_committed accepts either; correcting stays with the first.
+    // Each id is written out so the portal capability-id census can read it.
+    return projection.admitted.has('BP-ATTENDANCE-CORRECT-001') || projection.admitted.has('BP-ATTENDANCE-PROJECTION-001')
       ? <RegisterPages key={sessionId} sessionId={sessionId} learners={learners} />
       : <Typography variant="body2">{NOT_AVAILABLE}</Typography>;
   };

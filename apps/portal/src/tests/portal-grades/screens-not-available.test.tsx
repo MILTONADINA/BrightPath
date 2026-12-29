@@ -24,8 +24,7 @@ import MeanScoresDashboard from '@/pages/hod/MeanScoresDashboard';
 import GradesTable from '@/components/assessments/GradesTable';
 import { HODDashboard } from '@/components/department-head/HODDashboard';
 import {
-  computeMeanScoresRPC, createTranscriptRequest, fetchGradesWithRelations,
-  fetchMeanScores, fetchTranscriptRequests, updateTranscriptStatus,
+  computeMeanScoresRPC, createTranscriptRequest, fetchMeanScores, fetchTranscriptRequests, updateTranscriptStatus,
 } from '@/lib/api/grades';
 
 const UNPUBLISHED = /transcripts\/requests|mean-scores|grades\/list/;
@@ -51,7 +50,6 @@ describe('unpublished grades wrappers (PG-90-1)', () => {
     ['updateTranscriptStatus', () => updateTranscriptStatus('r1', { status: 'ready' })],
     ['fetchMeanScores', () => fetchMeanScores('c1', 't1')],
     ['computeMeanScoresRPC', () => computeMeanScoresRPC('c1', 't1')],
-    ['fetchGradesWithRelations', () => fetchGradesWithRelations('kid')],
   ])('%s refuses with a stable code and sends nothing', async (_name, call) => {
     await expect(call()).rejects.toMatchObject({ code: 'GRADES.OPERATION_NOT_PUBLISHED' });
     expect(requested()).toEqual([]);
@@ -96,12 +94,12 @@ describe('screens say not available (PG-90-2)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('the grades list says not available instead of failing or showing an empty table', async () => {
+  // Feature 01 FR-019 gave the grade list a published read, so it is no longer refused.
+  it('the grades list reads the published assessments and never the retired list', async () => {
     const { container } = show(<GradesTable searchQuery="kid" />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('This grades list is not available');
-    expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByText(/No grades found|Grades unavailable/)).toBeNull();
-    expect(requested().filter((url) => UNPUBLISHED.test(url))).toEqual([]);
+    expect(await screen.findByText('No assessments yet.')).toBeInTheDocument();
+    expect(requested()).toEqual(['/assessments']);
+    expect(screen.queryByText(/not available/i)).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

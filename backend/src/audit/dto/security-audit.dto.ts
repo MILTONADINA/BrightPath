@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -81,7 +82,7 @@ export class SecurityAuditCreateExportDto extends SecurityAuditTenantQueryDto {
     maxLength: 200,
   })
   @IsString()
-  @MinLength(1)
+  @Matches(/\S/)
   @MaxLength(200)
   recipient!: string;
 
@@ -90,7 +91,7 @@ export class SecurityAuditCreateExportDto extends SecurityAuditTenantQueryDto {
     maxLength: 200,
   })
   @IsString()
-  @MinLength(1)
+  @Matches(/\S/)
   @MaxLength(200)
   destination!: string;
 

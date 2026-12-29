@@ -122,5 +122,19 @@
   "payerFinish": "Gama kuma goge wannan allo",
   "payerClearedTitle": "An goge wannan allo",
   "payerClearedBody": "Ba a adana wani abu game da biyan kuɗinka a wannan na'ura ba.",
-  "payerAmountUnavailable": "Ba a samu adadin ba"
+  "payerAmountUnavailable": "Ba a samu adadin ba",
+  "offlineWorkUnavailableTitle": "Saved work could not be checked",
+  "offlineWorkUnavailableBody": "Counts may be incomplete. Nothing was changed or deleted.",
+  "offlineStatusUnavailable": "Status unavailable",
+  "offlineStatusChecking": "Checking saved work",
+  "offlineOtherWorkBody": "{count, plural, =1{1 saved item needs attention. This release does not list its task.} other{{count} saved items need attention. This release does not list their tasks.}}",
+  "offlineOtherWorkOpen": "Open needs attention",
+  "offlineWorkWaitingCount": "{count} waiting to send",
+  "offlineWorkDecisionCount": "{count} needing a decision",
+  "offlineWorkUnknownCount": "{count} with an unknown outcome",
+  "offlineWorkLockedCount": "{count} locked on this phone",
+  "offlineWorkStateWaiting": "Waiting to send",
+  "offlineWorkStateDecision": "Needs a decision",
+  "offlineWorkStateUnknown": "Outcome unknown",
+  "offlineWorkStateLocked": "Locked on this phone"
 }

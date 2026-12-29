@@ -11,6 +11,8 @@ import {
   Min,
   Validate,
   Equals,
+  IsNotEmpty,
+  IsUUID,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
@@ -77,6 +79,10 @@ export class RestoreBackupDto {
 
   @ApiProperty({ description: 'Tenant ID from the backup' })
   @IsString()
+  @IsNotEmpty()
+  // 'loose': tenants.id is @db.Uuid, which also holds hand-assigned ids that
+  // carry no RFC version or variant (supabase/seed.sql).
+  @IsUUID('loose')
   @MaxLength(255)
   tenantId!: string;
 

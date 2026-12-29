@@ -247,6 +247,19 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     await expect(stored(one.learner)).resolves.toBe(1);
   });
 
+  it('BP-PROGRESSION-WITHDRAW-001 FR-021: the old row of a held year is not deleted', async () => {
+    const w = await world();
+    const one = await held(w);
+    await expect(
+      mutations().delete(w.s.tenantId, one.row, w.actorId),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      prisma.student_enrollments.count({
+        where: { id: one.row, deleted_at: null },
+      }),
+    ).resolves.toBe(1);
+  });
+
   it('BP-PROGRESSION-WITHDRAW-001 FR-023: both promotion writers decide inside their transactions', async () => {
     const w = await world();
     // Promotion needs the school's published prerequisite policy.

@@ -5,8 +5,16 @@
  * learner-year lock, so both writers have begun (and a SERIALIZABLE one has
  * taken its snapshot) before either may commit.
  *
- * Needs BP_ENROLMENT_RACE_POSTGRES_URL: an empty, local database this run owns,
- * named brightpath_enrolment_race_*. No case registers without it.
+ * It must show (ledger BM-145): placement first, every legacy writer is refused
+ * (409) and writes nothing; legacy writer first, both succeed and the learner is
+ * billed once, from the membership; of two placements of one year one is made;
+ * a retried placement returns its first result; overlapping bulk runs do not
+ * deadlock and enrol each learner once.
+ *
+ * Needs BP_ENROLMENT_RACE_POSTGRES_URL: an empty database on a local server
+ * with no earlier replay of the chain (its roles are cluster-wide), named
+ * brightpath_enrolment_race_*. Without it no race case registers: PGlite runs
+ * one connection, so it cannot show a race.
  */
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -55,7 +63,7 @@ function ownedDatabaseUrl(): string {
 
 if (!process.env[VARIABLE]) {
   describe('enrolment race PostgreSQL harness admission', () => {
-    it('requires an explicitly supplied runner-owned database, without ambient fallback', () => {
+    it('race cases not run: no real PostgreSQL (BP_ENROLMENT_RACE_POSTGRES_URL is unset)', () => {
       expect(ownedDatabaseUrl).toThrow(`${VARIABLE} is required`);
     });
   });

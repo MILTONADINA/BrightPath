@@ -16,6 +16,7 @@ import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   seedCohort,
+  seedLegacy,
   seedMembership,
   seedSchool,
   seedStudent,
@@ -120,6 +121,68 @@ describe('FR-016 withdrawal route', () => {
     expect(read.status).toBe(200);
     expect(read.body).toMatchObject({ ended_on: '2026-03-02' });
     await expect(ends(id)).resolves.toBe(1);
+  });
+
+  it('AC4 an old row another year hides does not keep the transport seat of a withdrawn legacy enrolment', async () => {
+    granted.splice(0, granted.length, school.schoolId);
+    const learner = await seedStudent(prisma, school);
+    // This year: an old row that a withdrawn membership hides.
+    await seedLegacy(prisma, school, learner);
+    const membership = await seedMembership(
+      prisma,
+      school,
+      learner,
+      await seedCohort(prisma, school),
+    );
+    await expect(withdraw(membership).then((r) => r.status)).resolves.toBe(200);
+    const earlier = await prisma.academic_years.create({
+      data: {
+        tenant_id: school.tenantId,
+        name: `2025 ${learner}`,
+        start_date: new Date('2025-01-01T00:00:00Z'),
+        end_date: new Date('2025-12-31T00:00:00Z'),
+        status: 'active',
+      },
+      select: { id: true },
+    });
+    const row = await prisma.student_enrollments.create({
+      data: {
+        tenant_id: school.tenantId,
+        student_id: learner,
+        academic_year_id: earlier.id,
+        grade_level_id: school.gradeLevelId,
+        class_section_id: school.sectionId,
+        status: 'enrolled',
+        enrollment_date: new Date('2025-01-06T00:00:00Z'),
+      },
+      select: { id: true },
+    });
+    const route = await prisma.transport_routes.create({
+      data: {
+        tenant_id: school.tenantId,
+        organization_id: school.schoolId,
+        route_name: `Route ${learner}`,
+      },
+      select: { id: true },
+    });
+    const seat = await prisma.transport_assignments.create({
+      data: {
+        tenant_id: school.tenantId,
+        student_id: learner,
+        route_id: route.id,
+        academic_year_id: school.yearId,
+        start_date: new Date('2026-01-05T00:00:00Z'),
+      },
+      select: { id: true },
+    });
+
+    await expect(withdraw(row.id).then((r) => r.status)).resolves.toBe(200);
+    await expect(
+      prisma.transport_assignments.findUniqueOrThrow({
+        where: { id: seat.id },
+        select: { is_active: true },
+      }),
+    ).resolves.toEqual({ is_active: false });
   });
 
   it('AC4 a sibling school, another tenant and an unknown id answer 404', async () => {

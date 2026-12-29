@@ -232,8 +232,8 @@ async function activeMembershipFacts(
   const facts: LearnerRecordFact[] = [
     { kind: 'enrolment', id: ctx.enrolmentId, active: true },
   ];
-  const superseded =
-    ctx.store === 'membership' ? await yearsEndedBy(tx, ctx) : [];
+  // An old row the membership store hides is no other active enrolment.
+  const superseded = hasMembershipStore(tx) ? await yearsEndedBy(tx, ctx) : [];
   const otherActive = await tx.student_enrollments.count({
     where: excludingSuperseded(
       {
@@ -324,6 +324,9 @@ export async function writeEnrolmentExit(
   w: EnrolmentExitWrite,
 ): Promise<{ exit: StoredExit; events: StoredEndEvent[] }> {
   if (w.ctx.store === 'membership') return writeMembershipExit(tx, audit, w);
+  if (hasMembershipStore(tx)) {
+    await lockLearnerEnds(tx, w.ctx, w.ctx.studentId);
+  }
   const { close } = partitionWithdrawal(await activeMembershipFacts(tx, w.ctx));
   for (const record of close) {
     await closeMembership(tx, w, record.kind as MembershipKind, record.id);

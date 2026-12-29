@@ -1,8 +1,11 @@
 /**
  * J149 through the route: the real feature 86 module with its controller,
  * guards, JWT strategy and service, over a database double. The caller signs in
- * with a signed token and is admitted by STORED rows only (a role row and a
- * capability grant); nothing but the database is replaced.
+ * with a signed token; nothing but the database is replaced.
+ *
+ * NOT an admitting case: the role row, the capability grant and the model are
+ * seeded, and no grant-only person passes the role guard today. The chain and
+ * the refusal are in tertiary-lifecycle-chain.route.spec.ts.
  *
  * The grant, rule and indicator reads are judged by the WHERE the code sends.
  * Raw SQL is not run: each statement gets a fixed answer, and the attendance
@@ -144,7 +147,7 @@ describe('SL-ENGAGE engagement computation route', () => {
     process.env = saved;
   });
 
-  it('J149 a signed-in holder of a stored grant computes and stores one audited indicator', async () => {
+  it('J149 not an admitting case: a seeded role label and grant compute one audited indicator', async () => {
     const token = sign(
       { sub: USER, role: 'authenticated', session_id: INTENT },
       SECRET,

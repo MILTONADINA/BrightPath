@@ -14,7 +14,7 @@
     "HOLDS - boot wiring: PrismaModule is @Global and imported by CounselingModule and CounselingAuthorityModule, so the new PrismaService dependency resolves (read, not booted).",
     "HOLDS - claim on changed assertions: the six edited specs keep their refusal expectations, over a store with no named grant.",
     "HOLDS - claim 'no other addendum row is in the dev code catalogue': script over the table's addendum sections against the catalogue at 9b8518a900 and dev 58f36fce26 found 0; the ten counseling rows are the first.",
-    "HOLDS - spec tests: 13 files, 12 suites passed 155/155 in one command; FR-007.named-grant.spec.ts alone 32/32; school-capability-holding.FR-072.spec.ts alone 78/78.",
+    "HOLDS - spec tests: 12 suites passed 155/155 in one command; release-list-cites-registered-rows.repo-contract.test.ts, which that command does not match, passed 19/19 alone with jest.repo-contract.config.js; FR-007.named-grant.spec.ts alone 32/32; school-capability-holding.FR-072.spec.ts alone 78/78.",
     "HOLDS - backend tsc --noEmit exit 0; unbounded-queries PASS (8418 files, 1743 findMany); god-files PASS (8306 files); check-openapi-freshness PASS.",
     "HOLDS - [36] PASS (672 files, 0 orphans; portal checker selftest passed), [43] PASS, [44] PASS. Only the node commands of those three sections were run.",
     "NOT RE-RUN - the builder's 69 suites / 1007 tests and its red-before-the-code lines (no whole suite, no revert: verifier order)."

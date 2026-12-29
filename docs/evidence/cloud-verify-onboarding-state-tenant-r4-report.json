@@ -1,0 +1,110 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT c5f9326f3a: the cursor repair holds and the r3 blocker is gone. The join must repin TWO ledger tests in gate [66] (onboarding-4 and onboarding-11), not only the one the builder reported.",
+  "piece": "lead-held-verify-onboarding-state-tenant-r4 (BM-154)",
+  "head": "c5f9326f3ace2bdfc705a2511d5458866ac735a2",
+  "dev_merged_for_runs": "663dc5a435833bd551af35d0cab9ed70bcc4618f into c5f9326f3a, a scratch merge without conflict, never pushed. Every run below is on that merged tree unless it says dev.",
+  "findings": [],
+  "criteria": [
+    {
+      "criterion": "A foreign, sibling or unknown cursor answers 400 'Invalid pagination cursor'",
+      "result": "holds on /onboarding/state and /onboarding/status",
+      "evidence": "onboarding-state-tenant.http.spec.ts 15/15 (same user in a foreign tenant, another user in the same tenant, absent id, tenantless session, all with one identical body). keyset-cursor-seven-routes.route.spec.ts 13/13. onboarding_state has no school column, so 'sibling' means another user's row. PrismaService applies applyCallerCursorScope (prisma.service.ts:23; prisma-cursor-scope.wiring.spec.ts 2/2), and scopeOnly keeps user_id and the tenant OR in the second lookup."
+    },
+    {
+      "criterion": "The private pre-check is gone and dev's helper is used",
+      "result": "holds",
+      "evidence": "onboarding-state-page.helper.ts has no findFirst lookup of the cursor; cursorArgs (onboarding-list-page.helper.ts) is callerCursorArgs, which marks the cursor for the scoped wrapper."
+    },
+    {
+      "criterion": "Tenant-scoped reads and adoption unchanged",
+      "result": "holds",
+      "evidence": "git diff a2463e6424 c5f9326f3a is empty for backend/src/organization, backend/src/analytics and onboarding-state-adoption.helper.ts. The page where clause is unchanged. 120ac50f99..c5f9326f3a changes only feature-37 and the builder report."
+    },
+    {
+      "criterion": "The once-red dev spec is green",
+      "result": "holds",
+      "evidence": "keyset-cursor-seven-routes.route.spec.ts: Tests: 13 passed, 13 total"
+    },
+    {
+      "criterion": "Cursor specs, onboarding specs, [36] [43] [44] after merging origin/dev",
+      "result": "all green",
+      "evidence": "see spec_tests and checks"
+    },
+    {
+      "criterion": "Admitting case",
+      "result": "not applied (CTO ruling in the brief: this piece opens no route)",
+      "evidence": "none"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Is 400 right for a session with no tenant that sends a cursor?",
+      "answer": "Yes, as the safe PROVISIONAL default. Such a session owns no listed row, so every cursor is outside its scope (API-PAGE-AC-002). It reads nothing either way and the body is the same as for any other refused cursor."
+    },
+    {
+      "question": "Is the edit of the hash-pinned onboarding-otp.service.spec.ts case in 366550e5 a correction and not a weakening?",
+      "answer": "A correction. It touches that one case only. The removed assertion required the deleted private lookup. It now requires no lookup by the helper and a marked cursor, and keeps the findMany (user_id and tenant OR) and meta assertions. The scoping itself is asserted over HTTP and by the wiring spec. The builder's hashes check out: dev equals the pin 56b0e67a, a2463e6424 was already 05cfc746, c5f9326f3a is 9a5a3ff1."
+    }
+  ],
+  "join_steps": [
+    "Repin scripts/masterpiece/state.json onboarding-4 (ledger[135], backend/src/onboarding/onboarding.controller.spec.ts). NOT in the builder's owner_must_add, nor raised in the r3 verification. Changed by b583571378: the delegation assertions now expect the whole session object in place of '', which is stronger. Merged file sha256 46bbef8820202cd1569c523976c20431f1c536e4e4cdefcb6acdc7d161441202. Needs a fresh revert proof.",
+    "Repin onboarding-11 (ledger[142], onboarding-otp.service.spec.ts) as the builder says; merged file sha256 9a5a3ff1d55b0a81e592c75373d8d92fc40d0844297d7ba4f100bbb068ee6537.",
+    "Remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json (line 70). Gate [91] stops at its triage failure on both dev and the merged tree, so this entry was not exercised by a run."
+  ],
+  "spec_tests": {
+    "common/keyset-cursor-seven-routes.route.spec.ts": "Tests: 13 passed, 13 total",
+    "common/keyset-cursor-scope.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "common/keyset-cursor-callers.spec.ts": "Tests: 14 passed, 14 total",
+    "common/keyset-cursor-cut-list.spec.ts": "Tests: 10 passed, 10 total",
+    "common/keyset-cursor-impersonation.spec.ts": "Tests: 2 passed, 2 total",
+    "common/keyset-cursor-raw-sql.spec.ts": "Tests: 3 passed, 3 total",
+    "common/keyset-pagination.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "prisma/prisma-cursor-scope.wiring.spec.ts": "Tests: 2 passed, 2 total",
+    "onboarding/onboarding-state-adoption.http.spec.ts": "Tests: 17 passed, 17 total",
+    "onboarding/onboarding-state-tenant.http.spec.ts": "Tests: 15 passed, 15 total",
+    "onboarding/onboarding-otp.service.spec.ts": "Tests: 29 passed, 29 total",
+    "onboarding/onboarding.service.spec.ts": "Tests: 39 passed, 39 total",
+    "onboarding/onboarding.controller.spec.ts": "Tests: 18 passed, 18 total",
+    "onboarding/onboarding-otp-consume-storage.spec.ts": "Tests: 3 passed, 3 total",
+    "onboarding/onboarding-create-invitation-token.spec.ts": "Tests: 3 passed, 3 total",
+    "organization/organization.service.spec.ts": "Tests: 65 passed, 65 total",
+    "organization/organization-onboarding.controller.spec.ts": "Tests: 9 passed, 9 total",
+    "organization/organization-onboarding-status.helper.spec.ts": "Tests: 4 passed, 4 total",
+    "organization/organization-metrics.service.cov.spec.ts": "Tests: 2 passed, 2 total",
+    "organization/organization.controller.spec.ts": "Tests: 19 passed, 19 total",
+    "organization/organization-init.service.spec.ts": "Tests: 11 passed, 11 total",
+    "analytics/analytics-onboarding-state.service.spec.ts": "Tests: 10 passed, 10 total",
+    "analytics/analytics-onboarding.controller.spec.ts": "Tests: 6 passed, 6 total",
+    "common/emailed-link-inventory.spec.ts": "Tests: 10 passed, 10 total",
+    "common/fr-002-operator-content-denied.spec.ts": "Tests: 185 passed, 185 total"
+  },
+  "checks": {
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "gate [36]": "PASS: 671 Flutter test files — 0 orphans",
+    "gate [43]": "PASS",
+    "gate [44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
+    "unbounded-queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors",
+    "gate [66] ledger_integrity.py (extra)": "FAIL on dev 663dc5a435 already (ledger[99], [180], [182], [183] among its lines). The merged tree adds exactly two lines: ledger[135] and ledger[142].",
+    "gate [91] check-tenancy-invariants.mjs (extra)": "FAIL on dev 663dc5a435 and on the merged tree with the same blind-spot triage failures; none under onboarding."
+  },
+  "six_points": {
+    "1_real_route": "holds over HTTP with the real controller, services and pipe; only SupabaseGuard is replaced; the store is in memory",
+    "2_stored_holder": "holds for the caller's own rows; the routes are @SkipRoles",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "not shown by the cursor cases, which seed rows; the adoption spec's founder cases save through PATCH /organization/onboarding-state",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
+  },
+  "follow_ups": [
+    "The required check 'Local gates' runs ci-local-gates.sh, and gates [66] and [91] fail on dev 663dc5a435 itself. That is outside this piece.",
+    "A session with no tenant can still save a row through PATCH /organization/onboarding-state that its lists then do not return (carried from r3, PROVISIONAL).",
+    "The other r3 follow-ups on FR-004.a behaviour are unchanged by this round."
+  ],
+  "not_done": [
+    "No Postgres or Docker: the Prisma cursor wrapper, the OR filter, the adoption transaction and the raw upsert were not run against a database.",
+    "No mutation or revert proof. No whole suite and no full ci-local-gates.sh run.",
+    "The two repo-contract tests that import onboarding code (locale-policy FR-001, academic-versions FR-005) were not run."
+  ]
+}

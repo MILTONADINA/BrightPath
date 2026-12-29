@@ -1,0 +1,114 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F6 and F8 are not fixed on this head, and the repair now returns, in the 409 body, a grade row the caller has no record-level authority over.",
+  "head": "f8cecab9c2d5f8018a2606258cb805aba9dc8870",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/sync/sync-no-base-version.FR-030.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 37 passed, 37 total"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/sync/sync-no-base-version.FR-030.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/sync/sync-upsert.service.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 37 passed, 37 total ; Tests: 74 passed, 74 total"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/sync/sync-no-base-version.FR-030.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 37 passed, 37 total"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/sync/sync-no-base-version.FR-030.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/sync/sync-conflict-resolution.service.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 37 passed, 37 total ; Tests: 11 passed, 11 total"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/sync/sync-no-base-version.FR-030.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 37 passed, 37 total"
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "git grep -n \"remove('_base_updated_at')\" HEAD -- apps/flutter/lib",
+      "last_line": "HEAD:apps/flutter/lib/core/offline/sync_queue_conflict_mutations.dart:104:      ..remove('_base_updated_at')"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/sync/sync-no-base-version.FR-030.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 37 passed, 37 total"
+    },
+    {
+      "finding": "F8",
+      "result": "FAIL",
+      "command": "git grep -n \"SYNC_BASE_VERSION_REQUIRED\\|SYNC.BASE_VERSION.REQUIRED\" -- backend/src/common/errors/error-contract.registry.ts",
+      "last_line": "(no output, exit 1)"
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "git grep -nE 'sync/(intents|record)' -- apps/portal/src supabase/functions ; grep -nE 'sync/record|offline.ts' docs/evidence/cloud-sync-base-version-report.json",
+      "last_line": "docs/evidence/cloud-sync-base-version-report.json:122 names offline.ts:154, :165 and :172, which the grep confirms"
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "git grep -c 'as never' -- backend/src/sync/sync-no-base-version.FR-030.spec.ts",
+      "last_line": "(no match, exit 1)"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "apps/flutter/lib/core/offline/sync_queue_conflict_mutations.dart",
+      "line": 104,
+      "severity": "medium",
+      "what": "F6. The judged head still removes the base on 'Keep mine'. There is no edit in the repair and none inside its lane. origin/dev 4146089a4c already holds the fix (f7380184a6, conflict_resolution_keep_mine.dart:72 sets _base_updated_at to the conflict's server version), and the earlier finding asked only that this be joined with that change. The supervisor can waive it on that ground; the Flutter test was not run here (no flutter or dart)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/errors/error-contract.registry.ts",
+      "line": 169,
+      "severity": "low",
+      "what": "F8, half open. SYNC.CONFLICT now keeps server_version and conflict_id and its test passes. SYNC.BASE_VERSION.REQUIRED is still not registered, so its details pass only while unregistered codes are report-only, and no HTTP-level test pins either. The builder reported this and asked for the baseline move under owner_must_add."
+    },
+    {
+      "kind": "sign-in-or-permission",
+      "file": "backend/src/common/errors/error-contract.redaction.ts",
+      "line": 86,
+      "severity": "high",
+      "what": "New; established by reading the code, not executed (owner order: no probes). upsertGrade admits the caller on the payload's own assessment, class section and subject (sync-upsert.runners.ts:391-394), and admitted() then judges the base of the row at record_id. A wrong base_version there is refused as STALE before assertSameGradeIdentity (line 469) and before assertUpdatable. retainConflict (sync-operation.service.ts:159) reads that row with id and tenant_id only, and the server_version allowlisted by 00423ac0d7 (redaction.ts:86, registry.ts:169) now sends it verbatim in the 409. So a caller with grade-draft authority over their own class, who knows another grade's id in the same school, gets that whole grade row, which the direct read route refuses to a teacher with no relationship (grades-read-authorization.helper.spec.ts:68). Limits: same tenant and school scope, id must be known. The underlying read predates the repair: GET /sync/intents/:intentId/status returns conflict_id and GET /sync/conflicts/:conflictId returns server_version after a school-scope check only. The repair adds a one-response path. Fix both: run the record-level check before any stale answer or conflict retention for an existing row, and apply it on the conflict read; test with a teacher who does not own the grade."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "features/feature-57-api-sync.md",
+      "line": 122,
+      "severity": "low",
+      "what": "git merge-tree of this head with origin/dev 4146089a4c ends in a content conflict in this file. Resolve it at the join."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 0,
+      "severity": "low",
+      "what": "SyncBatchItemView gained server_id and server_updated_at; the builder did not regenerate the Dart SDK projections (no dart), and reports their freshness checks as expected stale. Not run here."
+    }
+  ],
+  "changed_expectations": "Four changed assertions or fixtures, each traced to a listed finding: the existingGrade fixture date (F1), two tombstone replays now expecting SYNC_CONFLICT (F2), and the APPLY_AUTHORED base now the retained version (F4, marked PROVISIONAL in FR-030 as an owner question). No skip and no weakened assertion seen in the spec diff.",
+  "checks": {
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Flutter tests (no flutter or dart in this container).",
+    "No HTTP-level call, no Docker or PostgreSQL, no hosted service; the permission finding has no executed reproduction.",
+    "No gate sections, including [36], [43], [44], no required-check scripts beyond the two above, and no type check: the brief limits this run to the findings and their tests."
+  ]
+}

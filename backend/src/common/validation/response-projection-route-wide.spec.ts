@@ -24,7 +24,7 @@ const PROJECTION_DECORATORS = new Set([
   'ProjectResponseOnto',
 ]);
 // Shrink-only: lower these when routes are wired, never raise the ceiling.
-const UNPROJECTED_ROUTE_CEILING = 3151;
+const UNPROJECTED_ROUTE_CEILING = 3149;
 const PROJECTED_ROUTE_FLOOR = 45;
 
 function controllerFiles(dir: string): string[] {

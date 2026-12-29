@@ -162,8 +162,8 @@
       "dto": "EnrolmentExitView",
       "property": "ended_on",
       "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
+      "projected": true,
+      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:57"
     },
     {
       "model": "enrolment_membership_ends",

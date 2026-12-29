@@ -80,7 +80,11 @@ async function appOver(principal: string, school = SCHOOL_A) {
       })),
       [],
     ),
-    assessment_definitions: table([{ id: DEFINITION, ...scoped }], []),
+    // FR-021: the list reads definitions with their versions relation.
+    assessment_definitions: table(
+      [{ id: DEFINITION, ...scoped, assessment_definition_versions: [] }],
+      [],
+    ),
     assessment_definition_versions: table(
       [{ definition_id: DEFINITION, max_score: '20', version: 1, ...scoped }],
       [],

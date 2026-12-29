@@ -1,8 +1,29 @@
 {
   "verdict": "FIX",
   "head": "28e00593f4f3ae403f1039c3a9bdb2de98b7ab6c",
-  "status": "first push, on the two HIGH findings; verification continues",
-  "criteria": [],
+  "criteria": [
+    "W1: CLOSED. docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:241 check_history_keeps_anchor and :205 gate_checkout; test 'rule 4 (W1)' passes. The same class stays open for unanchored files (H2).",
+    "W2: CLOSED. docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:232 fetch_into re-names every object; test 'W2' passes; docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh:72 stops when git status fails.",
+    "W3: CLOSED. scripts/sign-owner-receipt.test.mjs:151-154 privateClone; 42/42 on a receipts branch and inside the full scratch apply on feature/owner-signature-receipts-20261229.",
+    "W4: CLOSED. docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh:28-29 unsets GIT_*; test 'W4' passes.",
+    "F1: CLOSED. docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:84 and :143; test 'F1' passes.",
+    "shared gate (12-18): CLOSED. scripts/owner-cells-accept.py:162-163 gate refuses as RETIRED; signed prints CONSISTENT (:170), never VERIFIED. 12/12.",
+    "repaired verdict 'fresh clone' instruction: CLOSED. OWNER-DECISION.md:66-69.",
+    "repair brief rule 1 with the CTO trust-root answer: FAIL. H1.",
+    "repair brief rule 2 (owner-passed signers file, pinned fingerprint): PASS. tests 'rule 2' and 'rule 4: a stranger key' pass.",
+    "repair brief rule 3 (signature over the exact bytes applied): PARTIAL. the receipt's hashes bind them, but their content is not dev's (H2) and the apply commit can hold other files (M1).",
+    "repair brief rule 4 tests, red first: PASS. at 44bc34424c the row 17 file gives pass 9 fail 32, including every test the report names; at 61bd3a04ec the 12-18 file gives 9/3.",
+    "repair brief rule 5: PASS. see shared gate.",
+    "report claim: spec tests: CONFIRMED. row17 41/41, sign tool 42/42, 12-18 12/12, freshness 3/3.",
+    "report claim: check lines: CONFIRMED. unbounded-queries PASS 8410 files, 1741 findMany; god-files PASS 8300 files.",
+    "report claim: rebind.patch applies: TRUE at head, FALSE on current dev. M2.",
+    "report claim: W3 red 'pass 41 fail 1': NOT REPRODUCIBLE from a commit. the privateClone fix is already inside the red commit 44bc34424c (42/42 there).",
+    "report claim: AC6 not run: NOW RUN, ALL GREEN with scratch-only shims. throwaway key and clones; signed by sign-owner-receipt.py through a pty; apply run from a separate gate clone; steps 1-7 green, backend jest 63/63 and 3/3, traceability PASS. Shims in the scratch 'dev' commit: A4 OWNER_FINGERPRINT/TRUST_R2/TRUST_R4 to the throwaway key; the real 12-18 receipt commit and the A7 test kept on the real public fingerprint; packet completed with the real degraded test at 76dd5762a5.",
+    "admitting case / tenant and school boundary / permission and sign-in: NOT APPLICABLE. git diff from 76dd5762a5 to head changes no file under apps, backend or packages; no route, screen or grant.",
+    "protected paths: PASS. head changes no file under docs/product.",
+    "type check: NOT APPLICABLE at head (no package changed). extra: backend tsc --noEmit on the tree after the scratch apply exit 0.",
+    "five-plus ways to pass the gate: 2 ACCEPTED (H1, H2). refused: stranger key, gate code or pin changed in history, commits after the signature, replace refs, graft, commit-graph, overwritten loose objects, shallow clone, a clean filter hiding changed bytes. Alternates and partial clones were accepted with the genuine content."
+  ],
   "findings": [
     {
       "id": "H1",
@@ -19,8 +40,35 @@
       "where": "verify-owner-commit.py:75-79 (ANCHOR omits them), :156-171 check_patch_result (parent's cells.patch), :174-190 check_bound_bytes, :296 (parent's draft); apply-after-owner-decision.sh:83-85 runs the branch's rebind.patch and helpers",
       "evidence": "Probe P2: one unsigned commit flips a third register cell inside cells.patch (BP-ACADEMIC-ASSIGNMENT-001), adds a file to rebind.patch, updates the draft's Bound bytes hashes and the two pins in scripts/sign-owner-receipt.py. The unchanged signing flow signs it with the throwaway owner key; the receipt prose still says 'exactly these two cells'; the gate run from the dev checkout prints OWNER ACCEPT VERIFIED.",
       "fix": "In gate mode require the signed commit's parent to hold the dev commit's blobs of the draft, cells.patch, rebind.patch, both helpers and scripts/sign-owner-receipt.py (or read them from the dev commit)."
+    },
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "The apply step runs programs from the signing clone, ignored files and git config included, and commits whatever they leave with no check",
+      "where": "docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh:86-89 (python3 without -I, node), :112 git add -A; docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:81-84 claims 'no program from a repository's git config'",
+      "evidence": "Probe on the scratch apply: an ignored scripts/masterpiece/argparse.pyc (git status clean, no commit to review) ran in step 3; PLANTED.txt went into the local commit and the run ended ALL GREEN. Second probe: a filter.x.clean entry in the signing clone's config ran during the gate's git status. Needs write access to the signing clone.",
+      "fix": "Run steps 2 to 7 in a fresh clone of the signed commit with python3 -I where possible; before committing, require the receipt, register and code table to equal the signed commit's blobs and the changed paths to be a closed list."
+    },
+    {
+      "id": "M2",
+      "severity": "MEDIUM",
+      "title": "rebind.patch no longer applies on current dev, so a signing branch cut from dev cannot be applied",
+      "where": "docs/evidence/owner-cells-packet-20261223/rebind.patch",
+      "evidence": "git apply --cached --check on bbd700918d: cells.patch exit 0; rebind.patch 'patch failed: features/feature-24-locale-policy.md:75'. The degraded test also has other bytes on dev than at 76dd5762a5, so complete-packet.py needs a new commit id. The draft still reads EVIDENCE-DEGRADED-PORTAL: MISSING.",
+      "fix": "Rebuild the packet on current dev before the owner is asked."
     }
   ],
-  "follow_ups": [],
-  "not_done": ["spec-test lines, AC6 full scratch apply, per-finding and per-claim criteria: follow in the next commit"]
+  "follow_ups": [
+    "Mode 'signed' (reconcile.py, CI) reads the fingerprint from the tree it checks and has no history check: review is its only protection.",
+    "PROFILE-R2 section 5 has seven pins to re-bind after an apply.",
+    "Add the row 17 packet test to scripts/ci-local-gates.sh; widen INV-AUTHZ-323 to row 17.",
+    "OWNER-DECISION.md asks for the branch's commits to be read after signing; ask for that before signing."
+  ],
+  "not_done": [
+    "Ratchets [36], [43], [44] not run (owner order: spec tests only).",
+    "Not run on macOS. No interrupt test of the apply script.",
+    "H1 was shown in fixtures with no canonical remote; no fresh-fetch implementation exists to test."
+  ],
+  "dev_seen": "origin/dev was bbd700918d at the end; the merge base of head and dev is 76dd5762a5. The pinned head was judged.",
+  "method": "Read-only on the product. Probes ran in throwaway fixtures and clones under the session scratchpad with throwaway keys; nothing pushed from them. openssh-client installed, clone unshallowed, dependencies installed in scratch clones. No private key of the owner and no .ssh file was read; no MCP tool was called."
 }

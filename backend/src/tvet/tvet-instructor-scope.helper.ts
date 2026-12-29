@@ -34,6 +34,8 @@ export function isInstructorOnlyCaller(
   caller?: CompetencyAssessmentCaller,
 ): boolean {
   const roles = (caller?.roles ?? []).map(normalizeRole);
+  // FR-009.b: a request caller with no role is not an exempt leader.
+  if (caller && roles.length === 0) return true;
   return (
     (roles.includes(APP_ROLES.INSTRUCTOR) ||
       roles.includes(APP_ROLES.TEACHER)) &&

@@ -28,7 +28,7 @@
         "apps/portal/src/components/fees/record-payment-receipt.tsx:22",
         "apps/portal/src/pages/InvoiceDetail.tsx:265",
         "backend/src/finance/payments-scoped-read.helper.ts:48",
-        "backend/src/finance-adjustments/finance-settlements.service.ts:89"
+        "backend/src/finance-adjustments/finance-settlements.service.ts:93"
       ],
       "what": "POST /finance/payments stores a ledger_settlements row and a collection_settlements row. The invoice's Payment History reads only the payments table, and Amount Paid and Balance come from invoice columns this route does not write. So a really recorded cash or bank payment leaves the invoice showing the old balance and no new history row. Sequence: a send is stored but its answer is lost; the retry says 'already recorded', clears the form and takes a new id; the history shows nothing; if the operator believes the history over the message and records again, a second settlement is stored. The same applies to the other-method stop: after a reload, the history it names gives no sign of the first payment, so recording it as a bank transfer stores it twice.",
       "why_not_fix": "The replay message's first sentence is correct and a second row needs the operator to act against it. The unconfirmed notice that says the history shows what the server holds is byte-identical on dev, and dev stored a new row on every send.",

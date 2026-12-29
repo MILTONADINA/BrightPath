@@ -1,7 +1,7 @@
 {
   "verdict": "DONE",
-  "base": "feature/cloud-b1229-join-comm-dept at 914c6b2547, with origin/dev 58f36fce26 merged (plain merge 8323231ff3)",
-  "code_head": "8323231ff3",
+  "base": "feature/cloud-b1229-join-comm-dept at 914c6b2547, with origin/dev 58f36fce26 (8323231ff3) and then bbd700918d (091b431656) merged, both plain merges",
+  "code_head": "091b431656",
   "ledger": "BM-202: the mark-review routes sit behind RolesGuard and take no stored grant; a later builder binds them. The two review specs admit their reviewers by a seeded user_roles label, so they are not admitting cases and are titled NOT_PROVEN.",
   "spec_map": [
     {
@@ -54,22 +54,25 @@
   },
   "checks": {
     "backend_tsc": "exit 0",
-    "[36]": "PASS: 7315 backend suites - 0 orphans; PASS: 672 Flutter test files - 0 orphans",
+    "[36]": "PASS: 7320 backend suites - 0 orphans; PASS: 672 Flutter test files - 0 orphans",
     "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
     "[44]": "PASS (behavioural proofs and cross-surface source proofs)",
-    "unbounded-queries": "PASS: 8427 backend files, 1748 findMany calls, zero unbounded",
-    "god-files": "PASS: 8306 source files scanned with four per-tree floors"
+    "unbounded-queries": "PASS: 8442 backend files, 1748 findMany calls, zero unbounded",
+    "god-files": "PASS: 8311 source files scanned with four per-tree floors"
   },
   "six_points": "Unchanged by this join: see docs/evidence/cloud-reports/b1229-join-comm-dept-report.json. Points 3 and 5 do not hold for communication send or the department binding, point 4 is not shown, and J095 to J097 are not reached.",
   "changed_assertions": [],
   "commits": [
     "160162480f title the mark-review cases NOT_PROVEN",
     "8323231ff3 merge origin/dev 58f36fce26",
-    "this report"
+    "aa228b1f51 report",
+    "091b431656 merge origin/dev bbd700918d",
+    "this report update"
   ],
   "owner_must_add": [],
   "not_done": [
     "BM-202: the mark-review routes are not bound to stored grants.",
     "The other open items in b1229-join-comm-dept-report.json stay open, except that roles.guard.spec.ts has now been run."
-  ]
+  ],
+  "spec_tests_head": "All ran at 8323231ff3. After the bbd700918d merge (platform pricing, its migrations and schema, the operation catalogue) only applied-schema-contract.spec.ts (16 passed) and roles.guard.spec.ts (28 passed) were rerun. Type check and all gate checks below ran at 091b431656."
 }

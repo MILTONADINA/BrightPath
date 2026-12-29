@@ -81,6 +81,8 @@ export function seedPayrollStaff(
       id,
       tenant_id: TENANT,
       organization_id: ORG,
+      // The account each fixture person signs in with (D29-SELF-ID).
+      user_id: id === STAFF1 ? EMP1_USER : id === STAFF2 ? EMP2_USER : null,
       deleted_at: null,
     });
   }

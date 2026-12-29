@@ -14,10 +14,8 @@ import {
   PayrollCapabilityGuard,
 } from './payroll/payroll-capability.guard';
 import { StoredPayrollGrantSource } from './payroll/payroll-stored-grants';
-import {
-  DENY_ALL_WORK_LEAVE_GRANTS,
-  WORK_LEAVE_GRANTS,
-} from '../common/capabilities/work-and-leave.capabilities';
+import { StoredWorkLeaveGrantSource } from './work-leave/work-leave-stored-grants';
+import { WORK_LEAVE_GRANTS } from '../common/capabilities/work-and-leave.capabilities';
 
 /**
  * FR-012 (BP-BLUEPRINT-0216-001 / BP-BLUEPRINT-0216-AC-001), Test Coverage Map
@@ -312,8 +310,8 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
   });
 });
 
-describe('GBFIX-F7 payroll grants: stored named grants only, deny-all work leave, class-level guard', () => {
-  it('GBFIX-F7-deny-all-providers D29-GRANTS: the only production grant providers are the stored payroll grant source and DENY_ALL_WORK_LEAVE_GRANTS', async () => {
+describe('GBFIX-F7 payroll grants: stored named grants only, class-level guard', () => {
+  it('GBFIX-F7-stored-providers D29-GRANTS D43-GRANTS: the only production grant providers are the stored payroll and work-leave grant sources', async () => {
     const providers = reachableProviders(AppModule as Ctor);
     expect(providers.length).toBeGreaterThan(20);
     const payroll = bindingsOf(providers, PAYROLL_GRANT_SOURCE);
@@ -322,7 +320,7 @@ describe('GBFIX-F7 payroll grants: stored named grants only, deny-all work leave
     ]);
     const workLeave = bindingsOf(providers, WORK_LEAVE_GRANTS);
     expect(workLeave).toEqual([
-      { provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS },
+      { provide: WORK_LEAVE_GRANTS, useClass: StoredWorkLeaveGrantSource },
     ]);
     // And with nothing stored, nobody holds anything.
     const empty = { access_grants: { findMany: () => Promise.resolve([]) } };
@@ -335,7 +333,12 @@ describe('GBFIX-F7 payroll grants: stored named grants only, deny-all work leave
       }),
     ).resolves.toEqual([]);
     await expect(
-      DENY_ALL_WORK_LEAVE_GRANTS.scopeFor('t', 'u', 'employment.terms.read'),
+      new StoredWorkLeaveGrantSource(empty as never).scopeFor(
+        't',
+        'u',
+        'employment.leave.read',
+        true,
+      ),
     ).resolves.toBeNull();
   });
 

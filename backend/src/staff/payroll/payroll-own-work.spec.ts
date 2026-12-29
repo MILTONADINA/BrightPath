@@ -183,4 +183,27 @@ describe('D29-OWN-WORK: the separation flag cannot switch the refusal off', () =
     await post(`/${runId}/source-changes`, PREPARER, { members }).expect(201);
     expect(db.__tables.payroll_runs).toHaveLength(2);
   });
+
+  it('[D29-CORRECTION-APPROVED] a correction of a run whose approval a source change ended is refused, and nothing is written', async () => {
+    const runId = await calculatedRun();
+    await post(`/${runId}/approvals`, APPROVER).expect(201);
+    const appended = await post(`/${runId}/corrections`, PREPARER, {
+      intentId: 'intent-stale-01',
+      kind: 'OFF_CYCLE',
+      deltaNet: '5.00',
+    }).expect(201);
+    const { version } = appended.body as { version: { correctionId: string } };
+    const members = createRunDto().members.map((m) => ({
+      ...m,
+      base: { amount: '1200.00', currency: 'ZAR' },
+    }));
+    await post(`/${runId}/source-changes`, PREPARER, { members }).expect(201);
+    const refused = await post(
+      `/${runId}/corrections/${version.correctionId}/approval`,
+      APPROVER,
+    );
+    expect(refused.body).toMatchObject({ code: 'payroll.approval_stale' });
+    expect(refused.status).toBe(409);
+    expect(db.__tables.payroll_correction_approvals).toHaveLength(0);
+  });
 });

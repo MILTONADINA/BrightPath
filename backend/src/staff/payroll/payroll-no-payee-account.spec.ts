@@ -81,6 +81,29 @@ describe('payroll without stored payee accounts', () => {
     ).resolves.toMatchObject({ employeeId: STAFF1 });
   });
 
+  it('[D29-SELF-ID] the staff record, never the request, names who reads a payslip as their own', async () => {
+    const dto = staffOnlyDto();
+    dto.members[0].userId = 'someone-else';
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.approve(f.req(APPROVER), run.runId);
+    const read = (who: string) =>
+      f.payslips.payslip(f.req(who), run.runId, STAFF1);
+    await expect(read('someone-else')).rejects.toMatchObject(NOT_FOUND);
+    await expect(read(EMP1_USER)).resolves.toMatchObject({
+      employeeId: STAFF1,
+    });
+    // A linked version keeps what the predecessor froze, whatever is sent.
+    dto.members[0].base.amount = '1100.00';
+    await f.controller.sourceChange(f.req(PREPARER), run.runId, {
+      members: dto.members,
+    });
+    const users = f.db.__tables.payroll_cohort_members
+      .filter((row) => row.employee_id === STAFF1)
+      .map((row) => row.user_id);
+    expect(users).toEqual([EMP1_USER, EMP1_USER]);
+  });
+
   it('AC-J167-2: no payee account is read or written anywhere in that path', async () => {
     const spies = forbidPayeeTable();
     const run = await approvedRun();

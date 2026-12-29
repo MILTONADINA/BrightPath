@@ -29,10 +29,7 @@ import { releaseRequirementOf } from '../auth/role-grants/school-capability-hold
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import { rowOfCapability } from './approve-duty-publication.helper';
 import { PLATFORM_ROUTE_OPERATION_IDS } from './platform-operator-operations.helper';
-import {
-  UNCITED_NAMED_CAPABILITIES,
-  UNCITED_ROLE_IDS,
-} from './publication-uncited.spec-helper';
+import publicationUncited from './publication-uncited-ids.json';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   pendingPublishedTo,
@@ -241,16 +238,20 @@ describe('FR-009e every published id is one a catalogue row cites', () => {
     requirements.has(rowOfCapability(id)) ||
     operations.has(id) ||
     requirements.has(releaseRequirementOf(id) ?? '');
-  const listed = [...UNCITED_ROLE_IDS, ...UNCITED_NAMED_CAPABILITIES];
+  // Id to ledger row; `_reason` says why the file exists. Shrink only.
+  const { _reason, ...ledger } = publicationUncited;
 
-  it('FR-009e: an id with no citing row is one listed by name', () => {
-    const known = new Set(listed);
-    expect(emittable.filter((id) => !cited(id) && !known.has(id))).toEqual([]);
-  });
-
-  it('FR-009e: the list holds only ids that are published and still uncited', () => {
-    const published = new Set(emittable);
-    expect(listed.filter((id) => !published.has(id) || cited(id))).toEqual([]);
+  // Exact both ways: an uncited id that is not in the file fails, and so does a
+  // listed id that is now cited or is no longer published.
+  it('FR-009e: every published id is cited by a catalogue row or named in the file', () => {
+    expect(emittable.filter((id) => !cited(id)).sort()).toEqual(
+      Object.keys(ledger).sort(),
+    );
+    expect([...new Set(Object.values(ledger))].sort()).toEqual([
+      'BM-033',
+      'BM-231',
+    ]);
+    expect(_reason).toContain('owner confirms before main');
   });
 });
 

@@ -1,0 +1,84 @@
+{
+  "verdict": "FIX",
+  "head": "9197d2da7376a45600f15345c7ae97d312c198eb",
+  "notes": [
+    "FIX rests on listed findings F1 and F2, both still open. F3 (settlement round r12, AC1 to AC6) is built, its tests pass, and they fail when the behaviour is removed. No new blocking finding.",
+    "The fix2 repair builder did no work: its report is PARTIAL with all three findings 'left' (it stopped at its pinned-head check). The range e494d36b9f..9197d2da73 holds four earlier commits (tests, evidence, one production line) and that report.",
+    "F1, F2, F3 are the three entries of the fix1 verifier's findings array (its F7, F11 and settlement r12). The ten findings it passed were not re-proved by mutation; their suites are in the regression run."
+  ],
+  "criteria": [
+    { "finding": "F1", "result": "FAIL", "command": "git diff --stat a934006312..HEAD -- supabase ; read supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql lines 111-129", "last_line": "empty diff: the release guard the earlier verifier probed is unchanged, a review reason other than unknown_callback_code still counts as money, so a held 1032 prompt cannot be retired or cancelled (its probe was not re-run; no test for an exit exists)" },
+    { "finding": "F2", "result": "FAIL", "command": "grep -rn STRIPE_SECRET_KEY backend/src/finance/stripe-settlement.queries.ts", "last_line": "189:  const secret = process.env.STRIPE_SECRET_KEY?.trim() ?? '';  (card provenance half open; the retry half is now built, see F3 AC1)" },
+    { "finding": "F3", "result": "PASS", "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 20 passed, 20 total" },
+    { "finding": "F3/AC1", "result": "PASS", "command": "jest platform-payment-settlement.spec.ts ; removed: settlePaid never asks the port", "last_line": "with code: 8 passed, 8 total; removed: 5 failed, 3 passed, 8 total" },
+    { "finding": "F3/AC2", "result": "PASS", "command": "settlement repo-contract ; removed: status and marker predicate of takeProviderReference", "last_line": "removed: 1 failed (AC2 the reference is taken only from the marker), 19 passed, 20 total" },
+    { "finding": "F3/AC3", "result": "PASS", "command": "settlement repo-contract ; removed: status and marker predicate of lockPaidAttempt", "last_line": "removed: 7 failed (includes three AC3 sections), 13 passed, 20 total" },
+    { "finding": "F3/AC4", "result": "PASS", "command": "settlement repo-contract ; removed: the 'contradicted' exclusion of lockPaidAttempt", "last_line": "removed: 1 failed, 19 passed, 20 total" },
+    { "finding": "F3/AC5", "result": "PASS", "command": "settlement repo-contract ; removed: invalidateTenantCache call", "last_line": "removed: 2 failed, 18 passed, 20 total" },
+    { "finding": "F3/AC6", "result": "PASS", "command": "jest platform-payment-separation.spec.ts ; planted: import of finance/mobile-money-settlement.queries in a platform-payments file", "last_line": "with code: 18 passed, 18 total; planted: 2 failed, 16 passed, 18 total" }
+  ],
+  "findings": [
+    { "kind": "not-fixed", "file": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql", "line": 125, "severity": "low", "what": "F1: a held payment with a review reason has no exit, so the claim stays used up and the school-finance path stays in progress. Needs the owner's money-rule decision: option_a keep refusing (as built); option_b operator resolution with actor and evidence, only after a fresh terminal-failure query and with no paid report, receipt or differing amount in the journal." },
+    { "kind": "not-fixed", "file": "backend/src/finance/stripe-settlement.queries.ts", "line": 189, "severity": "low", "what": "F2: card settlement provenance still comes from the school-side STRIPE_SECRET_KEY. Without a matching key in the environment a paid card row reads unsettled. The file is outside the repair lane." }
+  ],
+  "owner_questions": [
+    "F1: option_a or option_b above. Default left in place: option_a (moves no money)."
+  ],
+  "reviewed_change": "platform-payment-settlement.queries.ts: lockPaidAttempt no longer excludes 'released' journal entries. Read for both orders: a paid attempt is refused release (test 'AC4 a paid attempt is refused every release'); a release recorded first leaves the row 'failed' (release guard, else it raises) and the lock takes only status 'pending' (line 46), so a late success is not settled. Not a finding.",
+  "changed_test_expectations": "platform-payment-settlement.binding.spec.ts: the bad-amount case gained a third queued answer (row completed) and an M-Pesa bad-reference case. The expectation is not weaker: the case can no longer pass only because no answer was queued. No skip, cast or lowered floor seen in the range.",
+  "follow_ups": [
+    { "file": "backend/src/app.module.ts", "line": 241, "severity": "medium", "what": "No module registers PlatformPaymentService or PlatformPaymentSettlementBinding (grep over *.module.ts: no match), so the path is unwired and every paid row would read unsettled. Stated by the builder under owner_must_add." },
+    { "file": "backend/src/platform-payments/platform-payment-settlement.ts", "line": 17, "severity": "medium (once wired)", "what": "Nothing re-drives a paid, unsettled row; a callback whose settlement failed answers success, so only a later reconcile or collect settles it." },
+    { "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "line": 0, "severity": "low", "what": "Join step: git merge-tree against origin/dev 58f36fce26 conflicts in this file and in docs/security/inventories/crypto-inventory.json." }
+  ],
+  "regression": {
+    "method": "one test file per command, --maxWorkers=2, unmodified head",
+    "backend_passed": {
+      "platform-payment-settlement.repo-contract.test.ts": 20,
+      "platform-payment-settlement.binding.spec.ts": 13,
+      "platform-payment-settlement.spec.ts": 8,
+      "platform-payment-separation.spec.ts": 18,
+      "platform-payment-money.repo-contract.test.ts": 44,
+      "platform-payment-triggers.repo-contract.test.ts": 13,
+      "platform-payment-rls.repo-contract.test.ts": 10,
+      "mpesa-platform-callback.spec.ts": 17,
+      "mpesa-platform-settlement.spec.ts": 15,
+      "platform-payment-adapters.spec.ts": 99,
+      "platform-payment-bindings.spec.ts": 16,
+      "platform-payment-callback-boundary.spec.ts": 3,
+      "platform-payment-minor-units.spec.ts": 41,
+      "platform-payment-postgres.spec.ts": 16,
+      "platform-payment-release.spec.ts": 36,
+      "platform-payment-transport.spec.ts": 18,
+      "platform-payment-verification.spec.ts": 24,
+      "platform-payment.service.spec.ts": 30,
+      "stripe-platform-recovery.spec.ts": 6,
+      "subscription-mpesa-provider.helper.spec.ts": 58,
+      "subscription-mpesa-payment.service.spec.ts": 18,
+      "subscription-stripe-provider.helper.spec.ts": 34,
+      "subscription-stripe-payment.service.spec.ts": 22,
+      "payment-cleanup-subscriptions.helper.spec.ts": 16
+    },
+    "other_passed": {
+      "scripts/script-tests-registered.test.mjs": 15,
+      "scripts/pglite-whole-chain-replay.test.mjs": 5,
+      "supabase/migrations/tests/r93_migrations.test.mjs": 18
+    },
+    "red": [
+      "ledger-settled-invoice.SEC-045-046.http.spec.ts: 1 failed, 34 passed (Expected: 200, Received: 500). Recorded by the fix1 verifier as red at b7324d6275 too; backend/src/finance is unchanged since the head it judged."
+    ],
+    "checks": {
+      "backend tsc --noEmit --incremental false": "exit 0",
+      "code-quality-subgates.py unbounded-queries": "PASS: 8295 backend files, 1694 findMany calls, zero unbounded (exit 0)",
+      "code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors (exit 0)",
+      "stands alone": "62 commits and 95 files over origin/dev 58f36fce26; two documentation conflicts (see follow_ups)",
+      "module registered": "no (see follow_ups)"
+    }
+  },
+  "not_done": [
+    "Gate sections [36], [43], [44] and the others: not run. The brief both asks for them and forbids them; the owner order of 05:45 ('No gate sections') was followed.",
+    "No Docker, real PostgreSQL contention, staging or provider sandbox: PGlite is one session, so concurrent settlement is not proven.",
+    "Tests the fix1 verifier recorded red outside this piece (security inventories, G3.4 census) were not re-run.",
+    "No new review of the settlement code beyond the listed criteria and the one production line in range."
+  ]
+}

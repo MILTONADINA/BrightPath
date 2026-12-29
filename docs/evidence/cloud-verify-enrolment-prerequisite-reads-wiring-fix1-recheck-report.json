@@ -1,0 +1,122 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: no tenant, school, money or permission hole found; one finding on criterion 3 (the two rows are not disabled in the sense the rules define).",
+  "head": "f497240b060634e8b30b6fa042b3657a61ab1ee3",
+  "base_branch": "feature/cloud-enrolment-prerequisite-reads-wiring-fix1-20261222",
+  "judged_since": "56ef4fc599b29c03082665753a7d1ab4fdf3ba64",
+  "gates_on_head": [
+    {
+      "check": "FR-021 http spec",
+      "last_line": "Tests:       49 passed, 49 total"
+    },
+    {
+      "check": "FR-021 PGlite repo-contract test",
+      "last_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "check": "wiring spec",
+      "last_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "check": "catalogue fragment spec",
+      "last_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "check": "dto-invariants spec",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "check": "G3.6 release route validation census",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "check": "backend tsc --noEmit --incremental false",
+      "last_line": "exit 0, no output"
+    },
+    {
+      "check": "backend build",
+      "last_line": "PASS: operation catalogue matches the built artifact (sha256:2269881f0246fd87693abef3cd37c1e5c64421807bbbdfdc4a08addc1d3d6b5c count=3328 built_routes=2918 withheld=326)"
+    },
+    {
+      "check": "[36] selftest and apps/portal/src",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "check": "[43] selftest and check",
+      "last_line": "PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0)"
+    },
+    {
+      "check": "[44] behavioural proofs, selftest and check",
+      "last_line": "PASS"
+    },
+    {
+      "check": "[44] cross-surface source proofs, selftest and check",
+      "last_line": "PASS"
+    },
+    {
+      "check": "unbounded-queries",
+      "last_line": "PASS: 8280 backend files, 1694 findMany calls, zero unbounded"
+    },
+    {
+      "check": "god-files",
+      "last_line": "PASS: 8235 source files scanned with four per-tree floors"
+    }
+  ],
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "evidence": "dto-authority-fields-baseline.json is the same blob (33cc8ea6bb) at 584e3b74ee, 56ef4fc599 and head. Nothing under backend/src/common/validation differs from the base 584e3b74ee, and the diff since 56ef4fc599 touches no file there or under scripts, so no rule or exception list of the check changed. The check passes (7/7) because neither query DTO declares organization_id any more: it is gone from the list DTO and the kinds route has no query DTO (dto/enrolment-prerequisite-reads.dto.ts, enrolment-prerequisite-kind-reads.controller.ts)."
+    },
+    {
+      "id": 2,
+      "result": "HOLDS",
+      "evidence": "Both services take the school only from the caller's current grants (enrolment-prerequisite-school.helper.ts:11) and the tenant only from the session. More than one school is 422; none is 403. A query organization_id is refused (400 for an own school, 404 for another); the global pipe (app-setup.ts:155) refuses any undeclared list key and NoQueryKeysGuard refuses any key on kinds. A header, parameter or body naming a school is checked by SchoolCapabilityGuard and is never read by the services. Policy, learner, learner status and record queries predicate tenant and school; the cursor binds tenant, school and learner. Cross-tenant and cross-school rows are excluded on the in-memory double and on the PGlite migration chain."
+    },
+    {
+      "id": 3,
+      "result": "SPLIT",
+      "evidence": "Refuse before any read: HOLDS. The global ReleaseAdmissionGuard and ReleaseOperationGuard (app.module.ts:427,433) run before controller guards, and the http spec answers 503 RELEASE_AUTHORITY_UNAVAILABLE on both in a production runtime with the admission and disable-state services stubbed. Stay DISABLED: DOES NOT HOLD as the rules define it; see finding F1."
+    },
+    {
+      "id": 4,
+      "result": "MEASURED",
+      "evidence": "See hosted_allowlist_effect."
+    },
+    {
+      "id": 5,
+      "result": "HOLDS",
+      "evidence": "Every check listed in gates_on_head exits 0 on the unmerged head."
+    }
+  ],
+  "hosted_allowlist_effect": {
+    "plain": "Mounting changes; admission on the hosted deployment does not. The two GET handlers are now part of the hosted first-school build, so the routes exist there. A request gets 503 RELEASE_AUTHORITY_UNAVAILABLE unless a signed release authority names the id. If one does, a signed-in holder of a current enrolment grant at exactly one school can read that school's published prerequisite kinds and one learner's unused prerequisite records. Nothing is written and no money is involved. The risk is that the ids are selected by requirement, not by name, so whoever builds a first-school root from list A gets them without choosing them.",
+    "measured_on_dist": "buildAllowlist: 120 of 178 catalogue entries, both ids included. configureHostedReleaseRoot with no release root answers HOSTED_RELEASE_ROOT_MISSING, still sets the allowlist with both ids and sets no boot policy. excludeNonAdmittedHandlers on the two compiled controllers: with the real allowlist both handlers keep their route metadata; with the two ids removed neither does (those requests would be 404).",
+    "not_measured": "No server was booted in a hosted configuration. The 503 comes from the stubbed http spec and code reading. That api/index.js calls configureHostedReleaseRoot before loading dist/serverless, and that serverless calls configureApp, was read.",
+    "practice_profile": "The list-A predicate of deploy/selfhost/practice/practice-root-core.cjs:113-133, evaluated on dist (not a generator run), selects 85 operations including both ids. Lines 296-338 put them in the profile's enabled_operations, and PRACTICE_RELEASE_ALLOWLIST_JSON is built from the same set.",
+    "hosted_root_script": "backend/scripts/hosted-release-root.mjs uses buildAllowlist for the build allowlist and provenance; a grep found no enabled_operations in it."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "blocking": true,
+      "kind": "release admission rule, not a boundary crossing",
+      "text": "The two new catalogue rows cite BP-ENROLMENT-CREATE-001, which is on list A (first-school-role.catalogue.ts:52), and both copies of the block say 'Listing is not admission: nothing below is enabled' (release-catalogue.entries.ts:493 and the fragment). The practice release profile selects and enables them with no one choosing them. The rules' PROVISIONAL CATALOGUE ROWS section says a row has no disabled state, the only one all selectors honour is a requirement on no list, and a new list-A row whose comment says it is disabled is a FIX. Criterion 3 of the brief asks that both routes stay DISABLED.",
+      "judgement_call": "The comment does not use the words DISABLED or PENDING, and the four sibling enrolment rows are on the same requirement, so these reads look like ordinary parts of it. The prior verdict on 56ef4fc599 (ACCEPT) listed this as a follow-up. If the lead intends the reads to be admitted together with enrolment, this finding falls to a comment correction and I found nothing else that blocks.",
+      "fix_either": "(a) Lead confirms the reads are admitted with BP-ENROLMENT-CREATE-001: reword the comment in both copies to say that any list-A selector enables them, and drop 'stay DISABLED' from the criterion. (b) They must stay disabled: cite a pending id registered on the PENDING_REGISTRATION list (release-list-cites-registered-rows.repo-contract.test.ts, on origin/dev, not on this branch; needs a dev merge) and test refusal in a release-restricted runtime both ways."
+    }
+  ],
+  "follow_ups": [
+    "git merge-tree against origin/dev f42165f7ee conflicts in backend/operation-catalogue.json, backend/src/app.module.ts and backend/src/release-catalogue/release-catalogue.entries.ts. All results here are for the unmerged head; no merged tree was tested.",
+    "Builder report correction: it says the practice-release compose file takes an operator-supplied list. The list comes from the practice root generator, which builds it from list A.",
+    "The same-tenant sibling-school case is shown on the in-memory double only; the PGlite test uses another tenant's school and holder.",
+    "The release-runtime test's 'findMany not called' watches only the prerequisite records table, so for the kinds route it does not itself show that the policy was not read. The guard order does.",
+    "A holder of grants at two schools can still authorize and create (those take organization_id) but cannot use either read (422). The builder lists it under owner_questions; I saw no PROVISIONAL mark for it in a spec file in the diff.",
+    "Six-point bar: 1 holds (real routes, real SchoolCapabilityGuard, grant-only holder, SupabaseGuard stubbed). 2 is split: the real guard runs on a storage double and the real database runs services without the guard. 4 and 6 are not shown by these tests, whose grants are seeded. 3 and 5 do not apply: there is no screen."
+  ],
+  "not_done": [
+    "origin/dev not merged (this branch holds only the report).",
+    "The builder's 10 red pin tests in 6 spec files, the openapi freshness check, the catalogue digest values, the admission census (BFF 200 / BEARER 503) and the shared and Dart staleness claims were not re-run; they are the builder's claims.",
+    "No mutants, whole suites, other gate sections, Docker, browser or deployment runs."
+  ]
+}

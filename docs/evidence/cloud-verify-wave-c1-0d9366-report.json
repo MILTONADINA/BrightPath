@@ -26,7 +26,9 @@
         "supabase/migrations/20261223235300_tvet_typed_publication_and_invalidation_reviews.sql:19-37 refuses a row with publication or publication_digest that is incomplete, has a digest not 64 long, or has a differing approver",
         "same file :41-50 casts and moves the values; :53-70 adds the whole-or-nothing, window, digest and untyped-JSON CHECKs and the foreign keys, which are validated against existing rows",
         "same file :72-88 backfills request_digest from the audit row and refuses a missing one before SET NOT NULL",
-        "tvet-typed-publication.migration.repo-contract.test.ts: PASS, 8 untypable rows refused; backfill, closed JSON and closed link table, on a whole-chain PGlite replay"
+        "tvet-typed-publication.migration.repo-contract.test.ts: PASS, 8 untypable rows refused; backfill, closed JSON and closed link table, on a whole-chain PGlite replay",
+        "producerDigest is SHA-256 hex, 64 characters (tvet-producer-governance.helper.ts:129-133, alumni-outcomes-intent.helper.ts:10-12), so live writes satisfy both length CHECKs",
+        "one audit row per invalidation: only tvet-outcome-invalidation.helper.ts writes (competency_outcome_invalidations, intent id); the submission and review audits use types tvet_producer_submissions and tvet_producer_reviews (tvet-producer-submission.helper.ts:101-110, :179-183)"
       ],
       "note": "competency_outcome_invalidations.organization_id is NOT NULL, so the composite foreign key is not skipped. The proof holds one published row: a two-version supersedes chain and a multi-row digest backfill were judged by reading only. It ran on PGlite, not PostgreSQL server."
     },
@@ -52,7 +54,7 @@
         "tvet-producer-governance.helper.ts:108-111 refuses a non-finite date and until <= from before the write",
         "migration :59-62 stops the typed keys returning to definition"
       ],
-      "note": "Two cases are now admitted that were refused before, both only by direct SQL under service_role: a non-object definition.publication with no typed columns (read as ungoverned), and special timestamps such as infinity, which the column accepts and the window check was not tested against. See follow_ups."
+      "note": "Admitted now, refused before: a definition.publication that is null, [], a string, {} or texts only, with null typed columns, passes the CHECKs and is read as ungoverned. Special timestamps such as infinity are also accepted by the columns and were not tested against the window check. Only a write outside the product can store either."
     },
     {
       "id": 5,
@@ -75,13 +77,22 @@
       "where": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts:262-284",
       "detail": "It seeds a foreign audit row but no foreign competency_invalidation_reviews row, so it would still pass if the link reads lost their tenant and school predicates. The predicates are present (tvet-invalidation-review.helper.ts:44-45, :80, :124), and tvet-invalidation-review.spec.ts checks only that the ids are among the bound values. Found by reading; no mutant was run.",
       "fix": "Also seed a foreign competency_invalidation_reviews row with the same invalidation_id and intent id in that case."
+    },
+    {
+      "severity": "low",
+      "blocking": false,
+      "title": "A malformed publication can still be stored and is read as ungoverned, not refused",
+      "where": "supabase/migrations/20261223235300_tvet_typed_publication_and_invalidation_reviews.sql:53-62; backend/src/tvet/competency/tvet-rule-publication.helper.ts:40",
+      "detail": "Non-blocking because it needs a direct write as service_role, and the same writer could omit the publication key and get the same admission under the old code. The lead may overrule this.",
+      "fix": "CHECK that a publication key, when present, is an object and the four typed columns are non-null."
     }
   ],
   "follow_ups": [
-    "CHECK isfinite(effective_from) and isfinite(effective_until), and require definition.publication to be an object with all four typed columns, to restore the two fail-closed cases of criterion 4.",
+    "CHECK isfinite(effective_from) and isfinite(effective_until); require a definition.publication key, when present, to be an object with the four typed columns non-null.",
     "competency_rule_versions.author_id references users(id) only, not the row's tenant (migration :66-67). The write path requires it to equal the certification rule's created_by (tvet-rule-publication.helper.ts:112).",
     "competency_invalidation_reviews.id is a global primary key and is the caller's intent id: a collision across schools fails on the insert instead of returning a conflict.",
-    "author_id and the link table use ON DELETE RESTRICT: confirm the user and tenant removal procedures expect it."
+    "author_id and the link table use ON DELETE RESTRICT: confirm the user and tenant removal procedures expect it.",
+    "Join step: 20261223235300 is not in the dependents list of the reversal note in 20261110124405_91_tvet_competency_versions.sql:16-18, nor named in scripts/migration-review-declarations.json. No gate run here covers that."
   ],
   "spec_tests": {
     "tvet-award-publication-window.spec.ts": "Tests: 4 passed, 4 total",

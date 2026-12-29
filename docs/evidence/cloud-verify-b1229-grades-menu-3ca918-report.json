@@ -1,0 +1,46 @@
+{
+  "verdict": "ACCEPT",
+  "head": "3ca91819c2836c5b61ab59b4d0f8e8a926c1ab06",
+  "base": "Diff judged as origin/dev...HEAD with merge-base 76dd5762a5. origin/dev moved to 367569a64d during the check. git merge-tree reports no conflict. Its change to backend/src/assessments/assessment-read.helper.ts does not touch the grant-only branch of the list scope. Tests and gates ran on the head, not on a merged tree.",
+  "scope_of_accept": "No HIGH or CRITICAL finding in this diff. J051 is NOT finished by the six-point bar: points 2 and 4 are only partly shown and point 6 is open.",
+  "criteria": [
+    "PASS, tenant and school boundary: no backend product file changes (only the new spec backend/src/academic-publication/fr-021.approver-way-in.route.spec.ts). The new portal reads are in submitted-grade-choices.ts:26-53 and use existing server-scoped routes.",
+    "PASS, permission: no guard, binding, catalogue or role changes. apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:45 adds a candidate entry that the existing binding BP-GRADE-PUBLISH-001 admits (navOperationBindings.ts:26). GradesManager.tsx:51-67 offers the tab only when BP-GRADE-APPROVE-001 is admitted. The server still decides (academic-publication-reads.controller.ts review-queue; academic-publication-reviews.controller.ts decision).",
+    "PASS, money: the diff has no money path.",
+    "PASS, claim 'one role carries approve, publish and define': auth/role-grants/first-school-role.catalogue.ts, school_administrator list.",
+    "PASS by reading, new request shape: organization_id, period_id, limit, cursor and items, has_more, next_cursor match AssessmentListQueryDto (academic-structure.dto.ts:368-391) and backend/openapi.json.",
+    "PASS, AC-001: FR-021.submitted-grades-way-in.test.tsx, sidebar to tab to review to decision POST. Session and network are stand-ins.",
+    "PASS, AC-002: same file, two negative cases. The builder records no red for them.",
+    "PASS, AC-003, INV-TRUTH-001: SubmittedGradesPanel.tsx:50-68 and :95 show a failure with Retry and no 'none' text. Three reads tested.",
+    "PASS, AC-004: fr-021.approver-way-in.route.spec.ts overrides only SupabaseGuard. seedGrant (auth/role-grants/role-grants.spec-helper.ts:273-292) writes an access_grants row with role school_administrator and the spec has an empty user_roles table. A person without the grant gets 403 on both reads; an assessment in another school gets 404 on the queue. No red recorded.",
+    "PASS, FR-010.a changed assertion: removing '/grades/manager' from NO_ENTRY makes the census stricter.",
+    "Spec tests rerun: FR-021 portal 'Tests 6 passed (6)'; backend route spec 'Tests: 3 passed, 3 total'; FR-010.everyBoundScreenEntry 61 passed; FR-010.boundScreenEntries 15 passed; FR-010.provisionedTenantLinks 7 passed; FR-019.grade-list-route 4 passed.",
+    "Type checks: portal 'portal typecheck: 0 errors (baseline 0, syntax-class 0)' then PASS; backend tsc exit 0.",
+    "[36]: 'PASS: 3408 portal test files, 0 orphans'; all suites PASS, exit 0.",
+    "[43]: 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0)' then PASS.",
+    "[44]: behavioural proofs PASS; cross-surface source proofs PASS.",
+    "Required checks: 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'; 'PASS: 8302 source files scanned with four per-tree floors'.",
+    "J051 point 1 holds: routed screen test.",
+    "J051 point 2 holds in part: review-queue and GET /assessments proven over the real routes with a grant-only holder. GET /academic/assessment-assignments/school, GET /academic/assessments and the decision POST admit a grant holder by reading; this piece does not run them.",
+    "J051 point 3 holds: BP-GRADE-APPROVE-001, BP-ASSESSMENT-DEFINE-001 and BP-GRADE-PUBLISH-001 are catalogue capability ids.",
+    "J051 point 4 not proven here: the specs seed the grant; the product chain that writes it was not exercised.",
+    "J051 point 5 holds for school_administrator: sidebar 'Grades', then the 'Submitted grades' tab.",
+    "J051 point 6 open: the submitted version comes from grade entry, another builder's screen."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Release-restricted builds: a search of backend/src/release-catalogue found no catalogue binding for GET review-queue, GET /assessments, GET /academic/assessments or GET /academic/assessment-assignments/school. The adr007 practice test treats an uncatalogued review-queue as absent. If so, the section cannot load in such a build. The queue is the same on dev for AssessmentDetail, so this diff does not cause it. Not run.",
+    "grade-review-queue.service.ts:57 always returns learner_name null, so GradeVersionReviewRow.tsx:44 shows 'Learner <id>'. The approver does not see a name. The FR-021 portal test stubs a name the real route never sends. Pre-existing service behaviour.",
+    "The brief asked for a list of submitted grades. The screen is a chooser of assessments, so the approver cannot tell which assessment has a submitted version. FR-021 states that no list across assessments is offered.",
+    "submitted-grade-choices.ts:45-47: periods come from the first 100 live assignments only. A period with no assignment is not offered, and two periods with the same name look alike.",
+    "submitted-grade-choices.ts:53 and :60: older records are keyed without the school. For a person with grants in more than one school they are listed together with no school label; the queue still resolves one school on the server.",
+    "SubmittedGradesPanel.tsx:92-101: with no periods and no records the screen says 'Choose an assessment' instead of saying there is nothing to choose.",
+    "The backend route spec asserts only that the assessment list was called, not its school predicate.",
+    "Join: rerun [36], [43] and [44] on the merged head."
+  ],
+  "not_done": [
+    "The builder's red lines were not reproduced (read-only).",
+    "The builder's other 'also run' tests (J052-J054, GradesManager tests, grade-config-round2), portal release-call inventory and per-id traceability were not rerun.",
+    "No release-restricted runtime, browser or database run."
+  ]
+}

@@ -171,7 +171,6 @@ export class NamedApproverService implements NamedApproverPort {
       tx,
     );
   }
-
   private refuse(code: string, message: string): never {
     new Logger('NamedApprover').warn(`approval denied: ${code}`);
     throw new ForbiddenException({ code, message });

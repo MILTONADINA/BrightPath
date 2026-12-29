@@ -126,7 +126,7 @@ export class AssetStockReconciliationResultDto {
 
   @ApiProperty({
     description:
-      'False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling',
+      'False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413',
   })
   complete!: boolean;
 

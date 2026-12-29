@@ -28,9 +28,6 @@ export async function findInvoiceHttpPage(
     meta: {
       has_more: page.meta.hasMore,
       next_cursor: page.meta.nextCursor,
-      // Compatibility for the existing portal traversal adapter during regen.
-      hasMore: page.meta.hasMore,
-      nextCursor: page.meta.nextCursor,
       prev_cursor: null,
       limit: page.meta.limit,
       timestamp: new Date().toISOString(),

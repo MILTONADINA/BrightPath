@@ -27,7 +27,6 @@ function cohortDigest() {
         employeeId: 'emp-1',
         employmentVersionId: 'ev-1',
         compensationVersionId: 'cv-1',
-        payeeAccountId: 'pa-1',
         inputsDigest: 'digest-a',
         userId: null,
         base: { amount: '100.00', currency: 'KES' },
@@ -67,18 +66,8 @@ function baseRows(): any {
         employee_id: 'emp-1',
         employment_version_id: 'ev-1',
         compensation_version_id: 'cv-1',
-        payee_account_id: 'pa-1',
         inputs_digest: 'digest-a',
         user_id: null,
-      },
-    ],
-    payees: [
-      {
-        id: 'pa-1',
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        employee_id: 'emp-1',
-        encrypted_account: 'sealed:acct-plain',
       },
     ],
     inputs: [
@@ -139,7 +128,7 @@ describe('hydrateRun', () => {
       exports: [],
       versions: [],
     });
-    expect(run.members[0].payeeAccountId).toBe('pa-1');
+    expect(run.members[0].employeeId).toBe('emp-1');
     expect(run.members[0].userId).toBeNull();
     expect(run.members[0].base).toEqual({ amount: '100.00', currency: 'KES' });
     expect(run.members[0].adjustments).toEqual([
@@ -167,14 +156,10 @@ describe('hydrateRun', () => {
     expect(() => hydrateRun(emptyCohort, vault)).toThrow();
   });
 
-  it('refuses a member without a base input or a sealed payee', () => {
+  it('refuses a member without a base input', () => {
     const noBase = baseRows();
     noBase.inputs = [];
     expect(() => hydrateRun(noBase, vault)).toThrow();
-
-    const noPayee = baseRows();
-    noPayee.payees = [];
-    expect(() => hydrateRun(noPayee, vault)).toThrow();
   });
 
   it('hydrates and verifies the calculation, approvals, ledgers, exports, versions and reconciliations', () => {

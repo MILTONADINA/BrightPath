@@ -58,7 +58,16 @@ function build(opts: {
     comm_message_suppressions: { createMany: jest.fn() },
   };
   const txParticipants = {
-    updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    // A removal (left_at set) changes the rows; a reactivation finds none.
+    updateMany: jest.fn(
+      async (args: { where: Where; data: { left_at: Date | null } }) =>
+        args.data.left_at
+          ? prisma.conversation_participants.updateMany({
+              where: args.where,
+              data: { left_at: args.data.left_at },
+            })
+          : { count: 0 },
+    ),
     createMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
   const prisma = {
@@ -112,8 +121,24 @@ function build(opts: {
     comm_user_blocks: { findMany: jest.fn(async () => opts.blocks ?? []) },
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: jest.fn(async () => opts.relationshipRows ?? []),
-    $transaction: jest.fn(async (fn: (t: unknown) => unknown) =>
-      fn({ ...tx, conversation_participants: txParticipants }),
+    $transaction: jest.fn(
+      async (fn: (t: unknown) => unknown): Promise<unknown> =>
+        // The send transaction locks membership and re-reads it, the sender's
+        // restriction and blocks, from the same state.
+        fn({
+          ...tx,
+          $queryRaw: jest.fn().mockResolvedValue([]),
+          $executeRaw: jest.fn().mockResolvedValue(1),
+          realtime_events: {
+            deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+          },
+          conversation_participants: {
+            ...prisma.conversation_participants,
+            ...txParticipants,
+          },
+          comm_user_blocks: prisma.comm_user_blocks,
+          comm_moderation_restrictions: prisma.comm_moderation_restrictions,
+        }),
     ),
   };
   const notify = jest.fn().mockResolvedValue(undefined);
@@ -189,6 +214,9 @@ describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven) a gro
     await w.participants.removeParticipant('g1', 'parent-2', 'teacher-a', 't1');
     const removed = w.members.find((m) => m.user_id === 'parent-2');
     expect(removed?.left_at).toBeInstanceOf(Date);
+    // The removal runs in its own transaction; count the sends' from here.
+    expect(w.prisma.$transaction).toHaveBeenCalledTimes(1);
+    w.prisma.$transaction.mockClear();
     expect(
       w.prisma.conversation_participants.updateMany.mock.calls[0][0].where,
     ).toEqual({

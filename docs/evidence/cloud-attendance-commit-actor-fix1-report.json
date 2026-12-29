@@ -1,0 +1,145 @@
+{
+  "verdict": "DONE",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-commit-actor/staff-exit-name.spec.ts :: shows no name once the committer has left the tenant and holds no role anywhere else / still holds a role in another tenant; shows no name when the exit disabled the account and left a current grant behind",
+      "failing_line": "+   \"display_name\": \"Amina Otieno\", (expected null); \"Tests: 3 failed, 1 passed, 4 total\". The unchanged verifier spec on d4f9fa5898 first gave \"Tests: 2 failed, 2 total\"",
+      "passing_line": "Tests: 4 passed, 4 total",
+      "commit": "ca53fa7a",
+      "why_left": "",
+      "limit": "One case still shows the name: a person whose exit leaves a live access_grants row in this tenant while their account is not archived (they keep a role row elsewhere). By the database membership rule they are still in the tenant. The cause is in the staff exit, outside the lane: see owner_must_add."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1 / brief AC2: a committer who left by staff exit shows no display name",
+      "clause": "feature-31 FR-010, committed record committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-actor/staff-exit-name.spec.ts :: J045: committer name after a staff exit (departed cases)",
+      "red": "\"Tests: 3 failed, 1 passed, 4 total\", received \"Amina Otieno\"",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/attendance/attendance-commit-actor/attendance-commit-actor.helper.ts; backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts"
+    },
+    {
+      "criterion": "F1: no role row and no current grant, or an archived account, gives no name (tenant and person predicates included)",
+      "clause": "feature-31 FR-010, committed record committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-read.spec.ts :: shows no name when the committer holds ... (6 rows); shows no name when the only grant has a revocation fact; shows no name for a disabled account that still has a role row",
+      "red": "\"Tests: 9 failed, 20 passed, 29 total\" (8 received \"Amina Otieno\"; the ninth is the select assertion)",
+      "green": "Tests: 31 passed, 31 total",
+      "code": "backend/src/attendance/attendance-commit-actor/attendance-commit-actor.helper.ts; backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts"
+    },
+    {
+      "criterion": "A move to another school of the same tenant keeps the name",
+      "clause": "feature-31 FR-010, committed record committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-actor/staff-exit-name.spec.ts :: keeps the name when a school exit leaves them at another school of the tenant",
+      "red": "mutation (nobody is shown): - \"display_name\": \"Amina Otieno\" + \"display_name\": null, \"Tests: 1 failed, 3 passed, 4 total\"",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts"
+    },
+    {
+      "criterion": "A current member who holds only a grant keeps the name; a foreign-tenant revocation fact and a page of revoked grants do not hide it",
+      "clause": "feature-31 FR-010, committed record committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-read.spec.ts :: keeps the name of a grant-only member who has no role row; ignores a revocation fact recorded under another tenant; finds a current grant that sorts after a full page of revoked ones",
+      "red": "mutations: role rows only \"3 failed, 28 passed, 31 total\"; revocation tenant predicate removed \"1 failed, 30 passed\"; paging cursor removed \"1 failed, 30 passed\"",
+      "green": "Tests: 31 passed, 31 total",
+      "code": "backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts"
+    }
+  ],
+  "mutation_proof": {
+    "note": "Each applied alone on the final logic, then the file restored. Read spec result (31 tests); exit spec result where it also failed.",
+    "archived check removed": "1 failed; exit 1 failed",
+    "membership check removed": "7 failed; exit 1 failed",
+    "role rows only (grants ignored)": "3 failed",
+    "role query tenant predicate": "6 failed; exit 1 failed",
+    "role query person predicate": "6 failed",
+    "grant tenant / person / status / effective_from / effective_to predicate, each": "1 failed",
+    "revocation filter": "1 failed",
+    "revocation tenant predicate": "1 failed",
+    "grant paging cursor": "1 failed"
+  },
+  "real_schema_probe": {
+    "how": "Scratch repo-contract test (not committed): whole migration chain replayed into PGlite, real PrismaClient, real committedActor, rows seeded with triggers off, compared with public.profile_has_active_tenant_membership.",
+    "lines": [
+      "role row | db member=true | display_name=role row",
+      "grant only | db member=true | display_name=grant only",
+      "grant revoked | db member=false | display_name=null",
+      "grant expired | db member=false | display_name=null",
+      "grant scheduled | db member=false | display_name=null",
+      "nothing left | db member=false | display_name=null",
+      "role elsewhere | db member=false | display_name=null",
+      "archived with grant | db member=true | display_name=null (deliberate: archived account)"
+    ]
+  },
+  "design_choices": [
+    "Took repair (b), keep the clause, not the verifier's recommended (a), keep the name after an exit. The clause and round 2 AC2 say a departed committer shows no name, and (a) would have changed the expected value of the failing test. Round 1's pick (\"a committer who has since left the school still shows by name\") reads the other way; the owner can still choose (a).",
+    "Membership follows the database rule (a role row, or an ACTIVE grant in effect with no revocation), not role rows alone as the finding suggested: authority comes from access_grants, so role rows alone would blank current grant-only staff.",
+    "An archived account shows no name even with a live grant: the staff exit archives the profile when no role row remains and leaves grants in place.",
+    "Any role or grant in the tenant counts, including a non-staff one such as parent: that person has not left the tenant.",
+    "The rule is written as Prisma reads rather than a call to the SQL function, whose EXECUTE is revoked from PUBLIC. If the database rule changes, this helper must change with it.",
+    "A grant read that exhausts its page budget without finding a live row shows no name."
+  ],
+  "sibling_sweep": "committedActor is the only place in the lane that returns a person's name. The correction history returns no actor. The DTO description now says the name is null once they have left.",
+  "needs_decision": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/attendance/attendance-commit-read.spec.ts",
+      "test": "looks the name up by id and tenant and selects the name only",
+      "old": "select: { full_name: true }",
+      "new": "select: { full_name: true, status: true }",
+      "why": "the lookup now reads the account status; status is not returned"
+    },
+    {
+      "file": "backend/src/attendance/attendance-commit-read.spec.ts",
+      "test": "fixture and where-matcher (no expectation changed)",
+      "old": "no role or grant tables",
+      "new": "the committer has a role row; empty grant and revocation tables; the matcher handles OR, lte and Date gt"
+    },
+    {
+      "file": "backend/src/attendance/attendance-commit-actor/staff-exit-name.spec.ts",
+      "test": "the verifier spec staff-exit-name.verifier.spec.ts, committed under this name",
+      "old": "fake user_roles count ignored its where; no grant tables",
+      "new": "the fake applies predicates and has grant tables; the expected display_name null is unchanged; two cases added"
+    }
+  ],
+  "owner_must_add": [
+    "Staff exit does not end canonical grants (read in source; not run against a database). backend/src/staff/staff-offboarding.helper.ts:306 (fenceStaffExit) and backend/src/staff/staff-offboarding-exit-report.helper.ts:154 delete user_roles only and count only user_roles at :312 and :160. SchoolCapabilityGuard reads access_grants, so an exited person can keep school authority. Exact change: in both transactions, revoke the person's ACTIVE access_grants of this tenant within the actor's school scope (a school grant by an access_grant_revocations fact and event, the pattern of backend/src/gdpr/gdpr-canonical-membership.helper.ts endErasedTenantGrants) and count live grants in any tenant before archiving the account. This needs its own item with a security priority.",
+    "cd backend && NODE_OPTIONS=--max-old-space-size=8192 npm run swagger:export (openapi.json was already stale on the base; the display_name description changed again)",
+    "node scripts/shared-ts-projection.mjs --write",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+    "bash scripts/mobile-dart-sdk.sh --write"
+  ],
+  "checks": {
+    "attendance-commit-read.spec.ts": "Tests: 31 passed, 31 total",
+    "staff-exit-name.spec.ts": "Tests: 4 passed, 4 total",
+    "G5.4.attendance-version-history.spec.ts": "Tests: 6 passed, 6 total",
+    "G5.4.attendance-preflight.spec.ts": "Tests: 5 passed, 5 total",
+    "attendance-page.integration-wave4.spec.ts": "Tests: 6 passed, 6 total",
+    "FR-004.attendance-journey-denied.spec.ts": "Tests: 3 passed, 3 total",
+    "release-catalogue-rows23-28.spec.ts": "Tests: 37 passed, 37 total",
+    "native-bearer.http.spec.ts": "Tests: 732 passed, 732 total",
+    "response-projection-route-wide.spec.ts": "Tests: 3 passed, 3 total",
+    "coverage of the two helpers": "100% statements, branches, functions, lines",
+    "tsc --noEmit --incremental false (backend)": "exit 0",
+    "eslint, changed files, --max-warnings=0": "exit 0",
+    "prettier --check, changed files": "All matched files use Prettier code style!",
+    "check-tenancy-invariants.mjs": "114 current / 114 recorded identities",
+    "security-inventories.mjs --check": "security inventories: current",
+    "check-backend-jest-mount-scope.mjs": "PASS: 7073 backend jest specs read only inside backend/",
+    "check-spec-traceability.mjs": "PASS",
+    "blueprint catalogue and reconciliation checks": "current; PASS unclassified=0",
+    "semgrep-invariants-ratchet.sh": "SKIP: semgrep not installed (TypeScript ratchet not evaluated)"
+  },
+  "commits": [
+    "00626597 docs(attendance): clause first",
+    "5672e8ad test(attendance): failing tests",
+    "ca53fa7a fix(attendance): repair",
+    "(this report: the following commit)"
+  ],
+  "not_done": [
+    "The staff-exit grant revocation above (outside the lane).",
+    "Regeneration of openapi.json and client projections (wiring owner); the openapi-freshness gate stays red until then.",
+    "Not run: real PostgreSQL server regression, live HTTP request, whole backend suite, whole-backend coverage, ci-local-gates.sh, semgrep ratchet."
+  ]
+}

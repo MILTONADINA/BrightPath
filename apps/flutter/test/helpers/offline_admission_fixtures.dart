@@ -52,7 +52,6 @@ OfflineEnvelope admitAllOfflineEnvelope() => const OfflineEnvelope(
       offlineOperations: [
         NativeCatalogueOperation.attendanceCommit,
         NativeCatalogueOperation.gradeRecord,
-        NativeCatalogueOperation.clinicVisitRecord,
         NativeCatalogueOperation.securityRoundRecord,
         NativeCatalogueOperation.securityIncidentReport,
         NativeCatalogueOperation.conversationStart,
@@ -82,5 +81,7 @@ NativeOfflineBoundary admitOnly(String catalogueOperationId) =>
 /// Test-only gate that admits every catalogue operation and binds records to
 /// one leaf school, for queue-mechanics tests. Production admits nothing.
 OfflineQueueGate admitAllOfflineGate([String organizationId = 'org-1']) =>
-    OfflineQueueGate(admitAllCatalogueBoundary,
-        organizationId: () => organizationId,);
+    OfflineQueueGate(
+      admitAllCatalogueBoundary,
+      organizationId: () => organizationId,
+    );

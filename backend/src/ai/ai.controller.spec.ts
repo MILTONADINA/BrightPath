@@ -270,6 +270,8 @@ describe('AiController', () => {
     call: () => unknown,
     error: new (...args: never[]) => Error,
   ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
     allServiceMocks().forEach(([, m]) => m.mockClear());
     await expect(Promise.resolve().then(call)).rejects.toThrow(error);
     expect(calledServiceMocks()).toEqual([]);

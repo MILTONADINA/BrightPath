@@ -43,7 +43,6 @@ export function normalizeMember(m: PayrollMemberDto): PayrollRunMember {
     employeeId: m.employeeId,
     employmentVersionId: m.employmentVersionId,
     compensationVersionId: m.compensationVersionId,
-    payeeAccountId: m.payeeAccountId,
     inputsDigest: m.inputsDigest,
     userId: m.userId ?? null,
     // An explicit null is the same missing input as an absent one (never a zero).

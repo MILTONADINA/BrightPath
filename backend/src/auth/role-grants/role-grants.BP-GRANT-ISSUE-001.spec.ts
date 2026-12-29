@@ -1,4 +1,5 @@
 import { ErrorCode } from '../../common/errors/error-codes';
+import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { issueRoleGrant } from './role-grant-issue.helper';
 import { revokeRoleGrant } from './role-grant-revoke.helper';
 import {
@@ -103,6 +104,71 @@ describe('BP-GRANT-ISSUE-001 no self-grant', () => {
   });
 });
 
+/** feature-30 FR-038: a naming first, then a role whose duties forbid it. */
+describe('a role grant beside a school-named approver (FR-038)', () => {
+  const APPROVER = 'school.named_approver.quiz.policy';
+  const ROLE_DUTY = ROLE_CAPABILITIES.finance_approver[0];
+
+  function named(
+    over: Record<string, unknown> = {},
+    pairSchool: string | null = null,
+  ) {
+    const db = seeded();
+    const nomination = seedGrant(db, {
+      principal_id: STAFF,
+      role: null,
+      operations: [APPROVER],
+      ...over,
+    });
+    db.access_duty_conflicts.rows.push({
+      id: 'pair-1',
+      tenant_id: TENANT_A,
+      organization_id: pairSchool,
+      operation_a: ROLE_DUTY,
+      operation_b: APPROVER,
+    });
+    return { db, nomination };
+  }
+  const giveRole = (db: ReturnType<typeof grantStoreFake>) =>
+    issueRoleGrant(
+      asRoot(db),
+      actor(ADMIN),
+      issueBody({ role: 'finance_approver' }),
+      NOW,
+    );
+
+  it.each([
+    ['live', {}, null],
+    ['live, pair recorded for the school', {}, SCHOOL_A],
+    ['scheduled', { effective_from: new Date('2030-01-01T00:00:00Z') }, null],
+  ])(
+    'is refused before any row: nomination %s',
+    async (_label, over, pairSchool) => {
+      const { db } = named(over, pairSchool);
+      await refusedWith(
+        db,
+        () => giveRole(db),
+        ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      );
+    },
+  );
+
+  it('is issued after the nomination was withdrawn', async () => {
+    const { db, nomination } = named();
+    db.access_grant_revocations.rows.push({
+      id: 'fact-1',
+      tenant_id: TENANT_A,
+      grant_id: nomination.id,
+    });
+    await expect(giveRole(db)).resolves.toMatchObject({ replayed: false });
+  });
+
+  it('is issued when the nomination is at another school', async () => {
+    const { db } = named({ organization_id: SCHOOL_A2 });
+    await expect(giveRole(db)).resolves.toMatchObject({ replayed: false });
+  });
+});
+
 describe('BP-GRANT-ISSUE-001 who may grant what', () => {
   it.each(['teacher', 'finance_preparer', 'finance_approver'])(
     'BP-GRANT-ISSUE-001: a school administrator grants %s at their school, with event and audit in one transaction',
@@ -134,6 +200,26 @@ describe('BP-GRANT-ISSUE-001 who may grant what', () => {
       expect(db.$executeRaw).toHaveBeenCalled();
     },
   );
+
+  it('FR-037: takes the school lock, then the person lock, before it reads what the grantee holds', async () => {
+    const db = seeded();
+    await issueRoleGrant(asRoot(db), actor(ADMIN), issueBody(), NOW);
+    const locks = db.$executeRaw.mock.calls.map((call) =>
+      String(
+        [Reflect.get(Object(Reflect.get(call, 0)), 'values')].flat().at(0),
+      ),
+    );
+    expect(locks).toEqual([
+      `access-role-grants:${TENANT_A}:${SCHOOL_A}`,
+      `access-duty:${TENANT_A}:${STAFF}`.toLowerCase(),
+    ]);
+    const read = db.access_grants.findMany.mock.calls.findIndex((call) =>
+      JSON.stringify(call).includes(`"principal_id":"${STAFF}"`),
+    );
+    expect(db.$executeRaw.mock.invocationCallOrder[1]).toBeLessThan(
+      db.access_grants.findMany.mock.invocationCallOrder[read],
+    );
+  });
 
   it('BP-GRANT-ISSUE-001: a school administrator cannot grant a second school administrator', async () => {
     const db = seeded();

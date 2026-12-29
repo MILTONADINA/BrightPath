@@ -1,4 +1,5 @@
 import { LegacyCredentialInventoryService } from './legacy-credential-inventory.service';
+import { liveOperatorReads } from '../../auth/live-operator.spec-helper';
 import { ReceiptSecretRefusedError } from './evidence-receipt-filter.helper';
 
 const RUN = '11111111-2222-4333-8444-555555555555';
@@ -21,6 +22,8 @@ function prismaWith(
     return Promise.resolve([{ n: counts.two_factor_secret }]);
   });
   return {
+    // INV-AUTHZ-350: the operator running the step holds a live grant.
+    ...liveOperatorReads(OPERATOR),
     $queryRaw: queryRaw,
     user_roles: {
       findMany: jest.fn().mockResolvedValue([{ role: 'platform_admin' }]),

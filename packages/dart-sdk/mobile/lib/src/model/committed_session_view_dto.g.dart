@@ -6,6 +6,26 @@ part of 'committed_session_view_dto.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const CommittedSessionViewDtoPaginationEnum
+    _$committedSessionViewDtoPaginationEnum_LIVE_KEYSET =
+    const CommittedSessionViewDtoPaginationEnum._('LIVE_KEYSET');
+
+CommittedSessionViewDtoPaginationEnum
+    _$committedSessionViewDtoPaginationEnumValueOf(String name) {
+  switch (name) {
+    case 'LIVE_KEYSET':
+      return _$committedSessionViewDtoPaginationEnum_LIVE_KEYSET;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<CommittedSessionViewDtoPaginationEnum>
+    _$committedSessionViewDtoPaginationEnumValues = BuiltSet<
+        CommittedSessionViewDtoPaginationEnum>(const <CommittedSessionViewDtoPaginationEnum>[
+  _$committedSessionViewDtoPaginationEnum_LIVE_KEYSET,
+]);
+
 const CommittedSessionViewDtoStatusEnum
     _$committedSessionViewDtoStatusEnum_committed =
     const CommittedSessionViewDtoStatusEnum._('committed');
@@ -26,9 +46,42 @@ final BuiltSet<CommittedSessionViewDtoStatusEnum>
   _$committedSessionViewDtoStatusEnum_committed,
 ]);
 
+Serializer<CommittedSessionViewDtoPaginationEnum>
+    _$committedSessionViewDtoPaginationEnumSerializer =
+    _$CommittedSessionViewDtoPaginationEnumSerializer();
 Serializer<CommittedSessionViewDtoStatusEnum>
     _$committedSessionViewDtoStatusEnumSerializer =
     _$CommittedSessionViewDtoStatusEnumSerializer();
+
+class _$CommittedSessionViewDtoPaginationEnumSerializer
+    implements PrimitiveSerializer<CommittedSessionViewDtoPaginationEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'LIVE_KEYSET': 'LIVE_KEYSET',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'LIVE_KEYSET': 'LIVE_KEYSET',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[
+    CommittedSessionViewDtoPaginationEnum
+  ];
+  @override
+  final String wireName = 'CommittedSessionViewDtoPaginationEnum';
+
+  @override
+  Object serialize(
+          Serializers serializers, CommittedSessionViewDtoPaginationEnum object,
+          {FullType specifiedType = FullType.unspecified}) =>
+      _toWire[object.name] ?? object.name;
+
+  @override
+  CommittedSessionViewDtoPaginationEnum deserialize(
+          Serializers serializers, Object serialized,
+          {FullType specifiedType = FullType.unspecified}) =>
+      CommittedSessionViewDtoPaginationEnum.valueOf(
+          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
+}
 
 class _$CommittedSessionViewDtoStatusEnumSerializer
     implements PrimitiveSerializer<CommittedSessionViewDtoStatusEnum> {
@@ -60,6 +113,8 @@ class _$CommittedSessionViewDtoStatusEnumSerializer
 
 class _$CommittedSessionViewDto extends CommittedSessionViewDto {
   @override
+  final CommittedSessionViewDtoPaginationEnum pagination;
+  @override
   final String commitId;
   @override
   final String sessionId;
@@ -78,6 +133,8 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
   @override
   final DateTime committedAt;
   @override
+  final CommittedActorDto committedBy;
+  @override
   final CommittedMarkVersionPageDto marks;
 
   factory _$CommittedSessionViewDto(
@@ -85,7 +142,8 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
       (CommittedSessionViewDtoBuilder()..update(updates))._build();
 
   _$CommittedSessionViewDto._(
-      {required this.commitId,
+      {required this.pagination,
+      required this.commitId,
       required this.sessionId,
       required this.intentId,
       required this.effectId,
@@ -94,6 +152,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
       required this.entryCount,
       required this.status,
       required this.committedAt,
+      required this.committedBy,
       required this.marks})
       : super._();
   @override
@@ -109,6 +168,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is CommittedSessionViewDto &&
+        pagination == other.pagination &&
         commitId == other.commitId &&
         sessionId == other.sessionId &&
         intentId == other.intentId &&
@@ -118,12 +178,14 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
         entryCount == other.entryCount &&
         status == other.status &&
         committedAt == other.committedAt &&
+        committedBy == other.committedBy &&
         marks == other.marks;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, pagination.hashCode);
     _$hash = $jc(_$hash, commitId.hashCode);
     _$hash = $jc(_$hash, sessionId.hashCode);
     _$hash = $jc(_$hash, intentId.hashCode);
@@ -133,6 +195,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
     _$hash = $jc(_$hash, entryCount.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, committedAt.hashCode);
+    _$hash = $jc(_$hash, committedBy.hashCode);
     _$hash = $jc(_$hash, marks.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -141,6 +204,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'CommittedSessionViewDto')
+          ..add('pagination', pagination)
           ..add('commitId', commitId)
           ..add('sessionId', sessionId)
           ..add('intentId', intentId)
@@ -150,6 +214,7 @@ class _$CommittedSessionViewDto extends CommittedSessionViewDto {
           ..add('entryCount', entryCount)
           ..add('status', status)
           ..add('committedAt', committedAt)
+          ..add('committedBy', committedBy)
           ..add('marks', marks))
         .toString();
   }
@@ -159,6 +224,11 @@ class CommittedSessionViewDtoBuilder
     implements
         Builder<CommittedSessionViewDto, CommittedSessionViewDtoBuilder> {
   _$CommittedSessionViewDto? _$v;
+
+  CommittedSessionViewDtoPaginationEnum? _pagination;
+  CommittedSessionViewDtoPaginationEnum? get pagination => _$this._pagination;
+  set pagination(CommittedSessionViewDtoPaginationEnum? pagination) =>
+      _$this._pagination = pagination;
 
   String? _commitId;
   String? get commitId => _$this._commitId;
@@ -199,6 +269,12 @@ class CommittedSessionViewDtoBuilder
   DateTime? get committedAt => _$this._committedAt;
   set committedAt(DateTime? committedAt) => _$this._committedAt = committedAt;
 
+  CommittedActorDtoBuilder? _committedBy;
+  CommittedActorDtoBuilder get committedBy =>
+      _$this._committedBy ??= CommittedActorDtoBuilder();
+  set committedBy(CommittedActorDtoBuilder? committedBy) =>
+      _$this._committedBy = committedBy;
+
   CommittedMarkVersionPageDtoBuilder? _marks;
   CommittedMarkVersionPageDtoBuilder get marks =>
       _$this._marks ??= CommittedMarkVersionPageDtoBuilder();
@@ -211,6 +287,7 @@ class CommittedSessionViewDtoBuilder
   CommittedSessionViewDtoBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _pagination = $v.pagination;
       _commitId = $v.commitId;
       _sessionId = $v.sessionId;
       _intentId = $v.intentId;
@@ -220,6 +297,7 @@ class CommittedSessionViewDtoBuilder
       _entryCount = $v.entryCount;
       _status = $v.status;
       _committedAt = $v.committedAt;
+      _committedBy = $v.committedBy.toBuilder();
       _marks = $v.marks.toBuilder();
       _$v = null;
     }
@@ -244,6 +322,8 @@ class CommittedSessionViewDtoBuilder
     try {
       _$result = _$v ??
           _$CommittedSessionViewDto._(
+            pagination: BuiltValueNullFieldError.checkNotNull(
+                pagination, r'CommittedSessionViewDto', 'pagination'),
             commitId: BuiltValueNullFieldError.checkNotNull(
                 commitId, r'CommittedSessionViewDto', 'commitId'),
             sessionId: BuiltValueNullFieldError.checkNotNull(
@@ -264,11 +344,14 @@ class CommittedSessionViewDtoBuilder
                 status, r'CommittedSessionViewDto', 'status'),
             committedAt: BuiltValueNullFieldError.checkNotNull(
                 committedAt, r'CommittedSessionViewDto', 'committedAt'),
+            committedBy: committedBy.build(),
             marks: marks.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'committedBy';
+        committedBy.build();
         _$failedField = 'marks';
         marks.build();
       } catch (e) {

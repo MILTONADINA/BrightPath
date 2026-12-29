@@ -1,3 +1,5 @@
+import { PayloadTooLargeException } from '@nestjs/common';
+import { checkDisposalRestore } from './asset-disposal-restore-check.helper';
 import { AssetStockReconciliationService } from './asset-stock-reconciliation.service';
 import { resolveAssetCapability } from './asset-capability.helper';
 
@@ -269,6 +271,66 @@ describe('BP-BLUEPRINT-0764-001 FR-012 backup restore does not resurrect a dispo
       expect(args.where.tenant_id).toBe(T1);
       expect([O1, O2]).toContain(args.where.organization_id);
     }
+    expectNoWrites(prisma);
+  });
+
+  /** `total` completed disposals in one school leaf; the first `bad` contradict. */
+  function bulk(total: number, bad: number) {
+    const disposals: DisposalRow[] = [];
+    const assets: AssetRow[] = [];
+    for (let i = 0; i < total; i += 1) {
+      const n = String(i).padStart(5, '0');
+      const scope = { tenant_id: T1, organization_id: O1 };
+      disposals.push({
+        ...scope,
+        id: `d${n}`,
+        asset_id: `a${n}`,
+        state: 'DISPOSED',
+      });
+      assets.push({
+        ...scope,
+        id: `a${n}`,
+        status: i < bad ? 'available' : 'disposed',
+      });
+    }
+    const byId = new Map(assets.map((a) => [a.id, a]));
+    const prisma = fakePrisma(disposals, assets);
+    prisma.assets.findMany.mockImplementation((args) => {
+      const ids = (args.where.id as { in: string[] }).in;
+      return Promise.resolve(ids.flatMap((id) => byId.get(id) ?? []));
+    });
+    return prisma;
+  }
+
+  const check = (prisma: ReturnType<typeof fakePrisma>) =>
+    checkDisposalRestore(prisma as never, T1, [O1]);
+
+  it('returns every mismatch at exactly the mismatch ceiling (INV-TRUTH-006)', async () => {
+    const result = await check(bulk(100, 100));
+    expect(result.mismatches).toHaveLength(100);
+    expect(result.complete).toBe(true);
+  });
+
+  it('refuses one mismatch past the ceiling instead of truncating (INV-TRUTH-006)', async () => {
+    const prisma = bulk(101, 101);
+    await expect(check(prisma)).rejects.toBeInstanceOf(
+      PayloadTooLargeException,
+    );
+    expectNoWrites(prisma);
+  });
+
+  it('completes at exactly the row ceiling (INV-TRUTH-006)', async () => {
+    await expect(check(bulk(10_000, 0))).resolves.toEqual({
+      mismatches: [],
+      complete: true,
+    });
+  });
+
+  it('refuses one row past the ceiling instead of stopping short (INV-TRUTH-006)', async () => {
+    const prisma = bulk(10_001, 0);
+    await expect(check(prisma)).rejects.toBeInstanceOf(
+      PayloadTooLargeException,
+    );
     expectNoWrites(prisma);
   });
 

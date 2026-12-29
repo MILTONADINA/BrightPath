@@ -23,13 +23,13 @@ describe('R3-admin-02 invoice list traversal over HTTP', () => {
       expect(response.body.meta).toEqual({
         has_more: expectedSize === 25,
         next_cursor: expectedSize === 25 ? expect.any(String) : null,
-        hasMore: expectedSize === 25,
-        nextCursor: response.body.meta.next_cursor,
         prev_cursor: null,
         limit: 25,
         timestamp: expect.any(String),
         generation: 'a'.repeat(32),
       });
+      expect(response.body.meta).not.toHaveProperty('hasMore');
+      expect(response.body.meta).not.toHaveProperty('nextCursor');
       expect(Number.isNaN(Date.parse(response.body.meta.timestamp))).toBe(
         false,
       );

@@ -18,6 +18,9 @@ import {
   rolesEffectiveInOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
+import { endExitGrants } from './staff-exit-grants.helper';
+import { isRetryableSerializationError } from '../users/user-role-membership-transaction.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -60,6 +63,8 @@ export const STAFF_EXIT_REPORT_ON_ERROR = 'staffExitReport';
  *  - classes.class_teacher_id    → NULL where it points at this staff row
  *  - user_roles                  → deleteMany, TENANT-SCOPED (a user may hold
  *                                  legitimate roles in another tenant)
+ *  - access grants               → ended at the staff record's school (FR-019),
+ *                                  in this same transaction
  *  - profiles.status             → 'archived' only when no role remains in
  *                                  any tenant (one of SupabaseStrategy's
  *                                  DISABLED_STATUSES → next request 401s).
@@ -154,13 +159,29 @@ export async function offboardStaff(
     await tx.user_roles.deleteMany({
       where: { user_id: userId, tenant_id: tenantId, ...roleScope },
     });
+    if (!staff.organization_id) {
+      throw new ForbiddenException(
+        'Cannot determine which school this staff record belongs to',
+      );
+    }
+    await endExitGrants(tx, {
+      tenantId,
+      principalId: userId,
+      actorId: actorUserId,
+      schools: [staff.organization_id],
+      includeTenantScope: actorScope.tenantWide,
+      flowRef: staff.id,
+      now,
+    });
 
     // Deliberately cross-tenant: global identity state may be disabled only
     // after proving that the user has no legitimate role anywhere else.
     const remainingRoleCount = await tx.user_roles.count({
       where: { user_id: userId },
     });
-    const globallyDisabled = remainingRoleCount === 0;
+    const globallyDisabled =
+      remainingRoleCount === 0 &&
+      (await canonicalErasureSurvivor(tx, userId)) === null;
 
     if (globallyDisabled) {
       // NOT filtered by profiles.tenant_id: that column is nullable, and a
@@ -335,10 +356,7 @@ async function runOffboardingTransaction<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
+      if (!isRetryableSerializationError(error)) throw error;
       if (attempts >= SERIALIZABLE_ATTEMPTS) {
         throw new ConflictException(
           'Staff access changed concurrently; retry the request',

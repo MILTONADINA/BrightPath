@@ -117,7 +117,7 @@ describe('payroll calculation result is immutable, content-addressed and provena
     // Every line of both employees, with its exact decimal amount, rule and source.
     expect(result.lines).toEqual([
       {
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         kind: 'DEDUCTION',
         amount: '5.00',
         currency: 'ZAR',
@@ -125,15 +125,15 @@ describe('payroll calculation result is immutable, content-addressed and provena
         sourceRef: 'rule:ded-1',
       },
       {
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         kind: 'EARNING',
         amount: '1000.00',
         currency: 'ZAR',
         ruleId: null,
-        sourceRef: 'member:emp-1:base',
+        sourceRef: 'member:e1111111-1111-4111-8111-111111111111:base',
       },
       {
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         kind: 'EMPLOYER_CONTRIBUTION',
         amount: '50.00',
         currency: 'ZAR',
@@ -141,15 +141,15 @@ describe('payroll calculation result is immutable, content-addressed and provena
         sourceRef: 'rule:con-1',
       },
       {
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         kind: 'NET',
         amount: '895.00',
         currency: 'ZAR',
         ruleId: null,
-        sourceRef: 'member:emp-1:net',
+        sourceRef: 'member:e1111111-1111-4111-8111-111111111111:net',
       },
       {
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         kind: 'TAX',
         amount: '100.00',
         currency: 'ZAR',
@@ -157,7 +157,7 @@ describe('payroll calculation result is immutable, content-addressed and provena
         sourceRef: 'rule:tax-1',
       },
       {
-        employeeId: 'emp-2',
+        employeeId: 'e2222222-2222-4222-8222-222222222222',
         kind: 'DEDUCTION',
         amount: '5.00',
         currency: 'ZAR',
@@ -165,15 +165,15 @@ describe('payroll calculation result is immutable, content-addressed and provena
         sourceRef: 'rule:ded-1',
       },
       {
-        employeeId: 'emp-2',
+        employeeId: 'e2222222-2222-4222-8222-222222222222',
         kind: 'EARNING',
         amount: '2000.00',
         currency: 'ZAR',
         ruleId: null,
-        sourceRef: 'member:emp-2:base',
+        sourceRef: 'member:e2222222-2222-4222-8222-222222222222:base',
       },
       {
-        employeeId: 'emp-2',
+        employeeId: 'e2222222-2222-4222-8222-222222222222',
         kind: 'EMPLOYER_CONTRIBUTION',
         amount: '100.00',
         currency: 'ZAR',
@@ -181,15 +181,15 @@ describe('payroll calculation result is immutable, content-addressed and provena
         sourceRef: 'rule:con-1',
       },
       {
-        employeeId: 'emp-2',
+        employeeId: 'e2222222-2222-4222-8222-222222222222',
         kind: 'NET',
         amount: '1795.00',
         currency: 'ZAR',
         ruleId: null,
-        sourceRef: 'member:emp-2:net',
+        sourceRef: 'member:e2222222-2222-4222-8222-222222222222:net',
       },
       {
-        employeeId: 'emp-2',
+        employeeId: 'e2222222-2222-4222-8222-222222222222',
         kind: 'TAX',
         amount: '200.00',
         currency: 'ZAR',

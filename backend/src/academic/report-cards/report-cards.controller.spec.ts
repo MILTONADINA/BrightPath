@@ -55,12 +55,31 @@ describe('ReportCardsController', () => {
     },
   };
 
+  // One double per method of each service `controller` calls, so the refusal
+  // tests below can assert that none of them ran.
+  // Walks the prototype chain: QueueService declares nothing of its own.
+  const methodNames = (prototype: object | null): string[] =>
+    prototype && prototype !== Object.prototype
+      ? [
+          ...Object.getOwnPropertyNames(prototype),
+          ...methodNames(Reflect.getPrototypeOf(prototype)),
+        ]
+      : [];
+  const doublesOf = (prototype: object): Record<string, jest.Mock> =>
+    Object.fromEntries(
+      methodNames(prototype)
+        .filter((name) => name !== 'constructor')
+        .map((name) => [name, jest.fn()]),
+    );
+  const refusalReports = doublesOf(ReportCardsService.prototype);
+  const refusalQueue = doublesOf(QueueService.prototype);
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ReportCardsController],
       providers: [
-        { provide: ReportCardsService, useValue: {} },
-        { provide: QueueService, useValue: {} },
+        { provide: ReportCardsService, useValue: refusalReports },
+        { provide: QueueService, useValue: refusalQueue },
         { provide: PrismaService, useValue: prisma },
       ],
     })
@@ -468,7 +487,11 @@ describe('ReportCardsController', () => {
     expect(ttl).toBe(60000);
   });
 
-  const serviceMockBags = (): Record<string, object> => ({ prisma });
+  const serviceMockBags = (): Record<string, object> => ({
+    prisma,
+    refusalReports,
+    refusalQueue,
+  });
   const mocksIn = (
     value: object,
     path: string,
@@ -494,6 +517,8 @@ describe('ReportCardsController', () => {
     call: () => unknown,
     error: new (...args: never[]) => Error,
   ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
     allServiceMocks().forEach(([, m]) => m.mockClear());
     await expect(Promise.resolve().then(call)).rejects.toThrow(error);
     expect(calledServiceMocks()).toEqual([]);

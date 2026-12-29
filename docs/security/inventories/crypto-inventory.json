@@ -24,7 +24,7 @@
       "cipher": 13,
       "compare": 38,
       "hash": 268,
-      "kdf": 8,
+      "kdf": 9,
       "key-storage": 3,
       "mac": 27,
       "random": 507,
@@ -5065,7 +5065,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            63
           ]
         }
       ],
@@ -7510,7 +7510,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            66
+            68
           ]
         }
       ],
@@ -11849,9 +11849,10 @@
           "category": "kdf",
           "operation": "pointycastle-kdf",
           "algorithm": "HKDFKEYDERIVATOR",
-          "count": 1,
+          "count": 2,
           "lines": [
-            80
+            83,
+            120
           ]
         }
       ],

@@ -67,7 +67,7 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     isError,
     error,
     isSuccess,
-    isFetching,
+    fetchStatus,
     isFetchedAfterMount,
   } = useQuery({
     queryKey: ['staff-roles', userId, organizationId],
@@ -86,8 +86,8 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     refetchOnMount: 'always',
   });
 
-  // Read by this opening, with no newer read under way or failed.
-  const isFresh = isSuccess && isFetchedAfterMount && !isFetching;
+  // Read by this opening, with no newer read under way, paused or failed.
+  const isFresh = isSuccess && isFetchedAfterMount && fetchStatus === 'idle';
   // Ticks made on a set the server no longer reports are dropped, never saved.
   const pendingRoles = draft && draft.base === currentRoles ? draft.roles : null;
   const hasChanges = pendingRoles !== null;

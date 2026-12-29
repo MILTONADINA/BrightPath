@@ -1,0 +1,196 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "The 7 /institution-model routes admit a stored named school grant and no role label. The institution level routes, the organization-module institution authorities and the two lifecycle deny-all sources are not changed.",
+  "base": {
+    "branch_point": "663dc5a435",
+    "merged_dev": "76dd5762a5"
+  },
+  "items": [
+    {
+      "item": 44,
+      "points": {
+        "1_real_route": "holds for the 7 routes (HTTP, real controllers)",
+        "2_stored_holder": "holds: real guard, reader and services over stored access_grants rows; the database is an in-memory double and only SupabaseGuard is stubbed",
+        "3_screen_ids": "not applicable: no screen; the ids are named capability ids, not BP-* ids, and GET /me/capabilities was not tested",
+        "4_product_chain": "not proven: POST /access/schools/{school}/capabilities accepts any listed id, but no test here issues the grant through it; test rows mirror the shape it stores",
+        "5_way_in": "does not hold: no screen",
+        "6_record_produced": "not proven end to end; the records are written by these routes themselves"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "POST source-claims",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.source_claim.record (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    },
+    {
+      "criterion": "GET source-claims/replay",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.source_claim.replay (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    },
+    {
+      "criterion": "POST outcome-approvals",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.outcome_approval.record (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation, no second factor)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    },
+    {
+      "criterion": "GET outcomes/:outcome/access",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.outcome_access.read (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    },
+    {
+      "criterion": "POST message-consents",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.message_consent.record (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation, no second factor)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model-messaging.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    },
+    {
+      "criterion": "POST thank-you-messages",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.thank_you.queue (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model-messaging.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    },
+    {
+      "criterion": "POST thank-you-messages/:id/dispatch",
+      "clause": "feature-62 ITEM44-ROUTE-GRANTS",
+      "test": "backend/src/institution-model/institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS institution_model.thank_you.dispatch (admits a holder; refuses member without grant, other act, revoked, ended, other school, impersonation, no second factor)",
+      "red": "admits a holder of the named grant who has no role label: Expected: true / Received: false (base: 7 failed, 45 passed of 52; the refusals already held on base because every grant-only person was refused)",
+      "green": "Tests: 52 passed, 52 total",
+      "code": "backend/src/institution-model/institution-model-messaging.controller.ts; backend/src/institution-model/institution-model-capability.guard.ts"
+    }
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    {
+      "test": "institution-model-fr-001.spec.ts: a school-scoped role for another school cannot approve here",
+      "old": "approvals.recordApproval throws ForbiddenException for a principal role row of another school; no row written",
+      "new": "renamed to 'a named grant at another school cannot approve here': the real guard throws ForbiddenException for a grant at another school, and asks a holder at this school to step up"
+    },
+    {
+      "test": "institution-model-fr-020.spec.ts: a school-scoped role for another school grants no query in this school",
+      "old": "claims.replay throws ForbiddenException for a role row of another school; no institution_ call",
+      "new": "renamed to 'a named grant at another school admits no query in this school': the real guard refuses it and admits the same grant at its own school"
+    }
+  ],
+  "design_choices": [
+    "Seven named ids, one per route, listed in the closed school-capability catalogue (cited 62:373). Reason: no sentence names a holder and each act is inside one school, the FR-087 pattern; FR-011 keeps compose and dispatch distinct.",
+    "Second factor REQUIRED for outcome approval, message consent and dispatch; taken from the current session's authorization snapshot.",
+    "No duty pairs: the spec states none.",
+    "The services keep the tenant-school check and no longer read user_roles; the guard is the admission, as on the locale-policy routes.",
+    "authority-field-denylist.ts entry for SchoolScopedDto.organization_id now names the new guard."
+  ],
+  "join_steps": [
+    "Add the seven institution_model.* rows to docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md (the catalogue header says it is generated from that table).",
+    "Before any release admits these routes they need manifest and operation-catalogue rows; they remain in backend/release-catalogue-unmapped.baseline."
+  ],
+  "owner_questions": [
+    {
+      "question": "Who holds the seven institution-model acts, and which need a second factor?",
+      "default_taken": "PROVISIONAL: a named grant from the school administrator to a staff member; no role default. An administrator cannot grant to themselves (feature 30 AS-CG2), so a one-administrator school must grant to another staff member."
+    },
+    {
+      "question": "Who may export or purge under custody, or use a retained path (tenancy-lifecycle.module.ts, RETAINED_PATH_GRANTS and CUSTODY_EXCEPTION_GRANTS)?",
+      "default_taken": "Left deny-all."
+    }
+  ],
+  "missing_bindings": [
+    {
+      "port": "RETAINED_PATH_GRANTS, CUSTODY_EXCEPTION_GRANTS",
+      "where": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:114-120",
+      "why": "The ports take no school, the catalogue lists no id for them, and NoRetainedPathPolicy / NoCustodyPolicy refuse before any grant is asked (retention periods are counsel's)."
+    },
+    {
+      "port": "INSTITUTION_AUTHORITY_GRANTS",
+      "where": "backend/src/common/capabilities/institution-model-authority.capabilities.ts",
+      "why": "Organization-module network report, staff assignment, composition and merchant routes still have empty grant lists; outside the cited controller."
+    }
+  ],
+  "commits": [
+    "a5ee06e18e Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-grants-institution",
+    "ed2ad9b34d feat(institution-model): admit a stored named school grant, not a role label (item 44)",
+    "1bbb32977a test(institution-model): a named-grant holder is admitted over the real routes (red)",
+    "e4d0be572a docs(spec): PROVISIONAL named grants for the institution-model routes (item 44)"
+  ],
+  "checks": {
+    "spec_tests": [
+      "named-grants.route.spec.ts: Tests: 52 passed, 52 total",
+      "fr-001.spec.ts: Tests: 8 passed, 8 total",
+      "fr-020.spec.ts: Tests: 5 passed, 5 total"
+    ],
+    "tsc": "backend tsc --noEmit exit 0",
+    "gate_36": "PASS: 671 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS",
+    "unbounded-queries": "PASS: 8412 backend files, 1741 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "owner_must_add": [
+    "Confirm the seven ids, their holder and second-factor conditions before main."
+  ],
+  "not_done": [
+    "The /institution/<level> routes (backend/src/institution/): behind the release fence, not moved.",
+    "Organization-module institution authorities and the two lifecycle sources (see missing_bindings).",
+    "No portal screen or menu entry.",
+    "Not run, by the owner order: other institution-model specs, catalogue and census specs, OpenAPI freshness."
+  ],
+  "repair_f1": {
+    "verdict": "DONE",
+    "finding": "F1 HIGH of docs/evidence/cloud-verify-b1229-grants-institution-77a407-report.json: the guard chose the school source from the request method, so a HEAD request was decided on the body school while the GET handler ran for the query school.",
+    "base": "continued from 77a4075139; origin/dev 76dd5762a5 already merged",
+    "spec_map": [
+      {
+        "criterion": "F1: the school checked is the school the handler reads, on every method the route is served on",
+        "clause": "feature-62 ITEM44-ROUTE-GRANTS (sentence added)",
+        "test": "institution-model-named-grants.route.spec.ts: ITEM44-ROUTE-GRANTS <replay|outcome_access.read> school source, refuses a get|head whose query names a school the grant is not for",
+        "red": "both head cases: expected status 403, touched false; received status 200, touched true (2 failed, 54 passed of 56; the get cases already held)",
+        "green": "Tests: 56 passed, 56 total",
+        "code": "backend/src/institution-model/institution-model-capability.guard.ts: InstitutionModelCapability(capability, 'query'|'body')"
+      }
+    ],
+    "changed_assertions": [],
+    "changed_test_support": [
+      "institution-model-guard.spec-fixture.ts declares 'body' and no longer sets a request method; no assertion changed"
+    ],
+    "design_choices": [
+      "Each route declares its school source beside its capability; the guard never reads the request method. A HEAD by a holder with the school in the query is now decided like the GET."
+    ],
+    "commits": [
+      "17b41adac1 fix(institution-model): check the capability at the school the handler reads, on every method",
+      "8a27b562b8 test(institution-model): HEAD cannot name one school to the guard and another to the handler (red)"
+    ],
+    "checks": {
+      "spec_tests": [
+        "named-grants.route.spec.ts: Tests: 56 passed, 56 total",
+        "fr-001.spec.ts: Tests: 8 passed, 8 total",
+        "fr-020.spec.ts: Tests: 5 passed, 5 total"
+      ],
+      "tsc": "backend tsc --noEmit --incremental false: exit 0",
+      "eslint": "src/institution-model: exit 0",
+      "gate_36": "PASS: 671 Flutter test files — 0 orphans",
+      "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8709 files",
+      "gate_44": "PASS (behavioural and cross-surface checkers)",
+      "unbounded-queries": "PASS: 8412 backend files, 1741 findMany calls, zero unbounded",
+      "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "The verdict's follow_ups and the not_done items above are unchanged (outside this repair)."
+    ]
+  }
+}

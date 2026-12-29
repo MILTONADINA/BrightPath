@@ -368,6 +368,20 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-81-3** (DECIDED-PENDING-EVIDENCE). Are RTO 4 h / RPO 24 h approved? **Decided value:** Evidence-gated targets only: no RPO or RTO statement until 7 green backup nights and one real-artifact restore on the production project; then claimable only while the heartbeat is green (<= 26 h) and the restore receipt is <= 35 days old with paper dual-running; RTO replaced by the measured drill value plus 50 percent. Evidence that changes it: the 7 nights and the restore receipt (earliest about 2026-12-01).
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
+### Named grants for the institution-model routes (PROVISIONAL 2026-12-29, roadmap item 44)
+
+- **ITEM44-ROUTE-GRANTS** (PROVISIONAL, owner to confirm). No sentence above names who holds these acts and each act is inside one school, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. Each `/institution-model/*` route MUST admit only a person who holds its capability at the named school through the one reader of feature 30 FR-072; a role label MUST NOT admit, and an impersonated request MUST be refused. A capability marked REQUIRED is answered only after the current session proved a second factor. None of these is a role default, and listing one admits no operation to a release. The school the capability is checked at MUST be taken from the same source the route's handler declares (the query of the two `GET` routes, the body of the five `POST` routes), never from a choice made on the request method: a request whose query and body name different schools MUST be decided on the school the handler runs for, on every method the framework serves the route on (a `GET` route also answers `HEAD`).
+
+| Route | Capability | Second factor |
+|-------|------------|---------------|
+| `POST /institution-model/source-claims` | `institution_model.source_claim.record` | NONE |
+| `GET /institution-model/source-claims/replay` | `institution_model.source_claim.replay` | NONE |
+| `POST /institution-model/outcome-approvals` | `institution_model.outcome_approval.record` | REQUIRED |
+| `GET /institution-model/outcomes/{outcome}/access` | `institution_model.outcome_access.read` | NONE |
+| `POST /institution-model/message-consents` | `institution_model.message_consent.record` | REQUIRED |
+| `POST /institution-model/thank-you-messages` | `institution_model.thank_you.queue` | NONE |
+| `POST /institution-model/thank-you-messages/{id}/dispatch` | `institution_model.thank_you.dispatch` | REQUIRED |
+
 
 ---
 

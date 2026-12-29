@@ -185,6 +185,15 @@ try {
     [TERM_START, TERM_END],
   );
 
+  // PBR-1: neither of these may price a Kenyan term. Each is newer than the row
+  // above and contains the trial end: another country's, and one not yet
+  // published.
+  await db.query(
+    `INSERT INTO public.billing_term_calendars(country,version,starts_at,ends_at,published_at,provenance)
+     VALUES ('NG','terms-ng','2026-01-01T00:00:00Z','2026-05-01T00:00:00Z','2026-01-01T00:00:00Z','owner-calendar-ng'),
+            ('KE','terms-v2','2026-01-01T00:00:00Z','2026-06-01T00:00:00Z','2027-01-01T00:00:00Z','owner-calendar-2')`,
+  );
+
   // PBR-2: quote, then pay it, through the real constraints.
   const A = await school(1);
   await serviceRole();
@@ -263,6 +272,13 @@ try {
       await code(() => db.exec(`DELETE FROM public.${table}`)),
     );
   }
+  // The quotes table is a foreign key target, so only the charges can be
+  // truncated at all: their trigger is what refuses it.
+  out.immutable.push(
+    await code(() =>
+      db.exec('TRUNCATE public.platform_billing_quote_charges'),
+    ),
+  );
   out.foreignRow = await code(() =>
     db.query(
       `INSERT INTO public.platform_billing_quote_charges(tenant_id,school_id,quote_id,provider_ref,evidence_ref,amount_minor,currency)

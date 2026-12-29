@@ -69,7 +69,7 @@ describe('provisional billing rules on the complete migration chain', () => {
       { name: 'platform_billing_quote_charges', ...closed },
       { name: 'platform_billing_quotes', ...closed },
     ]);
-    expect(seen.immutable).toHaveLength(4);
+    expect(seen.immutable).toHaveLength(5);
     for (const refusal of seen.immutable)
       expect(refusal).toContain('BILLING_IMMUTABLE');
     expect(seen.foreignRow).toContain('foreign key constraint');

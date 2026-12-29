@@ -215,6 +215,42 @@ describe('PBR-2: an early payment locks count and price only when paid', () => {
     expect(paid()).toHaveLength(1);
     expect(await prepare()).toEqual(f.periods[0]);
   });
+  it('freezes nothing when canonical renewal refuses, and keeps the charge', async () => {
+    const { f, prepare, pay, paid } = trial();
+    const quote = await prepare();
+    f.setSubscription({ cancel_at_period_end: true });
+    f.payments.verify.mockResolvedValueOnce(verifiedQuote(quote));
+    await expect(pay(quote.id)).rejects.toThrow(
+      'BILLING_RENEWAL_STATE_NOT_RENEWABLE',
+    );
+    expect(f.periods).toHaveLength(0);
+    expect(paid()).toHaveLength(0);
+    expect(f.quoteCharges).toEqual([
+      { quote_id: quote.id, provider_ref: 'provider-1' },
+    ]);
+  });
+  it('makes a new quote for a new price version at the same amount', async () => {
+    const { f, prepare } = trial();
+    const first = await prepare();
+    f.prices.at.mockImplementation(() =>
+      Promise.resolve(price({ version: 'prices-v2', minimumMinor: '100' })),
+    );
+    const second = await prepare();
+    expect(second.id).not.toBe(first.id);
+    expect(second.snapshot.amountMinor).toBe(first.snapshot.amountMinor);
+  });
+  it('quotes nothing once a period that does not start at the trial end exists', async () => {
+    const { f, prepare, tick } = trial();
+    f.setNow(TRIAL_END);
+    await tick();
+    f.scopes.resolve.mockResolvedValue({
+      ...scope,
+      firstStartsAt: FIRST_END,
+      trialEndsAt: FIRST_END,
+    });
+    await expect(prepare()).rejects.toThrow('BILLING_PERIOD_NOT_NEXT');
+    expect(f.quotes).toHaveLength(0);
+  });
   it('records a verified charge before the renewal, so a failure drops nothing', async () => {
     const { f, prepare, pay, paid } = trial();
     const quote = await prepare();
@@ -356,6 +392,40 @@ describe('PBR-5: a lapsed trial school pays the current period', () => {
     expect(f.current?.standing).toBe('read_only');
     await payPeriod(2, 'provider-3');
     expect(f.current?.standing).toBe('full');
+  });
+  it('gives no exemption to a school that paid its opening period', async () => {
+    const { f, tick, pay, paid } = trial(51);
+    const payPeriod = async (index: number, providerRef: string) => {
+      const period = f.periods[index];
+      f.payments.verify.mockResolvedValueOnce({
+        ...verified(period, f.link),
+        providerRef,
+      });
+      await pay(period.id);
+    };
+    f.setNow(TRIAL_END);
+    await tick();
+    await payPeriod(0, 'provider-1');
+    f.setNow(FIRST_END);
+    await tick();
+    f.setNow(SECOND_END);
+    await tick();
+    await payPeriod(2, 'provider-3');
+    expect(paid().every((e) => !e.payload.endsTrialLapse)).toBe(true);
+    expect(f.current?.standing).toBe('read_only');
+  });
+  it('gives no exemption to a school that had no trial', async () => {
+    const { f, tick, pay, paid } = school(null);
+    f.setNow(MID_TERM);
+    await tick();
+    f.setNow('2026-03-16T00:00:00.000Z');
+    await tick();
+    f.setNow('2026-04-05T00:00:00.000Z');
+    f.payments.verify.mockResolvedValueOnce(verified(f.periods[1], f.link));
+    await pay(f.periods[1].id);
+    expect(paid()).toHaveLength(1);
+    expect(paid()[0].payload).not.toHaveProperty('endsTrialLapse');
+    expect(f.current?.standing).toBe('read_only');
   });
   it('ends the lapse once: a period skipped afterwards still stops access', async () => {
     const { f, payPeriod, tick, paid } = await lapsed();

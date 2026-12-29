@@ -46,23 +46,85 @@
       "command": "git grep -n SCREENS_POSTGRES_URL -- .github scripts backend/package.json",
       "last_line": "(no output)",
       "what": "No runner sets SCREENS_POSTGRES_URL, so both new database specs register only a placeholder case and pass without testing admission or school scope. Same in finance-invoice-report.grants.postgres.integration.spec.ts. Listed by the builder under owner_must_add."
+    },
+    {
+      "file": "backend/src/finance/finance-payments.controller.ts",
+      "line": 142,
+      "clause": "INV-AUTHZ-048 as extended to finance modules (finance-refusal.ts): a 403 carries OPERATION.NOT_PERMITTED, not the FORBIDDEN status fallback",
+      "severity": "low",
+      "command": "read of school-capability.guard.ts, finance-refusal.ts, finance-student-statement.guard.ts, side-state-code.helper.ts:26 (static; not run)",
+      "last_line": "throw new ForbiddenException('The capability for this operation is not granted.');",
+      "what": "RolesGuard refused these two routes with OPERATION.NOT_PERMITTED. SchoolCapabilityGuard throws a bare ForbiddenException, so they now fall back to FORBIDDEN. The statement routes wrap it in FinanceStudentStatementGuard for this reason; use that guard here too (also finance-invoice-ops.controller.ts:84). The new tests assert only the status."
     }
   ],
   "criteria": [
-    { "id": "AC-SCREENS-J076-1", "result": "PASS", "evidence": "finance-payment-status.grants.postgres.integration.spec.ts on a local PostgreSQL 16 with all 740 migrations: Tests: 4 passed, 4 total (covers J076-1, -2, -3). Real SupabaseStrategy, guards, controller and services; finance grant written by POST /access/role-grants." },
-    { "id": "AC-SCREENS-J076-2", "result": "PASS", "evidence": "Same run: label without grant 403, sibling-school payment 404. findScopedPayment predicates tenant_id, deleted_at and the granted schools." },
-    { "id": "AC-SCREENS-J076-3", "result": "PASS", "evidence": "Same run. Conditional on the release authority publishing the id: the test injects the published set." },
-    { "id": "AC-SCREENS-J076-4", "result": "PASS", "evidence": "AC-SCREENS-J076-4.staff-payment-status.test.tsx: Tests 4 passed (4). Way-in is missing (finding 2)." },
-    { "id": "AC-SCREENS-J080-1", "result": "PASS", "evidence": "finance-invoice-report.grants.postgres.integration.spec.ts: Tests: 3 passed, 3 total (covers J080-1, -2)." },
-    { "id": "AC-SCREENS-J080-2", "result": "PASS", "evidence": "Same run: label 403, sibling-school invoice 200 with an empty body. getPdfData predicates tenant_id and the granted schools." },
-    { "id": "AC-SCREENS-J080-3", "result": "PASS", "evidence": "AC-SCREENS-J080-3.invoice-report.test.tsx: Tests 5 passed (5)." },
-    { "id": "J100", "result": "NOT BUILT", "evidence": "Stopped by the builder. The three cited backend routes are role-label gated (finance-subscriptions.controller.ts:121-122, finance-platform-writes.controller.ts:53-54, platform-tenants.controller.ts:132-135)." },
-    { "id": "THE BAR, J076 and J080", "result": "points 2, 3 hold (3 subject to release publication); 1 holds only when the database URL is supplied; 4 holds for the finance grant (the school administrator grant is seeded as operator provisioning would write it); 5 FAILS; 6 not proven (invoice and payment rows are seeded directly)" },
-    { "id": "authority and scope", "result": "No widening found in code: the two reads move from role labels to a current SCHOOL grant, scope is the granted leaf schools, nothing is admitted or enabled. No money is written." },
-    { "id": "compile and checks", "result": "portal typecheck PASS (0 errors); backend tsc --noEmit exit 0; unbounded-queries: PASS: 8324 backend files, 1710 findMany calls, zero unbounded; god-files: PASS: 8286 source files scanned with four per-tree floors" }
+    {
+      "id": "AC-SCREENS-J076-1",
+      "result": "PASS",
+      "evidence": "finance-payment-status.grants.postgres.integration.spec.ts on a local PostgreSQL 16 with all 740 migrations: Tests: 4 passed, 4 total (covers J076-1, -2, -3). Real SupabaseStrategy, guards, controller and services; finance grant written by POST /access/role-grants.",
+      "command": "SCREENS_POSTGRES_URL=postgresql://postgres@127.0.0.1:55433/bp_job_screens_verify DATABASE_URL=<same> pnpm --filter backend exec jest src/finance/finance-payment-status.grants.postgres.integration.spec.ts --maxWorkers=2 --coverage=false --testRegex '.*\\.spec\\.ts$' (database: r124_finance_postgres_writer_bootstrap.sql, then every supabase/migrations/*.sql in byte order)"
+    },
+    {
+      "id": "AC-SCREENS-J076-2",
+      "result": "PASS",
+      "evidence": "Same run: label without grant 403, sibling-school payment 404. findScopedPayment predicates tenant_id, deleted_at and the granted schools."
+    },
+    {
+      "id": "AC-SCREENS-J076-3",
+      "result": "PASS",
+      "evidence": "Same run. Conditional on the release authority publishing the id: the test injects the published set."
+    },
+    {
+      "id": "AC-SCREENS-J076-4",
+      "result": "PASS",
+      "evidence": "AC-SCREENS-J076-4.staff-payment-status.test.tsx: Tests 4 passed (4). Way-in is missing (finding 2)."
+    },
+    {
+      "id": "AC-SCREENS-J080-1",
+      "result": "PASS",
+      "evidence": "finance-invoice-report.grants.postgres.integration.spec.ts: Tests: 3 passed, 3 total (covers J080-1, -2).",
+      "command": "SCREENS_POSTGRES_URL=postgresql://postgres@127.0.0.1:55433/bp_job_screens_verify DATABASE_URL=<same> pnpm --filter backend exec jest src/finance/finance-invoice-report.grants.postgres.integration.spec.ts --maxWorkers=2 --coverage=false --testRegex '.*\\.spec\\.ts$' (database: r124_finance_postgres_writer_bootstrap.sql, then every supabase/migrations/*.sql in byte order)"
+    },
+    {
+      "id": "AC-SCREENS-J080-2",
+      "result": "PASS",
+      "evidence": "Same run: label 403, sibling-school invoice 200 with an empty body. getPdfData predicates tenant_id and the granted schools."
+    },
+    {
+      "id": "AC-SCREENS-J080-3",
+      "result": "PASS",
+      "evidence": "AC-SCREENS-J080-3.invoice-report.test.tsx: Tests 5 passed (5)."
+    },
+    {
+      "id": "J100",
+      "result": "NOT BUILT",
+      "evidence": "Stopped by the builder. The three cited backend routes are role-label gated (finance-subscriptions.controller.ts:121-122, finance-platform-writes.controller.ts:53-54, platform-tenants.controller.ts:132-135)."
+    },
+    {
+      "id": "THE BAR, J076 and J080",
+      "result": "points 2, 3 hold (3 subject to release publication); 1 holds only when the database URL is supplied; 4 holds for the finance grant (the school administrator grant is seeded as operator provisioning would write it); 5 FAILS; 6 not proven (invoice and payment rows are seeded directly)"
+    },
+    {
+      "id": "authority and scope",
+      "result": "No widening found in code: the two reads move from role labels to a current SCHOOL grant, scope is the granted leaf schools, nothing is admitted or enabled. No money is written."
+    },
+    {
+      "id": "compile and checks",
+      "result": "portal typecheck PASS (0 errors); backend tsc --noEmit exit 0; unbounded-queries: PASS: 8324 backend files, 1710 findMany calls, zero unbounded; god-files: PASS: 8286 source files scanned with four per-tree floors"
+    },
+    {
+      "id": "grant binding",
+      "result": "OK",
+      "evidence": "BP-STATEMENT-VIEW-001 is a list A role capability already held by finance_preparer and finance_approver (first-school-role.catalogue.ts:242,249), not a module capability, so the shared module reader and PROVISIONAL table do not apply. Same grant decision as finance-students.controller.ts statement routes (SchoolCapability on SchoolCapabilityGuard subclass)."
+    },
+    {
+      "id": "ADMITTING CASE, guard override",
+      "result": "OK",
+      "evidence": "finance-invoice-ops.controller.spec.ts now overrides SchoolCapabilityGuard. It is the older direct-controller delegation harness (it already overrode SupabaseGuard and RolesGuard at base) and proves no admission; the admitting proof is the grants spec, which runs the real guards."
+    }
   ],
   "not_done": [
-    "No mutants, probes, sweeps, whole suites or gate sections (owner order). The two changed existing specs (FR-010.prototypeModulesAbsent, finance-invoice-ops.controller.spec) were read in the diff list, not run.",
+    "No mutants, probes, sweeps, whole suites or gate sections (owner order). The two changed existing specs (FR-010.prototypeModulesAbsent, finance-invoice-ops.controller.spec) were read, not run.",
     "J076 payer-side status and receipt are not built and stay role-label gated.",
     "J076 and J080 roadmap entries are outside the repository and were not read."
   ]

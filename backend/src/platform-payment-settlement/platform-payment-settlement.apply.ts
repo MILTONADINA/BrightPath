@@ -16,6 +16,9 @@ import { reconcileStripeSubscriptionInTransaction } from '../finance/stripe-sett
 import type { PlatformPaymentScope } from '../platform-payments/platform-payment-contract';
 import type { PaidAttempt } from './platform-payment-settlement.queries';
 
+/** The adapter refuses any card report that is not `livemode: false`. */
+const PLATFORM_CARD_LIVEMODE = false;
+
 /** The exact decimal text of a minor amount; both currencies have two places. */
 export function decimalText(minor: string): string {
   const digits = minor.padStart(3, '0');
@@ -44,11 +47,16 @@ export async function applyPaidAttempt(
       from_status: StripeSubscriptionSourceStatus.PENDING,
       status: StripeSubscriptionTargetStatus.COMPLETED,
       // The platform holds sandbox custody only.
-      provider_livemode: false,
+      provider_livemode: PLATFORM_CARD_LIVEMODE,
       provider_source: 'platform',
     });
     await validateOrReject(card);
-    await reconcileStripeSubscriptionInTransaction(tx, card);
+    // The platform's own custody, never the school-finance Stripe key (S-9).
+    await reconcileStripeSubscriptionInTransaction(
+      tx,
+      card,
+      PLATFORM_CARD_LIVEMODE,
+    );
     return;
   }
   const mobile = plainToInstance(MobileMoneySettlementDto, {

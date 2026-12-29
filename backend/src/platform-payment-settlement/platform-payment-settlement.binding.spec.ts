@@ -91,6 +91,7 @@ describe('Feature 93 settlement binding', () => {
         provider_livemode: false,
         provider_source: 'platform',
       }),
+      false,
     );
     expect(mobile).not.toHaveBeenCalled();
     expect(f.log).toEqual(['commit', `invalidate:${scope.tenantId}`]);

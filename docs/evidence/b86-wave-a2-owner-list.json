@@ -1,0 +1,110 @@
+{
+  "for": "the joiner of wave a2 (round 2 list; the wave now wires its own modules)",
+  "rule": "every operation of the wave is catalogued DISABLED; nothing here enables one",
+  "done_by_the_wave": {
+    "aggregate_module": "backend/src/wiring/wave-a2.wiring.module.ts",
+    "catalogue_fragment": "backend/src/release-catalogue/fragments/wave-a2.entries.ts (24 entries)",
+    "connecting_lines_commit": "wiring(wave-a2): connecting lines (app.module.ts: one import, one element; release-catalogue.entries.ts: the literal block and one spread; common/errors/error-codes.ts: one ErrorCode member and its status)",
+    "why_the_catalogue_file_carries_a_copy": "scripts/check-release-catalogue.mjs (loadCatalogueEntries) evaluates release-catalogue.entries.ts as text and refuses any runtime import, so a spread of the fragment cannot be followed; the fragment spec holds the copy equal to the fragment"
+  },
+  "regenerate_once_per_batch": [
+    "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs (24 new backend-http routes; until then check-release-catalogue reports 24 UNRECOGNIZED_BINDING and production-mode-admission-census reports 'missing build operation')",
+    "backend/openapi.json: npm run swagger:export (24 routes, AnalyticsInsightResponseDto.source, academic_period_version_id, error registry rows including VALIDATION.UNPROCESSABLE)",
+    "TypeScript and Dart client projections: node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write",
+    "docs/security/inventories/crypto-inventory.json: node scripts/security-inventories.mjs --write"
+  ],
+  "names_that_could_collide_when_waves_meet": "the block copied into release-catalogue.entries.ts declares module constants without a wave prefix: DRAFTER_NEVER_APPROVES, NAMED_PUBLISHES, READ_ONLY (the rest are prefixed WAVE_A2_/waveA2)",
+  "unmeasured (the assertion was never reached; do not treat as measured)": [
+    "preflight_g3_4 census.operations.length +24",
+    "the production-mode admission matrix rows",
+    "the G3.3 decider counts, including LocalePolicyCapabilityGuard for the 5 legal-hold routes"
+  ],
+  "measure_and_move_after_regeneration": [
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs census pins: census.operations.length +24 (all three preflight_g3_4 proofs stop at the first route the committed inventory lacks); check the object counts against migration 20261223022000 (one unique key, two foreign keys, one function, two triggers)",
+    "common/validation/G3.6.release-route-validation-census.spec.ts (24 unresolved) and openapi-projected-response.spec.ts: both read the generated openapi.json / operation-catalogue.json",
+    "release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3241 -> 3265; TYPED_CATALOGUE_BINDINGS +24 (deferred 164 -> 188); refused under emergency disable 3236 -> 3260",
+    "release-catalogue-fr-007.spec.ts: PINNED gains the 24 id/binding pairs of the fragment",
+    "separation-of-duty.census.spec.ts: classify the 24 ids (proposed classification below)",
+    "production-mode-admission-census.spec.ts: rows of its committed matrix for the 24 ids, readable only once operation-catalogue.json is regenerated"
+  ],
+  "proposed_separation_of_duty_classification": {
+    "TWO_ACTOR_ENTRIES": [
+      "locale.schema_variant.draft, locale.schema_variant.publish: src/locale-policy/locale-policy-variant-lifecycle.spec.ts",
+      "locale.jurisdiction_profile.draft, locale.jurisdiction_profile.publish: src/locale-policy/locale-policy-jurisdiction-lifecycle.spec.ts",
+      "privacy.legal_hold.draft, privacy.legal_hold.publish, privacy.legal_hold.lift: src/locale-policy/locale-policy-legal-hold.wiring.spec.ts",
+      "academic.subject_catalogue.draft, academic.subject_catalogue.publish: src/billing/subject-catalogue.wiring.spec.ts",
+      "university.programme.draft, university.programme.publish: src/institution-rules/academic-programme.wiring.spec.ts",
+      "analytics.participation_definition.draft, analytics.participation_definition.publish: src/analytics/participation-definition.wiring.spec.ts"
+    ],
+    "SINGLE_ACTOR_ENTRIES": [
+      "locale.schema_variant.draft_list", "locale.schema_variant.list",
+      "locale.jurisdiction_profile.draft_list", "locale.jurisdiction_profile.list",
+      "privacy.legal_hold.draft_list", "privacy.legal_hold.list",
+      "academic.subject_catalogue.draft_list",
+      "university.programme.draft_list", "university.programme.list",
+      "analytics.participation_definition.draft_list", "analytics.participation_definition.version_list"
+    ]
+  },
+  "allowlists_and_registrations": {
+    "control_plane_no_tenant_id (scripts/check-migration-rls.mjs allowlist)": [
+      "institution_schema_variant_drafts",
+      "institution_schema_variant_publications",
+      "locale_policy_control_intents"
+    ],
+    "persistence_contract_reviewed_closed_classes": [
+      "institution_schema_variant_drafts (PLATFORM_CATALOGUE)",
+      "institution_schema_variant_publications (PLATFORM_CATALOGUE)",
+      "locale_policy_control_intents (CONTROL_PLANE)"
+    ],
+    "persistence_contract_json_columns": ["participation_definition_drafts.inputs"]
+  },
+  "restore_note_lines_for_older_migration_headers": {
+    "how": "node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs; run on a scratch copy of the declarations: 6 notes rewritten, 0 problems. Each line below replaces the matching line of that file's note",
+    "20261110124004_lms_analytics_recognition_projections.sql": "Revert first, newest first, the later migrations that depend on these objects (20261223022000_participation_definition_scope_immutability, 20261222124000_participation_definition_lifecycle, 20261126235000_scoped_access_path_indexes, 20261110124457_63_support_cue_reviews, 20261110124105_analytics_collection_policy_withdrawal, 20261110124027_support_cue_generation_intent, 20261110124010_risk_alerts_to_support_cues, 20261110124009_participation_contest_intent, 20261110124008_participation_indicator_value_window_key).",
+    "20261110124107_tertiary_academic_period_versions.sql": "Revert first the later migrations that mention these objects (20261223001001_enrolment_academic_period_version, 20261118200000_align_bounded_text_columns_to_prisma).",
+    "20261110124250_tertiary_programme_versions.sql": "Revert first, newest first, the later migrations that depend on these objects (20261223210001_programme_version_programme_record). [replaces: No later migration mentions these objects.]",
+    "20261110124426_30_principal_capabilities_grants.sql": "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261222171000_school_named_approver_grants).",
+    "20261110124451_24_locale_policy.sql": "Revert first the later migrations that mention these objects (20261223000002_24_legal_hold_lifecycle, 20261223000001_24_jurisdiction_profile_lifecycle, 20261223000000_24_schema_variant_lifecycle, 20261130200500_academic_subject_version_effective_dates, 20261118160000_op_rls_close_classification).",
+    "20261110124526_62_institution_model_records.sql": "Revert first the later migrations that mention these objects (20261223210001_programme_version_programme_record, 20261223210000_academic_programme_versions, 20261110124545_62_institution_model_bindings)."
+  },
+  "reviews_not_counts (someone must decide, not just move a number)": [
+    "common/validation/dto-invariants.spec.ts FR-004: 8 DTO fields of round-1 DTOs accept an authority selector: ParticipationDefinitionSchoolQueryDto.schoolId, SubjectCatalogueSchoolDto.organization_id, AcademicProgrammeSchoolDto.organization_id, LocalePolicyApproveJurisdictionDto.tenant_id, LocalePolicyDraftJurisdictionDto.tenant_id, LocalePolicyJurisdictionPageQueryDto.tenant_id, LocalePolicyDraftLegalHoldDto.organization_id, LocalePolicyLegalHoldPageQueryDto.organization_id",
+    "common/tenancy/G3.3.catalogue-scope-census.spec.ts: CATALOGUED_TENANT_ROUTES 119 -> 135, and 11 school routes (subject catalogue 3, university programmes 4, participation definitions 4) have no recognised route-level decider: they are decided by RolesGuard, InstitutionRulesCapabilityGuard or the named-approver check inside the service",
+    "common/tenancy/G3.3.first-half-operations.spec.ts: the first half is floor(N/2) of the catalogue, so +24 entries pull 12 older operations into it; 11 rows are missing and their authority scenarios need writing",
+    "release-authority/tcb-import-closure.spec.ts: round 1 spreads error-contract-wave-a2-rows into the measured error-contract.registry. Add '../common/errors/error-contract-wave-a2-rows' beside the other rows modules in TCB_MODULES (release-authority/production-boot-probe.helper.ts, near line 149); it changes that component's composite digest (the unmeasured allowlist is at its ceiling)"
+  ],
+  "approver_grants_join": {
+    "needs": "approver-grants round 4 (feature/approver-grants-20261222) lists privacy.legal_hold and academic.subject_catalogue; until it merges, both bound ports answer 403 APPROVER_FAMILY_UNKNOWN (fail closed)",
+    "delete_these_family_mocks_at_the_join": [
+      "backend/src/billing/subject-catalogue.wiring.spec.ts",
+      "backend/src/locale-policy/locale-policy-legal-hold.wiring.spec.ts"
+    ]
+  },
+  "decisions_to_confirm": [
+    "OWNER: requirement row of the 4 schema-variant and 3 core-subject entries. Under BP-ACADEMIC-LEVEL-001 / BP-ACADEMIC-SUBJECT-001 release-catalogue-rows15-22 failed (OPEN-2: row has exactly its listed entries; + locale.schema_variant.draft, .publish and + academic.subject_catalogue.draft, .publish) because those are closed first-school rows. They name BP-INSTITUTION-MODEL-SEMANTICS-001 instead, whose text is about tertiary and TVET models not being coerced into school classes: a loose fit for variants and a poor one for the core-subject designation. locale-policy-operations.catalogue.ts still files variants under LEVEL-001",
+    "Requirement row of the programme operations: BP-TERTIARY-PROGRAMME-VERSION-001 is the closest register row"
+  ],
+  "out_of_lane_wording": [
+    "features/feature-02-academic-structure.md:650 STRUCT-SUBJ-002 says family `subject_catalogue`; the code asks `academic.subject_catalogue`",
+    "features/feature-02-academic-structure.md:667 STRUCT-PROG-002 says family `academic_programme`; the code asks `institution.programme`"
+  ],
+  "casts_left_out_of_lane (AC5)": [
+    "backend/src/approver-grants/approver-grants.spec-helper.ts:3,165,215 asPrisma/asTx (approver-grants job's folder)",
+    "backend/src/grades/grades-enrollments-period-response.spec.ts:4,41 asPrisma",
+    "backend/src/grades/grades-enrollments-period.spec.ts:1,123 asPrisma",
+    "backend/src/settings/settings-data-privacy.legal-hold.spec.ts:2,28 asPrisma"
+  ],
+  "shared_file_lines_not_connecting": "backend/src/common/errors/error-codes.ts also carries round 1's 20 ErrorCode members and their statuses; they were left there because the UX recovery helper and the user-key table only know enum members (common/ux/ux-error-recovery.helper.ts:287)",
+  "sibling_not_fixed": "participation_indicator_values.definition_id references a definition by (id, tenant_id) only, so the database accepts another school's definition there; the table is older and may hold rows, so adding the school key needs a data check first",
+  "ports_without_a_grant_source": [
+    "CONTROL_PLANE_AUTHORITY (locale-policy): platform-operator authority owner",
+    "INSTITUTION_RULES_CAPABILITY_GRANTS (programme drafting and listing): common/capabilities owner, OWNER-GRANT-001",
+    "LocalePolicyCapabilityService: OWNER-GRANT-001"
+  ],
+  "code_owed_outside_this_wave": [
+    "backend/src/gdpr/gdpr-erasure.service.ts does not read privacy_legal_holds: a held person can still be anonymised",
+    "backend/src/university programme-version writer: require academic_program_id and call requireOfferableProgramme (docs/evidence/nb-academic-structure-r2-report.json other_owners)",
+    "apps/portal ProgrammeDraftForm.tsx and tertiary-staff.ts: send academic_program_id",
+    "backend/src/auth/principal-exit-fence.helper.ts and backend/src/gdpr/gdpr-canonical-membership.helper.ts: end nominations by appending (approver-grants round 4 does this)"
+  ]
+}

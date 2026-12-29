@@ -381,6 +381,26 @@ describe('D29-GRANTS through a run', () => {
     ).expect(200);
   });
 
+  it('[J167] a stored payroll.export holder makes and reads a bank file that names staff ids only', async () => {
+    const w = world();
+    const runId = await approvedRun(w);
+    w.named(OFFICER, 'payroll.export');
+    const made = await call(
+      'post',
+      `/payroll/runs/${runId}/bank-exports`,
+      OFFICER,
+      { intentId: 'intent-bind-file' },
+    ).expect(201);
+    const { exportId } = made.body as { exportId: string };
+    const file = await call(
+      'get',
+      `/payroll/runs/${runId}/bank-exports/${exportId}?purpose=payroll.bank_file`,
+      OFFICER,
+    ).expect(200);
+    const { bytes } = file.body as { bytes: string };
+    expect(bytes.split('\n')[1]).toBe('staff_id,currency,net_amount');
+  });
+
   it('does not show a sibling school the run', async () => {
     const w = world();
     const runId = await approvedRun(w);

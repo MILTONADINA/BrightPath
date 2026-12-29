@@ -19,12 +19,12 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 687,
+    "files": 688,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
       "hash": 268,
-      "kdf": 7,
+      "kdf": 9,
       "key-storage": 3,
       "mac": 27,
       "random": 507,
@@ -729,7 +729,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            175
+            177
           ]
         }
       ],
@@ -745,7 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            112
+            113
           ]
         }
       ],
@@ -3346,7 +3346,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -5065,7 +5065,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            63
           ]
         }
       ],
@@ -5755,7 +5755,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            89
+            93
           ]
         }
       ],
@@ -7510,7 +7510,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            66
+            68
           ]
         }
       ],
@@ -9596,7 +9596,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            157
+            158
           ]
         }
       ],
@@ -11836,6 +11836,23 @@
           "count": 1,
           "lines": [
             14
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "kdf",
+          "operation": "pointycastle-kdf",
+          "algorithm": "HKDFKEYDERIVATOR",
+          "count": 2,
+          "lines": [
+            83,
+            120
           ]
         }
       ],

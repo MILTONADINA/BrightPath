@@ -6,7 +6,7 @@
   "branch": "feature/cloud-price-list-r3-fix2-20261222",
   "enabled_or_activated": "nothing: no release catalogue, profile, capability, role, flag, module registration or seed change. No pull request, no merge.",
   "migrations": [
-    "supabase/migrations/20261223211004_platform_price_approval_states_replacements.sql (functions only)"
+    "supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql (functions only)"
   ],
   "findings": [
     {
@@ -14,7 +14,7 @@
       "severity": "blocker",
       "status": "left",
       "test": "node scripts/check-migration-rls.mjs; check-migration-review.mjs; check-restore-note-dependencies.mjs --check; generate-operation-catalogue.mjs --check",
-      "failing_line": "RLS: FAIL: migration RLS lint (dynamic EXECUTE in 20261222135000; six unclassified tables). Review: FAIL, 6 SCOPE_INVALID. Restore notes: 292 notes, 3 problems (1 inherited).",
+      "failing_line": "RLS: FAIL: migration RLS lint (dynamic EXECUTE in 20261223231700; six unclassified tables). Review: FAIL, 6 SCOPE_INVALID. Restore notes: 292 notes, 3 problems (1 inherited).",
       "passing_line": "Closed part only, operation catalogue: generate-operation-catalogue --check: count=3332 unclassified=67 check",
       "commit": "60a0ad17 (catalogue)",
       "why_left": "The lint reads each migration file's own text, the scope-class header is read only in the file that creates the table, and the allowlist is pinned by size and hash. Closing these needs edits to existing migrations and to scripts. owner_must_add O1 is a patch tried in a throwaway worktree."
@@ -77,7 +77,7 @@
       "test": "docs/evidence/platform-price-list-repair.test.mjs :: R2F5 (3 tests); 6 new mutants r2f5_*",
       "red": "ok:true where {ok:false, reason:'supersedes_not_stated', would_supersede:[...]} was expected",
       "green": "# tests 30 # pass 30 # fail 0; MUTANTS: 58; SURVIVORS: 0",
-      "code": "supabase/migrations/20261223211004_platform_price_approval_states_replacements.sql; backend/src/platform-pricing/price-list.service.ts (approve); dto/price-list.dto.ts (PriceListVersionApproveDto); price-list-outcome.helper.ts; price-list.controller.ts"
+      "code": "supabase/migrations/20261223232300_platform_price_approval_states_replacements.sql; backend/src/platform-pricing/price-list.service.ts (approve); dto/price-list.dto.ts (PriceListVersionApproveDto); price-list-outcome.helper.ts; price-list.controller.ts"
     }
   ],
   "design_choices": [
@@ -121,7 +121,7 @@
     "platform-price-list-lifecycle.test.mjs: one test added (11 to 12); no existing expectation changed by it."
   ],
   "owner_must_add": [
-    "O1 (F1) Apply docs/evidence/platform-price-list-f1-owner.patch, then recompute ALLOWLIST_SIZE and ALLOWLIST_SHA256 at the join head. It edits existing migrations (header lines and static SQL in 20261222135000, header lines in 20261223211000, generated comment blocks in 20261110124439 and 20261110124452, one of which also repairs the inherited note for 20261222091000): do this only if none was applied to a tracked database (not verified). Tried in a throwaway worktree: RLS lint PASS (129 exemptions), migration review PASS, restore notes 0 problems, declarations 0 differ, check-migration-rls.test.mjs 71/71, shrink-only-ratchet.test.mjs 17/17. Gate [31] was not tried.",
+    "O1 (F1) Apply docs/evidence/platform-price-list-f1-owner.patch, then recompute ALLOWLIST_SIZE and ALLOWLIST_SHA256 at the join head. It edits existing migrations (header lines and static SQL in 20261223231700, header lines in 20261223231900, generated comment blocks in 20261110124439 and 20261110124452, one of which also repairs the inherited note for 20261222091000): do this only if none was applied to a tracked database (not verified). Tried in a throwaway worktree: RLS lint PASS (129 exemptions), migration review PASS, restore notes 0 problems, declarations 0 differ, check-migration-rls.test.mjs 71/71, shrink-only-ratchet.test.mjs 17/17. Gate [31] was not tried.",
     "O2 (F6) backend/src/app.module.ts: import { PlatformPricingModule } from './platform-pricing/platform-pricing.module' and add PlatformPricingModule to imports. Then pnpm --filter backend swagger:export, node scripts/shared-ts-projection.mjs --write, bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write and bash scripts/mobile-dart-sdk.sh --write.",
     "O3 Release catalogue (a red this piece causes since the catalogue was regenerated): node scripts/check-release-catalogue.mjs reports unmapped_new=6 for GET /api/v1/platform/pricing/versions, GET .../versions/in-force, POST .../versions, POST .../versions/:draftId/approve, POST .../schools/:schoolId/offers, POST .../school-offers/:offerId/approve. Each needs a typed entry under backend/src/release-catalogue. No baseline line was added.",
     "O4 backend/src/auth/role-grants/role-grant-rebinding.spec.ts (a red this piece causes, present before this round): add \"platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority\" to DENY_ALL_INVENTORY.",
@@ -182,7 +182,7 @@
         "note": "Green at the base. Fifteen pricing-table findings (O10). Predates this round: it adds no table or Json column."
       },
       "73": {
-        "last_line": "20261223211000_platform_price_list_lifecycle.sql: platform_price_approvals: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS",
+        "last_line": "20261223231900_platform_price_list_lifecycle.sql: platform_price_approvals: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS",
         "note": "F1 (O1)."
       },
       "93": {

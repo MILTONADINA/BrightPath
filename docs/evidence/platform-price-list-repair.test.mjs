@@ -539,6 +539,27 @@ test('F9 approval refuses once the tenant has a second live school', () =>
     refused(await approveOffer(offer.offer_id), 'school_scope_ambiguous');
   }));
 
+test('FR-034 a school is billed for its own learners, not an archived sibling school', () =>
+  rolledBack(async () => {
+    await allApproved('10000');
+    const scope = await school();
+    const sibling = { tenantId: scope.tenantId, organizationId: randomUUID() };
+    await db.query(
+      "INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'Sibling','school')",
+      [sibling.organizationId, sibling.tenantId]
+    );
+    await db.query(
+      "INSERT INTO public.schools(tenant_id,organization_id,name,archived_at) VALUES ($1,$2,'Sibling',now())",
+      [sibling.tenantId, sibling.organizationId]
+    );
+    await enrol(scope, 100);
+    // Archiving a school leaves its enrolments open.
+    await enrol(sibling, 50);
+    const offer = ok(await draftOffer(scope));
+    assert.equal(offer.active_students, '100');
+    assert.equal(offer.amount_minor, '1000000');
+  }));
+
 // F6: guards that were present and had no failing test.
 test('F6 a past-dated or invalid draft is refused with a stable reason', () =>
   rolledBack(async () => {

@@ -31,7 +31,7 @@ index 1de3c976..95ebd022 100644
          "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
          "Reversal is a new migration that removes, in this order, the tables quota_reservations, school_name_versions, tenant_trials, tenant_subscription_terms, commercial_offers, tenant_restriction_events, tenant_restrictions, then the functions tenancy_lifecycle_append_only_guard(), commercial_offers_immutable_guard().",
 -        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term).",
-+        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term, 20261223211001_platform_school_offers, 20261223211003_platform_school_offer_repairs).",
++        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers, 20261223232200_platform_school_offer_repairs).",
          "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
        ]
      },
@@ -108,15 +108,15 @@ index cb2f5b17..4979ea17 100644
  --   (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive,
  --   20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id,
 ---   20261129120300_commercial_offers_entitlement_term).
-+--   20261129120300_commercial_offers_entitlement_term, 20261223211001_platform_school_offers,
-+--   20261223211003_platform_school_offer_repairs).
++--   20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers,
++--   20261223232200_platform_school_offer_repairs).
  --   Rows written to these tables since apply are lost by the removal, so export them first if they
  --   must be kept.
  -- End of review declarations.
-diff --git a/supabase/migrations/20261222135000_platform_pricing.sql b/supabase/migrations/20261222135000_platform_pricing.sql
+diff --git a/supabase/migrations/20261223231700_platform_pricing.sql b/supabase/migrations/20261223231700_platform_pricing.sql
 index 1cfe9d1d..53915fe3 100644
---- a/supabase/migrations/20261222135000_platform_pricing.sql
-+++ b/supabase/migrations/20261222135000_platform_pricing.sql
+--- a/supabase/migrations/20261223231700_platform_pricing.sql
++++ b/supabase/migrations/20261223231700_platform_pricing.sql
 @@ -1,3 +1,7 @@
 +--   platform_price_list_versions  PLATFORM_CATALOGUE  owner: platform-pricing
 +--   platform_region_map_versions  PLATFORM_CATALOGUE  owner: platform-pricing
@@ -173,10 +173,10 @@ index 1cfe9d1d..53915fe3 100644
    RETURN result;
  END $$;
  
-diff --git a/supabase/migrations/20261223211000_platform_price_list_lifecycle.sql b/supabase/migrations/20261223211000_platform_price_list_lifecycle.sql
+diff --git a/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql b/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql
 index 26321380..233fc3e7 100644
---- a/supabase/migrations/20261223211000_platform_price_list_lifecycle.sql
-+++ b/supabase/migrations/20261223211000_platform_price_list_lifecycle.sql
+--- a/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql
++++ b/supabase/migrations/20261223231900_platform_price_list_lifecycle.sql
 @@ -1,3 +1,5 @@
 +--   platform_price_drafts  PLATFORM_CATALOGUE  owner: platform-pricing
 +--   platform_price_approvals  PLATFORM_CATALOGUE  owner: platform-pricing

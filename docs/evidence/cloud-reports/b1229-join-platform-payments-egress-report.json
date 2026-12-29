@@ -1,7 +1,7 @@
 {
   "verdict": "DONE",
-  "head": "4f31f4e2844ad95d23da088c6673a33f58a2acc0",
-  "head_note": "The commit the checks ran on: a plain merge of origin/dev bbd700918d. The commit that adds this report sits on top and changes no other file.",
+  "head": "09627a8bf869dee8fb42249f3abe159e3fbd09f5",
+  "head_note": "The commit the latest checks ran on (see continuation_20261229). The earlier checks below ran on 4f31f4e2844ad95d23da088c6673a33f58a2acc0, a plain merge of origin/dev bbd700918d. The commit that adds this report sits on top and changes no other file.",
   "dev_merges": [
     { "dev": "58f36fce2676b93870c7c76abb34a7923b5e8d3b", "commit": "609ad6118685b6f4c03f98eda40fc331746e3c3f" },
     { "dev": "bbd700918d1c7515b0e1fed32c8e8476da80af12", "commit": "4f31f4e2844ad95d23da088c6673a33f58a2acc0" }
@@ -57,7 +57,7 @@
     "verdict": "DONE",
     "head": "09627a8bf869dee8fb42249f3abe159e3fbd09f5",
     "head_note": "The commit the checks ran on. The commit that adds this text sits on top and changes no other file.",
-    "gate": "docs/evidence/cloud-verify-b1229-egress-entry-ad615c-report.json: egress_entry.result SAFE at ad615c1c81. backend/src/platform-payments was unchanged by the first dev merge and the entry commit; the second dev merge was followed by a rerun of the specs.",
+    "gate": "docs/evidence/cloud-verify-b1229-egress-entry-ad615c-report.json: egress_entry.result SAFE at ad615c1c81. backend/src/platform-payments is identical to ad615c1c81 at the checked head (git diff --stat is empty).",
     "dev_merges": [
       { "dev": "e7b44ea5a90f8812e82bc221b1aee49290907345", "commit": "4788c08c8643ee2ca9f30eed49376345b3f61029" },
       { "dev": "484bfc1aa3ff4b98b35623a1fa281af749569ac3", "commit": "09627a8bf869dee8fb42249f3abe159e3fbd09f5" }
@@ -73,6 +73,7 @@
       "security_inventories_test": "# pass 21, # fail 0",
       "security_inventories_write": "no diff; egress 0 unlisted; crypto 0 unreviewed",
       "specs": "jest: 16 suites, 455 passed; repo-contract config: 3 suites, 67 passed",
+      "specs_note": "On the final head the specs ran as two directory-level commands, not one file per command.",
       "typecheck": "backend tsc --noEmit: exit 0",
       "[36]": "PASS: 673 Flutter test files — 0 orphans",
       "[43]": "PASS",

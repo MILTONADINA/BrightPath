@@ -19,7 +19,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_CAPABILITIES, ICT_LIMITS } from './ict-types';
 import { useIctIntent } from './ict-intent';
 import { classifyIctError, classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
-import { IctErrorAlert } from './IctViewStates';
+import { IctErrorAlert, IctLoadMore } from './IctViewStates';
 import { ICT_TARGET_SX } from './IctViewStates.helpers';
 import { IntegrationReviewPanel } from './IntegrationReviewPanel';
 
@@ -101,6 +101,8 @@ function ProposePanel() {
         {services.rows.map((s) => <MenuItem key={s.id} value={s.id} sx={{ minHeight: 48 }}>{s.name}</MenuItem>)}
       </TextField>
       {services.error && <IctErrorAlert info={classifyIctError(services.error)} onRetry={() => void services.refetch()} />}
+      <IctLoadMore hasNextPage={services.hasNextPage} isFetchingNextPage={services.isFetchingNextPage}
+        fetchNextPage={services.fetchNextPage} label="service records" />
       <TextField label="Provider account reference" required value={draft.provider_account_ref} onChange={set('provider_account_ref')}
         disabled={locked} error={!!err('provider_account_ref')}
         helperText={err('provider_account_ref') ?? 'A reference only. Never a password, key or token.'} />

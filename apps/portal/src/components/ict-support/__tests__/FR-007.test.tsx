@@ -185,6 +185,24 @@ describe('feature 20 BP-GLOBAL-AC-008 FR-007 ICT screens: states, keyboard and s
     expect(screen.queryByText(NO_RECORDS)).not.toBeInTheDocument();
   });
 
+  it('the service picker reaches a record beyond the first page', async () => {
+    routeGets({ '/it-support/capabilities': () => Promise.resolve(PROPOSER) });
+    const capabilities = mockGet.getMockImplementation();
+    mockGet.mockImplementation((url: string, config?: { params?: { after?: string } }) => {
+      if (url !== '/it-support/services') return capabilities?.(url);
+      return Promise.resolve(config?.params?.after === 'next-1'
+        ? page([{ id: 'svc-2', name: 'Library service' }])
+        : page([{ id: 'svc-1', name: 'Mail service' }], 'next-1'));
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<IntegrationChangePanels />);
+    await user.click(await screen.findByRole('button', { name: 'Show more service records' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /service records/i })).not.toBeInTheDocument());
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /service/i }));
+    expect(await screen.findByRole('option', { name: 'Library service' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Mail service' })).toBeInTheDocument();
+  });
+
   it('a failed capability read is an error with retry on the dashboard, not silently missing sections', async () => {
     let calls = 0;
     routeGets({

@@ -273,7 +273,7 @@ describe('EditUserRoleDialog', () => {
       email: 'jane@school.com',
       phone: '+254712345678',
       roles: ['teacher'],
-    });
+    }, { ownOutcomeNotice: true });
   });
 });
 

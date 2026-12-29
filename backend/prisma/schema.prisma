@@ -29958,6 +29958,9 @@ model platform_accepted_quotes {
   period                 String
   unit_minor             BigInt
   minimum_minor          BigInt
+  subtotal_minor         BigInt
+  amount_minor           BigInt
+  minimum_applied        Boolean
   price_list_version_id  String   @db.Uuid
   region_map_version_id  String   @db.Uuid
   trial_terms_version_id String   @db.Uuid

@@ -230,8 +230,8 @@ ALTER TABLE public.platform_price_drafts ADD CONSTRAINT platform_price_drafts_ty
       WHEN 'region_map' THEN public.platform_pricing_map_json(kenya_countries, africa_countries, world_countries)
       ELSE public.platform_pricing_trial_json(length_days, sms_allowance) END));
 
--- Accepted quotes. subtotal, amount and minimum_applied follow from the rate,
--- the count and the minimum, so they are derived with the quote's own arithmetic.
+-- Accepted quotes. FR-029: the amount a quote was accepted at is stored, never
+-- worked out again on read.
 ALTER TABLE public.platform_accepted_quotes
   ADD COLUMN country varchar(2) GENERATED ALWAYS AS (quote->>'country') STORED,
   ADD COLUMN active_students bigint GENERATED ALWAYS AS ((quote->>'active_students')::bigint) STORED,
@@ -240,6 +240,9 @@ ALTER TABLE public.platform_accepted_quotes
   ADD COLUMN period text GENERATED ALWAYS AS (quote->>'period') STORED,
   ADD COLUMN unit_minor bigint GENERATED ALWAYS AS ((quote->>'unit_minor')::bigint) STORED,
   ADD COLUMN minimum_minor bigint GENERATED ALWAYS AS ((quote->>'minimum_minor')::bigint) STORED,
+  ADD COLUMN subtotal_minor bigint GENERATED ALWAYS AS ((quote->>'subtotal_minor')::bigint) STORED,
+  ADD COLUMN amount_minor bigint GENERATED ALWAYS AS ((quote->>'amount_minor')::bigint) STORED,
+  ADD COLUMN minimum_applied boolean GENERATED ALWAYS AS ((quote->>'minimum_applied')::boolean) STORED,
   ADD COLUMN price_list_version_id uuid GENERATED ALWAYS AS ((quote->>'price_list_version_id')::uuid) STORED,
   ADD COLUMN region_map_version_id uuid GENERATED ALWAYS AS ((quote->>'region_map_version_id')::uuid) STORED,
   ADD COLUMN trial_terms_version_id uuid GENERATED ALWAYS AS ((quote->>'trial_terms_version_id')::uuid) STORED;
@@ -249,14 +252,12 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog SET timezone = 'U
   SELECT jsonb_build_object('country',q.country,'active_students',q.active_students::text,
     'region',q.region,'currency',q.currency,'period',q.period,
     'period_starts_at',q.period_starts_at,'unit_minor',q.unit_minor::text,
-    'minimum_minor',q.minimum_minor::text,'subtotal_minor',s.subtotal::text,
-    'amount_minor',greatest(s.subtotal,q.minimum_minor::numeric)::text,
-    'minimum_applied',s.subtotal < q.minimum_minor,
+    'minimum_minor',q.minimum_minor::text,'subtotal_minor',q.subtotal_minor::text,
+    'amount_minor',q.amount_minor::text,'minimum_applied',q.minimum_applied,
     'tax',NULL,'prepaid',true,'all_modules',true,'setup_fee_minor','0','sms_pricing','at_cost',
     'price_list_version_id',q.price_list_version_id,
     'region_map_version_id',q.region_map_version_id,
     'trial_terms_version_id',q.trial_terms_version_id)
-  FROM (SELECT q.unit_minor::numeric * q.active_students AS subtotal) s
 $$;
 CREATE FUNCTION public.platform_accepted_quote_row(q public.platform_accepted_quotes)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog SET timezone = 'UTC' AS $$
@@ -278,6 +279,9 @@ ALTER TABLE public.platform_accepted_quotes
   ALTER COLUMN period DROP EXPRESSION,
   ALTER COLUMN unit_minor DROP EXPRESSION,
   ALTER COLUMN minimum_minor DROP EXPRESSION,
+  ALTER COLUMN subtotal_minor DROP EXPRESSION,
+  ALTER COLUMN amount_minor DROP EXPRESSION,
+  ALTER COLUMN minimum_applied DROP EXPRESSION,
   ALTER COLUMN price_list_version_id DROP EXPRESSION,
   ALTER COLUMN region_map_version_id DROP EXPRESSION,
   ALTER COLUMN trial_terms_version_id DROP EXPRESSION,
@@ -290,6 +294,9 @@ ALTER TABLE public.platform_accepted_quotes
   ALTER COLUMN period SET NOT NULL,
   ALTER COLUMN unit_minor SET NOT NULL,
   ALTER COLUMN minimum_minor SET NOT NULL,
+  ALTER COLUMN subtotal_minor SET NOT NULL,
+  ALTER COLUMN amount_minor SET NOT NULL,
+  ALTER COLUMN minimum_applied SET NOT NULL,
   ALTER COLUMN price_list_version_id SET NOT NULL,
   ALTER COLUMN region_map_version_id SET NOT NULL,
   ALTER COLUMN trial_terms_version_id SET NOT NULL;
@@ -597,11 +604,14 @@ BEGIN
   IF expected IS DISTINCT FROM calculated THEN RAISE EXCEPTION 'Pricing reconfirmation required'; END IF;
   INSERT INTO public.platform_accepted_quotes(tenant_id,school_id,period_starts_at,period_ends_at,accepted_by,
       country,active_students,region,currency,period,unit_minor,minimum_minor,
+      subtotal_minor,amount_minor,minimum_applied,
       price_list_version_id,region_map_version_id,trial_terms_version_id)
     VALUES (tenant,school,period_start,period_end,actor,
       calculated->>'country',(calculated->>'active_students')::bigint,calculated->>'region',
       calculated->>'currency',calculated->>'period',(calculated->>'unit_minor')::bigint,
-      (calculated->>'minimum_minor')::bigint,(calculated->>'price_list_version_id')::uuid,
+      (calculated->>'minimum_minor')::bigint,(calculated->>'subtotal_minor')::bigint,
+      (calculated->>'amount_minor')::bigint,(calculated->>'minimum_applied')::boolean,
+      (calculated->>'price_list_version_id')::uuid,
       (calculated->>'region_map_version_id')::uuid,(calculated->>'trial_terms_version_id')::uuid)
     ON CONFLICT (tenant_id,school_id,period_starts_at) DO NOTHING;
   SELECT * INTO STRICT stored FROM public.platform_accepted_quotes

@@ -208,8 +208,8 @@ after(async () => {
 
 // The newest version of each kind, approved or not.
 const newest = (table, payload) =>
-  `(SELECT jsonb_build_object('id',id,'version',version,'effective_at',effective_at,'tax',tax,'${payload}',payload)
-     FROM public.${table} WHERE effective_at <= now() ORDER BY version DESC LIMIT 1)`;
+  `(SELECT jsonb_build_object('id',id,'version',version,'effective_at',effective_at,'tax',NULL,'${payload}',public.platform_pricing_payload(t))
+     FROM public.${table} t WHERE effective_at <= now() ORDER BY version DESC LIMIT 1)`;
 const anyVersion = `prices := jsonb_build_object('price_list', ${newest('platform_price_list_versions', 'prices')},
   'region_map', ${newest('platform_region_map_versions', 'countries')},
   'trial_terms', ${newest('platform_trial_term_versions', 'terms')});`;
@@ -504,10 +504,12 @@ test('the list is keyset paginated and bounded; unapproved publications are mark
   assert.equal(new Set(all.map((i) => i.id)).size, all.length);
   assert.deepEqual(all.map((i) => i.state).sort(), ['approved', 'approved', 'unapproved', 'unapproved']);
   for (let i = 0; i < 101; i += 1) {
-    await db.query('INSERT INTO public.platform_price_drafts(kind,effective_at,payload,drafted_by,intent_id) VALUES ($1,$2,$3::jsonb,$4,$5)', [
+    await db.query('INSERT INTO public.platform_price_drafts(kind,effective_at,kenya_countries,africa_countries,world_countries,drafted_by,intent_id) VALUES ($1,$2,$3,$4,$5,$6,$7)', [
       'region_map',
       new Date(Date.now() + 86_400_000),
-      JSON.stringify(payloads.region_map),
+      ['KE'],
+      ['UG'],
+      ['FR'],
       operatorA,
       randomUUID(),
     ]);

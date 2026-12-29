@@ -1,0 +1,70 @@
+{
+  "verdict": "FIX",
+  "head": "4de4d05d8ff1da5b3e523f51084458f1c2a2a561",
+  "summary": "The 12 routes behave as FR-026 says and every spec test passes. No tenant or school crossing, role-based authority, admission or money effect was found by reading the diff. J118 to J120 are not finished: the admitting case needs a role label row, no portal screen or way in exists, and no product route on this base names an approver.",
+  "findings": [
+    {
+      "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+      "line": 97,
+      "clause": "b86-cloud-RULES THE ADMITTING CASE; SIX POINTS 2 and 4",
+      "severity": "high",
+      "command": "code read (no probe run)",
+      "last_line": "",
+      "what": "All three routes call assertSchoolMember (publication-records.service.ts:49, admissions-publication-authorship.service.ts:49, admissions-policy-publication.service.ts:62), and on this base schoolMember reads only a user_roles row. A grant-only holder on the operator chain therefore gets 404 on record, list and publish. The route specs pass because AUTHOR and APPROVER are given user_roles rows (approver-grants.spec-helper.ts:126-133). The builder's report does not mention this. origin/dev (fe0c5f2ae0) has a schoolMember that also accepts a staff role grant (feature 30 FR-072). Repair: join with dev, seed the admitted AUTHOR and APPROVER with staff role grants and no user_roles row, and rerun the three route specs."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants.module.ts",
+      "line": 6,
+      "clause": "SIX POINTS 4 and 6",
+      "severity": "medium",
+      "command": "code read",
+      "last_line": "",
+      "what": "No product route on this base writes the naming grant that is the only authority on these routes. The tests write it through ApproverGrantsService.issue, called directly. Confirmed as the builder states it; needs the join with dev."
+    },
+    {
+      "file": "backend/src/admissions-publication-http/admissions-publication-http.module.ts",
+      "line": 19,
+      "clause": "SIX POINTS 3 and 5; lead-build-routes-admissions 'a screen that only says not available is not done'",
+      "severity": "medium",
+      "command": "git diff 02ef91d749...HEAD --stat",
+      "last_line": "",
+      "what": "No portal screen, menu entry or capability gate for J118, J119 or J120. backend/openapi.json is not regenerated, so the portal cannot call the paths and the builder reports the freshness gate would fail (not run here)."
+    },
+    {
+      "file": "backend/src/admissions-publication-http/publication-http.spec-helper.ts",
+      "line": 113,
+      "clause": "SIX POINTS 1; THE ADMITTING CASE (real guard chain)",
+      "severity": "low",
+      "command": "code read",
+      "last_line": "",
+      "what": "The test application mounts WaveJWiringModule only, so none of AppModule's global guards run except ReleaseAdmissionGuard in the restricted case. No authorization guard is overridden; only SupabaseGuard is stubbed for the session."
+    },
+    {
+      "file": "backend/src/admissions-publication-http/dto/capacity.dto.ts",
+      "line": 11,
+      "clause": "feature-04 FR-026",
+      "severity": "low",
+      "command": "code read",
+      "last_line": "",
+      "what": "programme_id and period_id are only checked as UUIDs, so a named capacity author and approver can publish capacity for a place that does not exist in their school. The rows stay under their own tenant and school; no boundary is crossed."
+    }
+  ],
+  "criteria": [
+    { "criterion": "J118 evidence criteria and offer terms routes", "result": "route behaviour proven; BAR not met", "command": "pnpm --filter backend exec jest src/admissions-publication-http/evidence-criteria-offer-terms.http.spec.ts --maxWorkers=2", "last_line": "Tests:       36 passed, 36 total" },
+    { "criterion": "J119 expiry policy routes", "result": "route behaviour proven; BAR not met", "command": "pnpm --filter backend exec jest src/admissions-publication-http/expiry-policy.http.spec.ts --maxWorkers=2", "last_line": "Tests:       18 passed, 18 total" },
+    { "criterion": "J120 capacity routes", "result": "route behaviour proven; BAR not met", "command": "pnpm --filter backend exec jest src/admissions-publication-http/capacity.http.spec.ts --maxWorkers=2", "last_line": "Tests:       19 passed, 19 total" },
+    { "criterion": "Release-restricted runtime refuses every new route; routes mounted are exactly the 12", "result": "proven", "command": "pnpm --filter backend exec jest src/wiring/wave-j.wiring.spec.ts --maxWorkers=2", "last_line": "Tests:       6 passed, 6 total" },
+    { "criterion": "Changed criteria map still resolves", "result": "proven", "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/wiring/wave-j.criteria-map.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests:       7 passed, 7 total" }
+  ],
+  "checks": {
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8310 backend files, 1700 findMany calls, zero unbounded",
+    "god_files": "PASS: 8240 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No gate sections, including the three ratchets [36] [43] [44] and the required-check scripts beyond the two above: the brief and owner order limit a verifier to the spec tests.",
+    "The admissions publication specs the builder ran that this diff does not change were not rerun.",
+    "No mutation, probe, real PostgreSQL or full-application run. The join with dev was not built or tested.",
+    "Not run: route and catalogue census specs, the durable-mutation census, openapi freshness. The builder expects the first and third to flag these routes."
+  ]
+}

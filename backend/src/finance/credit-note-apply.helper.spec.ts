@@ -1,3 +1,4 @@
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -7,6 +8,8 @@ import {
 
 describe('assertPlatformAdminCaller', () => {
   const prisma = {
+    // INV-AUTHZ-350: platform-user holds a live operator grant.
+    ...liveOperatorReads('platform-user'),
     user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
   };
 
@@ -27,6 +30,8 @@ describe('assertPlatformAdminCaller', () => {
     expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
       where: {
         user_id: 'platform-user',
+        tenant_id: null,
+        organization_id: null,
         role: {
           in: ['platform_admin', 'super_admin'],
           mode: 'insensitive',

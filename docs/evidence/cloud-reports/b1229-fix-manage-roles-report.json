@@ -18,14 +18,26 @@
     }
   ],
   "spec_tests": [
-    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.stale-roles.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 5 passed (5)" },
-    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.pending-save.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 4 passed (4)" },
-    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 2 passed (2)" },
-    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 9 passed (9)" }
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.stale-roles.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 5 passed (5)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.pending-save.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 4 passed (4)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 2 passed (2)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 9 passed (9)"
+    }
   ],
   "checks": {
     "portal_typecheck": "PASS (0 errors, baseline 0)",
-    "gate_36": "PASS: classifier selftest and every orphan-test suite count (last: PASS: 671 Flutter test files — 0 orphans)",
+    "gate_36": "PASS: classifier selftest and every orphan-test suite count (last: PASS: 671 Flutter test files \u2014 0 orphans)",
     "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0)",
     "gate_44": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
     "unbounded_queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
@@ -62,5 +74,151 @@
     "While the roles are being read again, or the read is paused, the boxes are locked with no text saying why.",
     "Offline with no cached copy the boxes show unticked and locked, which reads as 'no roles' (INV-TRUTH-001); predates this change.",
     "The hidden-tab retry pause has no test of its own; it is the same 'paused' fetchStatus the offline test covers."
-  ]
+  ],
+  "repair_bm218_20261229": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-manage-roles-bf9dad.md",
+    "ledger": "BM-218",
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-bf9dad: P1 (HIGH), P2 (HIGH), F2 (MEDIUM)",
+    "dev_has_it": {
+      "answer": "dev has both, at bbd700918d (also 58f36fce26). Shown by the new real-route spec run on that code without the new field: 7 of 7 failed.",
+      "route": "PUT /user-roles/:id/account (backend/src/users/user-roles.controller.ts:97)",
+      "P1": [
+        "backend/src/users/user-role-set-replacement.helper.ts:100",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:48 and :63"
+      ],
+      "P2": [
+        "backend/src/users/users-profile-role-page.helper.ts:55-59",
+        "backend/src/auth/role-grant-scope.helper.ts:50",
+        "backend/src/users/user-role-set-replacement.helper.ts:92 and :155",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:68"
+      ]
+    },
+    "branches": {
+      "fix": "fix/manage-roles-edit-user-20261229 at 610d961af6 (from dev; P1 and P2)",
+      "piece": "feature/cloud-manage-roles-f1-dev-r3-20261222 (fix branch merged, plus F2 and this report)"
+    },
+    "dev_head": "bbd700918d",
+    "head_checked": "7dc326623e (this report is the only later change)",
+    "spec_map": [
+      {
+        "criterion": "EU-1 (P1)",
+        "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): a role the screen only showed back is never written, and a role changed elsewhere since is left as stored.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-1 (three cases)",
+        "red": "Expected value: not \"teacher@A\"; Received [\"teacher@A\"] (and \"teacher@all\" for the tenant-wide admin)",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/user-role-set-replacement.helper.ts"
+      },
+      {
+        "criterion": "EU-2 (P2)",
+        "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): an unchanged role keeps the school it has; it never gains a tenant-wide copy.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-2 (two cases)",
+        "red": "received an extra \"teacher@all\"",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/user-role-set-replacement.helper.ts"
+      },
+      {
+        "criterion": "EU-3 (P2)",
+        "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): an untick by a tenant-wide actor removes the role wherever the merged list read it.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-3",
+        "red": "expected [], received [\"teacher@A\"]",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/user-role-set-replacement.helper.ts"
+      },
+      {
+        "criterion": "EU-4 (P1, P2)",
+        "clause": "clause id needed (backend/src/users/dto/user-roles.dto.ts): the account route refuses a save that does not say what the screen showed.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-4",
+        "red": "Expected 400, Received 200",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/dto/user-roles.dto.ts"
+      },
+      {
+        "criterion": "EU-4 portal",
+        "clause": "The dialog sends the roles it first showed.",
+        "test": "EditUserRoleDialog.test.tsx",
+        "red": "2 failed | 20 passed: shown_roles missing from the request",
+        "green": "22 passed",
+        "code": "apps/portal/src/components/admin/EditUserRoleDialog.tsx"
+      },
+      {
+        "criterion": "F2",
+        "clause": "clause id needed (apps/portal/src/components/staff/ManageRolesDialog.tsx): a failed save also forces a new read of that person's roles.",
+        "test": "ManageRolesDialog.stale-roles.test.tsx: reads the roles again when a late save fails after the server applied it",
+        "red": "1 failed | 5 passed: Received element is not checked (line 294)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx (onSettled)"
+      }
+    ],
+    "spec_tests": [
+      {
+        "command": "pnpm --filter backend exec jest src/users/user-roles-edit-user.http.spec.ts",
+        "last_line": "Tests: 7 passed, 7 total"
+      },
+      {
+        "command": "pnpm --filter backend exec jest src/users/user-roles.controller.spec.ts",
+        "last_line": "Tests: 6 passed, 6 total"
+      },
+      {
+        "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/admin/EditUserRoleDialog.test.tsx --no-coverage --maxWorkers=2",
+        "last_line": "Tests 22 passed (22)"
+      },
+      {
+        "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.{stale-roles.test,pending-save.test,person-isolation.test,test}.tsx, one at a time",
+        "last_line": "6, 4, 2 and 9 passed"
+      }
+    ],
+    "checks": {
+      "backend_tsc": "exit 0",
+      "portal_typecheck": "0 errors (baseline 0), PASS",
+      "gate_36": "PASS: 672 Flutter test files, 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
+      "unbounded_queries": "PASS: 8435 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8311 source files scanned with four per-tree floors"
+    },
+    "changed_assertions": [
+      "user-roles.controller.spec.ts, two updateUserAccount expectations: the old argument list ended at organization_id; it now ends with shown_roles (['hod'], []), and the inputs carry shown_roles.",
+      "EditUserRoleDialog.test.tsx, the request body: the old body had no shown_roles; it now expects shown_roles ['teacher']. One case added."
+    ],
+    "missing_bindings": [
+      "PUT /user-roles/:id and /:id/account admit user_roles labels only (backend/src/users/user-roles.controller.ts:99, backend/src/auth/roles.guard.ts). A holder with access_grants rows only is not admitted, so no admitting case for one exists. The new spec runs the real RolesGuard and RecentReauthGuard with a label holder as actor, stubs only SupabaseGuard, and is not evidence for bar points 2 or 4. No guard or grant was changed."
+    ],
+    "six_point_bar": {
+      "1_real_route_or_screen": "Holds for the account route over HTTP; the screens are not mounted through a router route.",
+      "2_stored_holder": "Does not hold for a grant-only holder (missing_bindings).",
+      "3_capability_ids": "None asked for.",
+      "4_stored_record_chain": "Does not hold (label-only route).",
+      "5_way_in": "No new screen.",
+      "6_record_producible": "No new record kind."
+    },
+    "design_choices": [
+      "The account request carries shown_roles and the server writes only the difference from it, inside the existing locked transaction. It is required by the DTO, so an older portal bundle is refused (400) until reloaded.",
+      "PUT /user-roles/:id is unchanged: it reads and writes one stated scope."
+    ],
+    "owner_questions": [
+      "A role newly ticked in Edit User by a tenant-wide admin is still written tenant-wide. Default kept: existing behaviour (PROVISIONAL).",
+      "An untick by a tenant-wide admin now removes the role from every school the merged list read it from (PROVISIONAL; it only removes authority).",
+      "QUESTION: stored rows already re-granted or widened by the old behaviour are not found or changed. Any cleanup alters stored rows and was not done."
+    ],
+    "join_steps": [
+      "Regenerate backend/openapi.json and the generated clients for the new required shown_roles field; until then expect the openapi-freshness gate to fail. Not run here.",
+      "Assign clause ids for the rows above in PLATFORM_INVARIANTS_SPEC.md.",
+      "CLAUDE.md retires the fix/* prefix; the fix branch name is the one the brief ordered and may be refused at pull request time."
+    ],
+    "not_done": [
+      "No admitting case with a grant-only holder (missing_bindings).",
+      "Verdict follow-up: no expected-state check on PUT /user-roles/:id.",
+      "Edit User still opens from the cached list, so it can show an out-of-date tick; saving it writes nothing for that tick.",
+      "Other existing specs of the replacement helper and service were not run (owner order: the spec tests only)."
+    ],
+    "commits": [
+      "dda76577 test(users)",
+      "f09dabce fix(users)",
+      "610d961a merge origin/dev bbd70091",
+      "cd185a06 merge fix branch",
+      "7dc32662 and its parent: F2 test and fix",
+      "this report"
+    ]
+  }
 }

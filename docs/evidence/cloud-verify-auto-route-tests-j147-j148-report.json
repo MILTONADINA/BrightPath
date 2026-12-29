@@ -1,0 +1,56 @@
+{
+  "verdict": "FIX",
+  "head": "88cd07eaddbda9cd8f50e0bf0919232f58cc5e9d",
+  "findings": [
+    {
+      "file": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts",
+      "line": 181,
+      "clause": "b86-cloud-RULES: THE ADMITTING CASE; THE BAR point 4",
+      "severity": "high",
+      "command": "read of the spec file (lines 60-61, 102-105, 176-187)",
+      "last_line": "181: stored.seed('user_roles', {",
+      "what": "The admitting case is not the required grant-only holder. The spec seeds a user_roles row for the admitted caller (line 181) and also stubs the role read that RolesGuard uses, to answer 'registrar' (lines 60-61, 104). The rules name this a FIX. RolesGuard itself is not overridden, but the test passes only because the caller has a label row and a route role. The builder report calls the admitting record 'one seeded access_grants row' and mentions the role row only as a fixed sign-in fixture."
+    },
+    {
+      "file": "backend/src/auth/roles.guard.ts",
+      "line": 221,
+      "clause": "b86-cloud-RULES: THE ADMITTING CASE; THE BAR point 2; feature-30 FR-022",
+      "severity": "medium",
+      "command": "static reading, not run: roles.guard.ts:215-221; request-authorization-snapshot.helper.ts:243,267; approver-grants-store.helper.ts:188-190; named-approver.service.ts:100; approver-grants-read.helper.ts:174-190",
+      "last_line": "throw roleRefusal('No roles assigned to this user');",
+      "what": "A holder with only access_grants rows would be refused by J147 and J148. RolesGuard takes role rows from user_roles only and refuses when there are none; it also needs a label in TERTIARY_ATTENDANCE_ROUTE_ROLES. Naming and every approval check also require school membership, which is a user_roles row, as feature-30 FR-022 requires. The builder should have reported this as a binding limit. Pre-existing product behaviour; this diff changes no product code. A test-only round cannot produce the grant-only admitting case: it needs an owner decision on the rule against FR-022, or a product change."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "J147: one successful write through the route, caller admitted by a stored record, no injected approver source",
+      "result": "test passes (201, stored grant row and audit row asserted); the real feature 86 module, controller guards, JWT strategy, SchoolNamedAttendanceApprovers and NamedApproverService are used over a database double. Not proven for a grant-only holder (findings 1 and 2).",
+      "command": "pnpm --filter backend exec jest src/attendance/tertiary-grant-and-rule.route.spec.ts --maxWorkers=2",
+      "last_lines": "Tests: 2 passed, 2 total"
+    },
+    {
+      "criterion": "J148: one successful write through the route, caller admitted by a stored record, no injected approver source",
+      "result": "test passes (201, stored DRAFT rule and audit row asserted); publication is not exercised, as the builder says. Same limit as J147.",
+      "command": "same file",
+      "last_lines": "Tests: 2 passed, 2 total"
+    },
+    {
+      "criterion": "No product code changed by the builder; merge of origin/dev is clean",
+      "result": "proven: the tree of merge 266fc5f35c equals git merge-tree of its parents (6c642881c7); 897a851405 is an ancestor of origin/dev; after the merge only the spec file and the builder report were added. The content brought in from dev was not re-reviewed."
+    },
+    {
+      "criterion": "Money, tenant and school scope, permissions, nothing admitted or enabled (J147 and J148 paths read)",
+      "result": "no defect found: no money is involved; grant, rule, nomination and membership statements carry tenant and school predicates; TertiaryLifecycleRuntimeGuard refuses outside development and test. The two tests seed one tenant and one school, so they are not evidence of cross-tenant or cross-school refusal."
+    },
+    {
+      "criterion": "Type check and the two checks",
+      "result": "tsc --noEmit --incremental false: exit 0 (specs are excluded by backend/tsconfig.json). unbounded-queries: 'PASS: 8472 backend files, 1739 findMany calls, zero unbounded'. god-files: 'PASS: 8330 source files scanned with four per-tree floors'."
+    }
+  ],
+  "not_done": [
+    "No grant-only probe was run (owner order: no probes), so finding 2 is from reading the code.",
+    "The builder's red lines on the pre-merge base were not reproduced.",
+    "Ratchet sections [36], [43], [44] and other gate sections were not run (this brief: no gate sections).",
+    "Not traced: whether an operator-provisioned school can produce the needed user_roles membership row through product routes. Invitation acceptance does write one (onboarding-invitation-acceptance.service.ts:164)."
+  ]
+}

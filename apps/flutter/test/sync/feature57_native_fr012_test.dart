@@ -135,13 +135,23 @@ void main() {
         {
           'success': true,
           'data': [
-            for (final name in states.keys) {'intent_id': name, 'status': name},
+            for (final name in states.keys)
+              {
+                'intent_id': name,
+                'status': name,
+                if (name == 'REJECTED') 'code': 'SYNC.X',
+              },
           ],
         },
         states.keys.toList(),
       );
       expect(outcomes.map((o) => o.intentId), states.keys);
       expect(outcomes.map((o) => o.state), states.values);
+      expect(outcomes[1].code, 'SYNC.X');
+      expect(
+        parseBatchOutcomes('<html>captive portal</html>', ['a']).single.state,
+        IntentState.indeterminate,
+      );
 
       final sealer = await productionIntentSealer();
       File fresh() {
@@ -186,6 +196,9 @@ void main() {
         expect(row.intentId, intent.intentId);
         expect(row.idempotencyKey, intent.idempotencyKey);
         expect(row.semanticDigest, intent.semanticDigest);
+        if (fault == _Fault.htmlWithOk) {
+          expect(row.lastCode, intentResultMalformedCode);
+        }
 
         server.fault = _Fault.none;
         app.now += 3600000;
@@ -212,27 +225,40 @@ void main() {
       expect(unsent.state, IntentState.queued.name);
       expect(unsent.attempts, 0);
 
-      // Process death inside the batch: a new process opens the claimed row,
-      // keeps it indeterminate and asks status, never resending.
+      // Process death inside the batch: a new process opens the claimed rows,
+      // keeps them indeterminate and asks status, never resending.
       final file = fresh();
       final before = _Process(file, sealer, _Server());
-      final claimed = await before.attendance();
-      await before.store.claimForSend(partitionA, [claimed.intentId]);
+      final first = await before.attendance();
+      final second = await before.attendance(recordId: recordB);
+      final ids = [first.intentId, second.intentId];
+      await before.store.claimForSend(partitionA, ids);
       await before.db.close();
 
-      final server = _Server();
+      // While status is unreadable they stay the same indeterminate intents.
+      final server = _Server()..fault = _Fault.connectionError;
       final after = _Process(file, resolveProductionSealer(), server);
       addTearDown(after.db.close);
       await after.dispatcher.drain();
+      final interrupted = (await after.store.load(partitionA)).intents;
+      expect(interrupted.map((i) => i.intentId), ids);
+      for (final intent in interrupted) {
+        expect(intent.state, IntentState.indeterminate);
+        expect(intent.lastCode, intentInterruptedCode);
+      }
+
+      server.fault = _Fault.none;
       after.now += 3600000;
       await after.dispatcher.drain();
-      final settled = (await after.store.load(partitionA)).intents.single;
-      expect(settled.intentId, claimed.intentId);
-      expect(settled.idempotencyKey, claimed.idempotencyKey);
-      expect(settled.state, IntentState.committed);
-      expect(server.calls, ['GET /sync/intents/${claimed.intentId}/status']);
+      final settled = (await after.store.load(partitionA)).intents;
+      expect(settled.map((i) => i.intentId), ids);
+      expect(settled.map((i) => i.state), everyElement(IntentState.committed));
+      expect(settled.first.idempotencyKey, first.idempotencyKey);
+      expect(settled.last.idempotencyKey, second.idempotencyKey);
+      expect(server.calls, everyElement(startsWith('GET /sync/intents/')));
 
-      // The background and session drains use the builder's default sealer:
+      // The session drain builder's default sealer (the worker passes its own
+      // default into the same builder):
       // it opens what the foreground sealed and sends it.
       final drainFile = fresh();
       final foreground = _Process(drainFile, sealer, _Server());

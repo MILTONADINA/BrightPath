@@ -349,8 +349,8 @@ Owner question (ADR-011 "Unresolved" 2): may typed intents rest under SQLCipher 
 
 Native acceptance rows, proved with the production default sealer (only the platform keystore channel, HTTP and the clock are faked):
 
-- **FR-007 native**: a supported mutation is retained atomically, sealed, with a stable intent id, operation, scope, base and dependency versions; a restart keeps it; a duplicate gesture keeps one; a missing or unreadable key and storage failure refuse with nothing added; another partition, a changed ciphertext or a replaced key leaves the row locked and kept.
-- **FR-012 native**: typed per-item results, no provider credential in a durable payload, and lost response, HTML 200 and process death keep the same indeterminate intent until authenticated status resolves it; the background and session drains open what the foreground sealed.
+- Native FR-007: a supported mutation is retained atomically, sealed, with a stable intent id, operation, scope, base and dependency versions; a restart keeps it; a duplicate gesture keeps one; a missing or unreadable key and storage failure refuse with nothing added; another partition, a changed ciphertext or a replaced key leaves the row locked and kept.
+- Native FR-012: typed per-item results, no provider credential in a durable payload, and lost response, HTML 200 and process death keep the same indeterminate intent until authenticated status resolves it; the session drain builder's default sealer opens what the foreground sealed.
 
 ### Decisions applied 2026-10-09
 

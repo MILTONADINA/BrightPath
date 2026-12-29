@@ -830,11 +830,16 @@ void main() {
     // Process death: reopen the same bytes in a new database and store. The
     // identity, key, digest, sequence, base and dependency versions are
     // unchanged.
+    // Schema migration: the file is stamped as schema 8, the first version
+    // with typed intents, so the reopen below runs the real upgrade steps.
+    await db.customStatement('PRAGMA user_version = 8');
     await db.close();
     db = AppDatabase(NativeDatabase(file));
     store = IntentStore(db, resolveProductionSealer(), clock: () => now);
     author = IntentAuthor(store: store, gate: gateAll);
     final restored = await store.load(partitionA);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data.values.single, db.schemaVersion);
     expect(restored.locked, isEmpty);
     expect(restored.intents, hasLength(2));
     expect(restored.intents.first.intentId, first.intentId);
@@ -860,6 +865,22 @@ void main() {
       [recordB],
     );
     expect((await store.load(partitionA)).locked, isEmpty);
+
+    // A changed ciphertext does not authenticate: locked and kept.
+    final sealed = (await db.select(db.offlineIntents).get())
+        .singleWhere((row) => row.recordId == recordB)
+        .sealedRequest;
+    final at = sealed.length ~/ 2;
+    final changed =
+        sealed.replaceRange(at, at + 1, sealed[at] == 'A' ? 'B' : 'A');
+    const setSealed =
+        'UPDATE offline_intents SET sealed_request = ? WHERE record_id = ?';
+    await db.customStatement(setSealed, [changed, recordB]);
+    final tampered = await store.load(partitionA);
+    expect(tampered.intents.single.recordId, recordA);
+    expect(tampered.locked.single.reason, 'seal');
+    expect(await db.select(db.offlineIntents).get(), hasLength(2));
+    await db.customStatement(setSealed, [sealed, recordB]);
 
     // A lost key refuses before anything is written, never makes a new key,
     // and the two retained intents stay, locked.

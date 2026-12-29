@@ -5,6 +5,7 @@
 - Every session is Sonnet 5.6 at MEDIUM effort.
 - MIGRATION NUMBERS: there are no reserved blocks. Never pick one; use only numbers your brief gives (issued at the piece's final join). Without one, name a new migration with any provisional version and SAY SO in your report: it is renamed at the final join.
 - A piece that adds a migration, a route or a money column also runs, on its final head, and pastes their last lines: gate `[72]` persistence contract, `node scripts/check-migration-rls.mjs`, `node scripts/check-restore-note-dependencies.mjs`, the release catalogue check and the wire-contract check.
+- A repair never widens who is admitted anywhere (no new holder, role or route): if it wants to, stop that part and write `QUESTION:`.
 - NEVER pick or write a new INV clause id yourself: use the id your brief gives. If it gives none, write `clause id needed` with the file in your report, finish the rest and stop that part.
 - `dev` is `76dd5762a5` (2:31 PM CST; `663dc5a435` before that). Fetch and use the current head. This replaces every older "current dev head" below. A brief that pins its own base branch and head keeps them.
 - The repository is PUBLIC: no secret, key, token, password, personal data or `.env` content goes into any commit, report or log.

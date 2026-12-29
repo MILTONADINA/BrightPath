@@ -1,6 +1,6 @@
 {
  "verdict": "DONE",
- "base": "feature/cloud-b1229-j007 cut from dev 663dc5a435; dev moved to 76dd5762a5 during the session and was merged in; all final results below are on that merge.",
+ "base": "Cut from dev 663dc5a435. dev moved twice during the session (76dd5762a5, then 367569a64d); both were merged in. Final results are on the merge with 367569a64d.",
  "items": {
   "J007": {
    "state": "Route/call census evidence repaired on this branch; not joined to dev (no pull request, by the brief).",
@@ -113,7 +113,7 @@
   "unchecked_row": "GET /api/v1/grades/list is unchecked because two portal files hold both path segments. Hand check: a text search of non-test portal source finds no '/grades/list', and apps/portal/src/tests/lib/api/grades.test.ts:1262 asserts no reader of it exists (that test was not run). Do not build a handler from this row."
  },
  "checks": {
-  "unbounded-queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+  "unbounded-queries": "PASS: 8414 backend files, 1743 findMany calls, zero unbounded",
   "god-files": "PASS: 8300 source files scanned with four per-tree floors",
   "type_check": "not run: no TypeScript package changed",
   "gate_sections_36_43_44": "not run: owner order allows no gate sections and only evidence files changed"
@@ -123,7 +123,9 @@
   "test_census.py: AC-8 cases added (Reach); test_stores.py: SameBytes added; no existing assertion weakened.",
   "verify.py, 12-21 form -> current form: source digests against inputs.json -> none (file not carried); counts and samples over tables.json, grants.json, calls.md, jobs.md, sample-checks.json -> none (files not carried; test_census.py and test_stores.py cover current rows); citations are in-range line numbers -> cited line reads as quoted (route/call snapshot); changes confined to the lane against a pinned head -> dropped (no permanent pinned head); new: both saved snapshots equal a fresh census."
  ],
- "join_steps": [],
+ "join_steps": [
+  "On the head being joined, run census.py --write, stores.py --write and then verify.py: the snapshots age with product changes on dev, so verify.py fails on a newer tree until they are rewritten."
+ ],
  "design_choices": [
   "Carried only the reachability (AC-8) commits from origin/feature/cloud-build-unbuilt-product-audit-20261222; not its 12-21 history files, which dev's spec says are not carried, and not its deletions of dev's writer census.",
   "Conflicted snapshots were regenerated with census.py --write rather than taken from the old branch."
@@ -140,14 +142,18 @@
   "4de999fffc test(evidence): the stores census gives the same bytes for the same tree (J007 W-10)",
   "6254421af2 fix(evidence): read picker files in a fixed order (J007 W-10)",
   "bb60394a78 feat(evidence): verify.py checks the saved snapshots against the tree it runs on (J007)",
-  "71e8bcec84 docs(evidence): census snapshots for dev 76dd5762 (J007)",
   "9e28ca72a3 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-j007",
-  "then the commit that adds this report"
+  "71e8bcec84 docs(evidence): census snapshots for dev 76dd5762 (J007)",
+  "cffd75edef docs(evidence): J007 cloud build report",
+  "fb0b04216e docs(evidence): correct a line citation in the J007 report",
+  "fcc3ca700e Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-j007",
+  "then the commit that updates this report"
  ],
  "not_done": [
   "Joining to dev.",
   "The 16 check_by_hand screens were not wired or deleted: product code is outside this lane.",
   "reached:true is an upper bound and proves no route or role; no browser or product test run was made.",
   "The 12-21 verify.py itself was not run: inputs.json is not carried."
- ]
+ ],
+ "head": "fcc3ca700e (the head the final tests, verify.py and checks ran on; only this report follows it)"
 }

@@ -3,11 +3,20 @@
 // then applies the migration. Parent rows are stored with replica triggers so
 // that only the rows under test need their real columns.
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const root = resolve(process.argv[2]);
+// Product code is required by literal relative path, so gate [36] can see that
+// the suite which runs this file reaches it.
+const require = createRequire(import.meta.url);
+process.env.TS_NODE_PROJECT = resolve(root, 'backend/tsconfig.json');
+require('ts-node/register/transpile-only');
+const {
+  assertCompetencyPublicationCurrent,
+} = require('./tvet-rule-publication.helper.ts');
 const NAME = '20261223235300_tvet_typed_publication_and_invalidation_reviews.sql';
 const { replayChain } = await import(
   pathToFileURL(resolve(root, 'scripts/lib/pglite-whole-chain-replay.mjs'))
@@ -135,6 +144,11 @@ assert.deepEqual(typed.definition, {
   },
 });
 assert.equal(plain.publication_digest, null);
+// The product's own window check reads the backfilled columns.
+assertCompetencyPublicationCurrent(typed, new Date('2026-06-01T00:00:00Z'));
+assert.throws(() =>
+  assertCompetencyPublicationCurrent(typed, new Date('2025-12-31T00:00:00Z')),
+);
 assert.equal(
   (await db.query('SELECT request_digest FROM public.competency_outcome_invalidations')).rows[0].request_digest,
   DIGEST,

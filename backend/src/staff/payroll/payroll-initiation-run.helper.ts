@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { formatMinorUnits } from './payroll-money';
-import { instructedElsewhere } from './payroll-period';
+import { admitInstructions } from './payroll-period';
 import {
   appendPaymentFact,
   type PaymentFact,
@@ -71,7 +71,7 @@ export async function initiateRun(input: {
   const { store, adapter, environment, actorId } = input;
   // Nothing new to instruct needs no look at the other runs of the period.
   const elsewhere = newInstructionLedgers(input.run).length
-    ? await instructedElsewhere(store, input.run)
+    ? await admitInstructions(store, input.run)
     : undefined;
   const added = newInstructionLedgers(input.run, elsewhere).map((l) =>
     recordPreAttempt(l, environment),

@@ -67,7 +67,8 @@ export class PayrollReturnDto {
   environment!: 'SANDBOX' | 'LIVE';
 
   @ApiProperty({
-    description: 'HMAC-SHA256 over return:<returnId>|evidenceRef|environment',
+    description:
+      'HMAC-SHA256 over return:<returnId>:<instructionId>|evidenceRef|environment',
   })
   @IsString()
   @MaxLength(128)

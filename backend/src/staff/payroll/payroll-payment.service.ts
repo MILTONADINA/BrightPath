@@ -128,7 +128,8 @@ export class PayrollPaymentService {
         kind: 'RETURN',
         amount: known.instruction.amount,
         currency: known.instruction.currency,
-        statementBatchId: `return:${dto.returnId}`,
+        // The signed statement names the instruction it returns (D29-RETURN-BOUND).
+        statementBatchId: `return:${dto.returnId}:${dto.instructionId}`,
         evidenceRef: dto.evidenceRef,
         environment: dto.environment,
         signature: dto.signature,

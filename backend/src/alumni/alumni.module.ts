@@ -19,11 +19,11 @@ import { AlumniEventSetupController } from './alumni-event-setup.controller';
 import { AlumniEventReservationsController } from './alumni-event-reservations.controller';
 import { AlumniEventOperationsController } from './alumni-event-operations.controller';
 import { AlumniEventModelService } from './alumni-event-model.service';
+import { AlumniEventCapabilityGuard } from './alumni-event-capability.guard';
 import {
-  ALUMNI_EVENT_GRANT_SOURCE,
-  AlumniEventCapabilityGuard,
-  DenyAllAlumniEventGrantSource,
-} from './alumni-event-capability.guard';
+  ALUMNI_DM_GRANT_PROVIDER,
+  ALUMNI_EVENT_GRANT_PROVIDER,
+} from './alumni-grant-source.providers';
 import {
   ALUMNI_EVENT_PORTS,
   UNCONFIGURED_ALUMNI_EVENT_PORTS,
@@ -45,10 +45,6 @@ import {
   ALUMNI_DM_ENABLED_OPERATIONS,
   DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
 } from './alumni-dm-operations';
-import {
-  ALUMNI_DM_CAPABILITY_GRANTS,
-  DenyAllAlumniDmCapabilityGrants,
-} from './alumni-dm-capability-grants.port';
 import { AlumniMentorshipController } from './alumni-mentorship.controller';
 import { AlumniSuccessStoriesController } from './alumni-success-stories.controller';
 import { AlumniSuccessStoriesService } from './alumni-success-stories.service';
@@ -181,18 +177,11 @@ import { EncryptionService } from '../common/encryption.service';
       provide: ALUMNI_DM_ENABLED_OPERATIONS,
       useValue: DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
     },
-    {
-      provide: ALUMNI_DM_CAPABILITY_GRANTS,
-      useClass: DenyAllAlumniDmCapabilityGrants,
-    },
+    ALUMNI_DM_GRANT_PROVIDER,
     { provide: ALUMNI_FIELD_GRANTS, useClass: NoGrantsAlumniFieldGrantReader },
     AlumniEventModelService,
     AlumniEventCapabilityGuard,
-    // Deny by default until a grant source exists (OWNER-GRANT-001).
-    {
-      provide: ALUMNI_EVENT_GRANT_SOURCE,
-      useClass: DenyAllAlumniEventGrantSource,
-    },
+    ALUMNI_EVENT_GRANT_PROVIDER,
     // No venue, consent, finance or legal-matrix adapter is wired: refuse.
     { provide: ALUMNI_EVENT_PORTS, useValue: UNCONFIGURED_ALUMNI_EVENT_PORTS },
     // Feature 47 durable dispatch (no route). Registered for a non-HTTP runner;

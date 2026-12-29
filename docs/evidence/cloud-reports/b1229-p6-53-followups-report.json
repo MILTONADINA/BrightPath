@@ -35,15 +35,24 @@
     "unbounded_queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
     "god_files": "PASS: 8306 source files scanned with four per-tree floors",
     "node": "22.24.0 locally; CI pins 24",
-    "type_check": "none: no TypeScript package changed"
+    "type_check": "none: no TypeScript package changed",
+    "workflow_readers": {
+      "test-workflow-supply-chain.py": "PASS: 28 workflows, 13 hostile canaries rejected",
+      "workflow-guards-dependency-scope.test.mjs": "1/3; same 1 pass 2 fail on origin/dev (local Node 22 reports node:test as a package)",
+      "test-verification-workflow-guards.py": "exit 1 locally: gitleaks and semgrep are not installed; dependency-scope and security-inventories (INV-SEC-230, 20/21, same on origin/dev) are red for reasons outside this change; custody proof PASS 7/7 floor 7"
+    },
+    "prettier": "both custody .mjs files were already unformatted on origin/dev; not reformatted"
   },
-  "commits": ["09844d8ec5"],
+  "commits": [
+    "09844d8ec5"
+  ],
   "owner_questions": [],
   "owner_must_add": [
     "A clause id (or an existing clause the CTO names) for feature 80 FR-024, with scripts/check-provider-key-custody.test.mjs in its Enforced by field."
   ],
   "not_done": [
     "Clause citation: clause id needed.",
-    "No GitHub workflow run. The path-filter test uses its own matcher, which assumes GitHub's ** matches dot files."
+    "No GitHub workflow run. The path-filter test uses its own matcher, which assumes GitHub's ** matches dot files.",
+    "Outside this piece: INV-SEC-230 cryptography inventory test fails on origin/dev."
   ]
 }

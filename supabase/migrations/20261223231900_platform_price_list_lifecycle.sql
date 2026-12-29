@@ -9,6 +9,7 @@
 -- lifecycle; never rewrite or erase a draft or an approval.
 BEGIN;
 
+--   platform_price_drafts  PLATFORM_CATALOGUE  owner: platform operators (feature 36); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.platform_price_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kind text NOT NULL CHECK (kind IN ('price_list','region_map','trial_terms')),
@@ -20,6 +21,7 @@ CREATE TABLE public.platform_price_drafts (
   UNIQUE (id, drafted_by),
   CONSTRAINT platform_price_drafts_payload CHECK (public.platform_pricing_valid_payload(kind, payload))
 );
+--   platform_price_approvals  PLATFORM_CATALOGUE  owner: platform operators (feature 36); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.platform_price_approvals (
   draft_id uuid PRIMARY KEY,
   drafted_by uuid NOT NULL,

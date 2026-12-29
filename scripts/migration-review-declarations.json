@@ -3503,6 +3503,20 @@
       "owner": "platform operations (feature 76)",
       "allowlistClass": "PLATFORM_CONTROL_PLANE",
       "fact": "platform-reviewed delivery retention policies, service_role read only"
+    },
+    "platform_price_drafts": {
+      "file": "20261223231900_platform_price_list_lifecycle.sql",
+      "class": "PLATFORM_CATALOGUE",
+      "owner": "platform operators (feature 36)",
+      "allowlistClass": "GLOBAL_REFERENCE",
+      "fact": "unpublished drafts of the global price catalogue, append-only; no tenant data; BM-228, PROVISIONAL until the owner confirms"
+    },
+    "platform_price_approvals": {
+      "file": "20261223231900_platform_price_list_lifecycle.sql",
+      "class": "PLATFORM_CATALOGUE",
+      "owner": "platform operators (feature 36)",
+      "allowlistClass": "GLOBAL_REFERENCE",
+      "fact": "approval facts of the global price catalogue, append-only; no tenant data; BM-228, PROVISIONAL until the owner confirms"
     }
   },
   "undeclared": {}

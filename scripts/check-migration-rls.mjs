@@ -72,8 +72,11 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
 // 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
 // 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
-export const ALLOWLIST_SIZE = 126;
-export const ALLOWLIST_SHA256 = '242522e95448d2beed6af67da70322a2db3db1128e7647638b2ebc1fa2991c94';
+// 2026-12-29 ledger BM-228: +6 GLOBAL_REFERENCE platform price list tables (versions x3, publications, drafts,
+// approvals; no tenant data, deny-direct, anon/authenticated revoked); class reviewed independently, review file
+// merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main -> 132.
+export const ALLOWLIST_SIZE = 132;
+export const ALLOWLIST_SHA256 = '21215fb73778732c7969348157bc72708513fed570a89e851f1e1e9804a530a4';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

@@ -140,6 +140,29 @@ export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueCo
     },
   ];
 
+/**
+ * Feature 36 platform price list: the global catalogue's versions, publication facts, drafts and approvals. An
+ * independent reviewer that wrote none of the code judged class, server-derived scope and grants SAFE at 9139bb620b
+ * (docs/evidence/cloud-verify-b1229-price-list-tables-report.json). Ledger BM-228; review file
+ * merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main.
+ */
+export const PLATFORM_PRICE_LIST_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    'platform_price_list_versions',
+    'platform_region_map_versions',
+    'platform_trial_term_versions',
+    'platform_pricing_publications',
+    'platform_price_drafts',
+    'platform_price_approvals',
+  ].map((table) => ({
+    table,
+    scopeClass: 'PLATFORM_CATALOGUE',
+    contract: 'features/feature-36-tenancy-lifecycle.md#FR-025-FR-031-FR-032',
+    reviewedBy:
+      'independent verifier, not the author (merge-receipts/verifier-price-list-platform-tables.json)',
+    reviewedOn: '2026-12-29',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -202,6 +225,7 @@ export function reviewModelScope(
       ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+      ...PLATFORM_PRICE_LIST_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

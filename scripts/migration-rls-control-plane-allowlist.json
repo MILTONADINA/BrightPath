@@ -639,6 +639,36 @@
       "table": "webhook_retention_policies",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 76 platform-reviewed webhook delivery retention policies; no tenant data; service_role read only (20261110124433 header)."
+    },
+    {
+      "table": "platform_price_approvals",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 36 approval facts of the global price catalogue (operator ids, kind, version); no tenant data; RLS on, deny-direct, anon/authenticated revoked; written only by platform_price_approve. Ledger BM-228; review merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_price_drafts",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 36 unpublished drafts of the global price catalogue; no tenant data; RLS on, deny-direct, anon/authenticated revoked; written only by platform_price_draft. Ledger BM-228; review merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_price_list_versions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 36 published platform price list, one global catalogue; no tenant data; RLS on, deny-direct, anon/authenticated revoked; written only by publication. Ledger BM-228; review merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_pricing_publications",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 36 append-only publication facts of the global price catalogue; no tenant data; RLS on, deny-direct, anon/authenticated revoked; written only by the publication trigger. Ledger BM-228; review merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_region_map_versions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 36 published country-to-region map, one global catalogue; no tenant data; RLS on, deny-direct, anon/authenticated revoked; written only by publication. Ledger BM-228; review merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_trial_term_versions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 36 published trial terms, one global catalogue; no tenant data; RLS on, deny-direct, anon/authenticated revoked; written only by publication. Ledger BM-228; review merge-receipts/verifier-price-list-platform-tables.json; supervisor ruling 2026-12-23, owner confirms before main."
     }
   ]
 }

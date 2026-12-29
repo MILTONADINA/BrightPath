@@ -16,7 +16,7 @@ import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { untrustedReadView } from './capabilityProjectionClient';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
-import { declaredEntryInRelease } from './teacherEntries';
+import { declaredEntryInRelease, gateAdmits } from './teacherEntries';
 
 export interface FilteredNavigation<T> {
   items: T[];
@@ -57,6 +57,8 @@ function filterAdmitted<T extends OperationBoundNavItem>(
     if (!declaredEntryInRelease(item.href, { mode })) continue;
     const operationId = operationIdOf(item, bindings);
     if (!operationId || !opensRoute(item.href, operationId, admitted)) continue;
+    // FR-010.c: and the route gate at that address admits the same holder.
+    if (!gateAdmits(item.href, admitted, mode)) continue;
     if (item.children && item.children.length > 0) {
       const children = filterAdmitted(item.children as T[], admitted, bindings, mode);
       out.push({ ...item, children } as T);

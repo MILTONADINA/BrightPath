@@ -94,7 +94,7 @@ const expectNoScreenRequest = () => expect(
 const SCREENS: [string, string, string[]][] = [
   ['/students', 'admin', ['FX:StudentsController_findAll', 'FX:StudentsController_getStats']],
   ['/teacher/attendance/configured', 'teacher',
-    ['BP-ATTENDANCE-POLICY-001', 'FX:AttendanceMarkableClassesController_findMarkableClasses']],
+    ['BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-COMMIT-001']],
   ['/teacher/my-classes', 'teacher',
     ['FX:StaffByUserController_findByUserId', 'FX:TeacherClassesController_getTeacherClasses']],
 ];

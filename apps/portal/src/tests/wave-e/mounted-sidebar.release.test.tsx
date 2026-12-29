@@ -40,7 +40,9 @@ const withheld = (href: string) => href in TEACHER_NAV_DECLARATIONS;
 describe('mounted sidebar for a teacher-only account', () => {
   it('offers only the teacher entry whose openers the release enables', () => {
     expect(Object.keys(NAV_OPERATION_BINDINGS).length).toBeGreaterThan(0);
-    expect(offered().filter(withheld)).toEqual(['/grades/class-entry']);
+    // Dev added the grades manager menu entry (J051, FR-021). The marking screen stays out here: this
+    // holder has the bound ids only, not the commit capability its class list read needs (FR-010.c).
+    expect(offered().filter(withheld)).toEqual(['/grades/class-entry', '/grades/manager']);
   });
 
   it('offers teacher entries in a non-release build', () => {

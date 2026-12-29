@@ -128,8 +128,8 @@ const fx = (...names: string[]) => names.map((name) => `FX:${name}`);
 const ROUTES: [string, string, string, string[]][] = [
   ['/teacher/home', 'TeacherHome', 'teacher', fx('StaffByUserController_findByUserId', 'TeacherClassesController_getTeacherClasses', 'TimetableEntriesController_getTeacherSchedule')],
   ['/teacher/attendance', 'TeacherAttendance', 'teacher', fx('TimetableEntriesController_getTeacherSchedule')],
-  ['/teacher/attendance/configured', 'ConfiguredSessionMark', 'teacher', ['BP-ATTENDANCE-POLICY-001', ...fx('AttendanceMarkableClassesController_findMarkableClasses')]],
-  ['/attendance/configured/mark', 'ConfiguredSessionMark', 'admin', ['BP-ATTENDANCE-POLICY-001', ...fx('AttendanceMarkableClassesController_findMarkableClasses')]],
+  ['/teacher/attendance/configured', 'ConfiguredSessionMark', 'teacher', ['BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-COMMIT-001']],
+  ['/attendance/configured/mark', 'ConfiguredSessionMark', 'admin', ['BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-COMMIT-001']],
   ['/teacher/assessments', 'TeacherAssessments', 'teacher', fx('AssessmentsReadController_findAll')],
   ['/teacher/grade-entry', 'GradeEntry', 'teacher', fx('TimetableEntriesController_getTeacherSchedule', 'AssessmentsReadController_findAll')],
   ['/teacher/grade-entry/a1', 'GradeEntryDetail', 'teacher', fx('AssessmentsReadController_findOne', 'TeacherAssessmentsController_getAssessmentRoster')],
@@ -189,7 +189,7 @@ describe('AC2: a route mounts exactly when every opening operation is admitted',
 
   it.each([
     ['/grades/class-entry', 'ClassGradeEntry', ['BP-GRADE-DRAFT-001']],
-    ['/teacher/attendance/configured', 'ConfiguredSessionMark', ['BP-ATTENDANCE-POLICY-001', ...fx('AttendanceMarkableClassesController_findMarkableClasses')]],
+    ['/teacher/attendance/configured', 'ConfiguredSessionMark', ['BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-COMMIT-001']],
   ])('%s opens for a teacher with grants and no role row', async (path, name, requirements) => {
     h.state.profile = { id: 'u1', tenant_id: 't1' };
     h.state.admitted = [...requirements, NAV_OPERATION_BINDINGS[path]];
@@ -343,7 +343,7 @@ describe('AC2: the role label neither opens nor closes a gated route, through Pr
   it.each([
     ['/students', 'Students', fx('StudentsController_findAll', 'StudentsController_getStats')],
     ['/grades/manager', 'GradesManager', ['BP-GRADE-PUBLISH-001']],
-    ['/attendance/configured/mark', 'ConfiguredSessionMark', ['BP-ATTENDANCE-POLICY-001', ...fx('AttendanceMarkableClassesController_findMarkableClasses')]],
+    ['/attendance/configured/mark', 'ConfiguredSessionMark', ['BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-COMMIT-001']],
   ])('%s opens on its openers for a grant-only principal', async (path, name, requirements) => {
     h.state.profile = { id: 'u1', tenant_id: 't1' };
     h.state.admitted = requirements;

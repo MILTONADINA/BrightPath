@@ -111,8 +111,8 @@ describe('P1-56 release gate for a declared entry', () => {
     expect(filterNavigation(items, projection, { mode: 'test' }).items).toEqual(items);
   });
 
-  it('currently holds back every teacher entry but three, each on an uncatalogued opener', () => {
-    expect(offered).toEqual(['/grades/class-entry', '/grades/manager', '/dashboard']);
+  it('currently holds back every teacher entry but four, each on an uncatalogued opener', () => {
+    expect(offered).toEqual(['/teacher/attendance/configured', '/grades/class-entry', '/grades/manager', '/dashboard']);
     for (const href of hidden) {
       const { opens, operations } = TEACHER_NAV_DECLARATIONS[href];
       expect(opens.map((name) => operations[name]), href).toContain(null);
@@ -144,7 +144,7 @@ describe('P1-56 every navigation surface applies the gate', () => {
   it('useRoleNavigation drops each withheld teacher entry in a release build and keeps them otherwise', () => {
     const teacher = (mode: string) => buildNavigationItems(() => true, mode, true)
       .map((item) => item.href).filter((href) => entries.includes(href));
-    expect(teacher('production')).toEqual(['/grades/class-entry']);
+    expect(teacher('production')).toEqual(['/teacher/attendance/configured', '/grades/class-entry', '/grades/manager']);
     expect(teacher('test')).toContain('/teacher/my-classes');
   });
 

@@ -116,6 +116,16 @@ const GATE_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /**
+ * FR-010.c: may the projected menu offer this teaching entry? The admission the
+ * route gate demands of that address, so it never leads to "Not available".
+ * Shared screens are not judged here (ledger BM-209); non-release builds have no
+ * gate.
+ */
+export function gateAdmits(path: string, admitted: ReadonlySet<string>, mode: string = currentBuildMode()): boolean {
+  return isNonReleaseBuildMode(mode) || !teachingEntry(path) || entryAdmitted(GATE_ALIASES[path] ?? path, admitted);
+}
+
+/**
  * Is this address's access decided by the route gate alone? The route guards then skip their role check, so
  * any signed-in person reaches the gate and, without the admission, reads "Not available". True only in a
  * release build, for a built address that mounts the gate (matched whole, kept equal to the route tables by

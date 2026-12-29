@@ -71,7 +71,8 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
       AttendanceConfiguredSessionController_open: 'BP-ATTENDANCE-SESSION-001',
       AttendanceConfiguredSessionController_roster: 'BP-ATTENDANCE-PROJECTION-001',
       AttendanceCorrectionController_correct: 'BP-ATTENDANCE-CORRECT-001',
-      AttendanceMarkableClassesController_findMarkableClasses: null,
+      // FR-039 catalogued this read (pull request 1008), so the screen's opener has a requirement.
+      AttendanceMarkableClassesController_findMarkableClasses: 'BP-ATTENDANCE-COMMIT-001',
       AttendancePolicyController_current: 'BP-ATTENDANCE-POLICY-001',
       ClassesController_findAll: null,
       OrganizationDetailController_getDetailedConfig: null,
@@ -118,6 +119,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
       'AcademicPublicationGradesController_draftCohort',
     ],
     operations: {
+      // Dev's assigned-assessment picker (pull request 1049): both reads are uncatalogued.
+      AcademicAssessmentAssignmentsController_mine: null,
+      AcademicAssessmentReadController_list: null,
       AcademicPublicationBulkController_confirm: null,
       AcademicPublicationBulkController_preview: null,
       AcademicPublicationGradesController_draftCohort: 'BP-GRADE-DRAFT-001',

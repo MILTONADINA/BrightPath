@@ -44,6 +44,10 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
     screen: 'pages/grades/GradesManager.tsx',
     opens: [],
     operations: {
+      // Dev's grade approver section and assessment pickers (J051, pull requests 1048, 1049).
+      AcademicAssessmentAssignmentsController_mine: null,
+      AcademicAssessmentAssignmentsController_school: null,
+      AcademicAssessmentReadController_list: null,
       AcademicPublicationAppealsController_file: null,
       AcademicPublicationAppealsController_resolve: null,
       AcademicPublicationPublicationController_correct: 'BP-GRADE-CORRECT-001',
@@ -51,6 +55,9 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
       AcademicPublicationPublicationController_withdraw: 'BP-GRADE-WITHDRAW-001',
       AcademicPublicationReadsController_history: 'BP-GRADE-APPROVE-001',
       AcademicPublicationReadsController_listPublished: 'BP-GRADE-PUBLISH-001',
+      AcademicPublicationReadsController_listReviewQueue: null,
+      AcademicPublicationReviewsController_decide: 'BP-GRADE-APPROVE-001',
+      AcademicPublicationReviewsController_moderate: null,
       AssessmentsReadController_findAll: null,
       GpaProjectionController_current: null,
       GpaProjectionController_publish: null,

@@ -52,7 +52,7 @@ describe('opening operations', () => {
     );
     // With every catalogued requirement admitted, only these screens can open today.
     expect(rows().map(([href]) => href).filter((href) => entryAdmitted(href, catalogued)))
-      .toEqual(['/grades/class-entry', '/grades/manager', '/dashboard']);
+      .toEqual(['/teacher/attendance/configured', '/grades/class-entry', '/grades/manager', '/dashboard']);
     expect(entryAdmitted('/grades/class-entry', new Set())).toBe(false);
     expect(entryAdmitted('/grades/class-entry', new Set(['BP-GRADE-DRAFT-001']))).toBe(true);
   });

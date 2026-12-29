@@ -76,5 +76,45 @@
     "Fee item, fee draft and record-settlement screens still ask for typed ids (reads named in join_steps).",
     "The playwright journey was not run.",
     "Ratchet sections [36], [43] and [44] were not run: the owner order says no gate sections."
+  ],
+  "repairs": [
+    {
+      "finding": "F1 (HIGH), cloud-verify-b1229-finance-pickers-32d83c",
+      "verdict": "DONE",
+      "spec_map": [
+        {
+          "criterion": "B1229-AC5",
+          "clause": "features/feature-19 Screen Requirements",
+          "test": "apps/portal/src/pages/finance/collection/IssuePicker.b1229.test.tsx (B1229-AC5)",
+          "red": "AssertionError: expected 1 to be 3 // Object.is equality",
+          "green": "Tests 4 passed (4)",
+          "code": "apps/portal/src/pages/finance/collection/fee-version-identity.tsx"
+        }
+      ],
+      "changed_assertions": [
+        {
+          "file": "IssuePicker.b1229.test.tsx",
+          "old": "button names exactly 'Issue invoices from Tuition version 2' and '... Levy version 2'",
+          "new": "same names followed by a comma, published time and reference (matched by prefix)"
+        }
+      ],
+      "design_choices": [
+        "The version reference is the last 8 characters of the version id, the same form the reversal screen uses for a fee: names are not unique, version numbers restart per fee, and nothing makes published_at unique. Time and fee lines come from the response the screen already reads."
+      ],
+      "not_done": [
+        "The academic year and grade are still not shown by name (no read admits a grant-only finance holder; see join_steps). Two versions with equal lines for different grades read differently but the screen does not say which grade each is for.",
+        "Playwright journey not run. Ratchet sections [36], [43] and [44] not run (owner order). The verdict's follow_ups were not touched."
+      ],
+      "tests": "IssuePicker.b1229 4/4, ObligationIssuePage.fr-019 4/4, ObligationIssuePage.g52-commit-receipt 3/3, collection-a11y.fr-007 4/4, every-screen 30/30",
+      "checks": {
+        "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+        "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+        "god_files": "PASS: 8305 source files scanned with four per-tree floors"
+      },
+      "commits": [
+        "e6858237ec",
+        "97a6aa8425"
+      ]
+    }
   ]
 }

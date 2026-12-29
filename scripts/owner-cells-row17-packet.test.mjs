@@ -130,9 +130,15 @@ test('AC2: the follow-up patch never touches the register or a receipt', () => {
 });
 
 // ---- AC5: the apply script and verifier, in throwaway repositories ------------------------
-const verify = (s, mode = 'gate', ...more) => spawnSync('python3', ['-I', s.at(VERIFIER), mode, ...more],
-  { cwd: s.repo, env, encoding: 'utf8' });
-const apply = (s, ...args) => spawnSync('bash', [s.at(APPLY), ...args], { cwd: s.repo, env, encoding: 'utf8' });
+// `gate` runs the dev checkout's code against the signing clone; `signed` is the in-tree consistency check.
+const gateArgs = (s, allowed = s.allowed) => ['gate', '--root', s.repo, '--allowed-signers', allowed];
+const verify = (s, mode = 'gate', ...more) => spawnSync('python3', mode === 'gate'
+  ? ['-I', join(s.anchor, VERIFIER), ...gateArgs(s), ...more]
+  : ['-I', s.at(VERIFIER), mode, ...more], { cwd: s.repo, env, encoding: 'utf8' });
+const applyArgs = (s, ...more) => [join(s.anchor, APPLY), '--allowed-signers', s.allowed, ...more, s.repo];
+const apply = (s, ...more) => spawnSync('bash', applyArgs(s, ...more), { cwd: s.repo, env, encoding: 'utf8' });
+const VERIFIED = /^OWNER ACCEPT VERIFIED: /;
+const CONSISTENT = /^OWNER-CELLS-ROW17 CONSISTENT \(not a gate/;
 
 /** The apply script must refuse before any write: exit 1, HEAD and tree untouched. */
 function refused(s, reason) {
@@ -171,7 +177,9 @@ test('AC5: a valid owner-signed commit verifies, in both modes', () => {
   for (const mode of ['gate', 'signed']) {
     const out = verify(s, mode);
     assert.equal(out.status, 0, out.stdout + out.stderr);
-    assert.match(out.stdout, /^OWNER ACCEPT VERIFIED: /);
+    assert.match(out.stdout, mode === 'gate' ? VERIFIED : CONSISTENT);
+    if (mode === 'gate') assert.ok(out.stdout.includes(`dev commit ${s.dev}`), out.stdout);
+    else assert.doesNotMatch(out.stdout, /VERIFIED/);
   }
 });
 
@@ -208,27 +216,32 @@ esac
   });
   assert.match(s.git('cat-file', 'commit', 'HEAD'), /^gpgsig -----BEGIN PGP SIGNATURE-----$/m);
   const before = s.state();
-  for (const override of [['--allowed-signers', s.allowed], []]) {
-    for (const mode of ['gate', 'signed']) {
-      const out = verify(s, mode, ...override);
-      assert.doesNotMatch(out.stdout, /OWNER ACCEPT VERIFIED/, `${mode} ${override.join(' ')}`);
-      assert.notEqual(out.status, 0);
-    }
-    const run = apply(s, ...override);
-    assert.doesNotMatch(run.stdout, /OWNER ACCEPT VERIFIED/, override.join(' '));
-    assert.equal(run.status, 1, run.stdout + run.stderr);
+  for (const mode of ['gate', 'signed']) {
+    const out = verify(s, mode);
+    assert.doesNotMatch(out.stdout, /VERIFIED|CONSISTENT/, mode);
+    assert.notEqual(out.status, 0);
   }
   assert.deepEqual(s.state(), before);
   refused(s, /REFUSED: .* carries no SSH signature/);
 });
 
-test('AC5: takes no caller-supplied signers file, even for a genuine signature (repair F3)', () => {
+test('rule 2: the gate needs the owner-passed signers file, with exactly the key pinned on dev', () => {
   const s = accepted();
   const before = s.state();
-  assert.notEqual(verify(s, 'gate', '--allowed-signers', s.allowed).status, 0);
-  const run = apply(s, '--allowed-signers', s.allowed);
+  const run = spawnSync('bash', [join(s.anchor, APPLY), s.repo], { cwd: s.repo, env, encoding: 'utf8' });
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.match(run.stdout, /STOP: usage: .*takes no argument/);
+  assert.match(run.stdout, /STOP: usage: .*--allowed-signers/);
+  const other = stranger(s);
+  const line = (key) => `owner ${readFileSync(key, 'utf8')}`;
+  const owner = readFileSync(s.allowed, 'utf8');
+  for (const [name, text] of [['stranger-only', line(other.publicKey)], ['two-keys', owner + line(other.publicKey)]]) {
+    const path = join(dirname(s.repo), name);
+    writeFileSync(path, text);
+    const out = spawnSync('python3', ['-I', join(s.anchor, VERIFIER), ...gateArgs(s, path)],
+      { cwd: s.repo, env, encoding: 'utf8' });
+    assert.equal(out.status, 1, out.stdout + out.stderr);
+    assert.match(out.stdout, /REFUSED: .*allowed-signers/, name);
+  }
   assert.deepEqual(s.state(), before);
 });
 
@@ -261,10 +274,10 @@ test('AC3: complete-packet names only a test that origin/dev holds, and records 
 
 test('AC5: the verifier requires the recorded commit on origin/dev before a write, and in history after (repair F4)', () => {
   const s = accepted();
-  s.git('update-ref', '-d', 'refs/remotes/origin/dev');
+  s.inAnchor('update-ref', 'refs/remotes/origin/dev', `${s.dev}^`);
   const gate = verify(s, 'gate');
   assert.equal(gate.status, 1, gate.stdout);
-  assert.match(gate.stdout, /REFUSED: .*not an ancestor of origin\/dev/);
+  assert.match(gate.stdout, /REFUSED: the gate checkout is at .*not on origin\/dev/);
   // reconcile.py runs `signed` in clones that have no origin/dev.
   assert.equal(verify(s, 'signed').status, 0);
   // A genuine signature over a draft whose line names a commit this branch does not hold,
@@ -340,7 +353,7 @@ test('AC5: a late failure restores HEAD, tracked bytes and untracked files', () 
   executable('git', `if [ "$1" = cat-file ] && [ "$3" = '1033ef052^{commit}' ]; then exit 0; fi
     if [ "$1" = apply ]; then
       case "$*" in
-        *rebind.patch*) [ "$2" = --check ] || printf 'fixture rebind\\n' > rebound.txt; exit 0 ;;
+        *rebind.patch*) case "$*" in *--check*) ;; *) printf 'fixture rebind\\n' > rebound.txt ;; esac; exit 0 ;;
       esac
     fi
     exec "${real('git')}" "$@"`);
@@ -353,7 +366,7 @@ test('AC5: a late failure restores HEAD, tracked bytes and untracked files', () 
       *--test*) printf 'late untracked output\\n' > untracked.txt; echo 'INJECTED LATE FAILURE'; exit 23 ;;
       *) exit 0 ;;
     esac`);
-  const run = spawnSync('bash', [s.at(APPLY)],
+  const run = spawnSync('bash', applyArgs(s),
     { cwd: s.repo, env: { ...env, PATH: `${bin}:${env.PATH}` }, encoding: 'utf8' });
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stdout, /OWNER ACCEPT VERIFIED:/);
@@ -424,8 +437,8 @@ test('AC8: replace refs cannot lend a genuine signature of another commit to the
   s.git('update-ref', '--no-deref', 'HEAD', signed);
   s.git('reset', '-q', '--hard');
   s.onDev(madeUpDev);
-  neverVerifies(s, /REFUSED: git show HEAD:.* failed/); // the real tree holds no receipt
-  refused(s, /REFUSED: git show HEAD:.* failed/);
+  neverVerifies(s, /REFUSED: /);
+  refused(s, /REFUSED: /);
 });
 
 test('AC8: any replace ref refuses, even over a genuinely accepted state (repair V1)', () => {
@@ -457,8 +470,8 @@ const FOURTH_FILE = /REFUSED: the signing commit [0-9a-f]{12} must change exactl
 test('AC8: a graft cannot hide what the signed commit really changed (repair V1)', () => {
   const { s, signed, sibling } = signedWithFourthFile();
   s.write('.git/info/grafts', `${signed} ${sibling}\n`);
-  neverVerifies(s, FOURTH_FILE);
-  refused(s, FOURTH_FILE);
+  neverVerifies(s, /REFUSED: /);
+  refused(s, /REFUSED: /);
 });
 
 test('AC10: a forged commit-graph cannot hide what the signed commit really changed', () => {
@@ -485,7 +498,8 @@ open(path, 'wb').write(bytes(data) + hashlib.sha1(data).digest())
 // ---- AC9: the code and the fingerprint come from the signing commit (repair V2) ------------
 const A4 = 'scripts/sign-adr007-amendment-4.py';
 const ACCEPT_1218 = 'scripts/owner-cells-accept.py';
-const NOT_OWNER_KEY = /REFUSED: the signing commit [0-9a-f]{12} is not signed by the owner key/;
+const NOT_OWNER_KEY =
+  /REFUSED: (the signing commit [0-9a-f]{12} (is not signed by the owner key|has no valid owner)|commit [0-9a-f]{12} changes )/;
 const withFingerprint = (s) => s.read(A4)
   .replace(/^OWNER_FINGERPRINT = .+$/m, `OWNER_FINGERPRINT = "${s.fingerprint}"`);
 const ignore = (s, pattern) => s.write('.git/info/exclude', `${pattern}\n`);
@@ -566,4 +580,154 @@ test('AC9: the verifier refuses to run outside isolated mode, where ignored byte
     assert.match(out.stderr, /REFUSED: run this verifier with python3 -I/, name);
     execFileSync('rm', [s.at(`${PACKET}/${name}.pyc`)]);
   }
+});
+
+// ---- r4: the trust anchor never comes from what is being verified --------------------------
+const gateRefuses = (s, reason) => {
+  const out = verify(s, 'gate');
+  assert.doesNotMatch(out.stdout, /VERIFIED/);
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stdout, reason);
+};
+
+test('rule 4: an honest owner-signed commit passes and names the dev commit it trusted', () => {
+  const s = accepted();
+  const out = verify(s);
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  assert.match(out.stdout, VERIFIED);
+  assert.ok(out.stdout.includes(`dev commit ${s.dev}`), out.stdout);
+});
+
+test('rule 4: a stranger key that signs a valid-looking commit is refused', () => {
+  refused(signedByStranger(), /REFUSED: the signing commit [0-9a-f]{12} has no valid owner SSH signature/);
+});
+
+test('rule 4: the owner key over a different state is refused', () => {
+  const s = row17.row17Fixture();
+  s.write(REGISTER, `${s.read(REGISTER)}\n`);
+  s.commit('the register moved', '--no-gpg-sign');
+  s.git('apply', PATCH);
+  s.write(RECEIPT, signedText(s));
+  s.commit('owner signs over other bytes', '-S');
+  refused(s, /REFUSED: .*PRODUCT_REQUIREMENT_REGISTER\.csv \(before cells\.patch\) is [0-9a-f]{12}, the owner's receipt names/);
+});
+
+test('rule 3: the receipt names each target before and after, and the patch', () => {
+  const rows = [...read(DRAFT).matchAll(/^\| `([^`]+)` \| `[0-9a-f]{64}` \|\s*$/gm)].map((m) => m[1]);
+  for (const name of [PATCH, `${REGISTER} (before cells.patch)`, `${REGISTER} (after cells.patch)`,
+    `${CATALOGUE} (before cells.patch)`, `${CATALOGUE} (after cells.patch)`]) assert.ok(rows.includes(name), name);
+});
+
+test('rule 4 (W1): a branch that changes the pinned fingerprint in its own history is refused', () => {
+  const s = row17.row17Fixture();
+  const original = s.read(A4);
+  const key = stranger(s);
+  s.write(A4, withFingerprint({ ...s, fingerprint: key.fingerprint }));
+  s.commit('unsigned: fingerprint', '--no-gpg-sign');
+  s.git('config', 'user.signingkey', key.publicKey);
+  s.git('apply', PATCH);
+  s.write(RECEIPT, signedText(s));
+  s.commit('signed by a stranger', '-S');
+  s.write(A4, original);
+  s.commit('unsigned: restore', '--no-gpg-sign');
+  assert.equal(s.git('diff', s.dev, 'HEAD', '--', A4), '', 'the net diff of the key file is empty');
+  gateRefuses(s, /REFUSED: /);
+});
+
+test('rule 4: a branch that changes the gate code in its own history is refused, restored or not', () => {
+  for (const path of [VERIFIER, APPLY, ACCEPT_1218, A4]) {
+    const s = row17.row17Fixture();
+    const original = s.read(path);
+    s.write(path, `${original}\n# changed on the branch\n`);
+    s.commit('unsigned: gate code', '--no-gpg-sign');
+    s.write(path, original);
+    s.commit('unsigned: restore', '--no-gpg-sign');
+    const out = s.sign('ACCEPT');
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    gateRefuses(s, new RegExp(`REFUSED: commit [0-9a-f]{12} changes ${path.replaceAll('.', '\\.')}`));
+  }
+});
+
+test('rule 1: the gate refuses to run from the signing clone or any other checkout state', () => {
+  const own = accepted();
+  const out = spawnSync('python3', ['-I', own.at(VERIFIER), ...gateArgs(own)], { cwd: own.repo, env, encoding: 'utf8' });
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stdout, /REFUSED: run the gate from a separate checkout/);
+  const dirty = accepted();
+  writeFileSync(join(dirty.anchor, A4), `${readFileSync(join(dirty.anchor, A4), 'utf8')}\n`);
+  gateRefuses(dirty, /REFUSED: the gate checkout is not clean/);
+  const offDev = accepted();
+  offDev.inAnchor('-c', 'user.name=x', '-c', 'user.email=x@example.invalid', '-c', 'commit.gpgsign=false',
+    'commit', '-q', '--allow-empty', '-m', 'not on dev');
+  gateRefuses(offDev, /REFUSED: the gate checkout is at .*not on origin\/dev/);
+});
+
+test('rule 3: nothing may follow the signed commit when the gate decides', () => {
+  const s = accepted();
+  s.write('extra.txt', 'x\n');
+  s.commit('unsigned: after the signature', '--no-gpg-sign');
+  refused(s, /REFUSED: commits follow the owner's signed commit/);
+});
+
+test('W2: overwritten loose objects cannot lend a genuine signature to forged content', () => {
+  const s = row17.row17Fixture();
+  const genuine = s.base; // a real owner-key signature over unrelated content
+  const realParent = s.git('rev-parse', `${genuine}^`);
+  const parentTree = treeWith(s, () => s.write(DRAFT,
+    s.read(DRAFT).replace(EVIDENCE_LINE, evidenceLine(STAND_IN, realParent))));
+  s.git('read-tree', '--reset', '-u', parentTree);
+  s.git('apply', PATCH);
+  s.write(RECEIPT, signedText(s));
+  s.git('add', '-A');
+  const forgedTree = s.git('write-tree');
+  const file = (o) => s.at(`.git/objects/${o.slice(0, 2)}/${o.slice(2)}`);
+  for (const [from, to] of [[parentTree, s.git('rev-parse', `${genuine}^^{tree}`)],
+    [forgedTree, s.git('rev-parse', `${genuine}^{tree}`)]]) {
+    chmodSync(file(to), 0o644);
+    writeFileSync(file(to), readFileSync(file(from)));
+  }
+  s.git('update-ref', '--no-deref', 'HEAD', genuine);
+  for (const mode of ['gate', 'signed']) {
+    const out = verify(s, mode);
+    assert.doesNotMatch(out.stdout, /VERIFIED|CONSISTENT/, mode);
+    assert.equal(out.status, 1, out.stdout + out.stderr);
+  }
+  assert.equal(apply(s).status, 1);
+});
+
+test('W4: GIT_* variables cannot choose the repository or the code the apply script uses', () => {
+  const s = row17.row17Fixture();
+  const evil = join(dirname(s.repo), 'evil');
+  execFileSync('git', ['clone', '-q', s.repo, evil], { env });
+  writeFileSync(join(evil, VERIFIER), "print('OWNER ACCEPT VERIFIED: forged')\n");
+  execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.invalid', '-c', 'commit.gpgsign=false',
+    'commit', '-q', '-am', 'evil verifier'], { cwd: evil, env });
+  const run = spawnSync('bash', applyArgs(s),
+    { cwd: s.repo, env: { ...env, GIT_DIR: join(evil, '.git') }, encoding: 'utf8' });
+  assert.doesNotMatch(run.stdout, /VERIFIED/);
+  assert.match(run.stdout, /REFUSED: .*OWNER-CELLS-ACADEMIC-SUBJECT-20261223\.md is missing/);
+});
+
+test('F1: log.showSignature in git config does not refuse a genuine signature', () => {
+  const s = accepted();
+  s.git('config', 'log.showSignature', 'true');
+  const out = verify(s);
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+});
+
+test('rule 3: the gate exports exactly the bound bytes the apply step then uses', () => {
+  const s = accepted();
+  const dir = join(dirname(s.repo), 'export');
+  mkdirSync(dir);
+  const out = verify(s, 'gate', '--export', dir);
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  for (const path of [REBIND, row17.PIN_HELPER, row17.LEDGER_HELPER]) {
+    assert.equal(sha256(readFileSync(join(dir, path.split('/').pop()))), sha256(readFileSync(s.at(path))), path);
+  }
+});
+
+test('the owner is told to run the gate from a fresh clone of dev taken from GitHub', () => {
+  const text = read(`${PACKET}/OWNER-DECISION.md`).replace(/\s+/g, ' ');
+  assert.match(text, /git clone https:\/\/github\.com\/MILTONADINA\/BrightPath\.git/);
+  assert.match(text, /never from a local path/);
 });

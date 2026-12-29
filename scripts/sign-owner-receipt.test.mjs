@@ -148,6 +148,10 @@ function privateClone(t) {
   const wt = join(dir, 'clone');
   execFileSync('git', ['clone', '-q', '--shared', root, wt], { env });
   const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
+  // The tests create receipt branches themselves, so the copy must not sit on (or hold) one (W3).
+  git('switch', '-q', '-C', 'feature/test-copy');
+  for (const name of git('for-each-ref', '--format=%(refname:short)', 'refs/heads/feature/owner-signature-receipts-*')
+    .split('\n').filter(Boolean)) git('branch', '-q', '-D', name);
   const commit = (msg) =>
     git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
       'commit', '-q', '--allow-empty', '-m', msg);

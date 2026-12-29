@@ -82,5 +82,12 @@ export function row17Fixture({ filled = true } = {}) {
   const sign = (mode) => s.sign(SCRIPT, [ITEM, mode], mode === 'ACCEPT' ? ACCEPT_PHRASE : REJECT_PHRASE);
   const state = () => [s.git('rev-parse', 'HEAD'), s.git('status', '--porcelain=v1', '--untracked-files=all'),
     existsSync(at(RECEIPT)), sha256(readFileSync(at(REGISTER))), sha256(readFileSync(at(CATALOGUE)))];
-  return { ...s, at, read, write, repin, commit, onDev, run, sign, state };
+  // The gate's own checkout: a second clone held at the commit that stands for origin/dev.
+  const dev = s.git('rev-parse', 'HEAD');
+  const anchor = join(dirname(s.repo), 'anchor');
+  execFileSync('git', ['clone', '-q', s.repo, anchor], { env });
+  const inAnchor = (...args) => execFileSync('git', args, { cwd: anchor, env, encoding: 'utf8' }).trim();
+  inAnchor('checkout', '-q', '--detach', dev);
+  inAnchor('update-ref', 'refs/remotes/origin/dev', dev);
+  return { ...s, at, read, write, repin, commit, onDev, run, sign, state, dev, anchor, inAnchor };
 }

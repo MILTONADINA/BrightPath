@@ -53,7 +53,7 @@
     },
     {
       "check": "push-checks: migration order, persistence contract [72]",
-      "cause": "the admission branch's migrations 20261223014000 and 20261223030000 and tables platform_operator_roster_marks and platform_operator_drafts"
+      "cause": "the admission branch's migrations 20261223230300 and 20261223230400 and tables platform_operator_roster_marks and platform_operator_drafts"
     }
   ],
   "read_not_run": {

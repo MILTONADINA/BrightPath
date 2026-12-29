@@ -5,7 +5,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/local_store_key.dart';
 import 'package:brightpath/core/offline/intent/device_key_intent_sealer.dart';
 import 'package:brightpath/core/offline/intent/intent_author.dart';

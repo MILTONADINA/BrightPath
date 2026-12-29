@@ -1,17 +1,17 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: the wiring holds and the spec tests pass, but this head bills a school for an archived sibling school's learners (repaired on the fix3 branch, not contained here), lacks a real-route admitting case for the version list, and carries F1-F4 open.",
+  "verdict_line": "FIX: the wiring holds and the spec tests pass, but this head bills a school for an archived sibling school's learners (repaired on the fix3 branch, not contained here) and has no real-route admitting case for the version list.",
   "head": "f2d03ed0c9e7c55e9a31dddc71ec5df10b050fc5",
   "dev": "58f36fce2676b93870c7c76abb34a7923b5e8d3b now; the branch merged 9b8518a90048c30c8a0b52059be83e6705215fae",
   "criteria": [
-    "Closed findings of the repaired verdict: DOES NOT HOLD. The build brief names no verdict; judged against cloud-verify-auto-price-list-r3-fix2 (FIX on d9c68165fb, this piece's base). F1 open (check-migration-rls.mjs and check-migration-review.mjs are red on the six pricing tables, e.g. supabase/migrations/20261222135000_platform_pricing.sql); F2, F3, F4 open; F5 stayed closed (20261223211004:40-52); F6 closed (backend/src/app.module.ts:363-365).",
+    "Closed findings of the repaired verdict: first verdict on this builder; the build brief names no verdict. Against cloud-verify-auto-price-list-r3-fix2 (FIX on d9c68165fb, this piece's base): F6, the wiring this piece owned, is closed (backend/src/app.module.ts:363-365); F5 stayed closed (20261223211004:40-52); F1 to F4 are carried, none assigned to this builder (follow_ups).",
     "Money, school/price/version not chosen by the caller: HOLDS. dto/school-offer.dto.ts:7-44 has none of them, school-offer.service.ts:50-62 copies fields one by one, 20261223211003:36-44 and :50 derive price and count; the operator names the school in the path (school-offer.controller.ts:47-54). The app test refuses seven forged body fields with 400.",
     "Money, the count is the offered school's: DOES NOT HOLD. supabase/migrations/20261223211003_platform_school_offer_repairs.sql:47-51 counts the whole tenant.",
     "Money, two operators: HOLDS. Versions: CHECK approved_by <> drafted_by (20261223211000:33) and 20261223211004:24. Offers: 20261223211003:109-111 and CHECK commercial_offers_second_person (20261110124452:125); trigger guard 20261223211003:171-185 blocks the catalogue approval path.",
     "Money, no edit of an approved version: HOLDS by reading. No-rewrite and no-truncate triggers on drafts and approvals (20261223211000:45-52), versions (20261222135000:140-158), approved commercial offers (20261110124452:36-52); direct publish revoked (20261223211002:87-88).",
     "Operator-only guard: HOLDS. platform-operator-grant.guard.ts:20-31 and price-list-authority.ts:40-55 read live PLATFORM platform_operator grants (role-grant.resolver.ts:274-303, tenant and organization null, revocation and profile liveness honoured); a school account gets 403 on all six; an operator grant requires MFA through the request snapshot (request-authorization-snapshot.helper.ts:365).",
     "No tenant or school boundary crossed: DOES NOT HOLD for the offer count (finding 1). No other crossing found: offer and approval are pinned to link.tenant_id and link.school_id (20261223211003:107-121, 161-164).",
-    "No check weaker than dev: HOLDS. app.module.ts only adds the import; census edits add rows and proofs, no exemption of an authorization check; the changed controller-spec assertion still asserts refusal both without a row and with no admitted manifest.",
+    "No check weaker than dev: HOLDS. app.module.ts only adds the import; the census edits add rows and proofs (G3.3.pricing-rows.spec-helper.ts asserts 403 for a school account, an impersonated operator and a revoked grant); no authorization check is exempted; the changed controller-spec assertion still asserts refusal both without a row and with no admitted manifest.",
     "Admitting cases over the real route with access_grants only: HOLDS for five routes, DOES NOT HOLD for platform.pricing.version.list. platform-pricing.app.repo-contract.test.ts boots AppModule, overrides only SearchService (no guard stubbed), and platform-pricing.pglite-server.mjs:62-79 seeds access_grants, no user_roles; the list route appears only in refusal cases.",
     "CTO BM-215, rows disabled and refused when release-restricted: HOLDS. All six cite BP-SAAS-CATALOG-001, which is on list C (FIRST_SCHOOL_PORTAL_V1.md:165-171), not list A; app test answers 503 RELEASE_AUTHORITY_UNAVAILABLE on all six.",
     "Report claim 'module served through real guards, 7/7': HOLDS (re-run 7 passed).",
@@ -25,13 +25,14 @@
     "Report claim 'no migration added by this piece': HOLDS (no pricing migration differs from d9c68165fb).",
     "Report claim 'operation catalogue check passes; typecheck and both required checks pass': HOLDS (count=3345 unclassified=67 check; tsc exit 0; zero unbounded; god-files PASS).",
     "Report claims on join-step reds (shared projection, wire contract, reachability, G5.5, FR-007, admission census, artifact census), gates 36/43/44, openapi freshness and the consumer run: NOT RE-RUN.",
-    "Report claim 'P8-61 still blocked, no school-facing read': HOLDS (both offer routes are operator writes)."
+    "Report claim 'P8-61 still blocked, no school-facing read': HOLDS (both offer routes are operator writes).",
+    "Report's spec edit (features/feature-36-tenancy-lifecycle.md): HOLDS, one PROVISIONAL note added, FR-031 to FR-034 unchanged. Note: FR-034 as written on this head still says the count is every student with a current enrolment, so the code matches this text; the fix3 branch amended the clause first."
   ],
   "six_point_bar": {
     "1_real_route": "five routes hold; version.list does not",
     "2_stored_holder_admitted": "five routes hold in the unrestricted test runtime; version.list not shown; none admitted when release-restricted (ruled not a finding, BM-215)",
     "3_screen_capability_ids": "not applicable, no screen",
-    "4_admitting_record_by_product_chain": "not proven: the test seeds operator grants by SQL",
+    "4_admitting_record_by_product_chain": "holds by reading for operator grants: POST /access/role-grants/platform (role-grants.controller.ts:103-114, module mounted at app.module.ts:242, issuePlatformGrant) with platform-operator-bootstrap.helper.ts for the first operator; the test itself seeds them by SQL; release admission of that route was not checked",
     "5_screen_way_in": "not applicable, no screen",
     "6_needed_records_producible": "price, region map, trial terms and offer through the routes; school, enrolments and subscription are seeded"
   },
@@ -40,33 +41,23 @@
       "severity": "HIGH",
       "title": "A school's offer bills the learners of an archived sibling school in the same tenant (inherited from the base, now wired)",
       "file": "supabase/migrations/20261223211003_platform_school_offer_repairs.sql:47-51 (count), :29-32 (guard), :118-121 (approval, no recount)",
-      "detail": "The count filters on tenant_id only and the guard refuses only while another school is not archived. Archiving (backend/src/owner/owner-school-provisioning.helper.ts:309-322) closes no enrolment. Repaired on feature/cloud-price-list-r3-fix3-20261222 (red there: '150' !== '100'; ACCEPTed at 46adfb7118), which this head does not contain. Remedy: combine that repair; no new repair is needed."
-    },
-    {
-      "severity": "HIGH",
-      "title": "F1 carried: migration RLS lint and migration review are red for the six pricing tables (merge gate, not a runtime hole)",
-      "file": "supabase/migrations/20261222135000_platform_pricing.sql and 20261223211000_platform_price_list_lifecycle.sql",
-      "detail": "Rated blocker by the previous verdict. Waits on the owner patch (brief lead-b1229-price-list-f1-patch)."
+      "detail": "The count filters on tenant_id only and the guard refuses only while another school is not archived. Neither archive path closes an enrolment (backend/src/owner/owner-school-provisioning.helper.ts:309-332; backend/src/tenancy-lifecycle/school-archive.helper.ts, markPairArchived, sets markers only). Repaired on feature/cloud-price-list-r3-fix3-20261222 (red there: '150' !== '100'; ACCEPTed at 46adfb7118), which this head does not contain. Remedy: combine that repair; no new repair is needed."
     },
     {
       "severity": "MEDIUM",
       "title": "platform.pricing.version.list has no admitting case over the real route",
       "file": "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts",
       "detail": "GET /platform/pricing/versions is called only in refusal cases, so a broken admitted path (query pipe, function grant, response projection) would pass."
-    },
-    {
-      "severity": "MEDIUM",
-      "title": "F2 carried: the SQL money proofs are run by no gate",
-      "file": "docs/evidence/platform-price-list-repair.test.mjs",
-      "detail": "Needs scripts/ci-local-gates.sh, outside a builder lane."
     }
   ],
   "follow_ups": [
+    "F1 (owner patch, brief lead-b1229-price-list-f1-patch; rated blocker by the previous verdict): check-migration-rls.mjs and check-migration-review.mjs are red on the six pricing tables. A merge gate, not a runtime hole.",
+    "F2 (owner of scripts/ci-local-gates.sh; medium): the SQL money proofs in docs/evidence/platform-price-list-repair.test.mjs are run by no gate.",
     "JOIN HAZARD: this branch keeps the pricing migrations at 20261222135000-1 and 20261223211000-4; the fix3 branch carries the same files renamed to 20261223231700-232300 plus the school-scope migration 232400. Keeping both sets would create the tables twice. Keep only the renamed set and update references.",
     "This head's pricing migration numbers sort before dev's latest migration (20261223225400); the joiner renumbers.",
     "F3 (approval does not recount, activation of a superseded or archived-school offer) and F4 ('term' missing from the read enum and portal) stay open.",
     "Join steps in the build report stay open: execution registry (EXECUTION_IDENTITY_UNRESOLVED), pins, shared and Dart projections, wire contract, reachability manifest.",
-    "The offer rows cite a registered list C id, not a pending-registration id; harmless while selectors take list A only, but they become selectable if that requirement moves."
+    "The offer rows cite a registered list C id, not a pending-registration id. Read release-root-selected-ids.repo-contract.test.ts (header and staging case): both operation selectors take list A rows, the staging generator takes requirement ids only, so no finding; a move of BP-SAAS-CATALOG-001 to list A would make the rows selectable. That test was not run."
   ],
   "spec_tests": {
     "platform-pricing.app.repo-contract.test.ts": "Tests: 7 passed, 7 total",

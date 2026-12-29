@@ -78,6 +78,23 @@ function holdNextSave() {
   return () => answer();
 }
 
+/** As holdNextSave, but the server applies the write and the answer is then lost. */
+function holdNextSaveThatLosesItsAnswer() {
+  let answer: () => void = () => {
+    throw new Error('no save was sent');
+  };
+  vi.mocked(backendApi.put).mockImplementationOnce(
+    (path: string, body?: unknown) =>
+      new Promise((_resolve, reject) => {
+        answer = () => {
+          write(path, body);
+          reject(new Error('Network Error'));
+        };
+      })
+  );
+  return () => answer();
+}
+
 /** Holds the next GET open; it answers with what was stored when it was asked. */
 function holdNextRead() {
   let answer: () => void = () => {
@@ -116,12 +133,12 @@ async function closeWithEscape() {
 const save = () => screen.getByRole('button', { name: 'Save Changes' });
 
 /** A holds teacher. Untick it, tick admin, and press Save with the PUT held. */
-async function removeTeacherFromAWithTheSaveHeld() {
+async function removeTeacherFromAWithTheSaveHeld(hold = holdNextSave) {
   await openFor('Person A');
   await waitFor(() => expect(screen.getByLabelText(TEACHER)).toBeChecked());
   fireEvent.click(screen.getByLabelText(TEACHER));
   fireEvent.click(screen.getByLabelText(ADMIN));
-  const answerSave = holdNextSave();
+  const answerSave = hold();
   fireEvent.click(save());
   await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
   return answerSave;
@@ -252,6 +269,28 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(save()).toBeDisabled();
 
     act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(screen.getByLabelText(ADMIN)).toBeChecked());
+    expect(screen.getByLabelText(TEACHER)).not.toBeChecked();
+    await waitFor(() => expect(screen.getByLabelText(EXAMS)).toBeEnabled());
+    fireEvent.click(screen.getByLabelText(EXAMS));
+    fireEvent.click(save());
+    await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(2));
+    expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
+      roles: ['admin', 'exam_officer'],
+      organization_id: 'org-a',
+    });
+  });
+
+  it('reads the roles again when a late save fails after the server applied it', async () => {
+    renderTable();
+    const answerSave = await removeTeacherFromAWithTheSaveHeld(holdNextSaveThatLosesItsAnswer);
+    await closeWithEscape();
+    await openFor('Person A');
+    await waitFor(() => expect(readsOfA()).toHaveLength(2));
+    await waitFor(() => expect(screen.getByLabelText(TEACHER)).toBeChecked());
+
+    await act(async () => answerSave());
+
     await waitFor(() => expect(screen.getByLabelText(ADMIN)).toBeChecked());
     expect(screen.getByLabelText(TEACHER)).not.toBeChecked();
     await waitFor(() => expect(screen.getByLabelText(EXAMS)).toBeEnabled());

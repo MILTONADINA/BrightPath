@@ -94,6 +94,7 @@ const grade = (over: Row): Row => ({
   verified_at: null,
   deleted_at: null,
   withdrawn_at: null,
+  students: { deleted_at: null },
   updated_at: SERVER,
   ...over,
 });
@@ -150,8 +151,12 @@ const registerConflict = (row: Row): Row => ({
   conflict_class: 'ATTENDANCE_REGISTER',
 });
 
-function world(conflict: Row | null, history: Row[] = []) {
-  const grades = [grade({}), otherGrade()];
+function world(
+  conflict: Row | null,
+  history: Row[] = [],
+  stored: Row = {},
+) {
+  const grades = [grade(stored), otherGrade()];
   const find = ({ where }: { where: Row }) =>
     Promise.resolve(grades.find((row) => matches(row, where)) ?? null);
   const one = (row: Row) => ({
@@ -250,8 +255,12 @@ function world(conflict: Row | null, history: Row[] = []) {
 let app: INestApplication | undefined;
 afterEach(async () => app?.close());
 
-async function serve(conflict: Row | null = null, history: Row[] = []) {
-  const prisma = world(conflict, history);
+async function serve(
+  conflict: Row | null = null,
+  history: Row[] = [],
+  stored: Row = {},
+) {
+  const prisma = world(conflict, history, stored);
   const audit = new AuditService(prisma);
   jest.spyOn(audit, 'log').mockImplementation(() => undefined);
   const upsert = new SyncUpsertService(prisma, audit);
@@ -502,5 +511,19 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
     expect(res.status).toBe(201);
     expect(res.body.server_version).toBeNull();
     expect(res.text).not.toContain(HIDDEN);
+  });
+
+  it.each([
+    ['a soft-deleted grade', { deleted_at: SERVER }],
+    ['a withdrawn grade', { deleted_at: SERVER, withdrawn_at: SERVER }],
+    ['a withdrawn learner’s grade', { students: { deleted_at: SERVER } }],
+  ])('GET /sync/conflicts/:id: %s is not shown', async (_name, state) => {
+    const http = await serve(conflictOn(grade({})), [], state);
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.server_version).toBeNull();
+    expect(res.text).not.toContain('OWN-ROW-CONTENT');
   });
 });

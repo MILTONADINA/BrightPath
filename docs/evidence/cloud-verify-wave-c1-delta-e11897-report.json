@@ -1,0 +1,122 @@
+{
+  "verdict": "FIX",
+  "head": "e11897b401d8f4ad01fd06517535803b49dd5870",
+  "base_note": "Judged the commit the brief pins (origin/feature/q-wave-c1-delta-20261223 still at it). Current dev is 76dd5762a5 and was not merged, as the brief says.",
+  "criteria": [
+    {
+      "id": 1,
+      "holds": true,
+      "claim": "New tables: row security on, tenant_id and school column, no browser role",
+      "evidence": [
+        "supabase/migrations/20261223225500_alumni_governed_policy_receipts.sql:5-8,52-56",
+        "supabase/migrations/20261223225600_tvet_producer_submission_reviews.sql:8-11,44-47,61-63,90-91",
+        "supabase/migrations/20261223225700_alumni_governed_evidence_lifecycle.sql:21-24,42-45,119-127",
+        "supabase/migrations/20261223225800_tvet_qualification_and_placement_records.sql:12-15,26-29,46-49,64-65",
+        "supabase/migrations/20261223230100_alumni_wire_prerequisite_lifecycle.sql:60-62"
+      ],
+      "note": "Seven tables."
+    },
+    {
+      "id": 2,
+      "holds": false,
+      "claim": "No money, currency, state, id or queried key left in JSON",
+      "evidence": [
+        "backend/src/tvet/competency/tvet-rule-publication.helper.ts:144-158 writes into competency_rule_versions.definition: certification_rule_version_id, author_id, approved_by, supersedes (ids), effective_from, effective_until, publication_digest",
+        "backend/src/tvet/competency/tvet-rule-publication.helper.ts:46-55 branches on definition.publication.effective_from/until; :115 compares definition.publication_digest",
+        "backend/src/tvet/competency/tvet-invalidation-review.helper.ts:46 and :81 filter audit_logs.changes->'evidence'->>'invalidation_id' (a queried relationship; the review receipt's only store is that JSON)",
+        "backend/src/tvet/competency/tvet-invalidation-review.helper.ts:123 and tvet-outcome-invalidation.helper.ts:73 read request_digest from the same JSON for the replay decision"
+      ],
+      "per_key": {
+        "accreditorRef": "Free text, not queried. Copied to the typed column competency_rule_versions.accreditor_ref at publication.",
+        "definition": "NOT free text: parsed by parseTvetCompetencyRule (tvet-producer-submission.types.ts) and evaluated once published.",
+        "evidenceRef": "Free text, not queried.",
+        "mappingEvidenceRef": "Free text, not queried.",
+        "reason": "Free text, not queried.",
+        "wire reference texts (5)": "Draft text only; no query filters on them. The wire reads the typed alumni_wire_prerequisites row."
+      },
+      "note": "Money and currency: none found in the two registered payloads or on the receipts (no JSON column). The typed columns and the two payload key lists hold as claimed. The failure is in the two other JSON stores above, which the wave-c1 JSON spec does not cover. Reach: no HTTP route publishes a competency rule or records an invalidation review (both controllers fix the family to qualification or placement; no controller calls rules, invalidation or recordReview), so these are internal boundaries today."
+    },
+    {
+      "id": 3,
+      "holds": true,
+      "claim": "Migrations safe on tables that already hold rows",
+      "evidence": [
+        "supabase/migrations/20261223225800: the only index on a pre-existing table (competency_assessor_qualifications) includes id, so it cannot fail on rows",
+        "supabase/migrations/20261223230100: added columns are nullable; the payload CHECK is true for every old-family row with NULLs",
+        "supabase/migrations/20261223230100: pre-existing alumni_wire_prerequisites rows get only append-only triggers",
+        "supabase/migrations/20261223230100 header and wire-prerequisite-steps.ts wirePrerequisiteInForce: an unpublished old row is not read; alumni-wire-prerequisite.helper.ts evaluateWirePrerequisites then refuses (UNKNOWN_COUNTRY, UNKNOWN_ACCOUNT)"
+      ],
+      "note": "No backfill is needed and no silent null results."
+    },
+    {
+      "id": 4,
+      "holds": true,
+      "claim": "The 403 spec stubs no guard but the session guard",
+      "evidence": [
+        "backend/src/alumni/alumni.module.wiring.spec.ts:170-200 overrides only SupabaseGuard as a guard",
+        "governed-policy.ports.ts:40 and governed-policy-approver.binding.ts:25: the shipped actingOrganizationId returns null",
+        "governed-policy-http.helper.ts:36: that null is the ALUMNI_POLICY_SCHOOL_NOT_GRANTED the seven cases assert"
+      ],
+      "note": "Literal deviation: the file also mocks approver-families (:32, removes the two families these routes use), auto-mocks non-alumni providers, and doubles Prisma and EncryptionService. By code reading none of these causes the 403: it is returned before any approver or grant read. AlumniModule alone is loaded, so app-level guards are not in this HTTP chain; the release guard is asserted separately."
+    },
+    {
+      "id": 5,
+      "holds": true,
+      "claim": "The two list-entry groups cite ledger BM-W08 and BM-W09",
+      "evidence": [
+        "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:395-399"
+      ],
+      "note": "Citation is a comment only. Neither the ledger nor the cited merge-receipts/verifier-wave-c1-delta-c227f6f579.json is in this tree, so the entries themselves were not checked."
+    },
+    {
+      "id": 6,
+      "holds": true,
+      "claim": "Dart digest pin is the measured value",
+      "evidence": [
+        "backend/src/common/surface-repo-conformance.baseline.json:46",
+        "surface-repo-conformance.repo-contract.test.ts FR-011 asserts treeDrift is empty against the real tree: 18 passed"
+      ]
+    }
+  ],
+  "spec_tests": {
+    "alumni.module.wiring.spec.ts": "Tests: 21 passed, 21 total",
+    "wave-c1-json-extensions.spec.ts": "Tests: 33 passed, 33 total",
+    "FR-008.json-boundary.spec.ts": "Tests: 9 passed, 9 total",
+    "wave-c1.entries.spec.ts": "Tests: 19 passed, 19 total",
+    "G3.3.first-half-operations.spec.ts": "Tests: 202 passed, 202 total",
+    "G3.3.catalogue-scope-census.spec.ts": "Tests: 10 passed, 10 total",
+    "surface-repo-conformance.repo-contract.test.ts": "Tests: 18 passed, 18 total",
+    "governed-policies/persistence.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+    "evidence-persistence.repo-contract.test.ts": "Tests: 3 passed, 3 total",
+    "cost-approval.spec.ts": "Tests: 9 passed, 9 total",
+    "alumni-wire-prerequisites.spec.ts": "Tests: 25 passed, 25 total",
+    "tvet-producer-submission.spec.ts": "Tests: 40 passed, 40 total",
+    "tvet-producer-scope.pglite.spec.ts": "Tests: 37 passed, 37 total",
+    "tvet-placement-record.spec.ts": "Tests: 18 passed, 18 total",
+    "tvet-invalidation-review.spec.ts": "Tests: 9 passed, 9 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "ratchets": {
+    "[36]": "PASS: 671 Flutter test files — 0 orphans (exit 0)",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8721 files; PASS",
+    "[44]": "check-behavioural-proofs PASS; check-cross-surface-source-proofs PASS (its DEBT lines are baselined)"
+  },
+  "required_checks": {
+    "unbounded-queries": "PASS: 8424 backend files, 1725 findMany calls, zero unbounded",
+    "god-files": "PASS: 8304 source files scanned with four per-tree floors"
+  },
+  "six_point_bar": "Not finished for any wave item, as the wave itself claims: point 2 fails for the alumni policy and wire routes (no grant-only holder admitted; TVET routes read role labels), and the wave adds no file under apps/, so points 3 and 5 have no screen. Points 4 and 6 were not judged.",
+  "findings": [],
+  "follow_ups": [
+    "Criterion 2 repair: give the competency publication window and source ids typed columns (or their own publication row), and give the invalidation review receipt a typed table instead of filtering audit_logs JSON.",
+    "DB does not tie tvet_placement_record_versions.attachment_id/partner_id or alumni_evidence_*.organization_id to the row's tenant and school (single-column FKs). The write paths do scope them (tvet-placement-record.helper.ts assertPlacementRecordSource; leafWhere), so no boundary break was found.",
+    "The payload CHECKs are deny lists; only the application allow lists (storedWireDraft, storedSubmission) keep the JSON closed.",
+    "G3.3.first-half-operations.spec.ts:395 says 'three kinds below' but four kinds follow.",
+    "alumni.module.wiring.spec.ts: drop or narrow the approver-families mock for the HTTP block if 'only the session guard' is meant literally."
+  ],
+  "not_done": [
+    "origin/dev 76dd5762a5 not merged (builder is joining it separately).",
+    "Only the spec files listed in spec_tests were run, not every spec the wave changed; no mutants, whole suite, Docker or other gate sections.",
+    "Whether an earlier form of the rewritten wave migrations was ever applied (225700 uses CREATE TABLE IF NOT EXISTS) cannot be checked from the repository."
+  ]
+}

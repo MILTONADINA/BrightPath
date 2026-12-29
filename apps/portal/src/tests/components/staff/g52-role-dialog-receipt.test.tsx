@@ -131,7 +131,7 @@ describe('role replacement receipt', () => {
     expect(toasts.success).not.toHaveBeenCalled();
   });
 
-  it('G5.2 BP-GRANT-ISSUE-001 edit user: a save that was never sent is not called unconfirmed', async () => {
+  it('BP-GRANT-ISSUE-001 edit user: a save that was never sent is not called unconfirmed', async () => {
     actor.tenantId = null;
     saveFromEditUser();
     await waitFor(() => expect(toasts.error).toHaveBeenCalledWith('Required information missing'));
@@ -139,7 +139,7 @@ describe('role replacement receipt', () => {
     expect(screen.queryByText(UNCONFIRMED)).not.toBeInTheDocument();
   });
 
-  it('G5.2 BP-GRANT-ISSUE-001 both dialogs tell the client they show their own unknown outcome', async () => {
+  it('BP-GRANT-ISSUE-001 both dialogs tell the client they show their own unknown outcome', async () => {
     api.put.mockRejectedValue(answered(500));
     saveFromEditUser();
     await screen.findByText(UNCONFIRMED);

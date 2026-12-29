@@ -1,12 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsDateString,
-  IsObject,
-  IsString,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsDateString, IsString, Length, Matches } from 'class-validator';
 import { PRICING_INTENT_PATTERN } from './price-list.dto';
+import { IsFlatEntitlements } from './pricing-map.validator';
 
 /** FR-034: terms the drafter states. No price, currency or count is accepted. */
 export class SchoolOfferDraftDto {
@@ -32,7 +27,7 @@ export class SchoolOfferDraftDto {
   tax_rate!: string;
 
   @ApiProperty({ type: Object })
-  @IsObject()
+  @IsFlatEntitlements()
   entitlements!: Record<string, unknown>;
 
   @ApiProperty()

@@ -1,0 +1,53 @@
+{
+  "verdict": "ACCEPT",
+  "head": "75c07988202012f22335ae4be7cadcb6e7263f1b",
+  "scope_of_verdict": "The diff is safe to take as a PARTIAL build of roadmap item 43. ACCEPT does not mean item 43 is finished: points 3 to 6 do not hold and most tertiary and TVET handlers still refuse a grant-only holder, as they did on dev.",
+  "judged": "git diff origin/dev...HEAD with merge base 76dd5762a5. origin/dev has since moved to 9b8518a900: none of its changed files is in this diff and git merge-tree is clean. It was not merged and nothing was run on the merged tree.",
+  "criteria": [
+    { "claim": "AS-SC8 admitting cases over real modules, access_grants only, only SupabaseGuard replaced", "result": "HOLDS for three reads (lecturer workload, faculty version history, placement case list). The other eight routes are shown only to pass the door (200, 400 or 404); no write is carried to success.", "at": "backend/src/university/university-stored-grants.http.spec.ts:244, :337-352; 24 of 24 passed" },
+    { "claim": "AS-SC9 refusals: no grant, revoked, sibling school, no second factor, impersonated", "result": "HOLDS", "at": "backend/src/university/university-stored-grants.http.spec.ts; backend/src/auth/role-grants/school-capability-holding.helper.ts (holdsCapability)" },
+    { "claim": "Routes with no declared capability are unchanged", "result": "HOLDS: only a ForbiddenException on a declaring route is retried; otherwise the same error is rethrown. Six role-door specs: 92 of 92 passed.", "at": "backend/src/auth/roles.guard.ts:129-145" },
+    { "claim": "No tenant or school boundary can be crossed by the grant door", "result": "HOLDS: tenant comes from the live snapshot, a supplied tenant mismatch is refused, a named school outside the held ones is not found, and the request scope is exactly the held schools.", "at": "backend/src/auth/role-grants/school-grant-door.helper.ts:42-69" },
+    { "claim": "Sources answer for the resource's school and the real actor", "result": "HOLDS: the tertiary leaf is bound before the ask; every TVET assertPlacementCapability call takes the school from a stored record or a tenant-predicated read.", "at": "backend/src/university/university-stored-grants.helper.ts; backend/src/tvet/tvet-stored-placement-grants.helper.ts" },
+    { "claim": "Second factor is never claimed without this session's elevation", "result": "HOLDS: the door and the context read snapshot.mfa.sessionProven; TVET passes none, so capabilities that need it are never answered.", "at": "backend/src/auth/roles.guard.ts:160; backend/src/university/university-authorization-context.helper.ts" },
+    { "claim": "Decorator capability equals the capability the service requires (11 handlers)", "result": "HOLDS", "at": "university-faculty-versions.service.ts:59,108,125; university-department-versions.service.ts:63,125,142; university-appointments.service.ts:72,146,162; university-lecturer-workload-read.service.ts; tvet-placement-case-read.helper.ts:32" },
+    { "claim": "Release fences are not built round", "result": "HOLDS: family admission covers every controller of the three rebound modules; the structure module gained it in this diff. Tested at run time for two structure paths; the university and TVET coverage was read from the module code.", "at": "university.module.ts:283; university-structure-versions.module.ts:74; tvet.module.ts:160" },
+    { "claim": "placement.assessment.record is never granted", "result": "HOLDS: its one caller passes the required assessor role as scope (min length 1).", "at": "backend/src/tvet/tvet-stored-placement-grants.helper.ts; tvet-placement-assessment.helper.ts; dto/placement-assessment.dto.ts:58" },
+    { "claim": "Examinations left deny-all", "result": "HOLDS", "at": "backend/src/university/university-exams.module.ts:105" },
+    { "claim": "Money", "result": "Not applicable: the diff changes no money path, amount or charge.", "at": "-" },
+    { "claim": "Changed assertion in university-modules.spec.ts", "result": "Justified: it now asserts the stored reader and keeps the other deny-by-default ports; 3 of 3 passed.", "at": "backend/src/university/university-modules.spec.ts" },
+    { "item": 43, "point": 1, "result": "PARTIAL: real route for the three reads; no routed screen" },
+    { "item": 43, "point": 2, "result": "PARTIAL: a stored holder is admitted on the doored routes; offering handlers other than the workload read, most TVET handlers and examinations still refuse a grant-only holder. The builder's 'HOLDS for the university offering family' overstates this." },
+    { "item": 43, "point": 3, "result": "NOT HELD: no screen" },
+    { "item": 43, "point": 4, "result": "NOT PROVEN: a product route exists (POST /access/schools/:organizationId/capabilities accepts catalogue ids) but no test writes the grant through it" },
+    { "item": 43, "point": 5, "result": "NOT HELD: no way in" },
+    { "item": 43, "point": 6, "result": "NOT PROVEN" }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Add the grant door and a route test to the remaining tertiary and TVET handlers. Not counted as a finding: they refused every caller on dev too, and the builder declares it in join_steps.",
+    "backend/src/tvet/tvet-placement-case-scope.helper.ts assertCaseOwnerIsStaff decides from user_roles rows; use isStaffMemberOfSchool.",
+    "backend/src/auth/roles.guard.ts:138: the grant door is tried after a 403 only. A person whose role row passes the route at one school and who holds the grant at another is answered not found for the second. Narrow; decide whether intended.",
+    "A release-restricted runtime case for one TVET route and the lecturer workload route would pin the fence for those two modules.",
+    "The assessment-record exclusion in the TVET source has no test.",
+    "Admit at least one write (not only the door) for a grant-only holder over its real route.",
+    "Owner question to carry to main: a stored grant now admits where the role door refuses, on declaring routes; this changes the note in backend/src/auth/role-grants/first-school-grant-legacy-roles-guard.spec.ts.",
+    "backend/src/auth/role-grants/role-grant-rebinding.spec.ts: update the census note for the three rebound tertiary sources (builder join_step)."
+  ],
+  "runs": {
+    "university-stored-grants.http.spec.ts": "Tests: 24 passed, 24 total",
+    "university-modules.spec.ts": "Tests: 3 passed, 3 total",
+    "role-door specs (six files, one command)": "Tests: 92 passed, 92 total",
+    "backend tsc --noEmit": "exit 0",
+    "[36] check-portal-orphan-tests": "PASS: 671 Flutter test files — 0 orphans",
+    "[43] check-applied-schema-deps": "PASS",
+    "[44] check-behavioural-proofs and check-cross-surface-source-proofs": "PASS; PASS",
+    "unbounded-queries": "PASS: 8413 backend files, 1741 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No existing tertiary-service or TVET spec was run (spec tests only), so writes newly reachable by role-and-grant holders were reviewed only for their capability, tenant and school binding, not tested.",
+    "Global APP_GUARD chain is not part of the spec's test module and was not exercised.",
+    "GET /me/capabilities emission was not checked (no screen in this diff)."
+  ]
+}

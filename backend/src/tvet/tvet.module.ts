@@ -13,10 +13,8 @@ import { TvetLogbookAttestController } from './tvet-logbook-attest.controller';
 import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
 import { TvetPlacementSupervisionController } from './tvet-placement-supervision.controller';
 import { TvetPlacementSupervisionService } from './tvet-placement-supervision.service';
-import {
-  DenyAllPlacementGrantSource,
-  PlacementGrantSource,
-} from './tvet-placement-capability.guard';
+import { PlacementGrantSource } from './tvet-placement-capability.guard';
+import { StoredPlacementGrantSource } from './tvet-stored-placement-grants.helper';
 import { TvetPlacementAssessmentSchemaController } from './tvet-placement-assessment-schema.controller';
 import { TvetPlacementAssessmentSchemaService } from './tvet-placement-assessment-schema.service';
 import { TvetPlacementAssessmentController } from './tvet-placement-assessment.controller';
@@ -145,7 +143,7 @@ const TVET_CONTROLLERS = [
       provide: PlacementOfflineBoundsSource,
       useClass: UndecidedPlacementOfflineBoundsSource,
     },
-    { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
+    { provide: PlacementGrantSource, useClass: StoredPlacementGrantSource },
     TvetLogbookEvidenceService,
     TvetIndustryFacade,
     TvetIndustryService,

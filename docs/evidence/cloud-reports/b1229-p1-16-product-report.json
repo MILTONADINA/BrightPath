@@ -102,6 +102,7 @@
     }
   ],
   "join_steps": [
+    "docs/release/V1_INTERACTION_STATE_MATRIX.md, row /invoice/:id, cites components/fees/RecordPaymentDialog.tsx:157; the 'Payment recorded' success toast is now at line 171 (the citation had already drifted before this repair).",
     "Join with feature/cloud-b1229-p1-16-rows: it carries the offline write fix (apps/portal/src/lib/queryClient.ts and the g53 test), which this branch does not, and the same dialog repair. Keep `{ ownOutcomeNotice: true }` in ManageRolesDialog.tsx, the phone-card dialog in StaffTable.tsx, and re-check ledger line citations after the join.",
     "The Manage roles round 3 and expected-set branches rewrite ManageRolesDialog.tsx and EditUserRoleDialog.tsx: keep `{ ownOutcomeNotice: true }` on every PUT /user-roles call.",
     "scripts/ci-local-gates.sh gate [41]: node_test_floor 'P1#16 V1 preflight row ledger' docs/evidence/cloud-build-p1-16-ledger.test.mjs 74, with a new clause in PLATFORM_INVARIANTS_SPEC.md (F2).",
@@ -158,13 +159,16 @@
     "G2.5 citation follow-up: see join_steps.",
     "Neither role dialog sends an Idempotency-Key.",
     "EditUserRoleDialog invalidates ['profile'], for which the verifier found no query key.",
-    "V1, by reading: if the first send was NOT stored and the dialog was closed, not retried, a later separate payment with the same amount and method is stored under the held payment day, not the day it was received.",
-    "V1, by reading: if the first send WAS stored and the dialog was closed, a later payment with a different amount is refused as a reused intent until a reload. It records nothing and is shown as a failure.",
+    "Related to V1, not V1, by reading: if the first send was NOT stored and the dialog was closed, not retried, a later separate payment with the same amount and method is stored under the held payment day, not the day it was received.",
+    "Related to V1, not V1, by reading: if the first send WAS stored and the dialog was closed, a later payment with a different amount is refused as a reused intent until a reload. It records nothing and is shown as a failure.",
+    "By reading: an ordinary retry that confirms an unconfirmed payment now ends with no receipt PDF, email or SMS from this dialog (the PROVISIONAL default).",
+    "By reading: useRecordPayment still calls logPaymentProcessing on a replayed answer, so the client audit logs the same payment again. The dialog test mocks that hook.",
     "The verifier's other follow-ups, including this report's wrong way-in text for StaffTable (verdict criterion 9), were not worked: the brief limits the repair to V1."
   ],
   "environment_notes": [
     "Some shell steps were chained or piped, and several edits were applied by script, so the repository's edit hooks did not run on those files.",
-    "No MCP tool or connector was called. No pull request."
+    "No MCP tool or connector was called. No pull request.",
+    "V1 repair: the dialog test file and this report were first edited by script, so the edit hooks did not run on the test file, and some shell steps were chained."
   ],
   "repair_v1": {
     "verdict": "DONE (finding V1 only; the piece stays PARTIAL)",

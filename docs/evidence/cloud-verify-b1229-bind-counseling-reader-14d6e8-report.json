@@ -1,0 +1,41 @@
+{
+  "verdict": "ACCEPT",
+  "head": "14d6e87585dc4269ee14a98cbb3129ba4e78d902",
+  "summary": "Both MEDIUM findings of the repaired verdict are closed and no HIGH or MEDIUM defect was found. ACCEPT is of the repair, not of the item: the builder's verdict stays PARTIAL and the item does not meet the six-point bar. No counseling operation is enabled, so no HTTP caller is admitted in any runtime.",
+  "criteria": [
+    "HOLDS - repaired MEDIUM 1 (O-10-5 false): features/feature-10-counseling.md:353 matches table head a43d35e025: ten addendum-counseling rows, factors equal school-capability.catalogue.ts:155-164, eleven other ids without a row.",
+    "HOLDS - repaired MEDIUM 2 (not bound, no route test): counseling-capability.service.ts:51-92 answers from holdsCapability/schoolsHolding; FR-007.named-grant.spec.ts:170 gets 201 through POST /counseling/referrals on access_grants rows only. The route case covers referral.create only.",
+    "HOLDS - claim 'three ids admit a stored holder, seven admit nobody': FR-007.named-grant.spec.ts:236 and :248; note.write and disclose.request are proven at the service, not over their routes.",
+    "HOLDS - claim 'every counseling route still answers 404 with the production profile': counseling-profile.guard.ts:27 is an empty set, all 14 counseling controllers and the legacy doors in disciplinary and students carry CounselingProfileGuard.",
+    "HOLDS - tenant and school boundary: counseling-referrals.service.ts:115 reads the learner by tenant and asks the reader for the learner's school; sibling school and other tenant grants get 404 over the route (named-grant-route.spec-helper.ts:216 and :220); listMine filters tenant and referrer.",
+    "HOLDS - no permission or sign-in check weaker than dev: the only new admission is the named non-delegable grant plus live staff membership; impersonation is now refused (counseling-actor.ts:26, counseling-capability.guard.ts:43); SupabaseGuard, RolesGuard and the assignment predicates are unchanged.",
+    "HOLDS - disclosure: the single-school form answers no on a step-up refusal (service.ts:65-72), so case refusals stay one 404; the admitted referral answer is id, status and status_at.",
+    "HOLDS with a seam - admitting route case: only SupabaseGuard is overridden (FR-007.named-grant.spec.ts:124), no user_roles row; the test adds counseling.referrals to the profile set (:164) and removes it, so it opens the release fence inside the test.",
+    "HOLDS - boot wiring: PrismaModule is @Global and imported by CounselingModule and CounselingAuthorityModule, so the new PrismaService dependency resolves (read, not booted).",
+    "HOLDS - claim on changed assertions: the six edited specs keep their refusal expectations, over a store with no named grant.",
+    "HOLDS - claim 'no other addendum row is in the dev code catalogue': script over the table's addendum sections against the catalogue at 9b8518a900 and dev 58f36fce26 found 0; the ten counseling rows are the first.",
+    "HOLDS - spec tests: 13 files, 12 suites passed 155/155 in one command; FR-007.named-grant.spec.ts alone 32/32; school-capability-holding.FR-072.spec.ts alone 78/78.",
+    "HOLDS - backend tsc --noEmit exit 0; unbounded-queries PASS (8418 files, 1743 findMany); god-files PASS (8306 files); check-openapi-freshness PASS.",
+    "HOLDS - [36] PASS (672 files, 0 orphans; portal checker selftest passed), [43] PASS, [44] PASS. Only the node commands of those three sections were run.",
+    "NOT RE-RUN - the builder's 69 suites / 1007 tests and its red-before-the-code lines (no whole suite, no revert: verifier order)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW: note.write and disclose.request have no admitting test over their real routes; add them with the piece that creates case assignments.",
+    "Six-point bar for referral.create: 1 holds with the test seam; 2 holds; 3 and 5 not applicable (no screen); 4 holds by reading only (issue DTO and grantCapability accept the id; no run issued one); 6 holds in part, the learner and class-teacher records were seeded and no product run was made.",
+    "Six-point bar for note.write and disclose.request: 1 not met; 2 service only; 4 by reading only; 6 not met (no table row for case.open, so no product route creates the assignment). The seven REQUIRED ids: 1, 2 not met (no route passes a second factor).",
+    "LOW: the counseling ids are now published by the staging release catalogue (staging-release-catalogue.adapter.ts:44), REQUIRED ids included, so GET /me/capabilities can list for a holder an id whose routes answer 404. No portal or app code reads these ids.",
+    "LOW: under impersonation the new 403 is audited by counseling-denial-audit.filter.ts against user.sub, the impersonated user, with purpose ROLE_GATE.",
+    "LOW: catalogue spec cites 10:571 and 10:580 point one line above the sentences at this head, because this branch adds the O-10-5 line and FR text above them.",
+    "LOW: the repair report says 671 files for [36] and 8305 for god-files; this head gives 672 and 8306. Both pass.",
+    "Join note: origin/dev is 58f36fce26, past the merged 9b8518a900, and differs in product code (institution-model guard and seven catalogue rows). git merge-tree reports no conflict; the merged tree was not tested."
+  ],
+  "owner_questions": [
+    "These are the first addendum 'cloud draft rows' in the code catalogue, and the previous verdict advised waiting for the CTO. O-10-3 says release 1 has no counseling role or capability. Keep them? Fences seen: no row names a requirement, the issue route is on PENDING_REGISTRATION, and the profile set is empty. A grant stored now becomes live if a later profile enables the operation.",
+    "No 'Not with' pair for counseling.disclose.request and counseling.disclose.authorize: intended? The decision helper already refuses the requester as decider."
+  ],
+  "not_done": [
+    "No route probe of note.write or disclose.request, no mutants, no whole suites, no app boot, no database sections.",
+    "The merge with current dev was not tested."
+  ]
+}

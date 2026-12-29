@@ -1436,10 +1436,11 @@ describe('PrePrimaryService', () => {
         }),
       );
 
-      // @db.Date: the default is the tenant-local calendar day (YYYY-MM-DD from
-      // resolveTenantLocalDate), never the raw instant.
-      const written = progress.create.mock.calls[0][0].data.observed_date;
-      expect(written).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      // @db.Date: the default is the tenant-local calendar day at UTC midnight
+      // (the client refuses a bare string), never the raw instant.
+      const written = progress.create.mock.calls[0][0].data
+        .observed_date as Date;
+      expect(written.toISOString()).toMatch(/T00:00:00\.000Z$/);
     });
   });
 });

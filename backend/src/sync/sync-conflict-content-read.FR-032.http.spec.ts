@@ -9,8 +9,8 @@
  * who is signed in. The services and the read predicate are real, over an
  * in-memory store that applies the grade predicates they send. The write grant
  * and ownership narrowing admit (stand-ins, proved in
- * sync-grade-draft-grant.FR-004.spec.ts), as does the capture grant of an
- * intent (sync-attendance-capture-grant.FR-002.spec.ts). The offline release gates are opened:
+ * sync-grade-draft-grant.FR-004.spec.ts), as does the class-marking authority
+ * of the current-row read, so the read rule is what is proved there. The offline release gates are opened:
  * they decide whether a route is offered, not who may read a record.
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
@@ -24,7 +24,11 @@ import { requestSnapshotPrisma } from '../common/testing/request-snapshot-prisma
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { SECURITY_CAPABILITY_GRANTS } from '../security-ops/security-operations-capability.guard';
+import type { SecurityOperationsCapability } from '../common/capabilities/security-operations.capabilities';
+import {
+  SECURITY_CAPABILITY_GRANTS,
+  type SecurityCapabilityGrantSource,
+} from '../security-ops/security-operations-capability.guard';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
@@ -48,9 +52,9 @@ jest.mock('../grades/grades-write-authority.helper', () => ({
   assertGradeDraftsAuthorable: jest.fn(() => Promise.resolve()),
   assertGradeDraftEditable: jest.fn(() => Promise.resolve()),
 }));
-jest.mock('../attendance/attendance-capture-grant.helper', () => ({
-  ...jest.requireActual('../attendance/attendance-capture-grant.helper'),
-  requireAttendanceCaptureGrants: jest.fn(() => Promise.resolve([])),
+jest.mock('../attendance/attendance-record-authz.helper', () => ({
+  ...jest.requireActual('../attendance/attendance-record-authz.helper'),
+  assertAttendanceRecordMutable: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('../grades/grades-ownership.service', () => ({
   GradesOwnershipService: jest.fn(() => ({
@@ -183,10 +187,16 @@ const roundConflict = (): Row => ({
   conflict_class: 'SECURITY_ROUND',
 });
 
+const captureGrant: Row = {
+  id: id(900),
+  organization_id: SCHOOL,
+  role: 'teacher',
+};
+
 interface Setup {
   role?: string;
   /** Capabilities the bound grant source holds; none by default. */
-  granted?: string[];
+  granted?: SecurityOperationsCapability[];
 }
 
 function world(conflict: Row | null, stored: Row = {}, setup: Setup = {}) {
@@ -205,6 +215,22 @@ function world(conflict: Row | null, stored: Row = {}, setup: Setup = {}) {
   const db = withOperationDefaults(
     {
       attendance_records: { findFirst: jest.fn(findIn(registers)) },
+      // The caller's stored attendance capture grant.
+      access_grants: {
+        // Answers the capture-grant read (SCHOOL scope) with the stored row.
+        findMany: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(where.scope_kind === 'SCHOOL' ? [captureGrant] : []),
+        ),
+      },
+      access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: SCHOOL, type: 'school', is_active: true, archived_at: null },
+          ]),
+      },
       security_rounds: { findFirst: jest.fn(findIn([round()])) },
       grades: {
         findFirst: jest.fn(find),
@@ -235,12 +261,20 @@ function world(conflict: Row | null, stored: Row = {}, setup: Setup = {}) {
       }),
       timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      classes: one({ id: ID.class, organization_id: SCHOOL }),
+      classes: one({
+        id: ID.class,
+        organization_id: SCHOOL,
+        updated_at: SERVER,
+      }),
       class_sections: one({
         id: ID.section,
         classes: { organization_id: SCHOOL },
       }),
-      students: one({ id: ID.student }),
+      students: one({
+        id: ID.student,
+        organization_id: SCHOOL,
+        updated_at: SERVER,
+      }),
       student_enrollments: {
         findMany: jest.fn().mockResolvedValue(
           [
@@ -299,12 +333,12 @@ async function serve(
 ) {
   const prisma = world(conflict, stored, setup);
   db = prisma;
-  const grants = {
+  const grants: SecurityCapabilityGrantSource = {
     grantedCapabilities: () => Promise.resolve(setup.granted ?? []),
   };
   const audit = new AuditService(prisma);
   jest.spyOn(audit, 'log').mockImplementation(() => undefined);
-  const upsert = new SyncUpsertService(prisma, audit, grants as never);
+  const upsert = new SyncUpsertService(prisma, audit, grants);
   const helper = new SyncHelperService(prisma);
   const deletes = new SyncDeleteAuthzService(prisma);
   const operations = new SyncOperationService(
@@ -312,7 +346,7 @@ async function serve(
     upsert,
     deletes,
     prisma,
-    grants as never,
+    grants,
   );
   const moduleRef = await Test.createTestingModule({
     controllers: [
@@ -331,8 +365,14 @@ async function serve(
         provide: SyncOperationBatchService,
         useValue: new SyncOperationBatchService(operations),
       },
-      { provide: SyncOperationStatusService, useValue: {} },
-      { provide: SyncConflictReadService, useValue: {} },
+      {
+        provide: SyncOperationStatusService,
+        useValue: new SyncOperationStatusService(prisma),
+      },
+      {
+        provide: SyncConflictReadService,
+        useValue: new SyncConflictReadService(prisma, deletes),
+      },
       {
         provide: SyncConflictResolutionService,
         useValue: new SyncConflictResolutionService(
@@ -631,5 +671,69 @@ describe('FR-032 a security round is read by the round route rule', () => {
 
     expect(res.status).toBe(404);
     expect(res.text).not.toContain('ROUND-CONTENT');
+  });
+});
+
+describe('FR-032 the current-row read and the intent status', () => {
+  it('GET /sync/conflicts/attendance_records/:id: own class', async () => {
+    const http = await serve();
+
+    const res = await http.get(`/sync/conflicts/attendance_records/${ID.own}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(ID.own);
+  });
+
+  it('GET /sync/conflicts/attendance_records/:id: another class', async () => {
+    const http = await serve();
+
+    const res = await http.get(
+      `/sync/conflicts/attendance_records/${ID.other}`,
+    );
+
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain(HIDDEN);
+  });
+
+  it('GET /sync/conflicts/grades/:id: a deleted grade is a missing one', async () => {
+    const http = await serve(null, { deleted_at: SERVER });
+
+    const res = await http.get(`/sync/conflicts/grades/${ID.own}`);
+
+    expect(res.status).toBe(404);
+  });
+
+  it.each([
+    ['another class’s register', otherRegister, undefined],
+    ['the caller’s own register', ownRegister, ID.conflict],
+  ])('GET /sync/intents/:intentId/status: %s', async (_name, row, named) => {
+    const http = await serve({
+      ...registerConflict(row()),
+      principal_id: USER,
+      intent_id: id(600),
+    });
+
+    const res = await http.get(`/sync/intents/${id(600)}/status`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('CONFLICTED');
+    expect(res.body.conflict_id).toBe(named);
+  });
+});
+
+describe('FR-032 a refused sync delete of a student or class', () => {
+  it.each([
+    ['students', ID.student],
+    ['classes', ID.class],
+  ])('DELETE /sync/record/%s/:id names the version', async (table, row) => {
+    const http = await serve(null, {}, { role: 'school_admin' });
+
+    const res = await http.delete(`/sync/record/${table}/${row}`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toMatchObject({
+      server_id: row,
+      server_updated_at: SERVER.toISOString(),
+    });
   });
 });

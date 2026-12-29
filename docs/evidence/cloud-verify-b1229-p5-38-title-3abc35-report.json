@@ -1,0 +1,51 @@
+{
+  "verdict": "ACCEPT",
+  "head": "3abc351f23fe23b6e6b8857f5e68444a99864a26",
+  "dev_head": "6044e217d4 at check time; the branch holds dev up to 76dd5762a5. No difference between the two under backend/src/export, backend/src/admissions or features 04 and 52. Dev product code elsewhere has moved and was not merged.",
+  "summary": "The one finding of the repaired verdict is closed: all three 52 FR-004 titles carry NOT_PROVEN with the required gap, and the row is uncredited. The repair changed three title strings and the report only. The one row this branch newly credits, 04 FR-017, holds up. No HIGH or MEDIUM finding.",
+  "criteria": [
+    "PASS repaired verdict, admitting case: backend/src/export/feature-52-export-lifecycle-rows.spec.ts:318,373,389 are NOT_PROVEN, so the seeded user_roles row (line 135) and the directly built services (lines 215-222) credit no row. No real-route grant-only case exists; none is claimed.",
+    "PASS repaired verdict, row credit: the gap wording at :318,373,389 matches required_fix. git grep of FR-004 with BP-EXPORT-001 finds only those three titles and backend/src/common/graph-provider-data-exchange-fr-004-legacy-export.spec.ts:45, which does not name feature 52.",
+    "PASS repaired verdict, false 'no database test seeds export_jobs' claim: corrected in repair_2026_12_29.correction; supabase/migrations/tests/history_append_only_guards.test.mjs:143 does seed it (read, not run).",
+    "PASS repaired verdict, 'Row 52 FR-004 is proven' line: docs/evidence/cloud-reports/b1229-p5-38-report.json spec_map now says NOT_PROVEN, uncredited.",
+    "PASS claim 'change' and 'commit': c9af6504a3 is one file, 3 insertions and 3 deletions, titles only; 20a67fc227..3abc351f23 is that file and the report.",
+    "PASS claim 'real_route_alternative not attempted': no route, grant or product change in the repair. The stated owner dependencies agree with backend/src/export/export.module.ts being unchanged; the shared grant reader was not inspected.",
+    "PASS claim 'row_check_after': feature 52 rows 18, uncredited 1, FR-004 NOT_PROVEN titles=3 other-feature titles=5, exit 1. Features 4 and 90 uncredited 0.",
+    "NOT REPRODUCED claim 'row_check_before': not rerun at 20a67fc227; consistent with the title diff.",
+    "PASS claim 'test': jest src/export/feature-52-export-lifecycle-rows.spec.ts, Tests: 4 passed, 4 total.",
+    "PASS claim 'typecheck': backend tsc --noEmit --incremental false, exit 0. Backend is the only package changed.",
+    "PASS claim 'unbounded_queries': 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded', exit 0.",
+    "PASS claim 'god_files': 'PASS: 8300 source files scanned with four per-tree floors', exit 0.",
+    "PASS claim 'dev': fe0c5f2ae0 is an ancestor of the current dev head.",
+    "PASS title truth, 04 FR-017 (features/feature-04-admissions.md:158), newly credited by this branch: backend/src/admissions/fr-017-whole-row-route-inventory.spec.ts:93 scans all 16 admissions controllers, cron routes included, and checks the release guard comes first and answers the typed denial; fr-017-admissions-release-gate.spec.ts:43 drives HTTP denials. No authorization guard is overridden and nothing is admitted. 1 and 12 tests passed.",
+    "PASS title truth, 04 FR-017 /contact clause: the inventory test calls the handler directly (:151-161); the real route's 503 is asserted at backend/src/app.controller.spec.ts:267-279 (read, not run).",
+    "PASS title truth, 04 FR-017 navigation clause: the row allows navigation that is absent or answered by a server denial; the server denial is proven for every admissions route. apps/portal/src/routes/admissions.routes.tsx:7-9 says no role allowlist includes /admissions; no FR-017 test asserts that and it was not checked further.",
+    "PASS tenant and school boundary: the product diff against 76dd5762a5 changes no query predicate, guard or route.",
+    "PASS permission and sign-in: nothing weaker than dev. backend/src/export/cohort-export.service.ts:63 and cohort-export-generation.service.ts:73 only add refusals.",
+    "NOT MET admitting cases over the real route with access_grants only: the export piece has none, and after the repair no title claims one.",
+    "P5#38 point 1 (real route or screen): does not hold for 52 FR-004.",
+    "P5#38 point 2 (stored holder admitted): does not hold for exports.",
+    "P5#38 point 3 (BP capability ids): not established for exports.",
+    "P5#38 point 4 (record written by a product chain): does not hold for exports.",
+    "P5#38 point 5 (way in): does not hold; no export screen or entry.",
+    "P5#38 point 6 (record producible): does not hold for exports; every purpose is refused."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Join: supabase/migrations/20261223225500_52_export_data_class_key_custody.sql now sorts before dev's latest (20261223232400). It needs a final version number; the builder report does not call the number provisional.",
+    "Join: the builder report pastes none of the migration-piece check lines the RESTART rules name (gate [72], check-migration-rls, check-restore-note-dependencies, release catalogue, wire contract). Not run here either.",
+    "Join: the migration review declaration and docs/database-schema.md entries are still open.",
+    "backend/src/export/cohort-export-generation.helper.ts (currentlyHoldsCapability) decides from role-label rows. Already on dev; change before any export purpose is enabled.",
+    "backend/src/export/cohort-export-official-issue.helper.ts does not call isCustodyBound; the database check is the only refusal there.",
+    "The new database check counts data classes but accepts a blank element, which the application refuses.",
+    "Feature 52 FR-005 is credited by backend/src/export/feature-52-fr-005-generation-outcomes.spec.ts:26 while feature-52-export-lifecycle-rows.spec.ts:227 marks it NOT_PROVEN. Both predate this branch; one must be retired.",
+    "The builder report still says verifier_reports 'None on origin' and keeps the old join_steps sentence beside its correction."
+  ],
+  "not_done": [
+    "Titles this branch did not touch were not judged, so the other rows of features 04, 52 and 90 are not re-proven here.",
+    "The other seven export spec files were not rerun; they are unchanged since 20a67fc227, which the earlier verdict ran.",
+    "[36], [43] and [44] were not rerun; dev was not merged.",
+    "The migration was not applied; no database, Playwright or Docker run; no mutants.",
+    "Admissions, timetable, report card and transcript parts of P5#38 were not judged, apart from the FR-017 titles."
+  ]
+}

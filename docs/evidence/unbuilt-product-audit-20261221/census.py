@@ -108,24 +108,44 @@ def screen_row(tree, operation, traces):
 
 
 def reach(root, cites):
-    return {}
+    """AC-8: cite -> {reached, dead_ends}. A failed run raises; nothing is assumed reached."""
+    run = subprocess.run(['node', str(FOLDER / 'reach.cjs')], input=json.dumps({'root': str(root), 'cites': cites}),
+                         capture_output=True, text=True)
+    if run.returncode:
+        raise RuntimeError('reach.cjs failed: ' + run.stderr.strip()[-2000:])
+    return json.loads(run.stdout)
+
+
+def mark_reached(rows, reached_by):
+    """A row is reached when any one of its calls is; a row with no call says neither."""
+    cited = [(row, [c['at'] for c in row['calls']] if 'calls' in row else [row['at']]) for row in rows]
+    answer = reached_by(sorted({at for _, ats in cited for at in ats}))
+    for row, ats in cited:
+        if ats:
+            row['reached'] = any(answer[at]['reached'] for at in ats)
+            if not row['reached']:
+                row['dead_ends'] = sorted({end for at in ats for end in answer[at]['dead_ends']})
 
 
 def classify(sources, earlier, registered, traces, reached_by=None):
     tree = Tree(sources, registered)
     handlers = [handler_row(tree, binding) for binding in earlier['bindings']]
     screens = [screen_row(tree, operation, traces) for operation in earlier['operations']]
-    status = {r['binding']: r['status'] for r in handlers} | {r['operation']: r['status'] for r in screens}
-    dispatch = {}
-    for job in earlier['jobs']:
-        key = TITLE.sub('', job['title'])
-        if key != job['title'] and key in status:
-            dispatch[job['id']] = VERDICTS.get(status[key], 'check_by_hand')
     known = {(b.split(' ')[0], read_tree.segments(b.split(' ', 1)[1])) for b in earlier['bindings']}
     new = [{'binding': f"{c['method']} /{'/'.join(c['segments'])}", 'at': c['cite']['at']} for c in tree.calls
            if (c['method'], c['segments']) not in known and ':dyn' not in c['segments']
            and not tree.declared(c['method'], c['segments'])
            and not tree.action_selector(c['method'], c['segments'])]
+    if reached_by:
+        mark_reached(handlers + screens + new, reached_by)
+    by_key = {r['binding']: r for r in handlers} | {r['operation']: r for r in screens}
+    dispatch = {}
+    for job in earlier['jobs']:
+        key = TITLE.sub('', job['title'])
+        if key != job['title'] and key in by_key:
+            verdict = VERDICTS.get(by_key[key]['status'], 'check_by_hand')
+            unmounted = by_key[key].get('reached') is False and verdict in ('do_not_build', 'still_open')
+            dispatch[job['id']] = 'check_by_hand' if unmounted else verdict
     return {'handlers': handlers, 'screens': screens, 'dispatch': dispatch,
             'unreadable': tree.unreadable, 'new_missing': new}
 
@@ -149,7 +169,7 @@ def current(root):
     catalogue = json.loads((root / 'backend/operation-catalogue.json').read_text())['operations']
     registered = {(o['method'], '/' + '/'.join(read_tree.segments(o['path']))) for o in catalogue}
     traces = json.loads((FOLDER / 'reviewed-traces.json').read_text())
-    return classify(sources, earlier, registered, traces)
+    return classify(sources, earlier, registered, traces, functools.partial(reach, root))
 
 
 def tally(rows):
@@ -164,4 +184,5 @@ if __name__ == '__main__':
     print(f"CENSUS handlers[{tally(r['status'] for r in result['handlers'])}]"
           f" screens[{tally(r['status'] for r in result['screens'])}]"
           f" jobs[{tally(result['dispatch'].values())}]"
-          f" new_missing={len(result['new_missing'])} unreadable={len(result['unreadable'])}")
+          f" new_missing={len(result['new_missing'])} unreadable={len(result['unreadable'])}"
+          f" unreached={sum(r.get('reached') is False for k in ('handlers', 'screens', 'new_missing') for r in result[k])}")

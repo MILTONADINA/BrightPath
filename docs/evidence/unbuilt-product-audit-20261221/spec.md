@@ -86,4 +86,6 @@ short look before a build is dispatched.
 AC-8 needs Node and the installed workspace (the portal's TypeScript, through
 `reach.cjs`); the other rows need only Python. `reached: true` is an upper bound:
 an imported component that no parent renders still counts, so it proves neither a
-route nor a role can open the screen.
+route nor a role can open the screen. A use through a computed name
+(`api[name]()`) is not followed, so search before deleting code a row calls
+unreached.

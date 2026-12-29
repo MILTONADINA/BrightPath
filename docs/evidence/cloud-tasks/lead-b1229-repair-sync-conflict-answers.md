@@ -4,7 +4,7 @@
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
 > Base branch: `feature/cloud-sync-base-version-fix1-20261222` (repair-2 head `3304bc3e76`; `git rev-parse HEAD` must start with it, else stop and
 > report). Deliver ONE new branch `feature/cloud-b1229-sync-conflict-answers` cut from that head. FIRST plain merge
-> `origin/feature/cloud-sync-conflict-id-20261222` (head `79c9d8abaa`) into it, keeping both branches' behaviour. No rebase, no force, push only
+> commit `79c9d8abaa` (of `origin/feature/cloud-sync-conflict-id-20261222`; exactly that commit even if the branch has moved) into it, keeping both branches' behaviour. No rebase, no force, push only
 > that branch, no pull request. Call no MCP tool.
 
 Two separate repairs of the same fault class failed their re-checks. Read both verdicts before anything else:

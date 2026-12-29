@@ -1,0 +1,116 @@
+{
+  "verdict": "PARTIAL",
+  "partial_because": "AC6 (full scratch apply run) was not run on this code: see guard_refusal.",
+  "spec_map": [
+    {
+      "criterion": "W1 / rules 1 and 4 (AC11, AC14)",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: rule 4 (W1), rule 4 gate code, rule 1",
+      "red": "not ok 33, 34, 35",
+      "green": "row 17 packet tests 41/41",
+      "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py gate_checkout, check_signing_clone, check_history_keeps_anchor"
+    },
+    {
+      "criterion": "rule 2 (AC12)",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: rule 2",
+      "red": "not ok 12",
+      "green": "41/41",
+      "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py verify (require_owner_signers)"
+    },
+    {
+      "criterion": "rule 3 (AC13)",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: rule 3 (three tests), owner key over a different state",
+      "red": "not ok 31, 32, 36, 40",
+      "green": "41/41",
+      "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py check_bound_bytes; docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh"
+    },
+    {
+      "criterion": "W2 (AC14)",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: W2",
+      "red": "not ok 37",
+      "green": "41/41",
+      "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py fetch_into"
+    },
+    {
+      "criterion": "W3",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/sign-owner-receipt.test.mjs: refusals in a private clone, on a feature/owner-signature-receipts-* branch",
+      "red": "# pass 41 # fail 1",
+      "green": "# pass 42 # fail 0",
+      "code": "scripts/sign-owner-receipt.test.mjs privateClone"
+    },
+    {
+      "criterion": "W4 and F1",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: W4, F1",
+      "red": "not ok 38, 39",
+      "green": "41/41",
+      "code": "docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh (GIT_* unset); docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py ENV"
+    },
+    {
+      "criterion": "rule 5 / shared_gate (AC15)",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-packet.test.mjs",
+      "red": "# pass 9 # fail 3",
+      "green": "# pass 12 # fail 0",
+      "code": "scripts/owner-cells-accept.py"
+    }
+  ],
+  "spec_tests": {
+    "node --test scripts/owner-cells-row17-packet.test.mjs": "# tests 41 # pass 41 # fail 0",
+    "node --test scripts/sign-owner-receipt.test.mjs": "# tests 42 # pass 42 # fail 0",
+    "node --test scripts/owner-cells-packet.test.mjs": "# tests 12 # pass 12 # fail 0",
+    "node --test scripts/k14-reconciliation-freshness.test.mjs": "# tests 3 # pass 3 # fail 0",
+    "git apply --check rebind.patch": "applies"
+  },
+  "check_lines": {
+    "unbounded-queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "local_origin_dev": "A local origin/dev ref, and the gate file itself, can be changed by anyone who can write to the checkout the gate runs from; nothing inside that checkout can prove otherwise. Rule 1 therefore rests on the owner running the gate from a fresh clone of dev taken from GitHub and checking on GitHub that the named commit is on dev. OWNER-DECISION.md step 4 says so.",
+  "design_choices": [
+    "The gate runs from a second checkout with --root <signing clone>; the signing clone is read through git fetch into a scratch repository.",
+    "The gate decides only while the signed commit is the signing clone's HEAD.",
+    "Old 12-18 gate retired, not rebuilt: its cells are applied and reconcile.py runs it with no signers file. 'signed' keeps exit 0 for consistency and no longer prints VERIFIED; --allowed-signers is removed (PGP case).",
+    "Row 17 'signed' mode (reconcile.py, after rebind.patch) is consistency only. It reads the fingerprint from the tree it checks, so a reviewed history is what protects it."
+  ],
+  "changed_assertions": [
+    "row 17: verify/apply run the dev checkout's gate with --root and --allowed-signers; 'signed' asserts CONSISTENT, not OWNER ACCEPT VERIFIED",
+    "row 17: 'takes no caller-supplied signers file' replaced by rule 2 (the owner passes it; wrong or two-key files refused)",
+    "row 17 F4: 'candidate has no origin/dev' became 'gate checkout not on origin/dev'",
+    "row 17 AC8/AC10: exact reason (git show failed, must change exactly) became any REFUSED, since altered history never reaches the gate",
+    "row 17 AC9: reasons allow 'no valid owner signature' or 'commit changes'; index-hidden edits now refuse as hidden entries",
+    "row 17 AC1 bound table: five rows became eight (after-register, before and after code table)",
+    "row 17 late failure: fake git accepts '--check' anywhere; script path is the dev checkout's",
+    "12-18: tests of gate refusals now assert them in 'signed'; 'replay after register changed' and 'late failure after the apply commit' replaced by 'the retired gate decides no write' (the apply script stops at step 1, so there is no late path left); 'valid ACCEPT passes the gate' became 'reported as consistency only'"
+  ],
+  "guard_refusal": "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human. The command was setting up the AC6 scratch run (its rm -rf targeted a directory in the session scratchpad that did not exist). Per the rules it was not respelled, and the scratch run was stopped there.",
+  "commits": [
+    "cd7dc11cbf Merge remote-tracking branch 'origin/dev' into feature/owner-cells-row17-packet-r3-20261223",
+    "44bc34424c test(owner-cells): the row 17 gate takes its anchor from dev and the signers file from the owner (red)",
+    "4f87b779af fix(owner-cells): the row 17 gate trusts only a dev checkout and the owner's signers file (W1 to W4, F1)",
+    "61bd3a04ec test(owner-cells): the 12-18 gate is retired and never prints VERIFIED (red)",
+    "3b38968e71 fix(owner-cells): retire the 12-18 gate; its signed mode reports consistency only",
+    "9f98b1fa71 docs(owner-cells): acceptance criteria for the row 17 packet repair r4"
+  ],
+  "join_steps": [
+    "The gate works only once these files are on origin/dev. Cut the owner's signing branch from dev after that; a later dev change to any of the four gate files makes an older signing branch refuse.",
+    "Run the full scratch apply (AC6) on this head with a throwaway key: signing clone, separate gate clone, on a feature/owner-signature-receipts-* branch.",
+    "Run complete-packet.py with the degraded test now on dev, then have the two changed files reviewed.",
+    "Widen INV-AUTHZ-323 to row 17 and record that the 12-18 gate is retired (spec file not edited here).",
+    "Add the row 17 packet test to scripts/ci-local-gates.sh.",
+    "PROFILE-R2 section 5 pins need a re-bind after an apply."
+  ],
+  "owner_questions": [
+    "Mode 'signed' (CI consistency) still accepts a reviewed receipt without a signers file. Default taken: keep it, labelled as not a gate, because reconcile.py needs it and it decides no write."
+  ],
+  "not_done": [
+    "AC6 full scratch apply run (guard refusal). The apply script's steps 2 to 7 ran only with doubles in the late-failure test.",
+    "SPEC.md r4 criteria were written after the tests and code, not before.",
+    "Ratchets [36], [43], [44] not run (owner order: spec tests only).",
+    "An interrupt trap for the apply script (carried from earlier rounds). Not run on macOS (the apply script uses compgen, a bash builtin)."
+  ]
+}

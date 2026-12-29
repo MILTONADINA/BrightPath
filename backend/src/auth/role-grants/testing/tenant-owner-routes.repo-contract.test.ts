@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-042 / FR-070 (AS-R5-AC3, AC4): the tenant-owner routes over the
+ * Feature 30 FR-042 / FR-074 (AS-R7-AC3, AC4): the tenant-owner routes over the
  * record a real sign-up writes, on the replayed migration chain. Each request
  * is HTTP through the real controller, RolesGuard, validation pipe, lifecycle
  * authority, role-grants providers, step-up verifier, factor and elevation
@@ -63,6 +63,7 @@ import { RoleGrantsService } from '../role-grants.service';
 import {
   ownerRows,
   providerSubject,
+  seedRoleLabels,
   signUp,
   startWholeChain,
 } from './tenant-owner.spec-helper';
@@ -293,7 +294,7 @@ async function cancel(who: Founder) {
   });
 }
 
-describe('FR-042 AS-R5-AC4 the founder recorded by sign-up', () => {
+describe('FR-042 AS-R7-AC4 the founder recorded by sign-up', () => {
   it('J039 school.create: stores the new school', async () => {
     const who = await founder();
     const made = await createSchool(who);
@@ -443,7 +444,7 @@ describe('FR-042 AS-R5-AC4 the founder recorded by sign-up', () => {
   });
 });
 
-describe('FR-070 AS-R5-AC3 who is refused', () => {
+describe('FR-074 AS-R7-AC3who is refused', () => {
   const refused = async (tenantId: string) => {
     const response = await claimSlug(tenantId);
     expect(response.status).toBe(403);
@@ -462,11 +463,7 @@ describe('FR-070 AS-R5-AC3 who is refused', () => {
         status: 'active',
       },
     });
-    for (const role of ['owner', 'admin']) {
-      await prisma.user_roles.create({
-        data: { user_id: person.id, tenant_id: tenantId, role },
-      });
-    }
+    await seedRoleLabels(prisma, person.id, tenantId, ['owner', 'admin']);
     await stepUp(person.id, tenantId);
   }
 
@@ -605,7 +602,7 @@ const answer = (response: { status: number; body: { code?: string } }) => [
   response.body.code,
 ];
 
-describe('FR-071a AS-R6-AC1 the invitation-path owner, with no role label', () => {
+describe('FR-075a AS-R8-AC1 the invitation-path owner, with no role label', () => {
   it('holds a school_administrator grant, the record and no role label', async () => {
     const who = await invited();
     await expect(
@@ -703,7 +700,7 @@ async function staffAt(
   return staff.id;
 }
 
-describe('FR-071a AS-R6-AC2 who the owner path refuses', () => {
+describe('FR-075a AS-R8-AC2 who the owner path refuses', () => {
   const statuses = async (tenantId: string, organizationId: string) => [
     (await rename(organizationId)).status,
     (await archive(organizationId)).status,

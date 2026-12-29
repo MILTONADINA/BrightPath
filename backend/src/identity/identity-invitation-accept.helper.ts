@@ -322,7 +322,7 @@ export async function acceptIdentityInvitation(
         // roll the consumption back, never a bare accept.
         if (!granted) throw operationDisabled();
         grantId = granted;
-        // Feature 30 FR-071: the provisioned owner is recorded with the grant.
+        // Feature 30 FR-075: the provisioned owner is recorded with the grant.
         await recordBootstrapOwner(tx, {
           tenantId: row.tenant_id,
           capabilityCeilingRef: row.capability_ceiling_ref,

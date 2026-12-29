@@ -255,10 +255,11 @@ async function proveHandlerAuthority(
     expect(authority.assertGranted).not.toHaveBeenCalled();
     recent = true;
     expect(await send(app, route, OTHER)).toBe(403);
+    const anyArgument: unknown = expect.anything();
     expect(authority[admission.asks]).toHaveBeenCalledWith(
       PERSON,
       admission.handlerAuthority,
-      ...(admission.asks === 'assert' ? [expect.anything()] : []),
+      ...(admission.asks === 'assert' ? [anyArgument] : []),
     );
   } finally {
     await app.close();

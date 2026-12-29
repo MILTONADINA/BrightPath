@@ -193,7 +193,7 @@ describe('LMS quiz authoring routes on a staff role grant (FR-073)', () => {
     return answers.map((response) => [response.status, response.body.code]);
   };
 
-  it('FR-073 AS-R7-AC1: each authoring route admits the named holder and refuses without the named grant', async () => {
+  it('FR-073 AS-R9-AC1: each authoring route admits the named holder and refuses without the named grant', async () => {
     const w = world([member, named]);
     app = await boot(w.prisma);
     await request(app.getHttpServer())

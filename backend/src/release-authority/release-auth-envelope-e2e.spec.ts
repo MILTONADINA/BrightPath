@@ -576,7 +576,11 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
       businessHttp
         .filter((entry) => entry.scope_kind === 'TENANT')
         .map((entry) => [entry.catalogue_operation_id, entry.binding]),
-    ).toEqual([['security.lockouts.read', 'GET /api/v1/security/lockouts']]);
+    ).toEqual([
+      ['security.lockouts.read', 'GET /api/v1/security/lockouts'],
+      // Listed, not enabled: the grant-only teacher's by-id assessment read.
+      ['assessments.assessment.read', 'GET /api/v1/assessments/:id'],
+    ]);
     expect(
       businessHttp.find(
         (entry) => entry.catalogue_operation_id === CATALOGUE_ID,

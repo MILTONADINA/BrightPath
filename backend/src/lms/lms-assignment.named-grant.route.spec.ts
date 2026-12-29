@@ -123,7 +123,7 @@ describe('LMS assignment staff routes on a staff role grant (FR-073)', () => {
     ['lms.assignment.publish', `${base}/publish`],
     ['lms.assignment.lateness.decide', `${base}/lateness/${fact}/consequence`],
   ])(
-    'FR-073 AS-R7-AC1: %s admits its named holder and refuses without it',
+    'FR-073 AS-R9-AC1: %s admits its named holder and refuses without it',
     async (capability, path) => {
       app = await bootLmsRoutes(
         lmsWorld([staffGrant(), namedGrant(capability)]).prisma,

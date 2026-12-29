@@ -150,7 +150,7 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
   // The draft source is still unbound, so publish cannot complete for anyone;
   // the verdict refuses on the answer asked for here (publish service spec).
   it.each([true, false])(
-    'FR-073 AS-R7-AC1: publish asks the capability for the staff member (held: %s)',
+    'FR-073 AS-R9-AC1: publish asks the capability for the staff member (held: %s)',
     async (held) => {
       const holds = jest.spyOn(NamedLmsQuizJourneyGrants.prototype, 'holds');
       const grants = held ? [member, named('lms.quiz.publish')] : [member];
@@ -178,7 +178,7 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
     },
   );
 
-  it('FR-073 AS-R7-AC1: reconcile admits its named holder and refuses without it', async () => {
+  it('FR-073 AS-R9-AC1: reconcile admits its named holder and refuses without it', async () => {
     const send = async (grants: Record<string, unknown>[]) => {
       const app = await boot(world(grants).prisma);
       const res = await request(app.getHttpServer())

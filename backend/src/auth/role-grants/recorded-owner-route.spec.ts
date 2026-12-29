@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-071a: the owner path runs only where the role gate would refuse,
+ * Feature 30 FR-075a: the owner path runs only where the role gate would refuse,
  * so a caller whose label already authorises the route is decided exactly as
  * before, the recorded owner included.
  */
@@ -67,7 +67,7 @@ function world(
   };
 }
 
-describe('FR-071a the owner path runs only at a role refusal', () => {
+describe('FR-075a the owner path runs only at a role refusal', () => {
   it('keeps the school scope of a recorded owner whose label authorises the route', async () => {
     const w = world([{ role: 'owner', organization_id: SCHOOL }]);
     await expect(w.guard.canActivate(w.context)).resolves.toBe(true);

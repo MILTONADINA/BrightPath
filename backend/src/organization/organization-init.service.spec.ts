@@ -81,7 +81,7 @@ describe('OrganizationInitService — /organization/initialize authorization', (
         findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
         findFirst: jest.fn(),
       },
-      // FR-071: the founder's actor row, read before it is written.
+      // FR-075: the founder's actor row, read before it is written.
       public_users: { findFirst: jest.fn(), createMany: jest.fn() },
       onboarding_state: {
         findFirst: jest.fn().mockResolvedValue(null),

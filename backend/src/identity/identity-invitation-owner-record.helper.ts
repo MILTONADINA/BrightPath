@@ -26,7 +26,7 @@ type OwnerRecordTx = Pick<
 >;
 
 /**
- * Feature 30 FR-071: inside the acceptance transaction. The person accepting a
+ * Feature 30 FR-075: inside the acceptance transaction. The person accepting a
  * school-administrator invitation is the owner of record only when the
  * invitation's contact is the one the tenant was provisioned for, and only
  * while the tenant has no record at all. Insert-or-nothing: a lost race must

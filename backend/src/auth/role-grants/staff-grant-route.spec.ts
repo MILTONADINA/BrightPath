@@ -103,7 +103,7 @@ function world(options: World = {}) {
 const REFUSED = { response: { code: 'OPERATION.NOT_PERMITTED' } };
 const DECLARED = { response: { message: 'declared refusal' } };
 
-describe('FR-073 AS-R7-AC2 staff grant admission at the role refusal', () => {
+describe('FR-073 AS-R9-AC2 staff grant admission at the role refusal', () => {
   it('admits a staff member on a declared route with that one school and no role', async () => {
     const w = world();
     await expect(w.run()).resolves.toBe(true);

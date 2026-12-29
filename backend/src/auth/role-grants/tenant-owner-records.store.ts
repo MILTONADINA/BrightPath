@@ -6,7 +6,7 @@ import type {
 } from './authority-source.ports';
 
 /**
- * Feature 30 FR-070: the live owner record of the asked tenant. The tenant
+ * Feature 30 FR-074: the live owner record of the asked tenant. The tenant
  * predicate is the only isolation here: the backend bypasses RLS. The record
  * is written once and never changed, so it is read outside the caller's
  * transaction.

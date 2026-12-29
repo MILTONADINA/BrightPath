@@ -209,7 +209,7 @@ export class RolesGuard implements CanActivate {
     // client-supplied value.
     const tenantId = jwtTenantId;
 
-    // Asked only where the role gate would refuse (feature 30 FR-071a); every
+    // Asked only where the role gate would refuse (feature 30 FR-075a); every
     // check above still applies.
     const admittedOtherwise = () =>
       admitOnRoleRefusal(

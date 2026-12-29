@@ -9,7 +9,7 @@ import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
 export const RECORDED_TENANT_OWNER_ROUTE = 'recordedTenantOwnerRoute';
 
 /**
- * Feature 30 FR-071a: the live recorded owner needs no role label on this route.
+ * Feature 30 FR-075a: the live recorded owner needs no role label on this route.
  * The route's capability check and its step-up still decide the act.
  */
 export const AdmitsRecordedTenantOwner = () =>

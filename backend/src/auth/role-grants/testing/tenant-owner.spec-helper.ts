@@ -1,5 +1,5 @@
 /**
- * TEST support for the tenant owner record (feature 30 FR-070 / FR-071): the
+ * TEST support for the tenant owner record (feature 30 FR-074 / FR-075): the
  * replayed migration chain and the real sign-up service over it. Excluded from
  * the production build (tsconfig.build.json: src/** /testing/**).
  */
@@ -80,6 +80,19 @@ export async function signUp(
     tenantId: made.tenant_id,
     organizationId: made.organization_id,
   };
+}
+
+/** Stored role labels of a tenant member, one row each. */
+export async function seedRoleLabels(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  labels: readonly string[],
+): Promise<void> {
+  for (const role of labels)
+    await prisma.user_roles.create({
+      data: { user_id: userId, tenant_id: tenantId, role },
+    });
 }
 
 export interface OwnerRow {

@@ -8,7 +8,6 @@ import {
 } from './role-grant-module-adapters';
 import {
   NoOperatorRoster,
-  NoSchoolNominations,
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
   SCHOOL_NOMINATION_SOURCE,
@@ -18,6 +17,7 @@ import {
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
+import { SchoolApproverNominationSource } from './school-approver-nomination.source';
 import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
 import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
 
@@ -30,8 +30,12 @@ import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,
     // Feature 30 FR-046: each port refuses until its record owner binds it.
-    { provide: SCHOOL_NOMINATION_SOURCE, useClass: NoSchoolNominations },
-    // FR-070: the live owner record of the asked tenant.
+    // FR-070: school-named capabilities read the stored approver nominations.
+    {
+      provide: SCHOOL_NOMINATION_SOURCE,
+      useClass: SchoolApproverNominationSource,
+    },
+    // FR-074: the live owner record of the asked tenant.
     { provide: TENANT_OWNER_RECORD_SOURCE, useClass: PrismaTenantOwnerRecords },
     // FR-049: admits only an elevation of the acting session; no owner record,
     // no authority.

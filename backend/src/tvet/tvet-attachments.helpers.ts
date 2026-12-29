@@ -46,12 +46,11 @@ export async function assertAttachmentInTenant(
 /**
  * Caller is a "student-only" identity (no staff role) when every attached role
  * sits at or below the end-user tier (LEARNER_ROLES: parent, student).
- * Staff roles are outside that set and bypass the self-check. An empty role
- * set is treated as NOT student-only so we never restrict an un-roled service
- * caller. Mirrors ParentChildGuard.isParentOrStudentOnly / validateParentChildAccess.
+ * Staff roles are outside that set and bypass the self-check. No role is not
+ * staff (FR-009.a), so it is held to the self-check too. Mirrors
+ * ParentChildGuard / validateParentChildAccess.
  */
 export function isStudentOnlyCaller(userRoles: string[]): boolean {
-  if (userRoles.length === 0) return false;
   return userRoles.every((role) => LEARNER_ROLES.has(role));
 }
 

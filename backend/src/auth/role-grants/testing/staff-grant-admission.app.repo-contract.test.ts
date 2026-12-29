@@ -195,7 +195,7 @@ const lateness = (sub: string) => {
   );
 };
 
-describe('FR-073 AS-R7-AC1 through the whole application', () => {
+describe('FR-073 AS-R9-AC1 through the whole application', () => {
   it('holds grants only', async () => {
     await expect(
       prisma.user_roles.count({ where: { user_id: { in: [holder, bare] } } }),

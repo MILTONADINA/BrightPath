@@ -1,0 +1,134 @@
+{
+  "report": "/Users/milton/Projects/BrightPath-runtime/work/merge-receipts/review-staff-permission-control-plane-d3929685c8.json",
+  "head": "d3929685c860cc69889cafb776b6d4eb2d1e0ce6",
+  "branch": "feature/q-staff-permission-sources-20261223",
+  "judged_in": "/Users/milton/Projects/BrightPath-runtime/work/w-review-staff-permission-1223",
+  "method": "Reading only: no test, gate or checker was run. The reviewer wrote none of this work. The allowlist and check script were not edited.",
+  "part_1": {
+    "platform_operator_roster_marks": {
+      "verdict": "SAFE TO ALLOWLIST",
+      "rows": "One row per signed platform-operator roster order a write path has verified: sequence (bigint primary key), digest (sha256 of the signed payload), recorded_at. The highest row is the mark.",
+      "why_no_tenant_id": "The roster is one deployment-wide platform authority document. A row names no tenant, school or person.",
+      "readers_and_writers": [
+        "backend/src/auth/role-grants/operator-roster-mark.store.ts (the only Prisma access: read; raise under an advisory lock in one transaction)",
+        "backend/src/auth/role-grants/authority-source.operator.helper.ts (orderMark, the only caller of the store)",
+        "backend/src/auth/role-grants/authority-source.resolver.ts (operatorRefusal for every operator-held capability, reached from the cohort-profile and tenancy-lifecycle grant adapters and ManifestTransitionAuthority)"
+      ],
+      "who_is_admitted": "Read and raise both come after a signature check: the roster must verify against the installed boot policy (owner approver key, this deployment target, inside its window) and name the caller in some entry (FR-067). Only a write path raises, at most 1000 above the mark. Raising needs no operator grant or step-up, by design: the value written is the signed one and no caller chooses it. The shipped module binds OPERATOR_ROSTER_SOURCE to NoOperatorRoster (role-grants.module.ts:41), so today no path reaches the table at all.",
+      "row_security_and_grants": "Migration 20261223014000: row security enabled, deny-all policy for anon and authenticated; all revoked from PUBLIC, anon, authenticated and service_role, then SELECT and INSERT to service_role only; triggers refuse update, delete and truncate for every role.",
+      "reachable_by_tenant_admin_or_anonymous": "No. No route returns a row. An authenticated person the roster does not name is refused before the table is read or written. An unauthenticated caller is refused by SupabaseGuard.",
+      "scope_server_derived": "Yes. There is no scope column; both values come from the verified signed document, never from a request."
+    },
+    "platform_operator_drafts": {
+      "verdict": "SAFE TO ALLOWLIST",
+      "rows": "Who drafted exactly what: kind (LOCALE_EVIDENCE, SIGNAL_INVENTORY, RELEASE_MANIFEST), content_digest, content (the approval request without its intent id, or the manifest bytes), drafted_by (the operator's person id), intent_id, request_digest, created_at.",
+      "why_no_tenant_id": "Platform release-control artefacts, not school records. A manifest may name cohort tenants as targeting data, as release_profile_manifests does. drafted_by is the only personal data.",
+      "readers_and_writers": [
+        "backend/src/cohort-profiles/operator-drafts.service.ts (writes: submit, with the control audit row in the same transaction; reads: replay by intent_id, drafterFor)",
+        "backend/src/auth/role-grants/manifest-transition-authority.ts (reads: drafterOf)",
+        "write routes (operator-drafts.controller.ts): POST profile/locales/:locale/evidence-submissions, POST ops/signal-inventory-drafts, POST control/manifest-drafts",
+        "routes that cause a read: the locale admission, signal inventory approval and manifest admission routes (cohort-profiles-access.service.ts:77) and POST control/manifests/:id/transitions (release-control.controller.ts:105)"
+      ],
+      "who_is_admitted": "A write needs, in order: SupabaseGuard; no impersonation; the operator's capability from the signed roster with a live tenant-less operator profile; a fresh platform step-up, which requires a stored live platform-operator grant. No role label admits. With NoOperatorRoster bound, every draft write is refused today.",
+      "row_security_and_grants": "Migration 20261223030000: the same as the marks table (row security, deny-all for anon and authenticated, service_role SELECT and INSERT only, update, delete and truncate refused by triggers).",
+      "reachable_by_tenant_admin_or_anonymous": "No write and no disclosure. One thing the approver should know: on the four approval and transition routes the drafter lookup runs BEFORE the grant check, so any signed-in person (a school administrator too) causes a query keyed by content or a manifest id they supply. The answer is the same PROFILE.CAPABILITY.NOT_GRANTED whether or not a row exists, and nothing is written. Unauthenticated callers are refused first.",
+      "scope_server_derived": "Yes. drafted_by is the verified principal, kind is fixed by the route, the digest is computed by the server. intent_id is the client's idempotency key; another person's intent is a conflict and is only reached after authorization."
+    },
+    "proposed_contract_texts": {
+      "note": "Proposals for the approver. Nothing was written to the repository. The reviewedBy evidence path must point at wherever this review is recorded under docs/evidence.",
+      "platform_operator_roster_marks": {
+        "entry": {
+          "table": "platform_operator_roster_marks",
+          "scopeClass": "CONTROL_PLANE",
+          "contract": "features/feature-30-principal-capabilities.md#call-sites-durable-roster-order-and-drafters-fr-055-to-fr-059",
+          "reviewedBy": "independent verifier, not the author (<docs/evidence path of this review>)",
+          "reviewedOn": "2026-12-23"
+        },
+        "contract_text": "Control plane, owner platform operator authority. Holds only the order and digest of verified signed platform-operator rosters; no tenant, school, person or secret. Written only by PrismaOperatorRosterMark.raise, reached only through operatorRefusal after the roster signature, deployment target and validity window verify and the roster names the caller, on a write path, at most 1000 above the mark. Read only by the same check. Append-only for every role. Backend service_role SELECT and INSERT; anon and authenticated have no grant and a deny-all policy. No route serves a row. No caller, header or body supplies either value.",
+        "allowlist_reason": "Feature 30 FR-056 append-only order and digest of verified signed platform-operator rosters; no tenant data; written only after signature verification; service_role SELECT/INSERT only, deny-direct (20261223014000)."
+      },
+      "platform_operator_drafts": {
+        "entry": {
+          "table": "platform_operator_drafts",
+          "scopeClass": "CONTROL_PLANE",
+          "contract": "features/feature-30-principal-capabilities.md#owner-view-operator-step-up-drafter-records-and-roster-rules-fr-060-to-fr-068",
+          "reviewedBy": "independent verifier, not the author (<docs/evidence path of this review>)",
+          "reviewedOn": "2026-12-23"
+        },
+        "contract_text": "Control plane, owner platform operator authority. Holds the separation-of-duty evidence of who drafted the exact locale evidence, signal inventory or release manifest a platform approval takes; platform artefacts only, no tenant-owned record; drafted_by is the operator's person id. Written only by OperatorDraftsService.submit, after the signed-roster operator capability and a platform step-up backed by a live platform-operator grant, never while impersonating. Read by OperatorDraftsService (intent replay, drafter lookup) and ManifestTransitionAuthority (drafter of a manifest). The drafter lookup may run before the grant check; it returns nothing to the caller and the refusal is identical whether a row exists. Append-only for every role. Backend service_role SELECT and INSERT; anon and authenticated have no grant and a deny-all policy. No route returns content. drafted_by, kind and digest are server-derived.",
+        "allowlist_reason": "Feature 30 FR-062 append-only drafter records for platform approvals (locale evidence, signal inventory, release manifest); no tenant data; operator-only writes; service_role SELECT/INSERT only, deny-direct (20261223030000)."
+      },
+      "allowlist_class": "PLATFORM_CONTROL_PLANE for both"
+    }
+  },
+  "part_2": {
+    "verdict": "FIX",
+    "entries": [
+      {
+        "id": "profile.locale.evidence_submit",
+        "binding": "POST /api/v1/profile/locales/:locale/evidence-submissions",
+        "catalogue": "operation_class BUSINESS_HTTP, authentication_class CONTROL_PLANE, scope PUBLICATION, requirement BP-BLUEPRINT-0024-001",
+        "census": "two-actor (first actor's half)",
+        "true_to_code": true,
+        "enabled_for_release": "No: its requirement is on no list A."
+      },
+      {
+        "id": "operations.signal_inventory.draft",
+        "binding": "POST /api/v1/ops/signal-inventory-drafts",
+        "catalogue": "BUSINESS_HTTP, CONTROL_PLANE, PUBLICATION, requirement BP-OPS-SIGNAL-001",
+        "census": "two-actor (first actor's half)",
+        "true_to_code": true,
+        "enabled_for_release": "The row itself enables nothing, but its requirement is on list A (see F1)."
+      },
+      {
+        "id": "release.manifest.draft",
+        "binding": "POST /api/v1/control/manifest-drafts",
+        "catalogue": "BUSINESS_HTTP, CONTROL_PLANE, PUBLICATION, requirement BP-RELEASE-TRUST-001",
+        "census": "two-actor (first actor's half)",
+        "true_to_code": true,
+        "enabled_for_release": "No: its requirement is on no list A."
+      }
+    ],
+    "what_the_code_enforces": "The listed gates hold: the operator capability (signed roster), the platform step-up (which needs the browser session, so bff-intake holds in effect), intent idempotency, and manifest admission in a release-restricted runtime. The census is true: a drafter cannot admit or approve their own content (requireApproval and DRAFTER_CANNOT_APPROVE), and cannot transition a manifest they drafted or admitted (manifest-transition-authority.ts; the draft digest and the stored manifest digest are both sha256 of the same bytes). None of the three has a boot rule, and no release document in the repository names these ids. The G5.5 counts and FR-007 pins move for these three only."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "part": 2,
+      "severity": "MEDIUM; not exploitable today, so a ledger row under the dev findings rule",
+      "finding": "operations.signal_inventory.draft carries requirement BP-OPS-SIGNAL-001, which is in LIST_A_OPERATION_IDS (first-school-role.catalogue.ts:77). deploy/selfhost/practice/practice-root-core.cjs:113-116 enables every catalogue row whose requirement is on list A, so this write route joins the signed practice release root, and any list built the same way. The brief requires the three rows to be disabled; the approver rows avoided list A for this reason. The other two rows are not affected. The route still refuses everyone: NoOperatorRoster is bound.",
+      "where": "backend/src/release-catalogue/release-catalogue.entries.ts (the operations.signal_inventory.draft row) and backend/src/release-catalogue/fragments/authority-sources.entries.ts",
+      "fix": "Give the row a requirement id that is on no release list, in both files, or have the list-A builder leave it out."
+    },
+    {
+      "id": "F2",
+      "part": 1,
+      "severity": "ledger",
+      "finding": "The header of 20261223030000_platform_operator_drafts.sql says the table's only user is the cohort-profiles drafts service. manifest-transition-authority.ts reads it too. The contract must name both (the proposal does)."
+    },
+    {
+      "id": "F3",
+      "part": 1,
+      "severity": "ledger",
+      "finding": "Drafter lookups run before authorization on the approval and transition routes. No data leaves; moving the grant check first would stop outsiders causing control-plane reads."
+    },
+    {
+      "id": "F4",
+      "part": 1,
+      "severity": "ledger",
+      "finding": "platform_operator_drafts keeps drafted_by with no retention or erasure rule (append-only)."
+    },
+    {
+      "id": "F5",
+      "part": 2,
+      "severity": "ledger",
+      "finding": "The join commit says the census specs on this head are short by the three approver naming routes until the approver grants join lands; this head is not green on them by itself."
+    }
+  ],
+  "could_not_determine": [
+    "Nothing was executed: row security, grants and triggers were read from the migrations, not observed on a database.",
+    "Which database role the deployed backend connects as; the triggers refuse update, delete and truncate whatever the grants.",
+    "What a future owner-signed production profile lists; only the practice root builder in the repository was checked.",
+    "The allowlist size and hash pins were not computed; that is the approver's edit."
+  ]
+}

@@ -3,6 +3,7 @@
 ## RESTART 2026-12-29 (read first; where anything below or in a brief differs, this section wins)
 
 - Every session is Sonnet 5.6 at MEDIUM effort.
+- NEVER pick or write a new INV clause id yourself: use the id your brief gives. If it gives none, write `clause id needed` with the file in your report, finish the rest and stop that part.
 - `dev` is `76dd5762a5` (2:31 PM CST; `663dc5a435` before that). Fetch and use the current head. This replaces every older "current dev head" below. A brief that pins its own base branch and head keeps them.
 - The repository is PUBLIC: no secret, key, token, password, personal data or `.env` content goes into any commit, report or log.
 - CI runs on GitHub-hosted runners.

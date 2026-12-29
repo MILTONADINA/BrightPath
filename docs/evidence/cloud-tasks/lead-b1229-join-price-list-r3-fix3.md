@@ -13,4 +13,4 @@ Its verdict is ACCEPT but it does not merge cleanly into `dev`. Join it, nothing
 Report `docs/evidence/cloud-reports/b1229-join-price-list-r3-fix3-report.json`: verdict, head, `product_files_that_conflicted` (with what you chose), checks,
 `not_done`. Your final message is one line starting with DONE or PARTIAL.
 
-Migration numbers are the CTO's; yours, in this order, are `20261223231700`, `20261223231800`, `20261223231900`, `20261223232000`, `20261223232100`, `20261223232200`, `20261223232300`, `20261223232400`; use no other. This branch adds 8 migration(s).
+Migration numbers are the CTO's; yours, in this order, are `20261223231700`, `20261223231800`, `20261223231900`, `20261223232000`, `20261223232100`, `20261223232200`, `20261223232300`, `20261223232400`; use no other (this branch adds 8).

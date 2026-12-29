@@ -9,4 +9,4 @@ Repair EVERY HIGH and MEDIUM finding of the verdict on `origin/feature/cloud-ver
 spec row first, then a failing test, then the fix. Run the piece's specs, the type check, `[36]` `[43]` `[44]` and both required checks.
 Report `docs/evidence/cloud-reports/b1229-fix-platform-payments-egress-fix-fix1-report.json`. Your final message is one line starting with DONE or PARTIAL.
 
-Migration numbers are the CTO's; yours, in this order, are `20261223232800`, `20261223232900`, `20261223233000`, `20261223233100`, `20261223233200`, `20261223233300`, `20261223233400`, `20261223233500`, `20261223233600`, `20261223233700`, `20261223233800`, `20261223233900`, `20261223234000`, `20261223234100`, `20261223234200`, `20261223234300`, `20261223234400`, `20261223234500`; use no other. This branch adds 17 migration(s).
+Migration numbers are the CTO's; yours, in this order, are `20261223232800`; use no other (one spare for a new migration; rename none of the old ones, the join does that).

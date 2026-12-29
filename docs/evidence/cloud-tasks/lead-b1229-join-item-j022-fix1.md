@@ -13,4 +13,4 @@ Its verdict is ACCEPT but it does not merge cleanly into `dev`. Join it, nothing
 Report `docs/evidence/cloud-reports/b1229-join-item-j022-fix1-report.json`: verdict, head, `product_files_that_conflicted` (with what you chose), checks,
 `not_done`. Your final message is one line starting with DONE or PARTIAL.
 
-Migration numbers are the CTO's; yours, in this order, are `20261223232500`; use no other. This branch adds 1 migration(s).
+Migration numbers are the CTO's; yours, in this order, are `20261223232500`; use no other (this branch adds 1).

@@ -1,0 +1,49 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The diff only. P6 51 is NOT finished: the builder reports PARTIAL and this verdict does not change that.",
+  "date": "2026-12-29",
+  "head": "1fe4f6ac854585cedc91783a2dfe97b1bad0a5d9",
+  "diff": "origin/dev...HEAD (merge base 76dd5762a5). dev was 58f36fce26 at the end of this check; git merge-tree of HEAD with it reports no conflict.",
+  "criteria": [
+    "HOLDS - merges: 6249ea8c78 (parents df9f0c14a7, 663dc5a435) and 62d7885b61 (parents 5471bd501b, 76dd5762a5) are plain two-parent merges; only the report file differs between 62d7885b61 and HEAD.",
+    "HOLDS - SEC-028 aliases (backend/src/common/errors/error-contract.registry.ts:337-342; the builder report cites 331-336): all four resolve to fail_safe rows of the same status; retryability never, client_transition unavailable and reconciliation read_status_by_intent equal the unregistered fallback (backend/src/common/filters/error-envelope.helper.ts, errorContractFields); message_key changes.",
+    "HOLDS - SEC-028 detail filtering: the only throw sites found for the four codes are backend/src/auth/mfa-policy.guard.ts:169,191 and backend/src/auth/must-change-password.guard.ts:84,102, which send no details; backend/src/auth/principal-capabilities.guard.ts:119 answers ACCESS_AUTHORITY_DENIED for an internal MFA_REQUIRED reason. Neither guard file is changed, so no admission decision changes.",
+    "HOLDS - SEC-105 (backend/src/auth-ceremonies/ceremony-lifetimes.config.ts:60-61,120-121): values above 10000 and 100000 refuse the configuration by variable name, with no clamp. Refusal only; nothing is newly accepted. Behaviour change for a deployment configured above either value, as the builder report states.",
+    "HOLDS - SEC-120 (backend/src/common/session-custody/login-ceiling-lift.helper.ts:45-76): the lift now happens in a subset of the cases it happened on dev. The only production caller is backend/src/auth/web-ceremonies/web-ceremonies.runtime.ts:179. The cross-tenant EXISTS over auth.users returns one boolean that is not sent to the client. The columns used (deleted_at) are already read by dev runtime queries, e.g. backend/src/auth/web-ceremonies/recovery-ceremony.helper.ts:122. The query was proved on PGlite, not on the applied database.",
+    "HOLDS - tenant, school, permission, sign-in: no query predicate on tenant or school data, guard, role, capability, catalogue row, migration or route changes. No money code changes.",
+    "HOLDS - builder spec_map: the three spec tests give the reported green counts (4, 2, 7). The reported red lines were not re-observed.",
+    "HOLDS - builder checks: tsc, [36], [43], [44], unbounded_queries and god_files reproduced on HEAD.",
+    "HOLDS - builder join_steps: git merge-tree with origin/feature/p6-51-defense-findings-20261223 (718c2a2752) conflicts in backend/operation-catalogue.json and docs/evidence/cloud-item-p6-51-report.json as stated; no feature/cloud-verify-* report for p6-51 existed on origin before this one; the Mac report lists SEC-105 as blocked on values and SEC-120 as not taken.",
+    "NOT CHECKED - builder items 'open_after_this_piece' and the 'already on base' entries of the 12-23 report.",
+    "SIX POINTS, P6 51: not met. Point 1 is not held for any finding (SEC-028 uses a probe controller; SEC-105 and SEC-120 have no HTTP test). The diff adds no route, admitted holder or screen, so there is no admitting case with access_grants to judge and points 2 to 6 are not demonstrated. The builder report says the same."
+  ],
+  "findings": [],
+  "checks": {
+    "global-guard-error-codes.SEC-028.http.spec.ts": "Tests:       4 passed, 4 total",
+    "ceremony-source-global-ceilings.SEC-105.spec.ts": "Tests:       2 passed, 2 total",
+    "login-ceiling-lift.SEC-120.spec.ts": "Tests:       7 passed, 7 total",
+    "b76-patrol-count-ceilings.spec.ts (INV-SEC-232)": "Tests:       7 passed, 7 total",
+    "recovery-lifts-login-ceiling.spec.ts (INV-SEC-252)": "Tests:       3 passed, 3 total",
+    "error-contract-rows.spec.ts (feature 25 FR-002)": "Tests:       13 passed, 13 total",
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+    "[36]": "PASS: classifier selftest and portal tree check, exit 0 (last line: PASS: 671 Flutter test files - 0 orphans)",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8708 files; PASS",
+    "[44]": "check-behavioural-proofs: PASS; check-cross-surface-source-proofs: PASS",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "SEC-120, low: the SQL fold in login-ceiling-lift.helper.ts:45-48 is not identical to backend/src/common/session-custody/budget-identifier.helper.ts (trim set, lower-casing). Where they differ the result is at worst the dev behaviour.",
+    "SEC-120, owner question: any other account that is not deleted counts as sharing, including an unconfirmed or banned one, and then the owner's recovery no longer lifts the ceiling. Confirm that this is wanted.",
+    "INV-SEC-252 says recovery completion keeps lifting the account ceiling; the code now has an exception. The builder's owner_must_add line for that clause is needed at join.",
+    "INV-SEC-232 names a shared ceiling map (backend/src/auth/web-ceremonies/ceremony-bounds.config.ts); the SEC-105 maxima are local constants in the native reader. Reconcile when the owner gives the values.",
+    "SEC-120: each completed password recovery scans auth.users once, with no index.",
+    "Join: regenerate scripts/masterpiece/reachable_files.json for the new files, as the builder report says."
+  ],
+  "not_done": [
+    "No mutation or probe (owner order), so the red lines of the builder report are not independently proved.",
+    "No Docker, identity provider, browser or database-backed run.",
+    "Checks ran on 1fe4f6ac85, not on a tree merged with dev 58f36fce26.",
+    "Other suites were not run."
+  ]
+}

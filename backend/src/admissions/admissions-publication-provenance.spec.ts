@@ -137,39 +137,20 @@ describe.each(KINDS)('%s typed evidence columns (FR-022)', (kind) => {
   });
 });
 
-it('compares JSONB by fields, not object key order, without equating unknown history to clear evidence', () => {
+it('compares each evidence column in order, without equating unknown history to clear evidence', () => {
   const dto = command('EXPIRY');
   const data = provenanceData(dto);
-  const e = dto.evidence_provenance[0];
-  const row = {
-    ...data,
-    evidence_provenance: [
-      {
-        recorded_at: e.recorded_at,
-        recorded_by: e.recorded_by,
-        source_ref: e.source_ref,
-        reference: e.reference,
-      },
-    ],
-  };
-  expect(sameProvenance(row, dto)).toBe(true);
-  expect(sameProvenance({ ...data, evidence_provenance: null }, dto)).toBe(
-    false,
-  );
-  expect(sameProvenance({ ...data, evidence_provenance: [] }, dto)).toBe(false);
-  expect(sameProvenance({ ...data, evidence_provenance: [null] }, dto)).toBe(
-    false,
-  );
-  expect(sameProvenance({ ...data, evidence_provenance: [[]] }, dto)).toBe(
-    false,
-  );
-  expect(
-    sameProvenance(
-      { ...data, evidence_provenance: [{ ...e, extra: 'not-signed' }] },
-      dto,
-    ),
-  ).toBe(false);
-  expect(sameProvenance({ ...data, effective_from: null }, dto)).toBe(false);
+  expect(sameProvenance(data, dto)).toBe(true);
+  for (const delta of [
+    { evidence_references: ['another-approval'] },
+    { evidence_source_refs: ['another-source'] },
+    { evidence_recorded_by: ['30000000-0000-4000-8000-000000000009'] },
+    { evidence_recorded_at: [new Date('2026-12-19T00:00:00.000Z')] },
+    { evidence_references: [] },
+    { evidence_source_refs: [...data.evidence_source_refs, 'not-signed'] },
+    { effective_from: null },
+  ])
+    expect(sameProvenance({ ...data, ...delta }, dto)).toBe(false);
   expect(
     validProvenance({ ...dto, evidence_provenance: JSON.parse('[null]') }),
   ).toBe(false);

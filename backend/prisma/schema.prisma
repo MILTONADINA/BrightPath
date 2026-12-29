@@ -11665,7 +11665,10 @@ model admission_policy_versions {
   reason                    String?                      @db.VarChar(2000)
   effective_from            DateTime?                    @db.Timestamptz(6)
   effective_to              DateTime?                    @db.Timestamptz(6)
-  evidence_provenance       Json?
+  evidence_references  String[]   @default([]) @db.VarChar(240)
+  evidence_source_refs String[]   @default([]) @db.VarChar(240)
+  evidence_recorded_by String[]   @default([]) @db.Uuid
+  evidence_recorded_at DateTime[] @default([]) @db.Timestamptz(3)
   signed_by                 String?                      @db.Uuid
   grant_id                  String?                      @db.Uuid
   signoff_ref               String?                      @db.VarChar(240)
@@ -11785,7 +11788,10 @@ model admission_expiry_policy_versions {
   reason              String?  @db.VarChar(2000)
   effective_from      DateTime? @db.Timestamptz(6)
   effective_to        DateTime? @db.Timestamptz(6)
-  evidence_provenance Json?
+  evidence_references  String[]   @default([]) @db.VarChar(240)
+  evidence_source_refs String[]   @default([]) @db.VarChar(240)
+  evidence_recorded_by String[]   @default([]) @db.Uuid
+  evidence_recorded_at DateTime[] @default([]) @db.Timestamptz(3)
   signed_by           String?  @db.Uuid
   grant_id            String?  @db.Uuid
   signoff_ref         String?  @db.VarChar(240)
@@ -11875,7 +11881,10 @@ model admission_capacity_versions {
   reason          String?  @db.VarChar(2000)
   effective_from  DateTime? @db.Timestamptz(6)
   effective_to    DateTime? @db.Timestamptz(6)
-  evidence_provenance Json?
+  evidence_references  String[]   @default([]) @db.VarChar(240)
+  evidence_source_refs String[]   @default([]) @db.VarChar(240)
+  evidence_recorded_by String[]   @default([]) @db.Uuid
+  evidence_recorded_at DateTime[] @default([]) @db.Timestamptz(3)
   signed_by       String?  @db.Uuid
   grant_id        String?  @db.Uuid
   signoff_ref     String?  @db.VarChar(240)

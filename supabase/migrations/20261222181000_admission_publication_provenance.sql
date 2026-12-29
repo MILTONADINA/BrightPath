@@ -2,47 +2,60 @@
 -- Existing historical rows are untouched. These nullable columns do not assert
 -- that an older publication had a recorded reason, window or evidence source.
 -- No policy values, appointments, retroactive evaluation or scheduling is seeded.
+-- Evidence is one typed list per field, matched position by position in the
+-- signed order (feature 14 FR-008); a historical row holds four empty lists.
 BEGIN;
 ALTER TABLE public.admission_policy_versions
   ADD COLUMN reason varchar(2000), ADD COLUMN effective_from timestamptz,
-  ADD COLUMN effective_to timestamptz, ADD COLUMN evidence_provenance jsonb;
+  ADD COLUMN effective_to timestamptz,
+  ADD COLUMN evidence_references varchar(240)[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_source_refs varchar(240)[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_recorded_by uuid[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_recorded_at timestamptz(3)[] NOT NULL DEFAULT '{}';
 ALTER TABLE public.admission_expiry_policy_versions
   ADD COLUMN reason varchar(2000), ADD COLUMN effective_from timestamptz,
-  ADD COLUMN effective_to timestamptz, ADD COLUMN evidence_provenance jsonb;
+  ADD COLUMN effective_to timestamptz,
+  ADD COLUMN evidence_references varchar(240)[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_source_refs varchar(240)[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_recorded_by uuid[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_recorded_at timestamptz(3)[] NOT NULL DEFAULT '{}';
 ALTER TABLE public.admission_capacity_versions
   ADD COLUMN reason varchar(2000), ADD COLUMN effective_from timestamptz,
-  ADD COLUMN effective_to timestamptz, ADD COLUMN evidence_provenance jsonb;
+  ADD COLUMN effective_to timestamptz,
+  ADD COLUMN evidence_references varchar(240)[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_source_refs varchar(240)[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_recorded_by uuid[] NOT NULL DEFAULT '{}',
+  ADD COLUMN evidence_recorded_at timestamptz(3)[] NOT NULL DEFAULT '{}';
 
 CREATE FUNCTION public.admission_publication_provenance_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
-DECLARE evidence jsonb;
+DECLARE items integer;
 BEGIN
   IF NEW.reason IS NULL OR length(btrim(NEW.reason)) = 0
     OR NEW.effective_from IS NULL OR NOT isfinite(NEW.effective_from)
     OR (NEW.effective_to IS NOT NULL AND
-      (NOT isfinite(NEW.effective_to) OR NEW.effective_to <= NEW.effective_from))
-    OR NEW.evidence_provenance IS NULL
-    OR jsonb_typeof(NEW.evidence_provenance) <> 'array' THEN
+      (NOT isfinite(NEW.effective_to) OR NEW.effective_to <= NEW.effective_from)) THEN
     RAISE EXCEPTION 'admission publication requires structured provenance';
   END IF;
-  IF jsonb_array_length(NEW.evidence_provenance) NOT BETWEEN 1 AND 100 THEN
+  items := cardinality(NEW.evidence_references);
+  IF items IS NULL OR items NOT BETWEEN 1 AND 100 THEN
     RAISE EXCEPTION 'admission publication requires recorded evidence';
   END IF;
-  FOR evidence IN SELECT value FROM jsonb_array_elements(NEW.evidence_provenance) LOOP
-    IF jsonb_typeof(evidence) <> 'object'
-      OR (SELECT count(*) FROM jsonb_object_keys(evidence)) <> 4
-      OR jsonb_typeof(evidence->'reference') IS DISTINCT FROM 'string'
-      OR length(btrim(evidence->>'reference')) NOT BETWEEN 1 AND 240
-      OR jsonb_typeof(evidence->'source_ref') IS DISTINCT FROM 'string'
-      OR length(btrim(evidence->>'source_ref')) NOT BETWEEN 1 AND 240
-      OR jsonb_typeof(evidence->'recorded_by') IS DISTINCT FROM 'string'
-      OR (evidence->>'recorded_by') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      OR jsonb_typeof(evidence->'recorded_at') IS DISTINCT FROM 'string'
-      OR (evidence->>'recorded_at') !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
-      OR NOT isfinite((evidence->>'recorded_at')::timestamptz) THEN
-      RAISE EXCEPTION 'admission publication evidence provenance is incomplete';
-    END IF;
-  END LOOP;
+  -- A NULL list or element must refuse, so no comparison here may yield NULL.
+  IF cardinality(NEW.evidence_source_refs) IS DISTINCT FROM items
+    OR cardinality(NEW.evidence_recorded_by) IS DISTINCT FROM items
+    OR cardinality(NEW.evidence_recorded_at) IS DISTINCT FROM items
+    OR array_ndims(NEW.evidence_references) IS DISTINCT FROM 1
+    OR array_ndims(NEW.evidence_source_refs) IS DISTINCT FROM 1
+    OR array_ndims(NEW.evidence_recorded_by) IS DISTINCT FROM 1
+    OR array_ndims(NEW.evidence_recorded_at) IS DISTINCT FROM 1
+    OR EXISTS (SELECT 1 FROM unnest(NEW.evidence_references || NEW.evidence_source_refs) t
+      WHERE t IS NULL OR length(btrim(t)) = 0)
+    OR array_position(NEW.evidence_recorded_by, NULL) IS NOT NULL
+    OR EXISTS (SELECT 1 FROM unnest(NEW.evidence_recorded_at) t
+      WHERE t IS NULL OR NOT isfinite(t)) THEN
+    RAISE EXCEPTION 'admission publication evidence provenance is incomplete';
+  END IF;
   RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public.admission_publication_provenance_guard() FROM PUBLIC, anon, authenticated;

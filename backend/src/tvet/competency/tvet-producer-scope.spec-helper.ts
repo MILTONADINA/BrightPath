@@ -46,7 +46,7 @@ const DDL = [
   scoped('accreditor_vocabulary_versions', ''),
   scoped(
     'competency_rule_versions',
-    ', rule_key text, version_no int, accreditor_ref text, program_id uuid, definition jsonb, approved_by uuid, approved_at timestamptz',
+    ', rule_key text, version_no int, accreditor_ref text, program_id uuid, definition jsonb, approved_by uuid, approved_at timestamptz, certification_rule_version_id uuid, author_id uuid, effective_from timestamptz, effective_until timestamptz, publication_digest text, supersedes uuid',
   ),
   scoped(
     'competency_component_outcomes',
@@ -56,7 +56,11 @@ const DDL = [
   scoped('students', ', profile_id uuid'),
   scoped(
     'competency_outcome_invalidations',
-    ', outcome_id uuid, reason text, invalidated_by uuid',
+    ', outcome_id uuid, reason text, invalidated_by uuid, request_digest text',
+  ),
+  scoped(
+    'competency_invalidation_reviews',
+    ', invalidation_id uuid, request_digest text, created_at timestamptz DEFAULT now()',
   ),
   'CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, school_id uuid, user_id uuid, action text, resource_type text, resource_id uuid, changes jsonb, status text);',
 ].join('\n');
@@ -201,6 +205,7 @@ export function startScopeDatabase() {
       'tvet_producer_reviews',
       'competency_rule_versions',
       'competency_outcome_invalidations',
+      'competency_invalidation_reviews',
       'audit_logs',
     ];
     const rows: unknown[] = [];

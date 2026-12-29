@@ -41,9 +41,8 @@ async function invalidationSource(
   const rows = await tx.$queryRaw<InvalidationSource[]>(Prisma.sql`
     SELECT i.id,i.outcome_id,i.reason,i.invalidated_by,o.rule_version_id,o.student_id,
       s.user_id AS author_id,l.profile_id AS subject_id,
-      EXISTS(SELECT 1 FROM public.audit_logs a WHERE a.tenant_id=i.tenant_id
-        AND a.school_id=i.organization_id AND a.resource_type='competency_invalidation_review'
-        AND a.changes->'evidence'->>'invalidation_id'=i.id::text) AS review_recorded
+      EXISTS(SELECT 1 FROM public.competency_invalidation_reviews v WHERE v.tenant_id=i.tenant_id
+        AND v.organization_id=i.organization_id AND v.invalidation_id=i.id) AS review_recorded
     FROM public.competency_outcome_invalidations i
     JOIN public.competency_component_outcomes o ON o.id=i.outcome_id
       AND o.tenant_id=i.tenant_id AND o.organization_id=i.organization_id
@@ -75,12 +74,13 @@ export async function readInvalidationReview<Tx extends ProducerTx>(
     const reviews = await tx.$queryRaw<
       Array<{ id: string; user_id: string; changes: Prisma.JsonValue }>
     >(Prisma.sql`
-      SELECT id,user_id,changes FROM public.audit_logs
-      WHERE tenant_id=${ctx.tenantId}::uuid AND school_id=${ctx.organizationId}::uuid
-        AND resource_type='competency_invalidation_review'
-        AND changes->'evidence'->>'invalidation_id'=${invalidationId}
-        AND (${beforeId ?? null}::uuid IS NULL OR id<${beforeId ?? null}::uuid)
-      ORDER BY id DESC LIMIT 101`);
+      SELECT a.id,a.user_id,a.changes FROM public.competency_invalidation_reviews v
+      JOIN public.audit_logs a ON a.tenant_id=v.tenant_id AND a.school_id=v.organization_id
+        AND a.resource_type='competency_invalidation_review' AND a.resource_id=v.id
+      WHERE v.tenant_id=${ctx.tenantId}::uuid AND v.organization_id=${ctx.organizationId}::uuid
+        AND v.invalidation_id=${invalidationId}::uuid
+        AND (${beforeId ?? null}::uuid IS NULL OR a.id<${beforeId ?? null}::uuid)
+      ORDER BY a.id DESC LIMIT 101`);
     return {
       invalidation,
       reviews: reviews.slice(0, 100),
@@ -120,9 +120,9 @@ export async function recordInvalidationReview<Tx extends ProducerTx>(
     const prior = await tx.$queryRaw<
       Array<{ request_digest: string }>
     >(Prisma.sql`
-      SELECT changes->'evidence'->>'request_digest' AS request_digest FROM public.audit_logs
-      WHERE tenant_id=${ctx.tenantId}::uuid AND school_id=${ctx.organizationId}::uuid
-        AND resource_type='competency_invalidation_review' AND resource_id=${input.intentId}::uuid`);
+      SELECT request_digest FROM public.competency_invalidation_reviews
+      WHERE tenant_id=${ctx.tenantId}::uuid AND organization_id=${ctx.organizationId}::uuid
+        AND id=${input.intentId}::uuid`);
     if (prior.length) {
       if (prior.length !== 1 || prior[0].request_digest !== digest)
         producerConflict();
@@ -143,6 +143,11 @@ export async function recordInvalidationReview<Tx extends ProducerTx>(
         request_digest: digest,
       },
     );
+    // The link the reads use, written with the audit row in one transaction.
+    await tx.$executeRaw(Prisma.sql`
+      INSERT INTO public.competency_invalidation_reviews(id,tenant_id,organization_id,invalidation_id,request_digest)
+      VALUES(${input.intentId}::uuid,${ctx.tenantId}::uuid,${ctx.organizationId}::uuid,
+        ${source.id}::uuid,${digest})`);
     return { id: input.intentId, invalidation_id: source.id };
   });
 }

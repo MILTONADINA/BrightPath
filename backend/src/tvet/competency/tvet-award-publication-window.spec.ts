@@ -11,20 +11,17 @@ describe('J160 new award evaluations respect publication windows; history stays 
   beforeEach(() => jest.useFakeTimers().setSystemTime(at));
   afterEach(() => jest.useRealTimers());
   it.each([
-    { effective_from: '2026-12-23T00:00:00Z', effective_until: null },
-    {
-      effective_from: '2026-12-01T00:00:00Z',
-      effective_until: at.toISOString(),
-    },
-    { effective_from: 'invalid', effective_until: null },
+    { effective_from: new Date('2026-12-23T00:00:00Z'), effective_until: null },
+    { effective_from: new Date('2026-12-01T00:00:00Z'), effective_until: at },
   ])(
     'refuses the selected publication outside its window %j',
-    async (publication) => {
+    async (window) => {
       const prisma = makeTvetPrisma();
       prisma.competency_rule_versions.findFirst.mockResolvedValue({
         id: 'rule-1',
         version_no: 1,
-        definition: tvetRuleDefinition({ publication }),
+        definition: tvetRuleDefinition(),
+        ...window,
       });
       await expect(
         loadTvetAwardRule(prisma, school, 'programme-1'),
@@ -38,12 +35,9 @@ describe('J160 new award evaluations respect publication windows; history stays 
     prisma.competency_rule_versions.findFirst.mockResolvedValue({
       id: 'rule-1',
       version_no: 1,
-      definition: tvetRuleDefinition({
-        publication: {
-          effective_from: at.toISOString(),
-          effective_until: null,
-        },
-      }),
+      definition: tvetRuleDefinition(),
+      effective_from: at,
+      effective_until: null,
     });
     await expect(
       loadTvetAwardRule(prisma, school, 'programme-1'),

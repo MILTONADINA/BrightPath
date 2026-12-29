@@ -27,6 +27,11 @@ export interface RulePublicationHistoryRow {
   definition: Prisma.JsonValue;
   approved_by: string | null;
   approved_at: Date | null;
+  certification_rule_version_id: string | null;
+  author_id: string | null;
+  effective_from: Date | null;
+  effective_until: Date | null;
+  supersedes: string | null;
 }
 
 /**
@@ -72,7 +77,8 @@ export async function listCompetencyRulePublications<Tx extends ProducerTx>(
   // with only a version cursor.
   return store.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<RulePublicationHistoryRow[]>(Prisma.sql`
-      SELECT id, rule_key, version_no, accreditor_ref, definition, approved_by, approved_at
+      SELECT id, rule_key, version_no, accreditor_ref, definition, approved_by, approved_at,
+        certification_rule_version_id, author_id, effective_from, effective_until, supersedes
       FROM public.competency_rule_versions
       WHERE tenant_id = ${ctx.tenantId}::uuid AND organization_id = ${ctx.organizationId}::uuid
         AND program_id = ${query.programmeId}::uuid

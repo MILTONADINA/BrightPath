@@ -95,6 +95,9 @@ describe('J162 retained downstream human review', () => {
       expect(sql.values).toContain(ctx.tenantId);
       expect(sql.values).toContain(ctx.organizationId);
       expect(sql.values).toContain(source.id);
+      // The filter is a typed column of the link table, never a JSON path.
+      expect(sql.text).toContain('competency_invalidation_reviews');
+      expect(sql.text).not.toContain('->');
     }
     expect(f.execute).not.toHaveBeenCalled();
   });
@@ -121,9 +124,21 @@ describe('J162 retained downstream human review', () => {
         },
       }),
     });
-    expect(
-      sqlCalls(f.execute).every((s) => !/INSERT|UPDATE|DELETE/.test(s.text)),
-    ).toBe(true);
+    // Besides the lock, one statement: the link row of this review.
+    const writes = sqlCalls(f.execute).filter((s) =>
+      /INSERT|UPDATE|DELETE/.test(s.text),
+    );
+    expect(writes).toHaveLength(1);
+    expect(writes[0].text).toContain(
+      'INSERT INTO public.competency_invalidation_reviews',
+    );
+    expect(writes[0].values).toEqual([
+      input.intentId,
+      ctx.tenantId,
+      ctx.organizationId,
+      source.id,
+      producerDigest(ctx, input),
+    ]);
   });
   it('replays one exact review but refuses changed provenance and ambiguous receipts', async () => {
     const f = producerFixture();

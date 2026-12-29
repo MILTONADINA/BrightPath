@@ -22,7 +22,7 @@ export interface CompetencyInvalidation extends ProducerDecision {
 interface InvalidationRow {
   id: string;
   outcome_id: string;
-  request_digest: string | null;
+  request_digest: string;
 }
 /** J162: void evidence, retain the original and require downstream human review.
  * Pattern: tvet-logbook-correct.helper.ts:47-76 (correction + atomic audit).
@@ -70,10 +70,8 @@ export async function invalidateCompetencyOutcome<Tx extends ProducerTx>(
       producerRefusal('COMPETENCY.INVALIDATION.SOURCE_REQUIRED');
     }
     const prior = await tx.$queryRaw<InvalidationRow[]>(Prisma.sql`
-      SELECT i.id, i.outcome_id, a.changes->'evidence'->>'request_digest' AS request_digest
+      SELECT i.id, i.outcome_id, i.request_digest
       FROM public.competency_outcome_invalidations i
-      LEFT JOIN public.audit_logs a ON a.tenant_id=i.tenant_id AND a.school_id=i.organization_id
-        AND a.resource_id=i.id AND a.resource_type='competency_outcome_invalidations'
       WHERE i.tenant_id=${ctx.tenantId}::uuid AND i.organization_id=${ctx.organizationId}::uuid
         AND (i.outcome_id=${input.outcomeId}::uuid OR i.id=${input.intentId}::uuid) LIMIT 2`);
     if (prior.length) {
@@ -86,9 +84,9 @@ export async function invalidateCompetencyOutcome<Tx extends ProducerTx>(
       return prior[0];
     }
     await tx.$executeRaw(Prisma.sql`
-      INSERT INTO public.competency_outcome_invalidations(id,tenant_id,organization_id,outcome_id,reason,invalidated_by)
+      INSERT INTO public.competency_outcome_invalidations(id,tenant_id,organization_id,outcome_id,reason,invalidated_by,request_digest)
       VALUES(${input.intentId}::uuid,${ctx.tenantId}::uuid,${ctx.organizationId}::uuid,
-        ${input.outcomeId}::uuid,${input.reason},${ctx.actorId}::uuid)`);
+        ${input.outcomeId}::uuid,${input.reason},${ctx.actorId}::uuid,${digest})`);
     await auditProducer(
       tx,
       ctx,

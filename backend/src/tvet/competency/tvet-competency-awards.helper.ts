@@ -30,10 +30,16 @@ export async function loadTvetAwardRule(
       approved_at: { not: null },
     },
     orderBy: [{ approved_at: 'desc' }, { version_no: 'desc' }],
-    select: { id: true, version_no: true, definition: true },
+    select: {
+      id: true,
+      version_no: true,
+      definition: true,
+      effective_from: true,
+      effective_until: true,
+    },
   });
   if (!row) return null;
-  assertCompetencyPublicationCurrent(row.definition);
+  assertCompetencyPublicationCurrent(row);
   const rule = parseTvetCompetencyRule(row.id, row.version_no, row.definition);
   return rule.awardRule ? rule : null;
 }

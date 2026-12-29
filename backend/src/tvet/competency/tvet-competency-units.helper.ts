@@ -48,6 +48,8 @@ export async function loadTvetRuleForUnit(
       version_no: true,
       definition: true,
       organization_id: true,
+      effective_from: true,
+      effective_until: true,
     },
   });
   if (!row) throw new NotFoundException('Not found');
@@ -57,7 +59,7 @@ export async function loadTvetRuleForUnit(
       'The rule version belongs to another school',
     );
   }
-  assertCompetencyPublicationCurrent(row.definition);
+  assertCompetencyPublicationCurrent(row);
   return {
     rule: parseTvetCompetencyRule(row.id, row.version_no, row.definition),
     organizationId: row.organization_id,

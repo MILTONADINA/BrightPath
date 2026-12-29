@@ -72,12 +72,33 @@ describe('J160 immutable competency rule publication', () => {
       expect(q.values).toContain(ctx.organizationId);
       expect(q.text).not.toMatch(/UPDATE|DELETE/);
     }
-    const definition = JSON.parse(String(queries[3].values[7]));
-    expect(definition.publication).toMatchObject({
-      certification_rule_version_id: i.certificationRuleVersionId,
+    // Ids, dates and the digest are columns; the JSON keeps the three texts.
+    const insert = queries[3];
+    for (const column of [
+      'certification_rule_version_id',
+      'author_id',
+      'effective_from',
+      'effective_until',
+      'publication_digest',
+      'supersedes',
+    ])
+      expect(insert.text).toContain(column);
+    expect(insert.values).toEqual(
+      expect.arrayContaining([
+        i.certificationRuleVersionId,
+        i.authorId,
+        i.effectiveFrom,
+        producerDigest(ctx, i),
+      ]),
+    );
+    const definition = JSON.parse(
+      String(insert.values.find((v) => String(v).startsWith('{'))),
+    );
+    expect(definition).not.toHaveProperty('publication_digest');
+    expect(definition.publication).toEqual({
       mapping_evidence_ref: 'mapping-1',
-      supersedes: null,
-      author_id: i.authorId,
+      source_evidence_ref: i.evidenceRef,
+      reason: i.reason,
     });
     expect(f.execute).toHaveBeenCalledTimes(1);
     expect(f.audit).toHaveBeenCalledWith({
@@ -102,9 +123,7 @@ describe('J160 immutable competency rule publication', () => {
         { id: i.intentId, version_no: 2, definition: {} },
       ]);
     await publishCompetencyRule(f.store, ctx, i, f.approvers);
-    expect(
-      JSON.parse(String(sqlCalls(f.query)[3].values[7])).publication.supersedes,
-    ).toBe('previous-1');
+    expect(sqlCalls(f.query)[3].values).toContain('previous-1');
   });
   it('refuses an unbound approver by default, without writing', async () => {
     const f = producerFixture();
@@ -258,21 +277,27 @@ describe('J160 immutable competency rule publication', () => {
     const row = {
       id: i.intentId,
       version_no: 1,
-      definition: { publication_digest: producerDigest(ctx, i) },
+      definition: {},
+      publication_digest: producerDigest(ctx, i),
     };
     f.query.mockResolvedValueOnce([row]);
     await expect(
       publishCompetencyRule(f.store, ctx, i, f.approvers),
-    ).resolves.toEqual(row);
+    ).resolves.toEqual({ id: i.intentId, version_no: 1, definition: {} });
     expect(f.query).toHaveBeenCalledTimes(1);
     expect(f.audit).not.toHaveBeenCalled();
   });
-  it.each([null, 'bad', [], {}, { publication_digest: 'different-1' }])(
+  it.each([null, 'different-1'])(
     'refuses corrupt or substituted intent receipts',
-    async (definition) => {
+    async (publication_digest) => {
       const f = producerFixture();
       f.query.mockResolvedValueOnce([
-        { id: input().intentId, version_no: 1, definition },
+        {
+          id: input().intentId,
+          version_no: 1,
+          definition: {},
+          publication_digest,
+        },
       ]);
       await expect(
         publishCompetencyRule(f.store, ctx, input(), f.approvers),

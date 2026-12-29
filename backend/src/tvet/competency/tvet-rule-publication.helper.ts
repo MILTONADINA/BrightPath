@@ -33,32 +33,14 @@ interface PublishedRule {
 }
 /** Only NEW unit adoption checks this window. Historical derivation stays pinned. */
 export function assertCompetencyPublicationCurrent(
-  definition: Prisma.JsonValue,
+  window: { effective_from?: Date | null; effective_until?: Date | null },
   at = new Date(),
 ): void {
+  // Only a governed publication writes a start; both instants are columns.
+  if (!window.effective_from) return;
   if (
-    definition === null ||
-    typeof definition !== 'object' ||
-    Array.isArray(definition) ||
-    !('publication' in definition)
-  )
-    return;
-  const p = definition.publication;
-  if (p === null || typeof p !== 'object' || Array.isArray(p))
-    producerRefusal('COMPETENCY.RULE.NOT_EFFECTIVE');
-  const from =
-    typeof p.effective_from === 'string' ? Date.parse(p.effective_from) : NaN;
-  const until =
-    p.effective_until === null
-      ? Infinity
-      : typeof p.effective_until === 'string'
-        ? Date.parse(p.effective_until)
-        : NaN;
-  if (
-    !Number.isFinite(from) ||
-    Number.isNaN(until) ||
-    at.getTime() < from ||
-    at.getTime() >= until
+    at.getTime() < window.effective_from.getTime() ||
+    (window.effective_until && at.getTime() >= window.effective_until.getTime())
   ) {
     producerRefusal('COMPETENCY.RULE.NOT_EFFECTIVE');
   }
@@ -102,20 +84,17 @@ export async function publishCompetencyRule<Tx extends ProducerTx>(
       approvers,
       tx,
     );
-    const existing = await tx.$queryRaw<PublishedRule[]>(Prisma.sql`
-      SELECT id, version_no, definition FROM public.competency_rule_versions
+    const existing = await tx.$queryRaw<
+      Array<PublishedRule & { publication_digest: string | null }>
+    >(Prisma.sql`
+      SELECT id, version_no, definition, publication_digest
+      FROM public.competency_rule_versions
       WHERE tenant_id = ${ctx.tenantId}::uuid AND organization_id = ${ctx.organizationId}::uuid
         AND id = ${input.intentId}::uuid`);
     if (existing[0]) {
-      const definition = existing[0].definition;
-      if (
-        definition === null ||
-        typeof definition !== 'object' ||
-        Array.isArray(definition) ||
-        definition.publication_digest !== digest
-      )
-        producerConflict();
-      return existing[0];
+      const { publication_digest, ...published } = existing[0];
+      if (publication_digest !== digest) producerConflict();
+      return published;
     }
     const source = await tx.$queryRaw<
       Array<{ id: string; created_by: string }>
@@ -141,28 +120,26 @@ export async function publishCompetencyRule<Tx extends ProducerTx>(
     if ((latest[0]?.version_no ?? 0) !== input.baseVersion) producerConflict();
     if (latest[0] && latest[0].program_id !== input.programmeId)
       producerConflict();
+    // Ids, dates and the digest are columns; the JSON keeps the texts.
     const definition = {
       ...input.definition,
-      publication_digest: digest,
       publication: {
-        certification_rule_version_id: source[0].id,
         mapping_evidence_ref: input.mappingEvidenceRef,
         source_evidence_ref: input.evidenceRef,
-        author_id: input.authorId,
-        approved_by: ctx.actorId,
         reason: input.reason,
-        effective_from: input.effectiveFrom.toISOString(),
-        effective_until: input.effectiveUntil?.toISOString() ?? null,
-        supersedes: latest[0]?.id ?? null,
       },
     };
+    delete (definition as Record<string, unknown>).publication_digest;
     const rows = await tx.$queryRaw<PublishedRule[]>(Prisma.sql`
       INSERT INTO public.competency_rule_versions
         (id, tenant_id, organization_id, rule_key, version_no, accreditor_ref, program_id,
-         definition, approved_by, approved_at)
+         definition, approved_by, approved_at, certification_rule_version_id, author_id,
+         effective_from, effective_until, publication_digest, supersedes)
       VALUES (${input.intentId}::uuid, ${ctx.tenantId}::uuid, ${ctx.organizationId}::uuid,
         ${input.ruleKey}, ${input.baseVersion + 1}, ${input.accreditorRef}, ${input.programmeId}::uuid,
-        ${JSON.stringify(definition)}::jsonb, ${ctx.actorId}::uuid, now())
+        ${JSON.stringify(definition)}::jsonb, ${ctx.actorId}::uuid, now(),
+        ${source[0].id}::uuid, ${input.authorId}::uuid, ${input.effectiveFrom}::timestamptz,
+        ${input.effectiveUntil}::timestamptz, ${digest}, ${latest[0]?.id ?? null}::uuid)
       RETURNING id, version_no, definition`);
     await auditProducer(tx, ctx, 'competency_rule_versions', rows[0].id, {
       version: rows[0].version_no,

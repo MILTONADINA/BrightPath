@@ -19122,6 +19122,12 @@ model competency_rule_versions {
   approved_by     String?   @db.Uuid
   approved_at     DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  certification_rule_version_id String? @db.Uuid
+  author_id                     String?   @db.Uuid
+  effective_from                DateTime? @db.Timestamptz(6)
+  effective_until               DateTime? @db.Timestamptz(6)
+  publication_digest            String?   @db.VarChar(64)
+  supersedes                    String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, rule_key, version_no], map: "competency_rule_versions_key")
   @@index([tenant_id, organization_id, program_id], map: "idx_competency_rule_versions_program")
@@ -19275,8 +19281,22 @@ model competency_outcome_invalidations {
   reason          String
   invalidated_by  String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  request_digest  String   @db.VarChar(64)
 
   @@unique([tenant_id, outcome_id], map: "competency_outcome_invalidations_outcome")
+  @@unique([tenant_id, organization_id, id], map: "competency_outcome_invalidations_scope_key")
+  @@schema("public")
+}
+
+model competency_invalidation_reviews {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  invalidation_id String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, invalidation_id, id], map: "competency_invalidation_reviews_page")
   @@schema("public")
 }
 

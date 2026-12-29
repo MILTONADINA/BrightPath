@@ -46,7 +46,12 @@ describe('J162 append-only outcome invalidation', () => {
       expect(sql.text).not.toMatch(/UPDATE|DELETE/);
       expect(sql.values).toContain(ctx.tenantId);
       expect(sql.values).toContain(ctx.organizationId);
+      expect(sql.text).not.toContain('changes');
     }
+    // The replay digest is a column of the invalidation, not audit JSON.
+    const insert = sqlCalls(f.execute)[1];
+    expect(insert.text).toContain('request_digest');
+    expect(insert.values).toContain(producerDigest(ctx, i));
   });
   it('refuses without a named approver by default', async () => {
     const f = producerFixture();

@@ -126,8 +126,8 @@ export function payrollReadScope(actor: PayrollActor): PayrollReadScope {
  * The class keeps its historical name so module registrations still resolve;
  * it is no longer process-local. Every read and write goes through
  * PayrollRunRepository, which predicates tenant_id and organization_id on
- * every query (service_role bypasses RLS), appends facts only, and seals payee
- * accounts, bank-file bytes and payslip documents. It is reachable only behind
+ * every query (service_role bypasses RLS), appends facts only, and seals
+ * bank-file bytes and payslip documents. It is reachable only behind
  * the payroll profile gate, except for restricted recovery reads (FR-018).
  */
 @Injectable()
@@ -162,14 +162,6 @@ export class PayrollSandboxStore {
       return Promise.resolve(null);
     }
     return this.repository.find(scope, runId);
-  }
-
-  /** The at-rest form of a run's payee accounts; diagnostic, never plaintext. */
-  sealedPayees(scope: PayrollReadScope, runId: string): Promise<string[]> {
-    if (!isPayrollUuid(runId) || scope.organizationIds.length === 0) {
-      return Promise.resolve([]);
-    }
-    return this.repository.sealedPayees(scope, runId);
   }
 }
 

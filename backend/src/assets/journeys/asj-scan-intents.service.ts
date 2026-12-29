@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   intentDigest,
+  requireScopeSchool,
   resolveJourneyScope,
   scopeWhere,
   writeJourneyAudit,
@@ -34,6 +35,7 @@ export class AssetJourneyScanIntentsService {
       'asset.scan.capture',
       dto.organizationId,
     );
+    await requireScopeSchool(this.prisma, scope);
     const results: Array<ItemDecision & { deviceSequence: number }> = [];
     // Items are independent: an unsupported or conflicting item never blocks the rest.
     for (const item of dto.items) {

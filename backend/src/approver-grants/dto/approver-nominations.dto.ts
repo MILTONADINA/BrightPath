@@ -141,7 +141,14 @@ export class ApproverNominationDto {
 }
 
 export class ApproverNominationPageDto {
-  @ApiProperty({ type: () => [ApproverNominationDto] })
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: () => [ApproverNominationDto], maxItems: 100 })
   items!: ApproverNominationDto[];
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

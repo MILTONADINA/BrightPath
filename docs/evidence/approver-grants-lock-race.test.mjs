@@ -42,7 +42,7 @@ before(async () => {
       database: { exec: (sql) => admin.query(sql) },
     });
     assert.deepEqual(failures, []);
-    assert.ok(files.includes('20261222171000_school_named_approver_grants.sql'));
+    assert.ok(files.includes('20261223121000_school_named_approver_grants.sql'));
     writeFileSync(replayed, '');
     console.log(`PASS real PostgreSQL replay: ${files.length} migrations, zero failures`);
   }

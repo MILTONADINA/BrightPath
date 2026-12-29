@@ -1,0 +1,100 @@
+{
+  "verdict": "DONE",
+  "piece": "lead-repair-onboarding-state-tenant",
+  "base": "dev c2d77b06cecd141c73ccb6687c96f869c91f3ddf (unmoved from the brief)",
+  "branch": "fix/onboarding-state-tenant-20261223",
+  "roadmap": "This piece finishes no roadmap item.",
+  "clause": "INV-TENANCY-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:2352): an explicit tenant_id on every read and write of a tenant-scoped table. No clause or product document read says what a NULL-tenant onboarding_state row should do for a reader, so it is treated as not the session's (brief default). Precedent: the header comment of backend/src/analytics/analytics-onboarding-state.service.ts.",
+  "spec_map": [
+    {
+      "criterion": "AC1: through the real route, a user with rows in two tenants sees only the session tenant's",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/onboarding/onboarding-state-tenant.http.spec.ts: 'lists and counts only the session tenant's rows' (/state and /status); 'returns the session tenant's newest incomplete row' (/incomplete-state)",
+      "red": "Expected: \"d0000000-0000-4000-8000-000000000002\" Received: \"d0000000-0000-4000-8000-000000000004\" (the foreign-tenant row); whole file: Tests: 15 failed, 15 total",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/onboarding/onboarding-state-page.helper.ts:20 and :36"
+    },
+    {
+      "criterion": "AC2: a row with no tenant and a foreign row give no oracle",
+      "clause": "INV-TENANCY-001",
+      "test": "same file: 'answers a cursor naming %s like an absent id' (foreign, no tenant, another user); 'answers the same with only foreign and no-tenant rows as with none'",
+      "red": "Expected: \"\" Received: \"{\\\"id\\\":\\\"d0000000-0000-4000-8000-000000000004\\\", ... \\\"tenant_id\\\":\\\"20000000-0000-4000-8000-000000000001\\\" ...}\"",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/onboarding/onboarding-state-page.helper.ts:44"
+    },
+    {
+      "criterion": "AC3: the tenant comes from the session on the reads and on any same-shaped write; sweep listed",
+      "clause": "INV-TENANCY-001",
+      "test": "same file: 'lists nothing for a session with no tenant', 'returns nothing for a session with no tenant'; see query_sweep",
+      "red": "Tests: 15 failed, 15 total",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/onboarding/onboarding.controller.ts:58, :77, :96"
+    }
+  ],
+  "test_limits": "HTTP through the real OnboardingController, OnboardingService, OnboardingOtpService and RolesGuard (the routes are @SkipRoles; the caller has no role row). Only SupabaseGuard is replaced, to supply the session. The store is in memory and evaluates the WHERE the code sends; its cursor positioning is a model of Prisma's behaviour and was not reproduced against a real database (no Docker).",
+  "query_sweep": [
+    "GET /onboarding/incomplete-state: onboarding_state.findFirst {user_id, tenant_id: session, completed_at: null}. Was {user_id, completed_at}.",
+    "GET /onboarding/state and /status: onboarding_state.findFirst {user_id, tenant_id: session, id: cursor} (cursor only); findMany {user_id, tenant_id: session}; count {user_id, tenant_id: session}. Was {user_id}.",
+    "Writes to onboarding_state from this controller and its helpers: none.",
+    "POST /onboarding/otp/send: verification_codes.findFirst {identifier, verified: false, expires_at > now}; create {identifier, code, expires_at}; delete {id: the row just created}. The table has no tenant_id; identifier is built from the session subject and email. Unchanged.",
+    "POST /onboarding/otp/verify: verification_codes.findFirst {id, identifier}; update {id, verified: false, expires_at > now}. No tenant_id column; the preceding read binds id to the caller. Unchanged.",
+    "GET /onboarding/profile-status: profiles.findUnique {id: session subject}, selects tenant_id and school_id. This is the identity-to-tenant lookup, recorded BASELINE in scripts/tenancy-blindspot-triage.md:327. Unchanged.",
+    "Not swept: queries inside RateLimitService, the email services and the guards (outside this controller's helpers)."
+  ],
+  "six_points": {
+    "1_real_route": "holds (in-memory store, see test_limits)",
+    "2_stored_holder": "not applicable: @SkipRoles reads of the caller's own rows",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "not shown: the test seeds onboarding_state rows directly",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "not checked"
+  },
+  "design_choices": [
+    "/onboarding/incomplete-state is fixed too: the brief names /state and /status, but it is a third read of the same table in the same controller with the same fault.",
+    "A cursor outside the session's scope returns the same empty page as an absent id (one extra scoped findFirst when a cursor is sent). Without it a foreign row's id moved the page.",
+    "The controller passes the whole session (SessionScope) down, so the tenant cannot be left out by a caller; the controller stays at 149 lines and the triage citation at :143 still holds."
+  ],
+  "owner_questions": [
+    {
+      "question": "What should a session with NO tenant read?",
+      "default_taken": "PROVISIONAL: nothing (empty page; incomplete-state returns null; no query sent). Marked in the header comment of onboarding-state-page.helper.ts; this piece has no spec file and the invariants spec was not edited.",
+      "consequence": "apps/portal/src/pages/SetupRequired.tsx calls /onboarding/incomplete-state only for a user with no tenant, so it now always gets null and its has_onboarding_state redirect no longer fires (its target /school-admin/signup already redirects to /auth). OwnerOnboarding sees no saved state for such a user.",
+      "alternative": "Let a tenantless session read only rows with tenant_id IS NULL. That shows no tenant's data and restores resume before a tenant exists."
+    },
+    {
+      "question": "Should a user's own NULL-tenant onboarding_state rows, written before the tenant existed, be given that tenant?",
+      "default_taken": "PROVISIONAL: they are not the session's and no stored row was changed (no backfill, no migration).",
+      "consequence": "A user who now has a tenant no longer sees such a row in /state, /status or /incomplete-state; apps/portal/src/pages/OwnerOnboarding.tsx:172 would no longer find a school_admin state saved that way.",
+      "alternative": "A reviewed backfill that stamps the tenant on those rows. It changes stored data, so it was not done here."
+    }
+  ],
+  "changed_assertions": [
+    "onboarding-otp.service.spec.ts getIncompleteState: call ('user-1') and where {user_id, completed_at: null} -> call ({sub, tenant_id}) and where {user_id, tenant_id: 'tenant-1', completed_at: null}.",
+    "onboarding-otp.service.spec.ts getOnboardingState (both tests): where {user_id: 'user-1'} -> {user_id: 'user-1', tenant_id: 'tenant-1'}; the cursor test also asserts the scoped cursor lookup.",
+    "onboarding.service.spec.ts: calls take {sub, tenant_id}; where {user_id: 'ghost-user'} -> {user_id: 'ghost-user', tenant_id: 'tenant-1'}.",
+    "onboarding.controller.spec.ts delegation args: [''] -> [session object]; ['', undefined] -> [session object, undefined] (twice)."
+  ],
+  "test_runs": {
+    "onboarding-state-tenant.http.spec.ts": "Tests: 15 passed, 15 total",
+    "onboarding-otp.service.spec.ts": "Tests: 29 passed, 29 total",
+    "onboarding.service.spec.ts": "Tests: 39 passed, 39 total",
+    "onboarding.controller.spec.ts": "Tests: 18 passed, 18 total",
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8334 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "b583571378c15133b71020f70b37bd4727d7bb6e fix(onboarding): state the session tenant on the onboarding-state reads",
+    "6cd015693df853163ed9a78a5978d0dffc079047 docs(evidence): report the onboarding-state tenant repair",
+    "one follow-up commit of this report (the branch head)"
+  ],
+  "owner_must_add": [
+    "Join step: remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json. The query is gone, and gate [91] fails on a stale identity until the baseline is tightened. The probe was not run here."
+  ],
+  "not_done": [
+    "Outside this piece, unchanged: backend/src/organization/organization-onboarding.service.ts adds tenant_id only when the session has one, so a tenantless session reads and writes onboarding_state across tenants.",
+    "Outside this piece, unchanged: OnboardingValidationController's read (onboarding-validation.service.ts) scopes onboarding_state by user_id alone.",
+    "Outside this piece, read from code and not reproduced: a founder's NULL-tenant school_admin row is missed by the tenant-scoped findFirst in updateOnboardingState, whose create would then hit unique (user_id, persona).",
+    "The brief's fix/ branch prefix is one CLAUDE.md says the branching rules reject; a pull request may need a feature/ branch."
+  ]
+}

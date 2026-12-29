@@ -40,6 +40,9 @@ import {
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -52,6 +55,14 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
+import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
+import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
+import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
+import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
+import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
+import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
+import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
+import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -89,9 +100,26 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  // Wave c1: no route capability grant; a school-named approver grant decides,
+  // asked inside the handler's own service (feature 30 FR-025, FR-026).
+  // reviewProducerRequest -> requireProducerApprover, on the writing tx:
+  | 'TvetProducerNamedApprover'
+  // requireIndependentApprover, then appendReceipt asks again on the writing tx:
+  | 'AlumniPolicyNamedApprover'
+  // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
+  | 'WirePrerequisiteNamedApprover'
+  // Path school guard, then the service's live school_administrator grant at
+  // that school (assertNominationReader, nominationAuthority).
+  | 'NominationIssuerAuthority'
+  // Path school guard, then the live school_administrator grant at that school
+  // re-read inside the grant transaction (capabilityIssuer).
+  | 'CapabilityIssuerAuthority'
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
+  | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
+  | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'FinanceGovernanceHandlerGrant' // role scope, then the service's current school grant
-  | 'ProcurementRoleScope' // role scope; publication also needs a school-named approver
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'ProcurementRoleScope'; // role scope; publication also needs a school-named approver
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -103,22 +131,67 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
+  // Wiring wave a2 adds eight school-scoped routes, decided as named below.
   LocalePolicyCapabilityGuard: 7,
+  // The three approver naming routes (feature-30 FR-039).
+  NominationIssuerAuthority: 3,
+  // School capability grant and withdrawal (feature-30 FR-086).
+  CapabilityIssuerAuthority: 2,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  InstitutionRulesCapabilityGuard: 3,
+  NamedApproverOnWrite: 1,
+  ParticipationDefinitionApprover: 4,
+  TvetProducerNamedApprover: 2,
+  AlumniPolicyNamedApprover: 2,
+  WirePrerequisiteNamedApprover: 1,
   // Feature 19: three fund/provider and three procurement routes, catalogued
   // DISABLED; their rows are in the G3.3 per-operation spec.
   FinanceGovernanceHandlerGrant: 3,
   ProcurementRoleScope: 3,
 };
+/**
+ * Matched on the handler, not the controller: another resource route on the
+ * same controller stays undecided until its own decider is named here.
+ */
+const NAMED_APPROVER_HANDLERS: ReadonlyArray<
+  readonly [{ prototype: object }, string, Decider]
+> = [
+  [TvetAssessorQualificationController, 'review', 'TvetProducerNamedApprover'],
+  [TvetPlacementRecordController, 'review', 'TvetProducerNamedApprover'],
+  [
+    AlumniDirectoryDisclosurePolicyController,
+    'publish',
+    'AlumniPolicyNamedApprover',
+  ],
+  [AlumniCostApprovalController, 'approve', 'AlumniPolicyNamedApprover'],
+  [
+    AlumniWirePrerequisitesController,
+    'publish',
+    'WirePrerequisiteNamedApprover',
+  ],
+];
+
+function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
+  return NAMED_APPROVER_HANDLERS.find(
+    ([controller, method]) =>
+      r.controller === controller &&
+      r.handler === Reflect.get(controller.prototype, method),
+  )?.[2];
+}
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 125;
+// Approver naming adds its three school-path routes: 119 -> 122 (measured).
+// School capability grants add their two: 122 -> 124 (measured).
+// Wiring wave a2 adds eight on top: 124 -> 132. Wave c1's five named-approver
+// routes on top of that: 132 -> 137 (measured).
+// Feature 19 adds its six governed finance routes: 137 -> 143 (measured).
+const CATALOGUED_TENANT_ROUTES = 143;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -139,6 +212,16 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  if (
+    r.controller === ApproverNominationsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'NominationIssuerAuthority';
+  if (
+    r.controller === SchoolCapabilityGrantsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (
@@ -156,7 +239,13 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ProcurementRoleScope';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
-  return 'NONE';
+  if (guards.includes(InstitutionRulesCapabilityGuard))
+    return 'InstitutionRulesCapabilityGuard';
+  if (r.handler === AcademicProgrammeController.prototype.publish)
+    return 'NamedApproverOnWrite';
+  if (r.controller === ParticipationDefinitionController)
+    return 'ParticipationDefinitionApprover';
+  return namedApproverDeciderOf(r) ?? 'NONE';
 }
 
 // ---------------------------------------------------------------------------

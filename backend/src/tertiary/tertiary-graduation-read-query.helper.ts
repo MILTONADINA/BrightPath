@@ -166,6 +166,7 @@ export async function readRegistrationPage(
       }),
     query.limit,
     query.after,
+    ['state'],
   );
   const registrationIds = ids(page.data);
   if (registrationIds.length === 0) {

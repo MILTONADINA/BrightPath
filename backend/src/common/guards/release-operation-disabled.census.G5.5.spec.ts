@@ -56,8 +56,12 @@ import {
 // Standalone academic.year.create adds POST /api/v1/academic/calendar-years: 3238 -> 3239 (measured).
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
-// Feature 19 adds six governed finance routes, typed and DISABLED (measured).
-const COMPILED_BINDINGS = 3247;
+// The three approver naming routes are mounted: 3241 -> 3244 (measured).
+// The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
+// Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
+// Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
+// Feature 19 adds six governed finance routes, typed and DISABLED: 3270 -> 3276 (measured).
+const COMPILED_BINDINGS = 3276;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -80,8 +84,12 @@ const COMPILED_BINDINGS = 3247;
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
-// Feature 19 adds six governed finance routes, typed and DISABLED (measured).
-const TYPED_CATALOGUE_BINDINGS = 175;
+// Approver naming types its three routes, none admitted: 169 -> 172 (measured).
+// School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
+// Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
+// Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
+// Feature 19 adds six governed finance routes, typed and DISABLED: 198 -> 204 (measured).
+const TYPED_CATALOGUE_BINDINGS = 204;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

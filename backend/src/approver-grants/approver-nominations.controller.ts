@@ -17,6 +17,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { ApproverNominationsService } from './approver-nominations.service';
+import { ApproverPathSchoolGuard } from './approver-path-school.guard';
 import {
   ApproverNominationDto,
   ApproverNominationPageDto,
@@ -28,13 +29,13 @@ import {
 const WRITE_LIMIT = { long: { limit: 20, ttl: 60_000 } };
 
 /** A school names and withdraws its own approvers (feature-30 FR-030, FR-032).
- * No route claims a release admission: a release runtime refuses all three
- * until the operation catalogue admits them.
+ * A release runtime refuses all three until a signed manifest for the school
+ * in the path, which must be the session's school, lists them (FR-039).
  */
 @ApiTags('Access - Named approvers')
 @ApiBearerAuth('supabase-jwt')
 @Controller('access/schools/:organizationId/approvers')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
 export class ApproverNominationsController {
   constructor(private readonly nominations: ApproverNominationsService) {}
 

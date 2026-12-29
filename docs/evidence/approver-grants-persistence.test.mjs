@@ -159,7 +159,7 @@ const started = async (db) => {
 test('whole migration chain applies with no failures, including the reserved nomination migration', async () => {
   const { files, failures } = await replay;
   assert.deepEqual(failures, []);
-  assert.ok(files.includes('20261222171000_school_named_approver_grants.sql'));
+  assert.ok(files.includes('20261223121000_school_named_approver_grants.sql'));
   console.log(`PASS whole-chain PGlite replay: ${files.length} migrations, zero failures`);
 });
 

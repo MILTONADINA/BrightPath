@@ -115,6 +115,8 @@ import {
   proveSchoolCapability,
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
+import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -141,6 +143,16 @@ import {
   proveFinanceGovernance,
   proveProcurement,
 } from './G3.3.finance-governance-rows.spec-helper';
+import {
+  proveWaveDefinition,
+  proveWaveProgramme,
+} from './G3.3.wave-a2-rows.spec-helper';
+import { proveAlumniPolicy } from './G3.3.alumni-rows.spec-helper';
+import {
+  proveTvetRequest,
+  proveTvetReview,
+} from './G3.3.tvet-rows.spec-helper';
+import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -149,6 +161,8 @@ const PROVERS = {
   TIMETABLE: proveTimetable,
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
+  APPROVER_NOMINATION: proveApproverNomination,
+  SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -163,6 +177,12 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  ACADEMIC_PROGRAMME: proveWaveProgramme,
+  PARTICIPATION_DEFINITION: proveWaveDefinition,
+  TVET_REQUEST_LABEL_GATED: proveTvetRequest,
+  TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  ALUMNI_POLICY: proveAlumniPolicy,
+  WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   FINANCE_GOVERNANCE: proveFinanceGovernance,
   PROCUREMENT: proveProcurement,
 } satisfies Record<string, Prover>;
@@ -342,6 +362,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  APPROVER_NOMINATION: [
+    'access.named_approver.read',
+    'access.named_approver.issue',
+    'access.named_approver.withdraw',
+  ],
+  SCHOOL_CAPABILITY_GRANT: [
+    'access.school_capability.issue',
+    'access.school_capability.withdraw',
+  ],
   SUBSCRIPTION_TERMS: [
     'platform.tenant.subscription_activate',
     'platform.tenant.activation_offers_read',
@@ -385,6 +414,48 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.procurement_draft.list',
     'finance.procurement_draft.publish',
   ],
+  ACADEMIC_PROGRAMME: [
+    'university.programme.draft',
+    'university.programme.publish',
+    'university.programme.draft_list',
+    'university.programme.list',
+  ],
+  PARTICIPATION_DEFINITION: [
+    'analytics.participation_definition.draft',
+    'analytics.participation_definition.publish',
+    'analytics.participation_definition.draft_list',
+    'analytics.participation_definition.version_list',
+  ],
+  // The three kinds below claim no admission. Reason: RolesGuard reads a role
+  // label for the TVET and wire routes, and the activation register refuses
+  // the wire routes, so no grant-only holder is admitted. Ledger BM-W08 (TVET)
+  // and BM-W09 (wire). Review file:
+  // merge-receipts/verifier-wave-c1-delta-c227f6f579.json. supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  TVET_REQUEST_LABEL_GATED: [
+    'tvet.assessor_qualification_request.create',
+    'tvet.assessor_qualification_request.list',
+    'tvet.placement_record_request.create',
+    'tvet.placement_record_request.list',
+  ],
+  TVET_REVIEW_LABEL_GATED: [
+    'tvet.assessor_qualification_request.review',
+    'tvet.placement_record_request.review',
+  ],
+  ALUMNI_POLICY: [
+    'alumni.directory_disclosure_policy.draft',
+    'alumni.directory_disclosure_policy.publish',
+    'alumni.directory_disclosure_policy.list',
+    'alumni.cost_owner_approval.request',
+    'alumni.cost_owner_approval.revoke',
+    'alumni.cost_owner_approval.approve',
+    'alumni.cost_owner_approval.list',
+  ],
+  WIRE_PREREQUISITE_ADMITS_NOBODY: [
+    'alumni.wire_prerequisite.list',
+    'alumni.wire_prerequisite.draft',
+    'alumni.wire_prerequisite.publish',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -398,6 +469,10 @@ const STEP_UP: readonly string[] = [
   'identity.recovery_link.issue',
   'access.role_grant.issue',
   'access.role_grant.revoke',
+  'access.named_approver.issue',
+  'access.named_approver.withdraw',
+  'access.school_capability.issue',
+  'access.school_capability.withdraw',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */

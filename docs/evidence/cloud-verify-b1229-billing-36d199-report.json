@@ -1,0 +1,127 @@
+{
+ "verdict": "ACCEPT",
+ "head": "36d1996f8d600fc6d22123c42fbda3800e96c197",
+ "brief": "docs/evidence/cloud-tasks/lead-b1229-verify-billing-36d199.md",
+ "judged_diff": "origin/dev...HEAD (merge base 663dc5a435). origin/dev is now 76dd5762a5 and includes product code; the pinned head under verification has not moved, so it was judged as pinned. git merge-tree of HEAD with 76dd5762a5 reports no textual conflict; the merged tree was not built or tested.",
+ "meaning": "ACCEPT covers the diff: no HIGH or CRITICAL finding and no red in the spec tests, type check, [36] [43] [44] or the two required checks. It does not mean the roadmap items are finished: the build is PARTIAL and none of J108/J111-J114 is connected.",
+ "criteria": [
+  "HOLDS: operator read admits only by a live platform-operator grant, real guards; no existing guard changed (backend/src/platform-billing/platform-billing-periods.controller.ts:35-37)",
+  "HOLDS: both reads predicate tenant and school, the school must belong to the tenant, page capped at limit+1 with limit <= 100 (backend/src/platform-billing/billing-period-read.service.ts:23,29-30,35,42-43,48)",
+  "HOLDS: admitting case is HTTP with a grant written by the bootstrap ceremony; only PrismaService is overridden; the seeded user_roles label belongs to the refused principal (backend/src/platform-billing/platform-billing-periods.route.spec.ts:134,176,185). AppModule and its global guards are not booted",
+  "HOLDS: in a release-restricted runtime a route with no compiled catalogue entry is refused (backend/src/common/guards/release-operation.guard.ts, restricted branch), so the new route is fenced",
+  "HOLDS: writing BillingPeriodService is not mounted or injected anywhere outside its own folder; only the read is wired (backend/src/platform-billing/platform-billing.module.ts:13)",
+  "HOLDS: money is BigInt / decimal string; pro-rata half-up matches the database CHECK (backend/src/platform-billing/billing-period-policy.helper.ts:46-48,68-69; supabase/migrations/20261223215600_platform_billing_provisional_rules.sql:17)",
+  "HOLDS for stored billing rows: one paid event per period, one paid reference, one quote per charge, one excess row per charge and period (supabase/migrations/20261223215400..215600). Cross-school atomicity is not held: see follow_ups",
+  "HOLDS: school billing queries carry the tenant, and the school where the table has one (backend/src/platform-billing/billing-period.store.ts, billing-quote.store.ts; backend/src/subscriptions/lifecycle/saas-renewal-chain.helper.ts:14-36)",
+  "HOLDS: new tables have RLS, browser refusal and append-only or advance-only guards; billing_term_calendars is control-plane (service_role SELECT, INSERT only) (supabase/migrations/20261223215400_platform_billing_period_snapshots.sql)",
+  "HOLDS: operator renewal passes no schoolId and its request digest is unchanged, because undefined keys are dropped (backend/src/subscriptions/lifecycle/saas-renewal.service.ts; backend/src/common/graph-workflow-account-release-recovery-policy-helper.ts:338)",
+  "HOLDS as specified (PBR-4, provisional): a late older term does not move paid-until back (backend/src/subscriptions/lifecycle/saas-collection.service.ts:159-172); a cancellation with an earlier effective time keeps the paid-until date (backend/src/subscriptions/lifecycle/saas-cancellation.service.ts:119-123)",
+  "HOLDS: the one changed existing assertion matches PBR-4 and still asserts the property is not written (backend/src/subscriptions/lifecycle/saas-cancellation.service.cov.spec.ts)",
+  "HOLDS: report test counts reproduce on this head (13 spec files and 4 repo-contract files, one command each)",
+  "HOLDS: report claims on type check, [36] [43] [44], unbounded-queries and god-files reproduce",
+  "HOLDS: report claim that P8 67 / P8 68 are not mappable (no other mention under docs/ or features/) and that J108, J111-J114 are VERIFY_BEFORE_BUILD with an owner decision first (docs/evidence/unbuilt-product-audit-20261221/jobs.json)",
+  "NOT CHECKED: report claims on [62] (builder reports FAIL), [72], [73] and check-migration-order"
+ ],
+ "items": {
+  "P8 67": {
+   "status": "not judged: roadmap entry not in the repository"
+  },
+  "P8 68": {
+   "status": "not judged: roadmap entry not in the repository"
+  },
+  "J108": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "not connected"
+  },
+  "J111": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "not connected"
+  },
+  "J112": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "not connected"
+  },
+  "J113": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "not connected"
+  },
+  "J114": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "not connected"
+  },
+  "operator read of billing periods": {
+   "a_real_route": "holds in a module test; AppModule not booted",
+   "b_stored_holder": "holds",
+   "c_capability_ids": "not applicable: no screen",
+   "d_product_routes": "does not hold: first operator grant comes from a local ceremony",
+   "e_way_in": "does not hold: no screen",
+   "f_record_producible": "does not hold: no product route writes a billing period"
+  }
+ },
+ "findings": [],
+ "follow_ups": [
+  "Before a payment provider is bound (MEDIUM, disclosed by the builder, not reachable now): the PBR-3 one-charge-one-school check is not atomic with canonical collection (backend/src/platform-billing/billing-payment.helper.ts:71-80).",
+  "Join: origin/dev 76dd5762a5 has migrations up to 20261223225400, later than the four billing migrations (20261223215400-215700). Rename them after dev's newest and update the paths that cite them.",
+  "Join: apply the builder's join_steps ([62]/[72] registrations, openapi and catalogue regeneration, pending requirement id for the new route, route censuses), then rerun the gates on the merged head. Until then the merged branch is expected to be red on [62].",
+  "Owner question (PBR-4): an earlier cancellation effective time is still stored and returned but access now runs to the paid-until date (backend/src/common/guards/subscription.guard.ts cancelled branch). Confirm, including for trials, and check the wording shown to the tenant.",
+  "PBR-1 to PBR-5 remain marked PROVISIONAL in feature 93."
+ ],
+ "spec_tests": {
+  "billing-adapters": "2 passed",
+  "billing-canonical-handoff": "18 passed",
+  "billing-period-policy": "14 passed",
+  "billing-period-repair": "12 passed",
+  "billing-period.service": "6 passed",
+  "billing-provisional-rules": "26 passed",
+  "billing-trial-payment": "6 passed",
+  "platform-billing-periods.route": "5 passed",
+  "saas-cancellation.paid-until": "2 passed",
+  "saas-cancellation.service.cov": "6 passed",
+  "saas-collection.paid-until": "1 passed",
+  "saas-cancellation.us-93-6": "5 passed",
+  "saas-renewal.us-93-4": "7 passed",
+  "repo-contract isolation": "6 passed",
+  "repo-contract persistence": "1 passed",
+  "repo-contract provisional": "6 passed",
+  "repo-contract repair": "13 passed"
+ },
+ "checks": {
+  "type_check": "backend tsc --noEmit --incremental false: exit 0",
+  "[36]": "PASS: 671 Flutter test files - 0 orphans (classifier selftest PASS)",
+  "[43]": "PASS",
+  "[44]": "PASS (behavioural and cross-surface scripts, selftests included)",
+  "unbounded_queries": "PASS: 8376 backend files, 1721 findMany calls, zero unbounded",
+  "god_files": "PASS: 8295 source files scanned with four per-tree floors"
+ },
+ "not_done": [
+  "[60] [62] [72] [73], check-migration-order, lint, coverage, whole suites, Docker and PostgreSQL suites: not run",
+  "No mutants or probes; the builder's added guard tests have no red line",
+  "Route censuses and an AppModule boot: not run",
+  "The merged tree with origin/dev 76dd5762a5 was not built or tested"
+ ]
+}

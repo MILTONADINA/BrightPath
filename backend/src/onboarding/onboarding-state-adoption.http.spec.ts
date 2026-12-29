@@ -207,7 +207,7 @@ describe('a user’s own onboarding state from before the tenant (HTTP)', () => 
     });
   });
 
-  describe('an invited administrator: the tenant exists before any row', () => {
+  describe('a label holder whose tenant exists before any row: unchanged', () => {
     it('saves, reads and completes a row in that tenant', async () => {
       bindTenant(world);
 

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import { isCallerCursor } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
@@ -379,20 +380,14 @@ describe('OnboardingOtpService', () => {
         { id: 's3' },
       ]);
       prisma.onboarding_state.count.mockResolvedValue(4);
-      // The cursor row is in the session's scope.
-      prisma.onboarding_state.findFirst.mockResolvedValue({ id: 's1' });
       const r = await service.getOnboardingState(
         { sub: 'user-1', tenant_id: 'tenant-1' },
         { limit: 1, cursor: '00000000-0000-4000-8000-000000000001' },
       );
-      expect(prisma.onboarding_state.findFirst).toHaveBeenCalledWith({
-        where: {
-          user_id: 'user-1',
-          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
-          id: '00000000-0000-4000-8000-000000000001',
-        },
-        select: { id: true },
-      });
+      // PrismaService scopes a marked cursor; the helper looks nothing up itself.
+      expect(prisma.onboarding_state.findFirst).not.toHaveBeenCalled();
+      const [[page]] = prisma.onboarding_state.findMany.mock.calls;
+      expect(isCallerCursor(page.cursor)).toBe(true);
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
         where: {
           user_id: 'user-1',

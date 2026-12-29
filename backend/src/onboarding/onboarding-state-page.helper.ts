@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import { invalidCursorError } from '../common/keyset-pagination.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { clampListLimit, cursorArgs } from './onboarding-list-page.helper';
 import { ownTenantFilter } from './onboarding-state-adoption.helper';
@@ -42,23 +43,17 @@ export async function findOnboardingStatePage(
   query: OnboardingListQueryDto,
 ) {
   const limit = clampListLimit(query);
-  if (!scope.tenant_id) return toIdCursorPage([], limit, 0);
+  if (!scope.tenant_id) {
+    // PROVISIONAL: it owns no row, so any cursor is refused (API-PAGE-AC-002).
+    if (query.cursor) throw invalidCursorError();
+    return toIdCursorPage([], limit, 0);
+  }
   const where = {
     user_id: scope.sub,
     ...ownTenantFilter(scope.tenant_id, scope.impersonationSessionId),
   };
-  // The database positions a cursor row without applying `where`, so a cursor
-  // outside this scope must answer exactly like an id that names no row.
-  if (
-    query.cursor &&
-    !(await prisma.onboarding_state.findFirst({
-      where: { ...where, id: query.cursor },
-      select: { id: true },
-    }))
-  ) {
-    const total = await prisma.onboarding_state.count({ where });
-    return toIdCursorPage([], limit, total);
-  }
+  // PrismaService resolves a caller cursor inside this `where` and refuses one
+  // outside it (API-PAGE-AC-002, keyset-cursor-scope.helper.ts).
   const [rows, total] = await Promise.all([
     prisma.onboarding_state.findMany({
       where,

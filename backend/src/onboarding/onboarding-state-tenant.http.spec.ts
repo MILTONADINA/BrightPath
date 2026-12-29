@@ -6,6 +6,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
 import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
+import { applyCallerCursorScope } from '../common/keyset-cursor-scope.helper';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { matches, type Row } from '../common/testing/in-memory-where';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
@@ -20,7 +21,8 @@ import { OnboardingService } from './onboarding.service';
  *
  * Only authentication is synthetic (it supplies the session). The controller,
  * both services and RolesGuard are real; the routes are @SkipRoles, and the
- * caller holds no role row. The store evaluates the WHERE the code sends.
+ * caller holds no role row. The store evaluates the WHERE the code sends, inside
+ * the cursor scope PrismaService applies (API-PAGE-AC-002).
  */
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
@@ -113,7 +115,7 @@ describe('onboarding state reads state the session tenant (HTTP)', () => {
       providers: [
         OnboardingService,
         OnboardingOtpService,
-        { provide: PrismaService, useValue: prisma },
+        { provide: PrismaService, useValue: applyCallerCursorScope(prisma) },
         { provide: EmailService, useValue: {} },
         { provide: ConfigService, useValue: {} },
         { provide: RateLimitService, useValue: {} },
@@ -142,6 +144,13 @@ describe('onboarding state reads state the session tenant (HTTP)', () => {
   });
 
   const get = (path: string) => request(app.getHttpServer()).get(path);
+  /** API-PAGE-AC-002: the one refusal, returned so two answers can be compared. */
+  const refused = async (path: string) => {
+    const response = await get(path).expect(400);
+    const body = response.body as { message: string };
+    expect(body.message).toBe('Invalid pagination cursor');
+    return body;
+  };
   const page = async (path: string) => {
     const response = await get(path).expect(200);
     const body = response.body as Page;
@@ -164,11 +173,14 @@ describe('onboarding state reads state the session tenant (HTTP)', () => {
     it.each([
       ['a foreign-tenant row', FOREIGN],
       ["another user's row", OTHER_USERS],
-    ])('answers a cursor naming %s like an absent id', async (_label, id) => {
-      const absent = await get(`${path}?cursor=${ABSENT}`).expect(200);
-      const named = await get(`${path}?cursor=${id}`).expect(200);
-      expect(named.body).toEqual(absent.body);
-      expect((named.body as Page).data).toEqual([]);
+    ])('refuses a cursor naming %s like an absent id', async (_label, id) => {
+      const absent = await refused(`${path}?cursor=${ABSENT}`);
+      expect(await refused(`${path}?cursor=${id}`)).toEqual(absent);
+    });
+
+    it('refuses any cursor from a session with no tenant', async () => {
+      session = { sub: USER, tenant_id: null };
+      await refused(`${path}?cursor=${MINE_NEWER}`);
     });
 
     it('lists nothing for a session with no tenant', async () => {

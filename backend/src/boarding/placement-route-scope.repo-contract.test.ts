@@ -135,7 +135,7 @@ async function seed(): Promise<void> {
     await prisma.$executeRaw`INSERT INTO public.dormitories(id, tenant_id, organization_id, name, capacity)
       VALUES (${place.dormitory}::uuid, ${place.tenant}::uuid, ${place.school}::uuid, 'Proof dormitory', 1)`;
     await prisma.$executeRaw`INSERT INTO public.dormitory_rooms(id, tenant_id, dormitory_id, room_number, capacity)
-      VALUES (${place.room}::uuid, ${place.tenant}::uuid, ${place.dormitory}::uuid, 'R-1', 2)`;
+      VALUES (${place.room}::uuid, ${place.tenant}::uuid, ${place.dormitory}::uuid, 'R-1', 3)`;
   }
   for (const [id, admission] of [
     [learner, 'P-1'],
@@ -424,6 +424,18 @@ describe('BP-BOARDING-PLACE-001 placement end admission', () => {
     await expect(occupied()).resolves.toBe(before - 1);
   });
 
+  // Runs after AC7 has ended the placement in bed 2.
+  it('AS-PR-AC12: a vacated bed is filled again in the same year', async () => {
+    caller = placer;
+    const before = await occupied();
+    expect(
+      answer(
+        await place(home.room, { learner_id: secondLearner, bed_number: '2' }),
+      ),
+    ).toEqual({ status: 201, refusal: undefined });
+    await expect(occupied()).resolves.toBe(before + 1);
+  });
+
   it('AS-PR-AC10: the older allocation end route takes the same rule', async () => {
     const endOld = (id: string) =>
       request(app.getHttpServer())
@@ -558,5 +570,29 @@ describe('BP-BOARDING-WELFARE-001 welfare event write order', () => {
     caller = placer;
     expect((await record(learner)).status).toBe(201);
     await expect(events()).resolves.toBe(1);
+  });
+});
+
+// Last in the file: the PGlite socket closes after a constraint refusal.
+describe('BP-BOARDING-PLACE-001 one live holder per bed', () => {
+  it('AS-PR-AC12: the database refuses a second live holder of a bed', async () => {
+    // Two live holders of one bed are still refused by the database itself.
+    const row = await prisma.bed_allocations.findFirstOrThrow({
+      where: { tenant_id: tenant, bed_number: '2', status: 'occupied' },
+    });
+    await expect(
+      prisma.bed_allocations.create({
+        data: {
+          tenant_id: tenant,
+          student_id: ref(36),
+          dormitory_id: row.dormitory_id,
+          dormitory_room_id: row.dormitory_room_id,
+          academic_year_id: row.academic_year_id,
+          bed_number: '2',
+          allocation_date: row.allocation_date,
+          status: 'active',
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
   });
 });

@@ -96,11 +96,11 @@
       ]
     },
     "branches": {
-      "fix": "fix/manage-roles-edit-user-20261229 at ae19771914 (from dev; P1 and P2)",
+      "fix": "fix/manage-roles-edit-user-20261229 at 3e65f813b4 (from dev; P1 and P2)",
       "piece": "feature/cloud-manage-roles-f1-dev-r3-20261222 (fix branch merged, plus F2 and this report)"
     },
-    "dev_head": "6044e217d4",
-    "head_checked": "7a80878d97 (this report is the only later change)",
+    "dev_head": "484bfc1aa3",
+    "head_checked": "7289649fc4: gates [36] [43] [44], both subgates, backend tsc (after prisma generate) and portal typecheck; spec tests last run in full on 7a80878d97, the new backend spec again on 7289649fc4. This report is the only later change.",
     "spec_map": [
       {
         "criterion": "EU-1 (P1)",
@@ -170,13 +170,13 @@
       }
     ],
     "checks": {
-      "backend_tsc": "exit 0",
+      "backend_tsc": "exit 0 (failed first only on the Prisma client generated before the last dev merge; exit 0 after prisma generate)",
       "portal_typecheck": "0 errors (baseline 0), PASS",
       "gate_36": "PASS: 673 Flutter test files, 0 orphans",
       "gate_43": "PASS",
       "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
-      "unbounded_queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
-      "god_files": "PASS: 8314 source files scanned with four per-tree floors",
+      "unbounded_queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors",
       "role_rank_gate": "PASS: 20091 source files, every role-rank call site declared"
     },
     "changed_assertions": [

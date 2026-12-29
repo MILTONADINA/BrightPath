@@ -59,6 +59,14 @@
       "red": "AssertionError: expected null not to be null",
       "green": "Tests 9 passed (9)",
       "code": "apps/portal/src/components/staff/StaffTable.tsx"
+    },
+    {
+      "criterion": "V1: a received payment is never reported as recorded when this send stored nothing, and is not recorded twice",
+      "clause": "INV-VERIFY-191; features/feature-18-finance-adjustments.md (PROVISIONAL replay rule)",
+      "test": "g52-record-payment-receipt.test.tsx: 'never reports a replayed answer as a new record, then records a separate payment as its own'",
+      "red": "AssertionError: expected \"vi.fn()\" to be called with arguments (the replay message); received 'Parent email not found. Email receipt not sent.'",
+      "green": "Tests 8 passed (8)",
+      "code": "apps/portal/src/components/fees/RecordPaymentDialog.tsx (replay branch, closeAndReset); record-payment-outcome.ts (isReplayedPayment, REPLAYED_PAYMENT_MESSAGE, blankPaymentForm, moved out to stay under the file cap)"
     }
   ],
   "migrations": [],
@@ -87,6 +95,10 @@
     {
       "question": "Does G7.6 stay NOT APPLICABLE or reopen because Flutter ships at launch?",
       "default_taken": "The row stays PENDING."
+    },
+    {
+      "question": "On a replayed answer, should the receipt, email or SMS for the earlier payment be sent?",
+      "default_taken": "No, nothing is sent, and the message says so: the dialog cannot tell a retry from a separate payment. PROVISIONAL (feature-18)."
     }
   ],
   "join_steps": [
@@ -107,7 +119,11 @@
     "5a9b63d5 phone way in",
     "202f0181 merge dev 76dd5762a5",
     "d7ce7827 ledger citations after that merge",
-    "then the feature-18 note and this report"
+    "then the feature-18 note and this report",
+    "3c66c585 spec: replay rule",
+    "9acb7d39 failing test",
+    "325fe682 fix",
+    "then this report"
   ],
   "checks": {
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
@@ -141,10 +157,36 @@
     "No eslint, Docker, browser, device or full gate run.",
     "G2.5 citation follow-up: see join_steps.",
     "Neither role dialog sends an Idempotency-Key.",
-    "EditUserRoleDialog invalidates ['profile'], for which the verifier found no query key."
+    "EditUserRoleDialog invalidates ['profile'], for which the verifier found no query key.",
+    "V1, by reading: if the first send was NOT stored and the dialog was closed, not retried, a later separate payment with the same amount and method is stored under the held payment day, not the day it was received.",
+    "V1, by reading: if the first send WAS stored and the dialog was closed, a later payment with a different amount is refused as a reused intent until a reload. It records nothing and is shown as a failure.",
+    "The verifier's other follow-ups, including this report's wrong way-in text for StaffTable (verdict criterion 9), were not worked: the brief limits the repair to V1."
   ],
   "environment_notes": [
     "Some shell steps were chained or piped, and several edits were applied by script, so the repository's edit hooks did not run on those files.",
     "No MCP tool or connector was called. No pull request."
-  ]
+  ],
+  "repair_v1": {
+    "verdict": "DONE (finding V1 only; the piece stays PARTIAL)",
+    "source": "origin/feature/cloud-verify-b1229-p1-16-product-0df480:docs/evidence/cloud-verify-b1229-p1-16-product-0df480-report.json",
+    "started_from": "0df480f74f. dev (9b8518a900 at the fetch) was not merged and the CI gate sections were not run.",
+    "what_changed": "A 2xx answer with replayed: true no longer reads as 'Payment recorded'. The dialog says the earlier payment was already recorded and nothing new was added, sends no receipt, email or SMS, closes with a cleared form, and takes a new operation id and payment day. An unanswered or 5xx retry keeps both.",
+    "type_check": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS. Backend not changed by this repair.",
+    "spec_tests": {
+      "g52-record-payment-receipt": "8 passed",
+      "RecordPaymentDialog": "19 passed",
+      "g52-receipt-census": "11 passed",
+      "g52-role-dialog-receipt": "16 passed",
+      "manage-roles-dialog-reset": "9 passed",
+      "ManageRolesDialog": "9 passed",
+      "StaffTable": "4 passed",
+      "EditUserRoleDialog": "21 passed",
+      "backend-api-client.own-outcome-notice": "2 passed",
+      "public-surface-guard-paths.G25 (backend)": "2 passed",
+      "ledger test": "# pass 74 # fail 0",
+      "preflight completion test": "# pass 10 # fail 0"
+    },
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8303 source files scanned with four per-tree floors"
+  }
 }

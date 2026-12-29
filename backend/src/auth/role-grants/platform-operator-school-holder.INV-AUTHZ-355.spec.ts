@@ -10,6 +10,10 @@ import { IdentityInvitationsController } from '../../identity/identity-invitatio
 import { IdentityInvitationsService } from '../../identity/identity-invitations.service';
 import { digestInvitationContact } from '../../identity/identity-invitation-token.helper';
 import { INVITATION_POLICY_PORTS } from '../../identity/identity-invitation.ports';
+import {
+  PlatformAdministratorInvitationsController,
+  PlatformInvitationGate,
+} from '../../identity/platform-administrator-invitations.controller';
 import { IdentityRecoveryAssistController } from '../../identity/identity-recovery-assist.controller';
 import { RecoveryAssistGate } from '../../identity/identity-recovery-assist.gate';
 import { IdentityRecoveryAssistService } from '../../identity/identity-recovery-assist.service';
@@ -87,6 +91,7 @@ const RELEASED = [
   RECOVERY,
   'BP-INVITATION-ACCEPT-001',
   'BP-GUARDIAN-LINK-001',
+  'BP-INVITATION-ISSUE-001',
 ];
 const ALL_APPLY = Object.fromEntries(
   GLOBAL_CRITERIA.map((c) => [c, 'APPLIES']),
@@ -118,9 +123,11 @@ function listDatabase(store: ReturnType<typeof grantStoreFake>) {
     CREATE TABLE public.organizations (id UUID, tenant_id UUID, type TEXT, is_active BOOLEAN, archived_at TIMESTAMPTZ);
     CREATE TABLE public.profiles (id UUID, tenant_id UUID, full_name TEXT, status TEXT, archived_at TIMESTAMPTZ);`);
   for (const o of store.organizations.rows)
-    db.prepare(
-      'INSERT INTO public.organizations VALUES (?,?,?,true,NULL)',
-    ).run(o.id, o.tenant_id, o.type);
+    db.prepare('INSERT INTO public.organizations VALUES (?,?,?,true,NULL)').run(
+      o.id,
+      o.tenant_id,
+      o.type,
+    );
   for (const p of store.profiles.rows)
     db.prepare('INSERT INTO public.profiles VALUES (?,?,?,?,NULL)').run(
       p.id,
@@ -230,6 +237,12 @@ function world() {
       count: jest.fn(() => Promise.resolve(0)),
     }),
     identity_invitations: {
+      create: jest.fn((a: { data: Row }) =>
+        Promise.resolve({ id: 'inv-new', version: 1, ...a.data }),
+      ),
+      findFirst: jest.fn(() => Promise.resolve(null)),
+      findMany: jest.fn(() => Promise.resolve([])),
+      count: jest.fn(() => Promise.resolve(0)),
       findUnique: jest.fn(() => Promise.resolve(invitation.row)),
       updateMany: jest.fn(() => Promise.resolve({ count: 1 })),
     },
@@ -263,7 +276,11 @@ function world() {
     $executeRaw: jest.fn(() => Promise.resolve(1)),
     $queryRaw: jest.fn(
       (query: unknown, ...rest: unknown[]): Promise<unknown[]> => {
-        const sql = query as { sql?: string; text?: string; values?: unknown[] };
+        const sql = query as {
+          sql?: string;
+          text?: string;
+          values?: unknown[];
+        };
         const text = Array.isArray(query)
           ? query.join(' ')
           : String(sql.sql ?? '');
@@ -318,19 +335,22 @@ function world() {
 /** The portal ceremony session, elevated: stands in the step-up only. */
 const context = {
   policy: {
-    sessionHandle: (req: { user?: { userId?: string } }) =>
-      req.user?.userId ?? '',
+    sessionHandle: (req: {
+      user?: { userId?: string; tenant_id?: string | null };
+    }) => `${req.user?.userId ?? ''}|${req.user?.tenant_id ?? ''}`,
   },
   store: {
-    load: (userId: string) =>
-      Promise.resolve({
+    load: (handle: string) => {
+      const [userId, tenantId] = handle.split('|');
+      return Promise.resolve({
         binding: {
           userId,
-          tenantId: null,
+          tenantId: tenantId || null,
           sessionId: SESSION,
           generation: 1,
         },
-      }),
+      });
+    },
   },
   crypto: { digestHandle: () => 'digest' },
 };
@@ -344,6 +364,16 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
     process.env.SUPABASE_JWT_SECRET = SECRET;
     process.env.SUPABASE_URL = PROVIDER;
     process.env.ENCRYPTION_KEY = 'test-only-key';
+    Object.assign(process.env, {
+      BFF_PORTAL_ORIGIN: 'https://portal.example.test',
+      BFF_INVITATION_EXPIRY_SECONDS: '604800',
+      BFF_SETUP_LINK_SECONDS: '259200',
+      BFF_CEREMONY_ISSUE_LIMIT: '3',
+      BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600',
+      BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
+      BFF_VERIFICATION_LIMIT: '3',
+      BFF_VERIFICATION_WINDOW_SECONDS: '900',
+    });
     // The named non-release opt-in that admits a shared-secret test token.
     process.env.AUTH_JWKS_VALIDATION = 'dual';
     w = world();
@@ -377,6 +407,7 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
         RoleGrantsController,
         IdentityRecoveryAssistController,
         IdentityInvitationsController,
+        PlatformAdministratorInvitationsController,
       ],
       providers: [
         SupabaseStrategy,
@@ -385,6 +416,7 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
         RoleGrantResolver,
         RoleGrantsService,
         RecoveryAssistGate,
+        PlatformInvitationGate,
         RelationshipReleaseGate,
         IdentityRecoveryAssistService,
         IdentityInvitationsService,
@@ -404,7 +436,12 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
           useValue: {
             recovery,
             context,
-            purposeElevation: { isElevated: () => Promise.resolve(true) },
+            purposeElevation: {
+              isElevated: () => Promise.resolve(true),
+              // Stood in: the real verifier also refuses a tenant session; the
+              // cases below show the handler refuses on its own.
+              consumeInvitation: () => Promise.resolve(true),
+            },
           },
         },
         {
@@ -499,6 +536,35 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
       const res = await link(ORDINARY, MARKED);
       expect(res.status).toBe(403);
       expect(w.links.rows).toHaveLength(0);
+    });
+  });
+
+  describe('an administrator invitation into any tenant', () => {
+    const invite = (sub: string, portal: boolean) =>
+      call(
+        'post',
+        `/platform/tenants/${TENANT_B}/administrator-invitations`,
+        sub,
+        {
+          intent_id: randomUUID(),
+          leaf_school_id: SCHOOL_B,
+          contact_email: 'chosen@example.test',
+        },
+        portal,
+      );
+
+    it('refuses the school account: no invitation, no link', async () => {
+      const res = await invite(GRANTEE, true);
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('ACCESS.AUTHORITY.DENIED');
+      expect(JSON.stringify(res.body)).not.toContain('setup_link');
+      expect(w.models.identity_invitations.create).not.toHaveBeenCalled();
+    });
+
+    it('still lets a tenant-less operator invite', async () => {
+      const res = await invite(OPERATOR, true);
+      expect(res.status).toBe(201);
+      expect(w.models.identity_invitations.create).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -632,11 +698,7 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
 
   describe('F3 grant and candidate reads stay inside the administered school', () => {
     it('lists no grant of a sibling school', async () => {
-      const res = await call(
-        'get',
-        '/access/role-grants?limit=100',
-        GRANTEE,
-      );
+      const res = await call('get', '/access/role-grants?limit=100', GRANTEE);
       expect(res.status).toBe(200);
       const schools = (res.body.data as Row[]).map((r) => r.school_id);
       expect(schools).toContain(SCHOOL_A);

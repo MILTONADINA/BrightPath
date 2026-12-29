@@ -1,0 +1,307 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import type { ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { AuditSearchAuthorityGuard } from '../../audit/audit-search-authority.guard';
+import { AuditSearchSnapshotController } from '../../audit/audit-search-snapshot.controller';
+import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
+import { assertProvisioningOperator } from '../../domain-persistence/tenant-provisioning-operator.helper';
+import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
+import { platformOperatorOperations } from '../../ux-journeys/platform-operator-operations.helper';
+import { withoutUnprovenPlatformLabels } from '../platform-operator-authority.helper';
+import {
+  assertAdministratorRemovable,
+  assertMayEndAdministrator,
+} from '../principal-exit-role-grants.helper';
+import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
+import { roleGrantInvitationPorts } from './role-grant-invitation.ports';
+import { grantorAuthorized } from './role-grant-rules.helper';
+import {
+  liveOperatorGrants,
+  liveReleaseOwnerGrantRead,
+  principalHoldsMfaRequiredRole,
+  RoleGrantResolver,
+} from './role-grant.resolver';
+import {
+  asRoot,
+  grantStoreFake,
+  NOW,
+  OPERATOR,
+  SCHOOL_A,
+  seedGrant,
+  seedOperator,
+  TENANT_A,
+} from './role-grants.spec-helper';
+
+/**
+ * INV-AUTHZ-355, site by site. Every source file that decides on platform
+ * authority has one row here: it asks the one function (or something that
+ * does) the stated number of times and reads no platform grant of its own. A
+ * site that starts deciding for itself turns its row red. Sites that can be
+ * called directly are also called, with a tenant-less holder as the control.
+ */
+
+/** A school account holding the same live PLATFORM grant as the operator. */
+const BOUND = '3b000000-0000-4000-8000-00000000003b';
+
+function world() {
+  const store = grantStoreFake();
+  const since = { effective_from: new Date('2020-01-01T00:00:00.000Z') };
+  seedOperator(store, since);
+  store.profiles.rows.push({
+    id: BOUND,
+    tenant_id: TENANT_A,
+    status: 'active',
+    archived_at: null,
+  });
+  const platform = (principal_id: string, role: string) =>
+    seedGrant(store, {
+      ...since,
+      principal_id,
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role,
+    });
+  platform(BOUND, 'platform_operator');
+  platform(OPERATOR, 'platform_release_owner');
+  platform(BOUND, 'platform_release_owner');
+  return store;
+}
+
+const passes = (decision: Promise<unknown>) =>
+  decision.then(
+    () => true,
+    () => false,
+  );
+
+const exit = (principalId: string) => ({
+  tenantId: TENANT_A,
+  organizationId: SCHOOL_A,
+  actorId: principalId,
+  now: NOW,
+});
+
+/** Each answers: does this principal get platform authority at this site? */
+const DECISIONS: Array<
+  [string, (id: string, db: ReturnType<typeof world>) => Promise<boolean>]
+> = [
+  [
+    'the platform operator route guard',
+    (id, db) =>
+      passes(
+        new PlatformOperatorGrantGuard(asPrisma(db)).canActivate({
+          switchToHttp: () => ({ getRequest: () => ({ user: { sub: id } }) }),
+        } as unknown as ExecutionContext),
+      ),
+  ],
+  [
+    'holdsOnPlatform',
+    (id, db) =>
+      new RoleGrantResolver(asPrisma(db)).holdsOnPlatform(
+        id,
+        ROLE_CAPABILITIES.platform_operator[0],
+        NOW,
+      ),
+  ],
+  [
+    'a platform role label',
+    async (id, db) =>
+      (
+        await withoutUnprovenPlatformLabels(asRoot(db), id, [
+          { role: 'platform_admin', tenant_id: null, organization_id: null },
+        ])
+      ).length > 0,
+  ],
+  [
+    'the school_administrator grantor',
+    async (id, db) =>
+      (await grantorAuthorized(asRoot(db), {
+        actorId: id,
+        role: 'school_administrator',
+        tenantId: TENANT_A,
+        organizationId: SCHOOL_A,
+        sessionTenantId: TENANT_A,
+        now: NOW,
+      })) === 'platform_operator',
+  ],
+  [
+    'the invitation ceiling',
+    (id, db) =>
+      roleGrantInvitationPorts(asRoot(db), () => NOW).withinInviterCeiling({
+        tenantId: TENANT_A,
+        inviterId: id,
+        organizationId: SCHOOL_A,
+        capabilityCeilingRef: 'ceiling:school_administrator',
+      }),
+  ],
+  [
+    'ending an administrator grant at an exit',
+    (id, db) => passes(assertMayEndAdministrator(asPrisma(db), exit(id))),
+  ],
+  [
+    'an exit that would remove an administrator',
+    async (id, db) => {
+      for (const principal_id of [
+        '3c000000-0000-4000-8000-00000000003c',
+        '3d000000-0000-4000-8000-00000000003d',
+      ])
+        seedGrant(db, { principal_id });
+      return passes(
+        assertAdministratorRemovable(asPrisma(db), {
+          ...exit(id),
+          principalId: '3c000000-0000-4000-8000-00000000003c',
+        }),
+      );
+    },
+  ],
+  [
+    'the audit search operator lane',
+    (id, db) =>
+      passes(
+        new AuditSearchAuthorityGuard(
+          new Reflector(),
+          asPrisma(db),
+        ).canActivate({
+          getHandler: () => AuditSearchSnapshotController.prototype.search,
+          getClass: () => AuditSearchSnapshotController,
+          // No session tenant: only the profile can say it is a school account.
+          switchToHttp: () => ({ getRequest: () => ({ user: { sub: id } }) }),
+        } as unknown as ExecutionContext),
+      ),
+  ],
+  [
+    'tenant provisioning',
+    (id, db) => passes(assertProvisioningOperator(asRoot(db), id, NOW)),
+  ],
+  [
+    'the operation ids GET /me/capabilities publishes',
+    async (id, db) =>
+      (
+        await platformOperatorOperations(asRoot(db), {
+          principalId: id,
+          published: new Set(ROLE_CAPABILITIES.platform_operator),
+          now: NOW,
+        })
+      ).size > 0,
+  ],
+  [
+    'release ownership',
+    async (id, db) =>
+      (
+        await liveReleaseOwnerGrantRead(asRoot(db), {
+          principalId: id,
+          now: NOW,
+        })
+      ).rows.length > 0,
+  ],
+];
+
+const SOURCE = join(__dirname, '../..');
+const ONE =
+  /\b(holdsLivePlatformOperator|platformOperatorAuthorityRead|grantorAuthorized|assertMayEndAdministrator|assertProvisioningOperator|holdsOnPlatform|withoutUnprovenPlatformLabels|platformOperatorOperations|platformScopeOperations|liveReleaseOwnerGrantRead|liveOperatorGrants)\(/g;
+const OWN =
+  /\b(livePlatformRoleGrantRead|livePlatformRoleGrants|liveOperatorGrantRead)\(|role: 'platform_operator'|role = 'platform_operator'/g;
+
+/** [file, calls that reach the one function, direct platform-grant reads]. */
+const SITES: Array<[string, number, number]> = [
+  ['platform/platform-operator-grant.guard.ts', 1, 0],
+  ['auth/platform-operator-authority.helper.ts', 1, 0],
+  ['finance/credit-note-apply.helper.ts', 1, 0],
+  ['platform/platform-hod-audit.service.ts', 1, 0],
+  ['audit/audit-search-authority.guard.ts', 1, 0],
+  ['domain-persistence/tenant-provisioning-operator.helper.ts', 1, 0],
+  ['domain-persistence/tenant-provisioning-operator.guard.ts', 1, 0],
+  ['domain-persistence/tenant-provisioning-step-up.guard.ts', 1, 0],
+  ['domain-persistence/tenant-provisioning-elevation.helper.ts', 1, 0],
+  ['domain-persistence/tenant-provisioning.service.ts', 1, 0],
+  ['identity/platform-administrator-invitation.helper.ts', 1, 0],
+  ['auth/role-grants/role-grant-rules.helper.ts', 1, 0],
+  ['auth/role-grants/role-grant-issue.helper.ts', 1, 0],
+  ['auth/role-grants/role-grant-revoke.helper.ts', 1, 0],
+  ['auth/role-grants/role-grant-invitation.ports.ts', 2, 0],
+  ['auth/role-grants/role-grant-module-adapters.ts', 2, 0],
+  ['auth/principal-exit-role-grants.helper.ts', 2, 0],
+  ['staff/staff-exit-grants.helper.ts', 1, 0],
+  // The duplicate-grant refusal and the row this writer creates.
+  ['auth/role-grants/platform-grant-issue.helper.ts', 1, 2],
+  // The lookup of the grant being revoked.
+  ['auth/role-grants/platform-grant-revoke.helper.ts', 3, 1],
+  ['auth/role-grants/release-owner-grant.helper.ts', 6, 0],
+  ['auth/role-grants/role-grant-list-helper.ts', 0, 0],
+  ['auth/role-grants/role-grant-candidates-helper.ts', 0, 0],
+  ['ux-journeys/platform-operator-operations.helper.ts', 1, 0],
+  ['ux-journeys/verified-release-catalogue.adapter.ts', 2, 0],
+  ['ux-journeys/staging-release-catalogue.adapter.ts', 1, 0],
+  ['auth/web-ceremonies/web-ceremonies.runtime.ts', 2, 0],
+  ['auth/web-credentials/release-control-elevation.helper.ts', 2, 0],
+  ['release-authority/release-authority-operator-session.source.ts', 2, 0],
+  ['release-authority/control-plane-prerequisite-admission.helper.ts', 3, 0],
+  // Reads that keep seeing the row: a yes refuses or demands more.
+  ['identity/identity-recovery-assist-target.helper.ts', 1, 1],
+  ['auth/role-grants/platform-account-refusal.helper.ts', 0, 1],
+];
+
+const code = (file: string) =>
+  readFileSync(join(SOURCE, file), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/(export )?(async )?function \w+\(/g, 'declaration(');
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory())
+      return entry.name === 'testing' ? [] : sources(path);
+    return /\.ts$/.test(entry.name) &&
+      !/\.spec\.|\.test\.|spec-helper|fixtures|^zz-/.test(entry.name)
+      ? [relative(SOURCE, path)]
+      : [];
+  });
+}
+
+describe('INV-AUTHZ-355 every site of platform authority', () => {
+  it.each(DECISIONS)(
+    '%s: a tenant-less holder passes, a school account does not',
+    async (_name, decide) => {
+      expect(await decide(OPERATOR, world())).toBe(true);
+      expect(await decide(BOUND, world())).toBe(false);
+    },
+  );
+
+  it('counts only a holder with authority as a live operator', async () => {
+    const rows = await liveOperatorGrants(asRoot(world()), NOW);
+    expect(rows.map((r) => r.principal_id)).toEqual([OPERATOR]);
+  });
+
+  it('keeps demanding a second factor of a school account that holds the row', async () => {
+    expect(
+      await principalHoldsMfaRequiredRole(
+        asRoot(world()),
+        TENANT_A,
+        BOUND,
+        NOW,
+      ),
+    ).toBe(true);
+  });
+
+  it.each(SITES)('%s asks the one function', (file, asks, reads) => {
+    const text = code(file);
+    expect(text.match(ONE)?.length ?? 0).toBe(asks);
+    expect(text.match(OWN)?.length ?? 0).toBe(reads);
+  });
+
+  it('no other source file reads a platform operator grant', () => {
+    const listed = new Set([
+      ...SITES.map(([file]) => file),
+      // The function itself, and the first-operator writer (a count that
+      // only keeps the ceremony closed).
+      'auth/role-grants/role-grant.resolver.ts',
+      'auth/role-grants/platform-operator-bootstrap.helper.ts',
+    ]);
+    const unlisted = sources(SOURCE).filter(
+      (file) => !listed.has(file) && code(file).match(OWN),
+    );
+    expect(unlisted).toEqual([]);
+  });
+});

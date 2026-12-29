@@ -85,7 +85,10 @@ const COMPILED_BINDINGS = 3254;
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
-const TYPED_CATALOGUE_BINDINGS = 182;
+// FR-039 types the markable-classes read, not admitted: 174 -> 175 (measured).
+// Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+// supervisor ruling 2026-12-23, owner confirms before main.
+const TYPED_CATALOGUE_BINDINGS = 183;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

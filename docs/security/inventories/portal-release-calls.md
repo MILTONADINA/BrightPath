@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=88 UNCATALOGUED=4498 NOT-ENABLED=621; unsuppressed failures=5119. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=90 UNCATALOGUED=4496 NOT-ENABLED=621; unsuppressed failures=5117. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -1540,7 +1540,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | AttendanceConfiguredSessionController_get | GET /api/v1/attendance/configured-sessions/:id | attendance.session.read | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:211 |
 | ConfiguredSessionMark / /attendance/configured/mark | AttendanceConfiguredSessionController_roster | GET /api/v1/attendance/configured-sessions/:id/roster | attendance.session.roster | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:229 |
 | ConfiguredSessionMark / /attendance/configured/mark | AttendanceConfiguredCommitController_commit | POST /api/v1/attendance/configured-sessions/:id/commits | attendance.session.commit | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:244 |
-| ConfiguredSessionMark / /attendance/configured/mark | AttendanceMarkableClassesController_findMarkableClasses | GET /api/v1/attendance/markable-classes | — | no | UNCATALOGUED | apps/portal/src/lib/api/attendance-configured.ts:265 |
+| ConfiguredSessionMark / /attendance/configured/mark | AttendanceMarkableClassesController_findMarkableClasses | GET /api/v1/attendance/markable-classes | attendance.class.markable_list | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:265 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ConfiguredSessionMark / /attendance/configured/mark | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/lib/api/classes.ts:61 |
@@ -4867,7 +4867,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendanceConfiguredSessionController_get | GET /api/v1/attendance/configured-sessions/:id | attendance.session.read | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:211 |
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendanceConfiguredSessionController_roster | GET /api/v1/attendance/configured-sessions/:id/roster | attendance.session.roster | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:229 |
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendanceConfiguredCommitController_commit | POST /api/v1/attendance/configured-sessions/:id/commits | attendance.session.commit | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:244 |
-| ConfiguredSessionMark / /teacher/attendance/configured | AttendanceMarkableClassesController_findMarkableClasses | GET /api/v1/attendance/markable-classes | — | no | UNCATALOGUED | apps/portal/src/lib/api/attendance-configured.ts:265 |
+| ConfiguredSessionMark / /teacher/attendance/configured | AttendanceMarkableClassesController_findMarkableClasses | GET /api/v1/attendance/markable-classes | attendance.class.markable_list | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:265 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ConfiguredSessionMark / /teacher/attendance/configured | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/lib/api/classes.ts:61 |

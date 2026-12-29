@@ -328,6 +328,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.policy.list',
   'attendance.policy.current',
   'attendance.commit.read',
+  // A read with no approver of its own (feature 31 FR-039). Ledger BM-128;
+  // review merge-receipts/verifier-class-list-b1381a0371.json; supervisor
+  // ruling 2026-12-23, owner confirms before main.
+  'attendance.class.markable_list',
   'attendance.session.list',
   'attendance.session.read',
   'attendance.session.roster',

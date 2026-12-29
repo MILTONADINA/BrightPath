@@ -121,7 +121,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // School capability grant and withdrawal (feature-30 FR-086).
   CapabilityIssuerAuthority: 2,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
+  SchoolCapabilityGuard: 43,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
   InstitutionRulesCapabilityGuard: 3,
@@ -136,7 +136,11 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
 // School capability grants add their two: 122 -> 124 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132.
-const CATALOGUED_TENANT_ROUTES = 132;
+// FR-039 catalogues the markable-classes read: 124 -> 125 (measured). That
+// read is also the one added SchoolCapabilityGuard decision above. Ledger
+// BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+// supervisor ruling 2026-12-23, owner confirms before main.
+const CATALOGUED_TENANT_ROUTES = 133;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

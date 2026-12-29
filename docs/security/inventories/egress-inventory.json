@@ -21,7 +21,7 @@
   "totals": {
     "files": 88,
     "sites": 133,
-    "unlisted_files": 1,
+    "unlisted_files": 0,
     "guarded_consumers": 6
   },
   "files": [
@@ -717,10 +717,10 @@
         "https://sandbox.safaricom.co.ke"
       ],
       "config_keys": [],
-      "allowlisted": false,
-      "control": "UNLISTED",
-      "reason": null,
-      "reviewed_site_count": null
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "takes its URL from the caller and admits only the literal Stripe API and Daraja sandbox origins, follows no redirect, bounds time and size; Ledger BM-226; review file merge-receipts/verifier-egress-platform-payment-transport.json; supervisor ruling 2026-12-23, owner confirms before main",
+      "reviewed_site_count": 1
     },
     {
       "file": "backend/src/platform/platform-bulk.util.ts",

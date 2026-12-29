@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5435b7453d2954f3430a4f80a7a500da9c9709ecc9d4a07fd961c225ecf2784b",
+  "digest": "sha256:72892c04b51ff0309cdaf6bbf8098958a11ee0a154e56beaefcc1f40074bfb6e",
   "count": 3342,
   "unclassified_count": 67,
   "operations": [
@@ -1633,6 +1633,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11495,7 +11496,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11509,7 +11510,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34399,7 +34400,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34413,7 +34414,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34427,7 +34428,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34441,7 +34442,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34455,7 +34456,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

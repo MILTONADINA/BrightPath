@@ -16,33 +16,102 @@
       "criterion": "2. No other read of a platform grant row admits or widens",
       "result": "FAILS",
       "where": "gdpr/gdpr-canonical-membership.helper.ts:112-128 (V1). It is in neither the 'Applies to' list nor the 'keep seeing the row' list of INV-AUTHZ-355, and the source-count check does not see it.",
-      "sample_note": "The 224 census rows the brief mentions are not in the repository at this head and I could not identify them. The sample below is my own, weighted to sites that only the source-count check covers. It is not a sample of those 224.",
+      "sample_note": "The 224 census rows the brief mentions were not identified (the route table in auth/platform-operator-authority.routes.spec-helper.ts has 144 entries, for role labels). The sample below is my own, weighted to sites that only the source-count check covers. It is not a sample of those 224.",
       "sample": [
-        {"site": "finance/credit-note-apply.helper.ts:142", "admits": "yes, operator-only act; through the function; a school account is not admitted"},
-        {"site": "platform/platform-hod-audit.service.ts:69", "admits": "widens; through the function"},
-        {"site": "domain-persistence/tenant-provisioning-operator.guard.ts:51", "admits": "yes; through assertProvisioningOperator and the function"},
-        {"site": "domain-persistence/tenant-provisioning-step-up.guard.ts:84", "admits": "yes; same"},
-        {"site": "domain-persistence/tenant-provisioning-elevation.helper.ts:91", "admits": "yes; same"},
-        {"site": "domain-persistence/tenant-provisioning.service.ts:77", "admits": "yes; same"},
-        {"site": "identity/platform-administrator-invitation.helper.ts:57", "admits": "yes; through the function"},
-        {"site": "auth/role-grants/role-grant-issue.helper.ts:266", "admits": "yes; through grantorAuthorized and the function"},
-        {"site": "auth/role-grants/role-grant-revoke.helper.ts:107", "admits": "yes; same"},
-        {"site": "auth/role-grants/role-grant-module-adapters.ts:181 and 196", "admits": "yes; through holdsOnPlatform and the function"},
-        {"site": "auth/principal-exit-role-grants.helper.ts:126", "admits": "yes; through grantorAuthorized"},
-        {"site": "staff/staff-exit-grants.helper.ts:214", "admits": "yes; through assertMayEndAdministrator"},
-        {"site": "ux-journeys/verified-release-catalogue.adapter.ts:186 and 248", "admits": "publishes operator operations; through the function"},
-        {"site": "ux-journeys/staging-release-catalogue.adapter.ts:125", "admits": "publishes operator operations; through the function"},
-        {"site": "release-authority/release-authority-operator-session.source.ts:100-108", "admits": "yes; through the function"},
-        {"site": "release-authority/control-plane-prerequisite-admission.helper.ts:251-263", "admits": "yes; through the function"},
-        {"site": "auth/web-credentials/release-control-elevation.helper.ts:81-82", "admits": "yes; through the function"},
-        {"site": "auth/role-grants/release-owner-grant.helper.ts:246, 262, 390", "admits": "yes; through the function"},
-        {"site": "identity/identity-recovery-assist-target.helper.ts:72", "admits": "no; refuses only"},
-        {"site": "auth/role-grants/platform-account-refusal.helper.ts:29", "admits": "no; refuses only"},
-        {"site": "auth/role-grants/platform-operator-bootstrap.helper.ts:71 and 84", "admits": "no; refuses only"},
-        {"site": "auth/role-grants/platform-grant-issue.helper.ts:70 and 149", "admits": "no; replay lookup and duplicate refusal"},
-        {"site": "gdpr/gdpr-canonical-membership.helper.ts:112", "admits": "widens: see V1"}
+        {
+          "site": "finance/credit-note-apply.helper.ts:142",
+          "admits": "yes, operator-only act; through the function; a school account is not admitted"
+        },
+        {
+          "site": "platform/platform-hod-audit.service.ts:69",
+          "admits": "widens; through the function"
+        },
+        {
+          "site": "domain-persistence/tenant-provisioning-operator.guard.ts:51",
+          "admits": "yes; through assertProvisioningOperator and the function"
+        },
+        {
+          "site": "domain-persistence/tenant-provisioning-step-up.guard.ts:84",
+          "admits": "yes; same"
+        },
+        {
+          "site": "domain-persistence/tenant-provisioning-elevation.helper.ts:91",
+          "admits": "yes; same"
+        },
+        {
+          "site": "domain-persistence/tenant-provisioning.service.ts:77",
+          "admits": "yes; same"
+        },
+        {
+          "site": "identity/platform-administrator-invitation.helper.ts:57",
+          "admits": "yes; through the function"
+        },
+        {
+          "site": "auth/role-grants/role-grant-issue.helper.ts:266",
+          "admits": "yes; through grantorAuthorized and the function"
+        },
+        {
+          "site": "auth/role-grants/role-grant-revoke.helper.ts:107",
+          "admits": "yes; same"
+        },
+        {
+          "site": "auth/role-grants/role-grant-module-adapters.ts:181 and 196",
+          "admits": "yes; through holdsOnPlatform and the function"
+        },
+        {
+          "site": "auth/principal-exit-role-grants.helper.ts:126",
+          "admits": "yes; through grantorAuthorized"
+        },
+        {
+          "site": "staff/staff-exit-grants.helper.ts:214",
+          "admits": "yes; through assertMayEndAdministrator"
+        },
+        {
+          "site": "ux-journeys/verified-release-catalogue.adapter.ts:186 and 248",
+          "admits": "publishes operator operations; through the function"
+        },
+        {
+          "site": "ux-journeys/staging-release-catalogue.adapter.ts:125",
+          "admits": "publishes operator operations; through the function"
+        },
+        {
+          "site": "release-authority/release-authority-operator-session.source.ts:100-108",
+          "admits": "yes; through the function"
+        },
+        {
+          "site": "release-authority/control-plane-prerequisite-admission.helper.ts:251-263",
+          "admits": "yes; through the function"
+        },
+        {
+          "site": "auth/web-credentials/release-control-elevation.helper.ts:81-82",
+          "admits": "yes; through the function"
+        },
+        {
+          "site": "auth/role-grants/release-owner-grant.helper.ts:246, 262, 390",
+          "admits": "yes; through the function"
+        },
+        {
+          "site": "identity/identity-recovery-assist-target.helper.ts:72",
+          "admits": "no; refuses only"
+        },
+        {
+          "site": "auth/role-grants/platform-account-refusal.helper.ts:29",
+          "admits": "no; refuses only"
+        },
+        {
+          "site": "auth/role-grants/platform-operator-bootstrap.helper.ts:71 and 84",
+          "admits": "no; refuses only"
+        },
+        {
+          "site": "auth/role-grants/platform-grant-issue.helper.ts:70 and 149",
+          "admits": "no; replay lookup and duplicate refusal"
+        },
+        {
+          "site": "gdpr/gdpr-canonical-membership.helper.ts:112",
+          "admits": "widens: see V1"
+        }
       ],
-      "also_checked": "In supabase/migrations no RLS policy admits on a platform grant row (the grant tables' revocation policies are deny-direct; the matches are constraints and the revocation trigger). supabase/functions has no match for the platform roles. The other Prisma access_grants reads outside the resolver that I filtered carry a tenant predicate or only look up a row."
+      "also_checked": "In supabase/migrations no RLS policy admits on a platform grant row (the grant tables' revocation policies are deny-direct; the matches are constraints and the revocation trigger). supabase/functions does not name the platform roles. supabase/functions/onboarding-standalone/index.ts:122 only proxies to the backend route; rollback.ts and profile-payload.ts name profiles.tenant_id but index.ts does not import them. The other Prisma access_grants reads outside the resolver that I filtered carry a tenant predicate or only look up a row."
     },
     {
       "criterion": "3. Last-operator floor",
@@ -69,11 +138,13 @@
     {
       "id": "V1",
       "severity": "MEDIUM",
-      "where": "users/users-deprovision.helper.ts:236-282; gdpr/gdpr-canonical-membership.helper.ts:112-128; gdpr/gdpr-identity-erasure.helper.ts:57-58 and 85-105; users/users-deprovision.controller.ts:51",
+      "where": "users/users-deprovision.helper.ts:236-282; gdpr/gdpr-canonical-membership.helper.ts:112-128; gdpr/gdpr-identity-erasure.helper.ts:57-58 and 85-105",
       "title": "A tenant's departure writers count the platform row as a surviving membership, so an inert grant can become live again",
-      "detail": "Both writers treat any live grant, the platform row included, as a reason not to disable the identity, and can then write a null tenant onto a still-active profile. The database permits that transition for these two reasons. The row is then read on a tenant-less account and confers full operator authority, on a tenant's own act rather than a platform operator's. Without the row the same act would archive or disable the account. Applies to accounts the INV-AUTHZ-355 ledger query counts as inert; the two join refusals stop new ones on those routes. I saw no separate refusal for the caller's own account in the delete writer.",
-      "basis": "Read from the code and migrations; not run. The writers are unchanged by this branch; the branch makes the row's inertness depend on the column they clear.",
-      "fix": "Decide in the spec whether departure may restore platform authority. The safer default: do not count a PLATFORM row as a surviving tenant membership (or keep the account disabled, or revoke the inert row in the same transaction, which changes stored rows and needs an owner decision), and add a route test for both writers."
+      "detail": "Both writers treat any live grant, the platform row included, as a reason not to disable the identity, and can then write a null tenant onto a still-active profile; the database permits that transition for these two reasons. Neither writes public_users. At the next request the strategy takes the tenant from the profile (auth/supabase.strategy.ts:166), the disabled check reads the unchanged profile status (219-230) and the tenant check passes with no tenant (auth/tenant-active.guard.ts:139), so the grant guards see a tenant-less operator. One surface still refuses while public_users keeps the old tenant: release-authority/control-plane-prerequisite-admission.helper.ts:211. Without the row the same act would archive or disable the account.",
+      "basis": "Traced by reading code and migrations; not run. The writers are unchanged by this branch; the branch makes the row's inertness depend on the column they clear.",
+      "fix": "Decide in the spec whether departure may restore platform authority. The safer default: do not count a PLATFORM row as a surviving tenant membership (or keep the account disabled, or revoke the inert row in the same transaction, which changes stored rows and needs an owner decision), and add a route test for both writers.",
+      "reach": "Delete writer: an ADMIN role label plus recent reauthentication (users/users-deprovision.controller.ts:51-55). It cannot end a school_administrator grant for a school actor (staff/staff-exit-grants.helper.ts:204-222), so it reaches targets without one. Erasure writer: ADMIN or PRINCIPAL with an approved erasure case.",
+      "severity_reason": "MEDIUM, not HIGH: it needs an already inert row, which the two join refusals stop from arising on those routes, and it restores authority to the account that was issued the grant."
     },
     {
       "id": "V2",
@@ -127,11 +198,12 @@
   "follow_ups": [
     "Owner question: school_administrator can be granted or revoked only by platform_operator (first-school-role.catalogue.ts:304-309), and the role-grant routes need a session tenant (role-grants.service.ts:90-95). With the F1 fix no holder can satisfy both, so no product route on those paths revokes or ends a school_administrator grant. Invitation by a tenant-less operator still issues one; GDPR erasure still ends one.",
     "The join refusal reads live grants only, which leaves out a row held by a disabled or missing profile (role-grant.resolver.ts keepLive). Such an account can be bound and then holds an inert row.",
-    "Test gap: no tenant-bound refusal over the routed PlatformOperatorGrantGuard tenant routes; the site table calls the guard directly."
+    "Test gap: no tenant-bound refusal over the routed PlatformOperatorGrantGuard tenant routes; the site table calls the guard directly.",
+    "A self read creates a tenant-less active profile when none exists (users/users-profile.service.ts:36-52). That would make a row live for a profile-less holder; grant issue requires a profile, so none should arise from product routes."
   ],
   "six_points": {
     "1_real_route": "Holds for F1 to F4 and the administrator invitation. PlatformOperatorGrantGuard tenant routes not exercised over HTTP in these files.",
-    "2_stored_holder_admitted": "Holds: a tenant-less operator with a grant row and no role row is admitted through real guards; elevation stood in.",
+    "2_stored_holder_admitted": "Not shown in full: a tenant-less operator with a grant row and no role row passes the real RolesGuard and the grant reads, but the purpose-elevation verifier and the portal intake marker are faked in the admitting rows. No authorization guard is overridden.",
     "3_capability_ids": "Not applicable: no screen change.",
     "4_record_written_by_product_chain": "Not shown: the grant row is seeded.",
     "5_way_in": "Not applicable: no screen.",

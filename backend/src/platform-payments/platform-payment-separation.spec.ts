@@ -5,6 +5,7 @@ import type {
   PlatformPaymentExpected,
   PlatformPaymentProvider,
   PlatformPaymentQuotePort,
+  PlatformPaymentRuntime,
   PlatformPaymentTransport,
 } from './platform-payment-contract';
 import type { PlatformPaymentJournalEntry } from './platform-payment-ledger';
@@ -236,9 +237,20 @@ async function environmentReads(work: () => unknown) {
   return reads;
 }
 
+type Sent = Parameters<PlatformPaymentTransport['request']>[0];
+type Fault = (input: Sent) => { status: number; body: unknown } | 'lost' | null;
+
+/** The code a refused step answers with. */
+const code = (step: Promise<unknown>) =>
+  step.then(
+    () => 'answered',
+    (error: { code?: string }) => error.code,
+  );
+
 /**
- * Both providers end to end: quote, claim, send, callback and query. The
- * network is replaced, so returns what would have gone out.
+ * Both providers end to end: quote, claim, send, callback and query, then the
+ * hold, release, recovery and operator paths. The network is replaced, so
+ * returns what would have gone out.
  */
 async function runPaymentPaths() {
   jest.resetModules();
@@ -277,28 +289,35 @@ async function runPaymentPaths() {
     ...(mpesa.result as object),
     CustomerMessage: 'Pending',
   };
+  const sent: Sent[] = [];
+  let fault: Fault = () => null;
   const answer: PlatformPaymentTransport = {
-    request: (input) =>
-      (input.url.startsWith('https://api.stripe.com/')
-        ? stripe
-        : mpesa
-      ).request(input),
+    request: (input) => {
+      sent.push(input);
+      const failed = fault(input);
+      if (failed === 'lost')
+        return Promise.reject(new Error('simulated response loss'));
+      if (failed) return Promise.resolve(failed);
+      return (
+        input.url.startsWith('https://api.stripe.com/') ? stripe : mpesa
+      ).request(input);
+    },
   };
   kit.replaceStripeClient(answer);
   kit.replaceFetch(answer);
   const transport = new PlatformPaymentHttpTransport();
   const { runtime, stripeCustody, mpesaCustody } = kit;
 
-  const pay = async (
+  const host = <P extends PlatformPaymentProvider>(
     expected: PlatformPaymentExpected,
     provider: (
       quotes: PlatformPaymentQuotePort,
       journal: InstanceType<typeof kit.MemoryJournal>,
-    ) => PlatformPaymentProvider,
-    phone?: string,
+    ) => P,
+    clock: PlatformPaymentRuntime = runtime,
   ) => {
     const journal = new kit.MemoryJournal();
-    const ledger = new PlatformPaymentJournalLedger(journal, runtime);
+    const ledger = new PlatformPaymentJournalLedger(journal, clock);
     const quotes: PlatformPaymentQuotePort = {
       load: () => Promise.resolve(expected),
       assertOutstanding: () => Promise.resolve(),
@@ -307,60 +326,72 @@ async function runPaymentPaths() {
     const intake =
       adapter instanceof MpesaPlatformPaymentAdapter
         ? new MpesaPlatformCallbackIntake(
-            runtime,
+            clock,
             adapter,
             ledger,
             new kit.MemoryMpesaCallbacks(journal),
           )
         : undefined;
     const service = new PlatformPaymentService(
-      runtime,
+      clock,
       [adapter],
       quotes,
       ledger,
       intake,
     );
-    await service.collect(expected, adapter.id, phone);
-    return { service, adapter };
+    return { service, adapter, ledger };
   };
 
-  const card = await pay(
-    kit.expected,
-    (quotes, journal) =>
-      new StripePlatformPaymentAdapter(
-        runtime,
-        stripeCustody,
-        new StripeSandboxSubscriptionInitiation(
+  const cardHost = (clock?: PlatformPaymentRuntime) => {
+    let initiation!: InstanceType<typeof StripeSandboxSubscriptionInitiation>;
+    const made = host(
+      kit.expected,
+      (quotes, journal) => {
+        initiation = new StripeSandboxSubscriptionInitiation(
           runtime,
           stripeCustody,
           'pk_test_fixture',
           quotes,
           journal,
           transport,
+        );
+        return new StripePlatformPaymentAdapter(
+          runtime,
+          stripeCustody,
+          initiation,
+          transport,
+        );
+      },
+      clock,
+    );
+    return { ...made, initiation };
+  };
+  const phoneHost = () =>
+    host(
+      kit.kenya,
+      (quotes, journal) =>
+        new MpesaPlatformPaymentAdapter(
+          runtime,
+          mpesaCustody,
+          new MpesaSandboxSubscriptionInitiation(
+            runtime,
+            mpesaCustody,
+            quotes,
+            journal,
+          ),
+          transport,
         ),
-        transport,
-      ),
-  );
+    );
+  const number = '+254712345678';
+
+  const card = cardHost();
+  await card.service.collect(kit.expected, 'stripe');
   const event = kit.stripeEvent();
   await card.service.callback('stripe', event, kit.signed(event));
   const cardPaid = await card.service.reconcile(kit.expected, 'stripe');
 
-  const phone = await pay(
-    kit.kenya,
-    (quotes, journal) =>
-      new MpesaPlatformPaymentAdapter(
-        runtime,
-        mpesaCustody,
-        new MpesaSandboxSubscriptionInitiation(
-          runtime,
-          mpesaCustody,
-          quotes,
-          journal,
-        ),
-        transport,
-      ),
-    '+254712345678',
-  );
+  const phone = phoneHost();
+  await phone.service.collect(kit.kenya, 'mpesa', number);
   const prompt = mpesa.calls.find((call) =>
     call.url.endsWith('processrequest'),
   );
@@ -373,9 +404,85 @@ async function runPaymentPaths() {
   );
   const phonePaid = await phone.service.reconcile(kit.kenya, 'mpesa');
 
+  const outcomes: Record<string, unknown> = {};
+  const isCreate = (input: Sent) =>
+    input.method === 'POST' && input.url.endsWith('/payment_intents');
+  const isPrompt = (input: Sent) => input.url.endsWith('processrequest');
+
+  // A lost create reply holds the claim; reconcile recovers it unbound.
+  const lost = cardHost();
+  fault = (input) => (isCreate(input) ? 'lost' : null);
+  outcomes.cardHeld = await code(lost.service.collect(kit.expected, 'stripe'));
+  fault = () => null;
+  const recovered = await lost.service.reconcile(kit.expected, 'stripe');
+  outcomes.cardRecovered = recovered.binding?.providerRef;
+  outcomes.cardCheckout = (
+    await lost.initiation.checkout(kit.expected)
+  ).payment_intent_id;
+
+  // A definitive refusal releases; a signed success for it is held.
+  const refused = cardHost();
+  fault = (input) =>
+    isCreate(input)
+      ? { status: 400, body: { error: { type: 'invalid_request_error' } } }
+      : null;
+  outcomes.cardRefused = await code(
+    refused.service.collect(kit.expected, 'stripe'),
+  );
+  fault = () => null;
+  outcomes.cardLateSuccess = (
+    await refused.service.callback('stripe', event, kit.signed(event))
+  ).status;
+
+  const phoneFailure = async (failure: Fault) => {
+    fault = failure;
+    const result = await code(
+      phoneHost().service.collect(kit.kenya, 'mpesa', number),
+    );
+    fault = () => null;
+    return result;
+  };
+  outcomes.phoneHeld = await phoneFailure((input) =>
+    isPrompt(input) ? 'lost' : null,
+  );
+  outcomes.phoneRefused = await phoneFailure((input) =>
+    isPrompt(input)
+      ? {
+          status: 200,
+          body: { ResponseCode: '1', ResponseDescription: 'Refused' },
+        }
+      : null,
+  );
+  outcomes.phoneUnsent = await phoneFailure((input) =>
+    input.url.includes('/oauth/') ? 'lost' : null,
+  );
+
+  // Claimed and never sent: released once the claim is no longer in flight.
+  const clock = { ...runtime };
+  const stale = cardHost(clock);
+  await stale.ledger.reserve(kit.expected, 'stripe', stripeCustody.merchant);
+  await stale.ledger.claim(kit.expected);
+  clock.now = () => new Date(runtime.now().getTime() + 60_000);
+  outcomes.neverDispatched = (
+    await stale.service.reconcile(kit.expected, 'stripe')
+  ).released;
+
+  const operator = { actorId: 'operator-1', evidence: 'provider shows none' };
+  // A bound prompt with no final answer is queried before it is retired.
+  const stuck = phoneHost();
+  await stuck.service.collect(kit.kenya, 'mpesa', number);
+  mpesa.result = { ...(mpesa.result as object), ResultCode: '1037' };
+  outcomes.retired = (
+    await stuck.service.retireStranded(kit.kenya, 'mpesa', operator)
+  ).released;
+  outcomes.cancelled = (
+    await cardHost().service.cancelReservation(kit.expected, 'stripe', operator)
+  ).released;
+
   return {
     statuses: [cardPaid.status, phonePaid.status],
-    sent: [...stripe.calls, ...mpesa.calls],
+    outcomes,
+    sent,
     unconfigured: [
       new StripePlatformPaymentAdapter(
         runtime,
@@ -520,6 +627,19 @@ describe('platform adapter versus school-fee domain boundary', () => {
         );
     });
     expect(run.statuses).toEqual(['paid', 'paid']);
+    expect(run.outcomes).toEqual({
+      cardHeld: 'PROVIDER_OUTCOME_UNKNOWN',
+      cardRecovered: 'pi_test1',
+      cardCheckout: 'pi_test1',
+      cardRefused: 'PROVIDER_REQUEST_REJECTED',
+      cardLateSuccess: 'quarantined',
+      phoneHeld: 'PROVIDER_OUTCOME_UNKNOWN',
+      phoneRefused: 'PROVIDER_REQUEST_REJECTED',
+      phoneUnsent: 'PROVIDER_REQUEST_NOT_SENT',
+      neverDispatched: 'never_dispatched',
+      retired: 'operator_no_intent',
+      cancelled: 'cancelled',
+    });
     expect(run.sent.length).toBeGreaterThanOrEqual(6);
     expect(JSON.stringify(run.sent)).not.toContain(canary);
     expect(reads).toEqual([]);

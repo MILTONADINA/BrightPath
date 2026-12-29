@@ -721,3 +721,9 @@ reused settling event id refuses with a stable code and a journal fact, and a
 provider outcome received during a hold is kept as `reportedStatus`. Proofs:
 `docs/evidence/platform-payments-r7-database.mjs`; red and green lines and open
 items: `docs/evidence/platform-payments-r7-report.json`.
+
+## b1229 repair of the fee boundary claim (verdict finding 1, medium)
+
+| Row | Clause | Requirement | Proof | Falsified by |
+| --- | --- | --- | --- | --- |
+| B1229-1 | INV-MONEY-271 | The ambient-credential trap MUST also run the payment paths that collect, callback and reconcile of a bound attempt do not reach: both providers' hold and release branches of collect, Stripe recovery through the adapter and initiation, checkout, the never-dispatched release, a late success on a released attempt, retireStranded and cancelReservation. | `backend/src/platform-payments/platform-payment-separation.spec.ts`, 'reads no ambient credential while it loads and takes payments' | One of those paths not running under the trap, or reading `process.env`. |

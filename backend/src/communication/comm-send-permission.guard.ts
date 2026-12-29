@@ -125,6 +125,7 @@ interface CommSendRequest {
   tenantId?: string;
   authorizedRoles?: string[];
   authorizedRoleRows?: ActorRoleRow[];
+  namedGrantAdmitted?: boolean;
   organizationScope?: ActorOrganizationScope;
   body?: Record<string, unknown>;
   params?: Record<string, unknown>;
@@ -220,25 +221,23 @@ export class CommSendPermissionGuard implements CanActivate {
     // named grants refuse it).
     const school = commGrantOrganizationId(request.organizationScope);
     if (spec.kind === 'send' && school) {
-      await assertSendStaysAtSchool(
-        this.prisma,
-        tenantId,
-        school,
-        actorId,
-        {
-          body: request.body,
-          draftId: spec.communicationIdParam
-            ? request.params?.[spec.communicationIdParam]
-            : undefined,
-        },
-      );
+      await assertSendStaysAtSchool(this.prisma, tenantId, school, actorId, {
+        body: request.body,
+        draftId: spec.communicationIdParam
+          ? request.params?.[spec.communicationIdParam]
+          : undefined,
+      });
     }
 
     // INV-AUTHZ-027: per-role policy uses the assigned identities carried by
     // the route-authorizing rows. `authorizedRoles` may contain an implied role
     // used only by RolesGuard (class_teacher -> teacher), so treating it as the
     // policy identity would disagree with other assigned-role enforcement.
-    const roles = communicationAssignedPolicyRolesFromRequest(request);
+    // A sender the named grant admitted with no label has no matrix identity.
+    const roles =
+      request.namedGrantAdmitted && !request.authorizedRoles?.length
+        ? []
+        : communicationAssignedPolicyRolesFromRequest(request);
 
     const channel = await resolveCommPermissionChannel(
       this.prisma,

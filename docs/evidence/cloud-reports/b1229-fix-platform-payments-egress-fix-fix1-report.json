@@ -1,0 +1,51 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-platform-payments-egress-fix-fix1-20261222",
+  "base_head": "01dbd26dc69a45d88a897d726836af843d9eae5b",
+  "head_before_report": "bcc9ac804b",
+  "summary": "Finding 1 (the only HIGH or MEDIUM finding) is repaired: the ambient-credential trap now also runs the recovery, checkout, hold, release, late-success, retire and cancel paths. Test-only change. PARTIAL because gate [44] is red on five files outside this piece and current dev could not be merged without resolving conflicts in two files this job may not edit.",
+  "spec_map": [
+    {
+      "criterion": "Finding 1 / B1229-1: the credential trap runs the paths the verdict named",
+      "clause": "INV-MONEY-271",
+      "test": "platform-payment-separation.spec.ts 'reads no ambient credential while it loads and takes payments'",
+      "red": "Tests: 1 failed, 23 passed, 24 total (expect(run.outcomes).toEqual: expected 11 path outcomes, received {})",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/platform-payments/platform-payment-separation.spec.ts: runPaymentPaths"
+    }
+  ],
+  "red_note": "The red shows that the named paths did not run under the trap. No product file was edited or planted to make one of them read the environment.",
+  "behaviour_cannot_show": [
+    "Erased type-only imports and type names (unchanged from the first report).",
+    "An environment read on a branch these scenarios do not take, for example a callback-review hold in the M-Pesa intake, a bind failure after a send, or a settlement binding outside this folder.",
+    "A read made inside node_modules on the adapter's behalf."
+  ],
+  "changed_assertions": [
+    "Added: the eleven path outcomes. Request bytes checked for the canary now include every request, faulted ones too (before: only those the two simulators recorded)."
+  ],
+  "design_choices": [
+    "The spec row is in docs/evidence/platform-payments-20261222.md (B1229-1), because this job may not edit invariant specs.",
+    "Each path is proved by its observable outcome, not by a spy on a method."
+  ],
+  "owner_questions": [],
+  "checks": {
+    "spec": "pnpm --filter backend exec jest src/platform-payments/platform-payment-separation.spec.ts --maxWorkers=2: Tests: 24 passed, 24 total",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on the changed spec: exit 0",
+    "gate_36": "PASS: 627 Flutter test files — 0 orphans (last line; selftest PASS)",
+    "gate_43": "PASS",
+    "gate_44": "behavioural proofs: PASS; cross-surface source proofs: exit 1, last line 'flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0'",
+    "unbounded_queries": "PASS: 8295 backend files, 1694 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "bcc9ac804b test(platform-payments): run the recovery and operator paths under the credential trap",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "origin/dev (f42165f7ee) is not merged. A trial merge conflicted in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and docs/security/inventories/crypto-inventory.json and was aborted. Join step: resolve the spec text, regenerate the inventory, then rerun [36], [43], [44].",
+    "Gate [44] is red on five files outside this piece: catalogue-owner-boundaries.spec.ts, release-catalogue-list-paging.census.spec.ts, enabled-screens-census.test.ts, local_store_recovery_test.dart, attendance_session_chooser_test.dart. All checks above ran on this branch without current dev.",
+    "The two LOW findings are outside this brief."
+  ]
+}

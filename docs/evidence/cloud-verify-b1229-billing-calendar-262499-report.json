@@ -1,0 +1,48 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: at 2624997ad5 the calendar repair closes F1 to F3 and its spec tests and checks pass; one MEDIUM money gap outside the repair stays open (the edge invoice function still bills draft plan instances) and must close before main.",
+  "head": "2624997ad51c4dfaa703a7e8a466751e09d04cac",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-verify-billing-calendar-262499.md",
+  "repaired_verdict": "docs/evidence/cloud-verify-b1229-calendar-table-report.json on feature/cloud-verify-b1229-calendar-table (FIX at 36d1996f8d)",
+  "judged_diff": "origin/dev...HEAD; origin/dev 58f36fce26 is an ancestor of HEAD. backend/src/platform-billing and backend/src/subscriptions have no diff from 36d1996f8d, the head accepted by feature/cloud-verify-b1229-billing-36d199. backend/src/plan-catalogue and the owner invoice refusal (501540274d) came after that accept and were read here.",
+  "meaning": "ACCEPT covers this repair: no HIGH finding and no red in what was run. It does not say the items are finished (no screens) or that the head can join: see findings and follow_ups.",
+  "criteria": [
+    "HOLDS F1 closed: migration 20261223225900 and the PBR-6 row are gone; both calendar reads are keyed by country with no tenant predicate (backend/src/platform-billing/billing-period.store.ts:137-141,156-161). backend/src/platform-billing is identical to ea3fabe516^",
+    "HOLDS F2 closed: the entry cites 20261223231300 (scripts/migration-rls-control-plane-allowlist.json:91-95)",
+    "HOLDS F3 closed: the entry says the country source (BillingScopePort.resolve) is not implemented; no 'derived server-side' claim (same lines)",
+    "HOLDS repair brief 1: no calendar tenant_id code, test or spec row is left; no PBR-6 in features/, backend/src or scripts/",
+    "HOLDS repair brief 2: one entry added, equal to the verifier's replacement_entry except the migration number; pin 127 / 0620e722... (scripts/check-migration-rls.mjs:79-80); [62] 71 pass 0 fail, lint PASS with 127 exemptions and 0 baselined",
+    "HOLDS repair brief 3: renamed to 20261223231300/231400/231500/231600, after dev's newest 225400, no duplicate version; only two header comment lines changed in content",
+    "HOLDS report claim, spec tests: all 16 listed files reproduce their counts, one command each (12 spec files here plus 4 repo-contract files)",
+    "HOLDS report claim, checks: backend tsc exit 0; [36] PASS; [43] 0/0/0 unapplied; [44] PASS both; unbounded-queries and god-files PASS",
+    "HOLDS report claim, changed assertions: the service spec and spec fake are back to the country-keyed form (no diff from ea3fabe516^)",
+    "HOLDS report claim: the entry's review file merge-receipts/verifier-billing-term-calendars.json is not in the branch (listed by the builder under owner_must_add)",
+    "NOT CHECKED report claim: the red line with the old pin (126) was not re-created",
+    "HOLDS tenant and school: the calendar holds no tenant data and no route reaches its reads; billing period code is unchanged from the accepted head; plan instance reads and writes carry tenant_id from the path under a platform-operator grant (backend/src/plan-catalogue/plan-instance.service.ts)",
+    "HOLDS permission and sign-in not weaker than dev: no existing guard changed; new routes use SupabaseGuard and PlatformOperatorGrantGuard (backend/src/platform-billing/platform-billing-periods.controller.ts:36; backend/src/plan-catalogue/plan-catalogue.controller.ts:30; plan-catalogue-state.controller.ts:51; plan-instance.controller.ts:43); the owner invoice path is stricter (backend/src/owner/owner-invoice.helper.ts:219-220)",
+    "HOLDS with a limit, admitting cases: real HTTP, real SupabaseStrategy and grant guard, operator holds only the access_grants row from the bootstrap ceremony; only PrismaService is replaced (backend/src/plan-catalogue/plan-catalogue.spec-helper.ts; platform-billing-periods.route.spec.ts). Limit: AppModule and its global guards are not booted",
+    "HOLDS no money charged or recorded twice in the repair: no money statement changed; canonical handoff 18, repair 13 and persistence 1 pass"
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "The generate-subscription-invoice edge function invoices a draft or cancelled plan instance",
+      "detail": "supabase/functions/generate-subscription-invoice/index.ts:466 selects tenant_id, plan_definition_id and billing_cycle, not status, and nothing later checks it. This branch creates draft instances, and PLC-4 (features/feature-93-workflow-account-release-recovery.md:136) says they MUST NOT be invoiced. A finance or admin caller of that tenant who has the instance id (the finance plan-instance list returns drafts) can record a pending invoice. The spec and the first repair report already declare it open. Containment limits it today: every hosted edge function answers 503 (supabase/functions/_shared/release-contained-serve.ts).",
+      "action": "Select status and refuse draft and cancelled, with a handler test, before this head goes to main or containment is lifted. Read from the code; not run."
+    }
+  ],
+  "follow_ups": [
+    "Join step: the new platform plan-catalogue, plan-instances and billing-periods routes are not in backend/openapi.json (unchanged from dev), so the openapi-freshness gate should fail until it is regenerated. Freshness script not run.",
+    "Owner: confirm the billing_term_calendars control-plane entry before main; write or drop the review file path it cites.",
+    "LOW: global price catalogue create, activate and retire are recorded only in the service log (backend/src/plan-catalogue/plan-catalogue.service.ts:146,172); control_plane_audit_facts was not considered.",
+    "LOW: draft and cancelled instances now show in existing instance lists and are counted by the platform list used for churn (backend/src/finance/finance-subscription-catalog.service.ts:154-155). Entitlement reads filter status 'active' and are not affected.",
+    "No route spec boots AppModule, so the global guards are unproven for the new operator routes.",
+    "Six-point bar: no screen for J108 or J111 to J114 (points 3 and 5 do not hold)."
+  ],
+  "not_done": [
+    "No database, Docker or deployment run; RLS and grants judged from SQL and the lint.",
+    "No mutants or probes; no whole suites; no gate sections beyond [36] [43] [44] [62].",
+    "The edge function test suite was not run.",
+    "The advisor review tool was rate-limited, so this verdict had no second review."
+  ]
+}

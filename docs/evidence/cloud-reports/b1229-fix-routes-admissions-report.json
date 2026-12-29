@@ -76,11 +76,11 @@
   ],
   "migrations": "none added; 20261223232900 not used; no old migration renamed",
   "missing_bindings": [
-    "A BP-* capability id that GET /me/capabilities emits for a person named for an admissions policy family."
+    "A decided BP-* capability id for the screen entry of a person named for an admissions policy family. The four ids FR-026 cites are used by admissions controllers and the portal's IssueOfferForm (the FR-017 operations); none appears in backend/src/auth/role-grants, and it was not shown that GET /me/capabilities (backend/src/ux-journeys/ux-journeys-capabilities.service.ts) would emit one for a named person."
   ],
   "owner_must_add": [
     "Export backend/openapi.json, then regenerate the operation catalogue, packages/shared and packages/dart-sdk. Until then openapi-freshness is expected to fail (not run).",
-    "Release catalogue DISABLED entries for the 12 routes, with a path-school guard like ApproverPathSchoolGuard, and the @DurableMutation census entry for the POST routes (route, catalogue and durable-mutation census specs not run).",
+    "At the join: decide how the census maps the 12 routes (FR-026 gives them no catalogue entry; any row added must cite a pending id on the pending-registration list, never a listed requirement), add a path-school guard like ApproverPathSchoolGuard if a row is added, and the @DurableMutation census entry for the POST routes (route, catalogue and durable-mutation census specs not run).",
     "Decide the capability id (or other published signal) that gates the screen entry for a named author or approver.",
     "Then the portal screen with its way in, on the published operations."
   ],
@@ -91,5 +91,48 @@
     "Portal screen, menu entry and capability gate for J118, J119, J120.",
     "The two LOW findings (not in scope).",
     "No gate sections beyond [36] [43] [44], no full suite, PostgreSQL, Docker or lint run."
-  ]
+  ],
+  "the_bar": {
+    "J118": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring",
+        "4 admitting records written through product routes",
+        "6 the needed records can be produced through the product API by the same chain"
+      ],
+      "does_not_hold": [
+        "3 no screen, so no capability id is asked",
+        "5 no way in"
+      ]
+    },
+    "J119": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring",
+        "4 admitting records written through product routes",
+        "6 the needed records can be produced through the product API by the same chain"
+      ],
+      "does_not_hold": [
+        "3 no screen, so no capability id is asked",
+        "5 no way in"
+      ]
+    },
+    "J120": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring",
+        "4 admitting records written through product routes",
+        "6 the needed records can be produced through the product API by the same chain"
+      ],
+      "does_not_hold": [
+        "3 no screen, so no capability id is asked",
+        "5 no way in"
+      ]
+    },
+    "point_4_administrator_grant": "written by the platform operator through backend/src/auth/role-grants/role-grants.controller.ts:103 (POST /access/role-grants/platform); seeded in the specs"
+  },
+  "blocked_evidence": {
+    "command": "git grep -n 'admissions/schools' -- backend/openapi.json",
+    "last_line": "(no output, exit 1)"
+  }
 }

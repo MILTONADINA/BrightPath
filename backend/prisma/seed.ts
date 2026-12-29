@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -15,6 +14,7 @@ const prisma = new PrismaClient({ adapter });
 const ID = {
   TENANT: '11111111-1111-1111-1111-111111111111',
   ORGANIZATION: '22222222-2222-2222-2222-222222222222',
+  SCHOOL: '22222222-3333-4444-5555-666666666666',
   ADMIN_USER: '33333333-3333-3333-3333-333333333333',
   TEACHER_USER: '44444444-4444-4444-4444-444444444444',
   PARENT_USER: '55555555-5555-5555-5555-555555555555',
@@ -59,20 +59,35 @@ async function main() {
   });
   console.log('  Tenant:', tenant.name);
 
-  // ── 2. Organization ──────────────────────────────────
-  const org = await prisma.organizations.upsert({
-    where: { id: ID.ORGANIZATION },
-    update: {},
-    create: {
-      id: ID.ORGANIZATION,
-      tenant_id: ID.TENANT,
-      name: 'Demo Main Campus',
-      type: 'main_campus',
-      code: 'DEMO',
-      created_at: new Date(),
-      updated_at: new Date(),
-    },
-  });
+  // ── 2. Organization and its school profile ───────────
+  // One transaction: the database refuses a school organization that commits
+  // without exactly one school profile.
+  const [org] = await prisma.$transaction([
+    prisma.organizations.upsert({
+      where: { id: ID.ORGANIZATION },
+      update: {},
+      create: {
+        id: ID.ORGANIZATION,
+        tenant_id: ID.TENANT,
+        name: 'Demo Main Campus',
+        type: 'school',
+        code: 'DEMO',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    }),
+    prisma.schools.upsert({
+      where: { id: ID.SCHOOL },
+      update: {},
+      create: {
+        id: ID.SCHOOL,
+        tenant_id: ID.TENANT,
+        organization_id: ID.ORGANIZATION,
+        name: 'Demo Main Campus',
+        code: 'DEMO',
+      },
+    }),
+  ]);
   console.log('  Organization:', org.name);
 
   // ── 3. User Profiles (public_users) ──────────────────

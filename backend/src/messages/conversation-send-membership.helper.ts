@@ -5,6 +5,7 @@ import { assertMaterializationWithinLimit } from '../common/materialization-limi
 import { assertConversationSendNotRestricted } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import { lockMembershipForSend } from './conversation-send-membership-lock.helper';
+import { claimConversationDailySlot } from './conversation-send-policy.helper';
 import { assertNoUncoveredMember } from './conversation-send-membership-audience.helper';
 
 /**
@@ -26,7 +27,11 @@ interface SendScope {
 }
 
 /** `covered`: the recipients read before the send policy decided. */
-type InsertScope = SendScope & { covered: ReadonlySet<string> };
+type InsertScope = SendScope & {
+  covered: ReadonlySet<string>;
+  /** Set when the tenant limits sends a day; the slot is claimed here. */
+  dailyLimit?: number;
+};
 
 /** Membership, send restriction and recipient blocks as they stand now. */
 async function assertStillAuthorized(
@@ -97,8 +102,9 @@ async function assertStillAuthorized(
  * Runs `insert` under the shared membership lock and then re-decides authority, so that
  * a restriction, block or new member committed while the insert ran is still honoured. A
  * refusal throws and rolls the insert back. A duplicate intent fails in `insert`
- * (P2002) before any refusal, so a replay is never turned into one. Returns the
- * recipients whose delivery is suppressed, read at this point.
+ * (P2002) before any refusal, so a replay is never turned into one. The daily
+ * slot is claimed last, so a refused send uses none. Returns the recipients whose
+ * delivery is suppressed, read at this point.
  */
 export async function insertUnderSendAuthority<T>(
   tx: Prisma.TransactionClient,
@@ -108,5 +114,9 @@ export async function insertUnderSendAuthority<T>(
   await lockMembershipForSend(tx, scope);
   const inserted = await insert();
   const suppressed = await assertStillAuthorized(tx, scope);
+  const { tenantId, senderId, dailyLimit } = scope;
+  if (dailyLimit !== undefined) {
+    await claimConversationDailySlot(tx, tenantId, senderId, dailyLimit);
+  }
   return { inserted, suppressed };
 }

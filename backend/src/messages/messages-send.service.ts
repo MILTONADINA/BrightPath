@@ -15,7 +15,7 @@ import { recordSuppressedDelivery } from './conversation-send-membership-deliver
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { insertUnderSendAuthority } from './conversation-send-membership.helper';
 import {
-  loadCoveredRecipients,
+  admitSend,
   pushOnlyTo,
 } from './conversation-send-membership-audience.helper';
 import {
@@ -79,8 +79,7 @@ export class MessagesSendService {
     // FR-001 / US-09.1: a block suppresses delivery to that recipient only; the
     // group's send proceeds and each suppression is recorded with the message.
     // This early answer can be stale by the insert, which re-decides it.
-    const covered = await loadCoveredRecipients(this.prisma, scope);
-    await this.sendPolicy.assertCanSend(dto.conversationId, senderId, tenantId);
+    const admitted = await admitSend(this.prisma, this.sendPolicy, scope);
 
     // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
     // content passes the versioned sanitizer before it is stored or fanned out.
@@ -98,7 +97,7 @@ export class MessagesSendService {
     try {
       message = await this.prisma.$transaction(async (tx) => {
         // FR-029: removal, joiners, restriction and block are re-decided here.
-        const authority = { ...scope, covered };
+        const authority = { ...scope, ...admitted };
         const sent = await insertUnderSendAuthority(tx, authority, () =>
           tx.conversation_messages.create({
             data: {
@@ -174,7 +173,7 @@ export class MessagesSendService {
       content,
       suppressed,
       message.id,
-      covered,
+      admitted.covered,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );

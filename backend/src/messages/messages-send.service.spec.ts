@@ -272,6 +272,7 @@ describe('MessagesSendService', () => {
         'conv-1',
         senderId,
         tenantId,
+        expect.any(Function),
       );
     });
 

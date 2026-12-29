@@ -3,6 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { NotificationService } from '../notifications/notification.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
 
 /**
@@ -17,12 +18,17 @@ interface AudienceScope {
   tenantId: string;
 }
 
-/** Call before the policy check, never after it. */
-export async function loadCoveredRecipients(
+/**
+ * Reads the covered recipients, then asks the send policy. The daily slot is not
+ * claimed here: the limit is handed back so the insert transaction claims it and
+ * a refused send gives it up with everything else.
+ */
+export async function admitSend(
   prisma: PrismaService,
+  policy: Pick<ConversationSendPolicyService, 'assertCanSend'>,
   { conversationId, senderId, tenantId }: AudienceScope,
-): Promise<ReadonlySet<string>> {
-  return new Set(
+): Promise<{ covered: ReadonlySet<string>; dailyLimit?: number }> {
+  const covered = new Set(
     await loadConversationRecipientIds(
       prisma,
       conversationId,
@@ -30,6 +36,19 @@ export async function loadCoveredRecipients(
       tenantId,
     ),
   );
+  let dailyLimit: number | undefined;
+  await policy.assertCanSend(conversationId, senderId, tenantId, (limit) => {
+    dailyLimit = limit;
+  });
+  return { covered, dailyLimit };
+}
+
+/**
+ * A retryable 409 raised inside the send transaction, so nothing of the send is
+ * committed. The marker lets IdempotencyInterceptor release the key.
+ */
+class MembershipChangedDuringSend extends DomainException {
+  readonly provenNoEffect = true as const;
 }
 
 /**
@@ -52,7 +71,7 @@ export async function assertNoUncoveredMember(
      LIMIT 1
   `);
   if (uncovered.length === 0) return;
-  throw new DomainException(
+  throw new MembershipChangedDuringSend(
     ErrorCode.STATE_CONFLICT,
     'The conversation membership changed while sending. Try again.',
     { conversationId },

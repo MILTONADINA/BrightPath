@@ -72,7 +72,7 @@ describe('resolveAccessibleStudentIds learner-only gate (by role)', () => {
     ).resolves.toEqual(['own-student', 'child-1']);
   });
 
-  it('an empty role set is not learner-only', async () => {
-    await expect(resolve([])).resolves.toBeNull();
+  it('FR-009.a an empty role set is restricted like a learner', async () => {
+    await expect(resolve([])).resolves.toEqual(['own-student', 'child-1']);
   });
 });

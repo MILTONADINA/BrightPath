@@ -1,0 +1,269 @@
+{
+  "brief": "p5-47",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-build-p5-47-20261222",
+  "counting_rule": "A row counts when one test (describe title plus it title) holds its row label and one of its requirement ids and no NOT_PROVEN. A clean leaf test under a crediting describe counts.",
+  "counted_through_describe_title": "14:FR-010, 14:FR-013, 15:FR-004, 15:FR-008, 31:FR-022, 31:FR-023, 40:FR-016, 96:FR-001 to FR-012",
+  "specs_with_no_open_row": "41, 51, 53, 56, 93, 94, 95, 97",
+  "rows": [
+    {
+      "item": "P5#47",
+      "clause": "14:FR-002 (BP-BLUEPRINT-0030-001, BP-BLUEPRINT-0030-AC-001)",
+      "criterion": "AC3",
+      "test": {
+        "file": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts",
+        "name": "feature 14 BP-BLUEPRINT-0030-001 FR-002"
+      },
+      "code": "backend/src/sync/sync-operation-authority.helper.ts, backend/src/sync/sync-operation-validate.helper.ts, backend/src/sync/dto/",
+      "missing": null
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-003 (BP-BLUEPRINT-0031-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "The independent subject-to-RLS half needs a real database with non-bypass roles; this session has none (no Docker, no hosted database)."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-004 (BP-BLUEPRINT-0032-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Money round-trip across surfaces: the money code is outside the lane (finance modules, client trees)."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-005 (BP-BLUEPRINT-0033-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Versioned school calendar and due-date reads are outside the lane. In the lane, round_time at backend/src/sync/dto/sync-push-record.dto.ts:94 and sync-push-security-round.dto.ts:33 accepts an instant with no offset."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-006 (BP-BLUEPRINT-0036-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Needs migrations or schema (held). NOT_PROVEN at backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts:151."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-007 (BP-BLUEPRINT-0037-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Needs a live Postgres migration replay under non-bypass roles."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-008 (BP-JSON-EXTENSION-BOUNDARY-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Needs migrations or schema (held). NOT_PROVEN at backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts:178."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-009 (BP-NATIVE-DISTRIBUTION-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Waits for owner store receipts and native distribution."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-011 (BP-TENANT-ARCHIVE-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Waits for an owner decision (no status from which a tenant may be archived). backend/src/domain-persistence/feature-14-tenant-config-rows.spec.ts:290."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-001 (BP-ANNOUNCEMENT-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Communication is disabled (LB-07-COMMS). NOT_PROVEN at apps/portal/e2e/full-communication.spec.ts:58 and :89."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-002 (BP-AUDIT-INTEGRITY-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Needs backup and restore tamper evidence from a real database."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-003 (BP-AUDIT-WRITE-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Platform-wide audit census across every operation class; most writers are outside the lane."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-005 (BP-DURABLE-JOB-EFFECT-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "backend/src/queues/durable-lease/fr-005-durable-job-lease.spec.ts:52 has no requirement id, and the service it tests has no runtime consumer (the running claimer is backend/src/queues/job-lease.helper.ts). Outside the lane."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-006 (BP-FILE-ATTACH-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Client custody criteria need Flutter and portal runs; apps/flutter/lib/core/services/file_upload_reconciler.dart:84 persists a signed URL. NOT_PROVEN at backend/src/files/usage/fr-006-file-attach.spec.ts:118 and :292."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-007 (BP-FILE-CAPABILITY-CUSTODY-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Client custody: needs Flutter and portal runs; apps/flutter/lib/core/services/file_upload_reconciler.dart:84 persists a signed URL."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-009 (BP-FILE-CONFIRM-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Client custody criteria need Flutter and portal runs. NOT_PROVEN at backend/src/files/lifecycle/fr-009-file-confirmation.spec.ts:40."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-010 (BP-FILE-READ-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Guardian retrieval of a published report needs a report record resolver; backend/src/files/usage/files-usage.module.ts:44 binds none. NOT_PROVEN at backend/src/files/usage/fr-010-file-read.spec.ts:105 and :291."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-011 (BP-FILE-RESERVE-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Client custody criteria need Flutter and portal runs. NOT_PROVEN at backend/src/files/lifecycle/feature-15-file-reserve-row.spec.ts:82."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-012 (BP-FILE-SCAN-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Client custody criteria need Flutter and portal runs. NOT_PROVEN at backend/src/files/lifecycle/fr-012-file-scan-result.spec.ts:33 and :136."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-013 (BP-MESSAGE-EDIT-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106 proves the row but its title lacks the requirement id. Outside the lane."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-014 (BP-MESSAGE-RETRACT-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "backend/src/messages/message-versions/fr-014-message-retract.spec.ts:115 proves the row but its title lacks the requirement id. Outside the lane."
+    },
+    {
+      "item": "P5#47",
+      "clause": "31:FR-027 (BP-MESSAGE-DIRECT-001)",
+      "criterion": "AC1",
+      "test": null,
+      "code": null,
+      "missing": "Outside the lane. Disabled in V1 (OWNER-COMMS-001), and a block made after accept is not applied at dispatch or read: backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54, direct branch of currentRecipients."
+    },
+    {
+      "item": "P5#47",
+      "clause": "31:FR-029 (BP-MESSAGE-GROUP-001)",
+      "criterion": "AC1",
+      "test": null,
+      "code": null,
+      "missing": "Waits for a product decision: group manager, history visibility and removal rules are undecided and no group model exists."
+    },
+    {
+      "item": "P5#47",
+      "clause": "31:FR-038 (BP-ACADEMIC-RESOURCE-VERSION-001)",
+      "criterion": "AC2",
+      "test": null,
+      "code": null,
+      "missing": "Prerequisite not on dev: no booking or timetable record references academic_resource_versions (backend/prisma/schema.prisma:21801), so invalidated future bookings cannot be reported."
+    },
+    {
+      "item": "P5#47",
+      "clause": "37:FR-005 (BP-BLUEPRINT-0080-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Needs a live Postgres with the actual client and maintenance roles. NOT_PROVEN at backend/src/common/bp-37-row-proofs.spec.ts:151."
+    },
+    {
+      "item": "P5#47",
+      "clause": "54:FR-003 (BP-BLUEPRINT-0399-001)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "A client violates the row: apps/flutter/lib/core/services/file_upload_reconciler.dart:84 sends a signed URL as avatar_url and backend/src/users/dto/update-profile.dto.ts:37 stores it. Outside the lane."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-014 (no requirement id)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Cross-cutting row with no requirement id: it cannot count under the rule."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-015 (no requirement id)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Cross-cutting row with no requirement id: it cannot count under the rule."
+    },
+    {
+      "item": "P5#47",
+      "clause": "14:FR-016 (no requirement id)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Cross-cutting row with no requirement id: it cannot count under the rule."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-016 (no requirement id)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Cross-cutting row with no requirement id: it cannot count under the rule."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-017 (no requirement id)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Cross-cutting row with no requirement id: it cannot count under the rule."
+    },
+    {
+      "item": "P5#47",
+      "clause": "15:FR-018 (no requirement id)",
+      "criterion": "AC3",
+      "test": null,
+      "code": null,
+      "missing": "Cross-cutting row with no requirement id: it cannot count under the rule."
+    }
+  ]
+}

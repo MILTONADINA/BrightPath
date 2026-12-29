@@ -13,7 +13,6 @@ const member = (
   employeeId,
   employmentVersionId: `ev-${employeeId}`,
   compensationVersionId: `cv-${employeeId}`,
-  payeeAccountId: `pa-${employeeId}`,
   inputsDigest: `sha256:in-${employeeId}`,
   ...overrides,
 });
@@ -79,7 +78,7 @@ describe('US-29.2: payroll cohort freeze and source snapshot', () => {
     const outcome = freezeCohort({ ...base, members: [member('emp-a')] });
     if (!outcome.ok) throw new Error('expected freeze');
     const current = [
-      member('emp-a', { payeeAccountId: 'pa-new' }),
+      member('emp-a', { compensationVersionId: 'cv-new' }),
       member('emp-late'),
     ];
     const next = openLinkedVersion(outcome.snapshot, 'run-1.v2', current);

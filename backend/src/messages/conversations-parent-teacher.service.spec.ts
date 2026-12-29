@@ -11,6 +11,8 @@ describe('ConversationsParentTeacherService', () => {
     conversations: { findMany: jest.Mock; updateMany: jest.Mock };
     conversation_participants: { findFirst: jest.Mock; findMany: jest.Mock };
     comm_user_blocks: { findMany: jest.Mock };
+    comm_moderation_restrictions: { findMany: jest.Mock };
+    comm_message_reports: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
   };
@@ -33,6 +35,11 @@ describe('ConversationsParentTeacherService', () => {
       },
       // FR-001 hidden counterparts: no active block in either direction.
       comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-006: nothing is restricted or restored here.
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ unread: 0 }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
     };

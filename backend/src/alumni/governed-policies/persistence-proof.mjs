@@ -1,7 +1,6 @@
 // Run from the checkout root. Repo-contract tier only: requires the whole migration corpus.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const root = resolve(process.argv[2]);
@@ -37,19 +36,15 @@ const { PGLiteSocketServer } = await import(
 const { replayChain } = await import(
   pathToFileURL(resolve(root, 'scripts/lib/pglite-whole-chain-replay.mjs'))
 );
-const baseline = JSON.parse(
-  readFileSync(
-    resolve(root, 'scripts/pglite-whole-chain-replay-baseline.json'),
-    'utf8',
-  ),
-);
 const { db, files, failures } = await replayChain(
   resolve(root, 'supabase/migrations'),
 );
 let server, prisma;
 try {
   // Compare exact failure identities, not merely their count.
-  assert.deepEqual(failures, baseline.replay_failures);
+  // No migration may fail: stricter than the replay gate's shrink-only list,
+  // and this proof is no reader of a reviewed list.
+  assert.deepEqual(failures, []);
   const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const actor = { tenantId: id(1), organizationId: id(2), userId: id(3) };
   const approver = { ...actor, userId: id(4) };
@@ -610,7 +605,7 @@ try {
   );
   await db.exec('RESET ROLE');
   console.log(
-    `PASS alumni persistence: ${files.length} migrations replayed; exact baseline; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; disclosure-policy publication windows; cost approval and supersession; immutable history; direct access denied`,
+    `PASS alumni persistence: ${files.length} migrations replayed; no failed migration; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; disclosure-policy publication windows; cost approval and supersession; immutable history; direct access denied`,
   );
 } finally {
   await prisma?.$disconnect();

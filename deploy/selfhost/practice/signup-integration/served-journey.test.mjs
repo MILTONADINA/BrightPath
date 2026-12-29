@@ -49,18 +49,37 @@ const { ValidationPipe } = require('@nestjs/common');
 const request = require('supertest');
 
 const password = ['Test', 'only', '0001', '!'].join('-');
-// Explicit test-only published terms. The price list owns publication; sign-up
-// reads it through SignupTrialTermsSource, whose default binding refuses.
-const publication = { id: randomUUID(), priceListId: randomUUID(), effectiveAt: new Date('2026-12-22T00:00:00Z'),
-  countries: new Set(['KE']) };
-const publishedTerms = {
-  read: async (_connection, country) => publication.effectiveAt > new Date() || !publication.countries.has(country) ? null : {
-    terms_id: publication.id, version: 1, length_days: 30, sms_allowance: 5,
-    effective_at: publication.effectiveAt, publication_id: publication.id,
-    recorded_at: publication.effectiveAt, price_list_id: publication.priceListId,
-  },
-};
-const publishedSignupTrialOffers = signupTrialOffers(publishedTerms);
+// The real wiring: sign-up's trial terms binding, resolved from the module, over
+// the approved price list in the replayed database. No published-terms double.
+const { SignupIntegrationModule } = load('signup-integration/signup-integration.module.ts');
+const { SIGNUP_TRIAL_TERMS } = load('signup-integration/signup-trial-terms.port.ts');
+const moduleProviders = Reflect.getMetadata('providers', SignupIntegrationModule);
+const moduleControllers = Reflect.getMetadata('controllers', SignupIntegrationModule);
+
+function boundTerms(db) {
+  const binding = moduleProviders.find((provider) => provider.provide === SIGNUP_TRIAL_TERMS);
+  if (binding.useValue) return binding.useValue;
+  return binding.useFactory(...binding.inject.map((Dependency) => new Dependency(db)));
+}
+
+/** The product's own publication chain: one operator drafts, another approves. */
+async function publisher(pg) {
+  const [drafter, approver] = [randomUUID(), randomUUID()];
+  const seeded = async (table) => (await pg.query(`SELECT payload FROM public.${table} WHERE version = 1`)).rows[0].payload;
+  const publish = async (kind, payload) => {
+    const effective = new Date(Date.now() + 1_000);
+    const drafted = (await pg.query('SELECT public.platform_price_draft($1,$2,$3::jsonb,$4,$5) AS document',
+      [kind, effective, JSON.stringify(payload), drafter, randomUUID()])).rows[0].document;
+    assert.equal(drafted.ok, true, JSON.stringify(drafted));
+    const approved = (await pg.query('SELECT public.platform_price_approve($1,$2,$3) AS document',
+      [drafted.document.id, approver, randomUUID()])).rows[0].document;
+    assert.equal(approved.ok, true, JSON.stringify(approved));
+    await new Promise((done) => setTimeout(done, 1_500));
+    return approved.document.version_id;
+  };
+  return { publish, prices: await seeded('platform_price_list_versions'),
+    countries: await seeded('platform_region_map_versions') };
+}
 const PROVIDER = 'https://provider.test';
 const tracked = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 
@@ -189,8 +208,14 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.ok(provider.tokens.has(access));
     return { userId: provider.tokens.get(access), tenant_id: null };
   } };
+  const terms = boundTerms(db);
+  const publishedSignupTrialOffers = signupTrialOffers(terms);
+  const published = await publisher(pg);
+  // TZ is left out so a known country with nothing published for it exists.
+  const { TZ, ...mapped } = published.countries;
+  const versions = {};
   const runtime = createSignupPersonBffRuntime(db, bootFixture(), { policy }, () => env,
-    { strategy, offers: publishedSignupTrialOffers, terms: publishedTerms });
+    { strategy, offers: publishedSignupTrialOffers, terms });
   assert.ok(runtime?.openSchool);
   const module = await Test.createTestingModule({ controllers: [SignupPersonBffController],
     providers: [{ provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: runtime }] }).compile();
@@ -244,7 +269,27 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
   });
 
   const opened = {};
-  await t.test('AC1 a school opens with an offer issued by the published terms', async () => {
+  await t.test('F1 AC1 with no approved published version the route refuses before the provider', async () => {
+    const browser = await confirmed('founder-u@example.test');
+    const before = await counts();
+    const passwords = provider.calls.password;
+    // The seed rows exist but carry no approval: they are not published terms.
+    assert.equal((await pg.query('SELECT count(*)::int n FROM platform_trial_term_versions')).rows[0].n, 1);
+    const refuses = async (intent) => {
+      const reply = await open(browser, intent).expect(503);
+      assert.equal(reply.body.error.code, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE');
+    };
+    await refuses('idem-u-1');
+    // Two of the three kinds approved is still nothing published.
+    versions.price_list = await published.publish('price_list', published.prices);
+    versions.region_map = await published.publish('region_map', mapped);
+    await refuses('idem-u-2');
+    assert.equal(provider.calls.password, passwords);
+    assert.deepEqual(await counts(), before);
+    versions.trial_terms = await published.publish('trial_terms', { length_days: 30, sms_allowance: 7 });
+  });
+
+  await t.test('F1 AC2 a new school gets the terms of the published version', async () => {
     const browser = await confirmed('founder-a@example.test');
     const reply = await open(browser, 'idem-a-1');
     assert.equal(reply.status, 200, JSON.stringify(reply.body));
@@ -252,26 +297,16 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     opened.a = row;
     assert.equal(reply.body.trialEndsAt, row.result.trialEndsAt);
     assert.equal(Date.parse(row.result.trialEndsAt) - Date.parse(row.result.trialStartsAt), 30 * 86_400_000);
-    const { rows } = await pg.query(`SELECT o.price_amount, o.entitlements, o.entitlement_ends_at,
-        o.authored_by = a.id AS by_policy, o.approved_by = $2::uuid AS by_publication, o.authored_by <> o.approved_by AS two
-      FROM commercial_offers o, school_signup_policy_versions a
+    const { rows: [publication] } = await pg.query(`SELECT id FROM platform_pricing_publications
+      WHERE kind='trial_terms' AND version_id=$1`, [versions.trial_terms]);
+    const { rows } = await pg.query(`SELECT o.price_amount, o.entitlements, o.entitlement_ends_at, o.trial_days, o.terms_ref,
+        o.authored_by = a.id AS by_policy, o.approved_by = $2::uuid AS by_publication, o.authored_by <> o.approved_by AS two,
+        (l.policy->>'smsAllowance')::int AS sms
+      FROM commercial_offers o JOIN school_trial_lifecycle l ON l.tenant_id = o.tenant_id, school_signup_policy_versions a
       WHERE o.tenant_id=$1`, [row.result.tenantId, publication.id]);
-    assert.deepEqual(rows, [{ price_amount: null, entitlements: {}, entitlement_ends_at: null,
-      by_policy: true, by_publication: true, two: true }]);
-  });
-
-  await t.test('AC1 with no effective published terms the route refuses before the provider', async () => {
-    const browser = await confirmed('founder-u@example.test');
-    const before = await counts();
-    const passwords = provider.calls.password;
-    const move = (at) => { publication.effectiveAt = new Date(at); };
-    move('2099-01-01T00:00:00Z');
-    try {
-      const reply = await open(browser, 'idem-u-1').expect(503);
-      assert.equal(reply.body.error.code, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE');
-    } finally { move('2026-12-22T00:00:00Z'); }
-    assert.equal(provider.calls.password, passwords);
-    assert.deepEqual(await counts(), before);
+    assert.deepEqual(rows, [{ price_amount: null, entitlements: {}, entitlement_ends_at: null, trial_days: 30,
+      terms_ref: `trial-terms:${versions.trial_terms};price-list:${versions.price_list}`,
+      by_policy: true, by_publication: true, two: true, sms: 7 }]);
   });
 
   await t.test('AC6 a rolled-back school creation leaves no usable provider session', async () => {
@@ -296,10 +331,13 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
 
   await t.test('AC2 a different founder with the same name opens flagged', async () => {
     const browser = await confirmed('founder-b@example.test');
-    await open(browser, 'idem-b-1').expect(200);
+    await open(browser, 'idem-b-1', { country_code: 'UG' }).expect(200);
+    const same = await confirmed('founder-n@example.test');
+    await open(same, 'idem-n-1').expect(200);
     [opened.b] = await commit('founder-b@example.test');
     assert.equal(opened.a.result.duplicateReviewRequired, false);
-    assert.equal(opened.b.result.duplicateReviewRequired, true);
+    assert.equal(opened.b.result.duplicateReviewRequired, false);
+    assert.equal((await commit('founder-n@example.test'))[0].result.duplicateReviewRequired, true);
   });
 
   await t.test('AC2 the same founder and name refuses; a recorded operator decision overrides', async () => {
@@ -392,9 +430,59 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal((await read().expect(200)).body.state, 'trial');
   });
 
+  await t.test('F1 AC3 the owner of record reads only their own school offer', async () => {
+    let caller;
+    // Stands for SupabaseGuard and BFF intake: it names the session and grants nothing.
+    class SessionGuard {
+      canActivate(context) {
+        const probe = context.switchToHttp().getRequest();
+        probe.user = { sub: caller.subject, id: caller.subject, tenant_id: caller.tenant };
+        return true;
+      }
+    }
+    const module = await Test.createTestingModule({
+      controllers: moduleControllers.filter((c) => c !== SignupPersonBffController),
+      providers: [
+        ...moduleProviders.filter((p) => ['ApprovedPriceReader', 'SignupSchoolOfferService'].includes(p.name)),
+        { provide: PrismaService, useValue: db },
+        { provide: CacheService, useValue: { isAvailable: () => false } },
+        { provide: SCHOOL_STANDING, useValue: new SchoolStanding(db, runtime.admission) },
+        { provide: APP_GUARD, useClass: SessionGuard },
+        { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
+        { provide: APP_GUARD, useClass: SubscriptionGuard },
+      ],
+    }).overrideGuard(SupabaseGuard).useValue({ canActivate: () => true }).compile();
+    const offers = module.createNestApplication();
+    offers.useGlobalFilters(new HttpExceptionFilter());
+    await offers.init();
+    t.after(() => offers.close());
+    const read = (query = '') => request(offers.getHttpServer()).get(`/practice/school-offer${query}`);
+    const as = (row, tenant = row.result.tenantId) => { caller = { subject: row.founder_subject, tenant }; };
+    const price = (region) => ({ region, currency: published.prices[region].currency, period: published.prices[region].period,
+      unit_minor: published.prices[region].unit_minor, minimum_minor: published.prices[region].minimum_minor,
+      price_list_version_id: versions.price_list, region_map_version_id: versions.region_map });
+    const expected = (row, region) => ({ school_id: row.result.schoolId, trial_days: 30,
+      trial_terms_ref: `trial-terms:${versions.trial_terms};price-list:${versions.price_list}`, price: price(region) });
+
+    as(opened.a);
+    assert.deepEqual((await read().expect(200)).body, expected(opened.a, 'KENYA'));
+    as(opened.b);
+    assert.deepEqual((await read().expect(200)).body, expected(opened.b, 'AFRICA'));
+    // No identifier is read from the request.
+    const named = await read(`?school_id=${opened.a.result.schoolId}&tenant_id=${opened.a.result.tenantId}`).expect(200);
+    assert.equal(named.body.school_id, opened.b.result.schoolId);
+    // Founder B's session pointed at school A, then a session that is nobody's owner.
+    as(opened.b, opened.a.result.tenantId);
+    assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
+    caller = { subject: randomUUID(), tenant: opened.a.result.tenantId };
+    assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
+    // The admitted owner holds a grant and no role label.
+    assert.equal((await pg.query('SELECT count(*)::int n FROM user_roles WHERE user_id=$1', [opened.a.founder_subject])).rows[0].n, 0);
+  });
+
   await t.test('AC5 budgets, resume, reaper, trial claim and second-trial decision', async () => {
     const claims = await pg.query(`SELECT count(*)::int n FROM public.signup_safeguard_trial_claims`);
-    assert.equal(claims.rows[0].n, 3); // founder a, r and b through the served route
+    assert.equal(claims.rows[0].n, 4); // founder a, r, b and n through the served route
     const browser = await custody();
     await http().post('/practice/signup/register').set(browser).send({ email: 'left@example.test', password }).expect(200);
     runtime.mailbox.take('left@example.test');
@@ -524,25 +612,21 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal(unpublished.body.error.code, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE');
     assert.equal(provider.calls.password, passwords);
     // A country the platform does not know, even where terms would answer for it.
-    publication.countries.add('ZZ');
-    try {
-      const unknown = await open(browser, 'idem-y-2', { country_code: 'ZZ' });
-      assert.notEqual(unknown.status, 200);
-    } finally { publication.countries.delete('ZZ'); }
+    // The newly published map also answers for TZ, which the change attempts below use.
+    await published.publish('region_map', { ...published.countries, ZZ: 'WORLD' });
+    const unknown = await open(browser, 'idem-y-2', { country_code: 'ZZ' });
+    assert.notEqual(unknown.status, 200);
     assert.deepEqual(await counts(), before);
     await open(browser, 'idem-y-3', { name: 'Country school' }).expect(200);
     const stored = await tenantCountries();
     const [own] = await commit('founder-y@example.test');
     assert.equal(stored.find((row) => row.id === own.result.tenantId).country_code, 'KE');
     // Every sign-up route, with the spent custody and another country.
-    publication.countries.add('TZ');
-    try {
-      const change = { country_code: 'TZ' };
-      for (const path of ['bootstrap', 'register', 'confirm'])
-        assert.notEqual((await http().post(`/practice/signup/${path}`).set(browser).send({ email: 'founder-y@example.test', password, code: '000000', ...change })).status, 200, path);
-      await http().get('/practice/signup/resume?country_code=TZ').set(browser);
-      assert.notEqual((await open(browser, 'idem-y-4', { name: 'Country school', ...change })).status, 200);
-    } finally { publication.countries.delete('TZ'); }
+    const change = { country_code: 'TZ' };
+    for (const path of ['bootstrap', 'register', 'confirm'])
+      assert.notEqual((await http().post(`/practice/signup/${path}`).set(browser).send({ email: 'founder-y@example.test', password, code: '000000', ...change })).status, 200, path);
+    await http().get('/practice/signup/resume?country_code=TZ').set(browser);
+    assert.notEqual((await open(browser, 'idem-y-4', { name: 'Country school', ...change })).status, 200);
     assert.deepEqual(await tenantCountries(), stored);
   });
 

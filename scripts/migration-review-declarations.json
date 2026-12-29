@@ -7,10 +7,10 @@
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
         "No later migration mentions these objects.",
-        "Reversal is a new migration that first restores the earlier enrolment_membership_capacity_guard() and the unique index uq_enrolment_membership_one_active, then removes the trigger enrolment_memberships_one_open_guard, the function enrolment_membership_one_open_guard() and the index idx_enrolment_memberships_learner_cohort.",
+        "Reversal is a new migration that first restores the earlier enrolment_membership_capacity_guard() and the unique index uq_enrolment_membership_one_active, then removes the trigger enrolment_memberships_a_one_open_guard, the function enrolment_membership_one_open_guard() and the index idx_enrolment_memberships_learner_cohort.",
         "The earlier unique index fails once an ended membership has been followed by a new one, so it cannot be restored while such rows exist."
       ],
-      "summary": "guard enrolment_memberships_one_open_guard replaces index uq_enrolment_membership_one_active; function enrolment_membership_capacity_guard"
+      "summary": "guard enrolment_memberships_a_one_open_guard replaces index uq_enrolment_membership_one_active; function enrolment_membership_capacity_guard"
     },
     "20261209103000_require_batch_and_exam_slot_leaf_scope.sql": {
       "classification": "non-additive",

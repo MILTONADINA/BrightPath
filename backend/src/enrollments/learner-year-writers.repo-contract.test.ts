@@ -573,4 +573,20 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     ).resolves.toEqual(expect.any(String));
     await expect(memberships(learner)).resolves.toBe(2);
   });
+
+  it('BP-ENROLMENT-CREATE-001 FR-024: the database guard takes the learner-year lock of FR-023, no other', async () => {
+    const w = await world();
+    const learner = await free(w);
+    const key = `enrolment-learner-year:${w.s.tenantId}:${learner}:${w.s.yearId}`;
+    const held = await prisma.$transaction(async (tx) => {
+      await seedMembership(tx as PrismaService, w.s, learner, w.cohort);
+      return tx.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::integer AS n FROM pg_locks
+         WHERE locktype = 'advisory' AND objsubid = 1
+           AND ((classid::bigint << 32) | objid::bigint) =
+               hashtextextended(${key}, 0)`;
+    });
+    expect(held[0].n).toBe(1);
+  });
 });
+

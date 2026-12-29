@@ -45,7 +45,9 @@ const HERE = '30000000-0000-4000-8000-000000000011';
 const THERE = '30000000-0000-4000-8000-000000000012';
 const BOTH = '30000000-0000-4000-8000-000000000013';
 
-describe('FR-073 assessment review follows the owning school', () => {
+// The mark-review routes take no stored grant today (ledger BM-202): the
+// reviewers hold a seeded `user_roles` label, so this is not an admitting case.
+describe('FR-073 NOT_PROVEN (mark-review routes are label-gated today: admitted by role label, not by stored grant) assessment review follows the owning school', () => {
   let app: INestApplication | undefined;
   let world: GrantWorld;
   let assessment: Row;

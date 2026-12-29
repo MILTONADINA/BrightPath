@@ -39,7 +39,9 @@ const UNSET_MARK = '70000000-0000-4000-8000-000000000002';
 const OLD_REVIEWER = '30000000-0000-4000-8000-000000000011';
 const NEW_REVIEWER = '30000000-0000-4000-8000-000000000012';
 
-describe('FR-073 marks of a moved department stay with their school', () => {
+// The mark-review routes take no stored grant today (ledger BM-202): the
+// reviewers hold a seeded `user_roles` label, so this is not an admitting case.
+describe('FR-073 NOT_PROVEN (mark-review routes are label-gated today: the reviewer is admitted by role label, not by stored grant) marks of a moved department stay with their school', () => {
   let app: INestApplication | undefined;
   let world: GrantWorld;
   let subject: Row;

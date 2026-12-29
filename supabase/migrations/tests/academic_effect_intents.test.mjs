@@ -43,7 +43,7 @@ async function freshDb() {
   await db.exec(baseSchema);
   await db.exec(await readFile(join(migrationsDir, await migrationFile()), 'utf8'));
   await db.exec(await readFile(join(migrationsDir, '20261215120000_academic_year_create_intent.sql'), 'utf8'));
-  await db.exec(await readFile(join(migrationsDir, '20261223220000_academic_class_teacher_intent.sql'), 'utf8'));
+  await db.exec(await readFile(join(migrationsDir, '20261229202200_academic_class_teacher_intent.sql'), 'utf8'));
   return db;
 }
 

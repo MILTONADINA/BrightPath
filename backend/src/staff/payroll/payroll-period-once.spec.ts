@@ -364,9 +364,31 @@ describe('D29-PERIOD-ONCE-003 bank files are netted per instruction', () => {
 
   it('lists a returned instruction again and no other', async () => {
     const w = await start();
+    w.named(OFFICER, 'payroll.reconcile');
     const runId = await approvedRun();
     await initiate(runId).expect(201);
-    returned(w, runId, STAFF1);
+    const signed = (batchId: string, evidenceRef: string) => ({
+      evidenceRef,
+      environment: 'SANDBOX' as const,
+      signature: sandboxEvidenceSignature(
+        PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY,
+        { batchId, evidenceRef, environment: 'SANDBOX' },
+      ),
+    });
+    await call(
+      app,
+      'post',
+      `${RUNS}/${runId}/payment-batches/acceptance`,
+      OFFICER,
+      { batchId: 'batch-net', ...signed('batch-net', 'accept-net') },
+    ).expect(201);
+    const id = `${runId}:${STAFF1}`;
+    const net = nets(w, runId)[STAFF1];
+    await call(app, 'post', `${RUNS}/${runId}/payment-returns`, OFFICER, {
+      returnId: 'ret-net',
+      instructionId: id,
+      ...signed(`return:ret-net:${id}:${STAFF1}:${net}:ZAR`, 'bank-net'),
+    }).expect(201);
     expect(await fileRows(runId, 'intent-after-return')).toEqual([
       `${STAFF1},ZAR,${nets(w, runId)[STAFF1]}`,
     ]);
@@ -407,6 +429,19 @@ describe('D29-PERIOD-ONCE-004 a run pays its share of the pay period', () => {
     const monthly = await paidThrough([['2026-02-01', '2026-02-28']]);
     expect([weekly.count, monthly.count]).toEqual([8, 2]);
     expect(weekly.total).toEqual(monthly.total);
+  });
+
+  it('pays each month its share when runs cross a month boundary', async () => {
+    const crossing = await paidThrough([
+      ['2026-02-01', '2026-03-10'],
+      ['2026-03-11', '2026-03-31'],
+    ]);
+    await app.close();
+    const monthly = await paidThrough([
+      ['2026-02-01', '2026-02-28'],
+      ['2026-03-01', '2026-03-31'],
+    ]);
+    expect(crossing.total).toEqual(monthly.total);
   });
 
   it.each([

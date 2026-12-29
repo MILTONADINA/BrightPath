@@ -128,7 +128,8 @@ export function calculatePayroll(
       })),
     };
   }
-  // The rules give one whole pay period; a run is owed its share of it.
+  // The rules give one whole pay period; a run is owed its share of it. The
+  // oracle above checks the whole-period lines, not the shares taken from them.
   const owed = input.period
     ? shareOfPeriod(sorted, input.period, minor)
     : sorted;

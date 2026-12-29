@@ -24,7 +24,7 @@ const { replayChain } = await import(
 const migrations = resolve(root, 'supabase/migrations');
 const sql = readFileSync(resolve(migrations, NAME), 'utf8');
 const { db } = await replayChain(migrations, {
-  upTo: '20261223235299_before.sql',
+  upTo: '20261229200699_before.sql',
 });
 
 const id = (n) => `30000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

@@ -11,10 +11,27 @@
         "4": "Not proven: dev publishes access/schools/:organizationId/capabilities (school-capability-grants.controller.ts:34) and its catalogue lists the lms.* ids, but the tests of this piece seed access_grants directly.",
         "5": "Not held: /teacher/assignments is a role route; no entry gated on a BP-* id.",
         "6": "Not held: assessment routes need lms_capability_profile rows, for which no product writer was found; backend/src/assessments/lms-quiz-journey.module.ts:35-39 keeps draft, answer and accommodation sources unbound."
+      },
+      "capability_sources": {
+        "assignment model (lms.module.ts)": "shared reader",
+        "quiz authoring (assessments.module.ts)": "shared reader",
+        "quiz journey staff (lms-quiz-journey.module.ts)": "shared reader",
+        "offline lease, preload, quiz package": "shared reader",
+        "discussion and unlocking (lms-discussion-capability.service.ts)": "still refuses everyone",
+        "forum (lms.module.ts LMS_FORUM_GRANTS)": "still grants no role anything",
+        "sequential unlocking enablement, file profile": "release fences, outside item 42",
+        "video recording (video-recording.module.ts:29-34), video callbacks": "still refusing or custody ports, not examined further",
+        "quiz draft, answer, accommodation sources; storage policy, retained evidence": "unbound data sources, not capability sources"
       }
     },
     "J184": {
-      "summary": "lms_discussion_holds lifecycle: not built. The job needs an owner and CTO decision before code.",
+      "summary": "Not built.",
+      "evidence": [
+        "read: backend/src/lms/lms-discussion-retention.service.ts:139",
+        "route: backend/src/lms/lms-discussion-curation.controller.ts:114 (lms.discussion.retention.execute, catalogued as needing a second factor)",
+        "source: backend/src/lms/lms-discussion-capability.service.ts refuses everyone",
+        "writer: none found in backend/src, supabase or apps/portal/src; docs/evidence/unbuilt-product-audit-20261221/stores-current.json says still_open"
+      ],
       "points": {
         "1": false,
         "2": false,
@@ -25,7 +42,12 @@
       }
     },
     "J185": {
-      "summary": "lms_discussion_retention_plan_items lifecycle: not built. Same reason.",
+      "summary": "Not built.",
+      "evidence": [
+        "read: backend/src/lms/lms-discussion-retention.service.ts:73",
+        "route and source: as J184",
+        "writer: none found; stores-current.json says still_open"
+      ],
       "points": {
         "1": false,
         "2": false,
@@ -36,7 +58,13 @@
       }
     },
     "J187": {
-      "summary": "lms_offline_quiz_proofs lifecycle: not built. Same reason.",
+      "summary": "Not built.",
+      "evidence": [
+        "read: backend/src/lms/lms-offline-quiz.service.ts:79",
+        "capability lms.offline.quiz.package is bound to the shared reader through lms-offline-capability.service.ts",
+        "source: backend/src/lms/lms-offline-experience.module.ts:61 binds noOfflineQuizSource",
+        "writer: none found; stores-current.json says still_open; feature 69 line 221 makes the table a release-profile projection"
+      ],
       "points": {
         "1": false,
         "2": false,
@@ -68,7 +96,7 @@
   "spec_tests": "16 spec files changed against dev, one command each, all passed, 115 tests in total",
   "checks": {
     "backend_tsc": "exit 0",
-    "section_36": "PASS: 671 Flutter test files, 0 orphans (exit 0)",
+    "section_36": "PASS: 671 Flutter test files, 0 orphans",
     "section_43": "PASS (exit 0)",
     "section_44": "behavioural proofs PASS; cross-surface source proofs PASS (exit 0)",
     "unbounded_queries": "PASS: 8362 backend files, 1719 findMany calls, zero unbounded",
@@ -94,19 +122,22 @@
     "3. The key routes (backend/src/assessments/lms-quiz-keys.controller.ts:43-44) are not in the staff grant census seen on that branch: decide whether they should be. The key capabilities need a second factor the port does not pass, so they refuse either way."
   ],
   "owner_questions": [
-    "F1 (LOW, backend/src/assessments/lms-quiz-authority.helper.ts and lms-quiz-keys.service.ts): read counts differ between an absent quiz and another school's quiz of the same tenant. Default taken, PROVISIONAL: accept the residual; answers and log lines are alike.",
-    "Assignment version stand-in for quiz drafting: kept, PROVISIONAL, as the verifier ruled; it must be replaced before anything compares it (column overflows in 2038).",
-    "J184, J185, J187: who owns each record, what creates it, and its retention and release row? Default: nothing built.",
+    "F1 (LOW): backend/src/assessments/lms-quiz-authority.helper.ts, lms-quiz-keys.service.ts. Default taken, PROVISIONAL (feature 71 FR-010): accept the residual the verifier recorded.",
+    "Assignment version stand-in for quiz drafting: kept, PROVISIONAL (feature 71 FR-010), as the verifier ruled; replace before anything compares it.",
+    "J184, J185: who creates lms_discussion_holds and lms_discussion_retention_plan_items, and who holds lms.discussion.retention.execute (it needs a second factor)? Default: nothing built, source stays refusing.",
+    "J187: lms_offline_quiz_proofs is a projection of the signed release profile (feature 69 line 221). Which release step writes it? Default: nothing built.",
+    "Should the discussion, forum and unlocking capabilities (feature 67, 68) be held by named school grant through the shared reader? Default: they stay refusing.",
     "Which BP-* capability ids should the LMS screens ask for, and under which requirement? Default: none added."
   ],
   "commits": [
     "38440b7a74 merge origin/dev",
     "fbd0990386 fix(lms): a hidden quiz authoring refusal is logged",
-    "d7803ed1a2 test(lms): offline grant holder through the real role guard"
+    "d7803ed1a2 test(lms): offline grant holder through the real role guard",
+    "spec: feature 71 FR-010 and report evidence (the commit holding this line)"
   ],
   "not_done": [
     "Items 42, J184, J185, J187 do not meet the six-point bar (see items).",
-    "Verifier follow-up 7: the learner quiz attempt controllers (lms-quiz-attempts, lms-quiz-journey-attempt) and backend/src/assignments have no own-act impersonation guard of the kind added to assignment attempts; not examined further, worth its own item (learner routes are held elsewhere).",
+    "Verifier follow-up 7: backend/src/assessments/lms-quiz-attempts.controller.ts, lms-quiz-journey-attempt.controller.ts and backend/src/assignments; not examined, worth its own item.",
     "Verifier follow-ups 3 to 6 not changed.",
     "The lms-r4 verify reports are on the integration wiring lane, whose head is not part of this branch; not repaired here.",
     "No run against a real database."

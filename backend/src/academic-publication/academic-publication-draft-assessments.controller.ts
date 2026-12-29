@@ -12,6 +12,7 @@ import {
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -41,6 +42,7 @@ export class AcademicPublicationDraftAssessmentsController {
       "The assessments of the drafter's own current assignments (FR-022; no learner data)",
   })
   @ApiOkResponse({ type: AcademicPublicationDraftAssessmentsPageDto })
+  @ProjectResponseOnto(AcademicPublicationDraftAssessmentsPageDto)
   async listDraftAssessments(
     @Req() req: AcademicPublicationRequest,
     @Query() query: AcademicPublicationDraftAssessmentsQueryDto,

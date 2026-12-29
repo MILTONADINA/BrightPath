@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -67,9 +68,8 @@ export class EnrolmentPolicyController {
     description:
       'Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools.',
   })
-  published(
-    @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
-  ) {
+  @ProjectResponseOnto(PublishedEnrolmentPolicyView)
+  published(@Req() req: AuthenticatedRequest & SchoolCapabilityRequest) {
     return this.service.published(
       requireTenantId(req.user?.tenant_id),
       guardedSchools(req.organizationScope),

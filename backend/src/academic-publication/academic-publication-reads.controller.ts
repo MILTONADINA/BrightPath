@@ -21,6 +21,7 @@ import {
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -89,6 +90,7 @@ export class AcademicPublicationReadsController {
       'Approved, unpublished versions of one assessment for the publisher (FR-020; no history, no reviewer notes)',
   })
   @ApiOkResponse({ type: AcademicPublicationAwaitingPageDto })
+  @ProjectResponseOnto(AcademicPublicationAwaitingPageDto)
   async listAwaitingPublication(
     @Req() req: AcademicPublicationRequest,
     @Query() query: AcademicPublicationAwaitingQueryDto,

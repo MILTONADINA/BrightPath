@@ -81,11 +81,7 @@ describe('paid school period/invoice/renewal', () => {
     });
     expect(
       f.queries.find((q) => q.text.includes('SELECT ends_at'))?.values,
-    ).toEqual([
-      'KE',
-      scope.firstStartsAt,
-      new Date(scope.firstStartsAt),
-    ]);
+    ).toEqual(['KE', scope.firstStartsAt, new Date(scope.firstStartsAt)]);
   });
   it('gives fourteen days full access, read-only/export at the boundary, verified payment restores once', async () => {
     const f = fixture();

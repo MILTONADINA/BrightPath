@@ -25,6 +25,8 @@ const ASKING_PROPS = {
 };
 /** The route to operation table: every value is asked for. */
 export const BINDING_TABLE = 'NAV_OPERATION_BINDINGS';
+/** The second table, of pages another duty also opens: every value is asked for. */
+const ALSO_TABLE = 'NAV_ALSO_ADMITS';
 /** Folders that build navigation entries: an entry's own `operationId` is asked for. */
 const NAV_ITEM_FOLDERS = ['hooks/useRoleNavigation/', 'components/navigation/'];
 /** The one function that picks an entry's id: its own `operationId`, else the table. */
@@ -153,7 +155,7 @@ function asked(node, file) {
       if (ts.isJsxExpression(node.initializer) && node.initializer.expression) return [node.initializer.expression];
     }
   }
-  if (ts.isVariableDeclaration(node) && node.name.getText() === BINDING_TABLE && node.initializer
+  if (ts.isVariableDeclaration(node) && [BINDING_TABLE, ALSO_TABLE].includes(node.name.getText()) && node.initializer
     && ts.isCallExpression(node.initializer) && ts.isObjectLiteralExpression(node.initializer.arguments[0])) {
     return node.initializer.arguments[0].properties.map((property) => property.initializer);
   }

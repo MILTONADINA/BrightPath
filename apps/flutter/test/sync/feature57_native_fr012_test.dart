@@ -68,9 +68,9 @@ final class _Server implements HttpClientAdapter {
         );
       case _Fault.none:
         final Object data = options.method == 'GET'
-            ? {'status': 'COMMITTED'}
+            ? {'intent_id': options.path.split('/')[3], 'status': 'COMMITTED'}
             : [
-                for (final i in (options.data as Map)['intents'] as List)
+                for (final i in (options.data as Map)['items'] as List)
                   {'intent_id': (i as Map)['intent_id'], 'status': 'COMMITTED'},
               ];
         return ResponseBody.fromString(
@@ -135,8 +135,7 @@ void main() {
         {
           'success': true,
           'data': [
-            for (final name in states.keys)
-              {'intent_id': name, 'status': name},
+            for (final name in states.keys) {'intent_id': name, 'status': name},
           ],
         },
         states.keys.toList(),

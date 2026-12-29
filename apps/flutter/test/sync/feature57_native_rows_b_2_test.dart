@@ -12,35 +12,18 @@
 // retry request ids, a lost response and a dependency failure never create a
 // semantically new intent or discard one as success.
 //
-// FR-012 (BP-OFFLINE-SEND-001): a batch returns a typed result per item; no
-// provider credential enters a durable payload; connection loss after the
-// request was sent, a malformed proxy response and process death after a
-// possible effect each retain the same indeterminate operation, resolvable
-// only by authenticated status.
-//
-// Real code under test: core/offline/intent/* (store, dispatcher, transport,
-// wire results) and core/database (the Drift schema). Faked: the HTTP boundary
-// (the production `DioIntentTransport` over a scripted `HttpClientAdapter`,
-// and the `IntentTransport` seam), the clock, and the at-rest intent sealer
-// (`FakeSealer`): production has only `RefusingIntentSealer` until the native
-// custody ADR is approved, so every test here whose intent is sealed
-// successfully is titled NOT_PROVEN (feature57_native_custody_prerequisite_test).
+// Real code under test: core/offline/intent/* (store, dispatcher) and
+// core/database (the Drift schema). Faked: the `IntentTransport` seam, the
+// clock and the at-rest intent sealer (`FakeSealer`), so every test here is
+// titled NOT_PROVEN.
 
-import 'dart:typed_data';
-
-import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
-import 'package:brightpath/core/offline/intent/intent_author.dart';
 import 'package:brightpath/core/offline/intent/intent_catalogue.dart';
-import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
-import 'package:brightpath/core/offline/intent/intent_partition.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
-import 'package:brightpath/core/offline/intent/intent_refusal.dart';
 import 'package:brightpath/core/offline/intent/intent_retry_policy.dart';
 import 'package:brightpath/core/offline/intent/intent_store.dart';
 import 'package:brightpath/core/offline/intent/intent_transport.dart';
 import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
 import 'package:brightpath/core/realtime/event_feed_gateway.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,99 +31,6 @@ import '../core/offline/intent/intent_test_support.dart';
 
 const _reqStorage = 'BP-OFFLINE-STORAGE-ARCHITECTURE-001';
 const _reqSend = 'BP-OFFLINE-SEND-001';
-
-/// Where the one HTTP boundary is faked: the transport, not the client.
-enum _Fault {
-  /// The request left the device and the response was lost (`receiveTimeout`
-  /// belongs to the Dio class that "may have been applied").
-  receiveTimeout,
-
-  /// No socket was ever opened: provably no effect.
-  connectionError,
-
-  /// A captive portal answers 200 with HTML.
-  htmlWithOk,
-}
-
-/// Scripted backend for the production `DioIntentTransport`.
-final class _ScriptedBackend implements HttpClientAdapter {
-  _ScriptedBackend(this.fault);
-
-  _Fault fault;
-  final List<String> paths = [];
-  final List<String> methods = [];
-
-  @override
-  void close({bool force = false}) {}
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    paths.add(options.path);
-    methods.add(options.method);
-    switch (fault) {
-      case _Fault.receiveTimeout:
-        throw DioException(
-          requestOptions: options,
-          type: DioExceptionType.receiveTimeout,
-          error: 'response lost after the request was sent',
-        );
-      case _Fault.connectionError:
-        throw DioException(
-          requestOptions: options,
-          type: DioExceptionType.connectionError,
-          error: 'no route to host',
-        );
-      case _Fault.htmlWithOk:
-        return ResponseBody.fromString(
-          '<html>captive portal</html>',
-          200,
-          headers: const {
-            Headers.contentTypeHeader: ['text/html; charset=utf-8'],
-          },
-        );
-    }
-  }
-}
-
-/// The production transport over the scripted boundary, with the real store
-/// and dispatcher so a state is only ever what the Drift row says.
-final class _WireHarness {
-  _WireHarness(this.backend, {AppDatabase? db}) : db = db ?? memoryDb() {
-    store = IntentStore(this.db, FakeSealer(), clock: () => now);
-    dispatcher = IntentDispatcher(
-      store: store,
-      transport: DioIntentTransport(
-        Dio(BaseOptions(baseUrl: 'https://api.brightpath.test'))
-          ..httpClientAdapter = backend,
-        clock: () => DateTime.fromMillisecondsSinceEpoch(now),
-      ),
-      gate: gateAll,
-      partition: () => active,
-      clock: () => now,
-    );
-  }
-
-  final _ScriptedBackend backend;
-  final AppDatabase db;
-  late final IntentStore store;
-  late final IntentDispatcher dispatcher;
-  int now = 1000000;
-  IntentPartition active = partitionA;
-
-  Future<OperationIntent> attendance({String recordId = recordA}) =>
-      IntentAuthor(store: store, gate: gateAll).author(
-        partition: partitionA,
-        operationId: 'attendance_records.upsert',
-        recordId: recordId,
-        payload: attendancePayload(),
-      );
-
-  Future<List<OfflineIntent>> rows() => db.select(db.offlineIntents).get();
-}
 
 Future<IntentState> stateOf(Harness h, String id) async =>
     (await h.store.states(partitionA, [id]))[id]!;

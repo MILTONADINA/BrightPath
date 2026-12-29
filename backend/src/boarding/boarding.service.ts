@@ -100,12 +100,14 @@ export class BoardingService extends BoardingMessBillFacade {
     tenantId: string,
     endDate: Date,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    placerId?: string,
   ) {
     return this.allocations.endBedAllocation(
       allocationId,
       tenantId,
       endDate,
       scope,
+      placerId,
     );
   }
   transitionAllocationStatus(

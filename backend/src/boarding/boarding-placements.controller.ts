@@ -18,7 +18,6 @@ import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { EndPlacementDto, PlaceLearnerDto } from './dto/boarding-placement.dto';
 import {
@@ -82,8 +81,17 @@ export class BoardingPlacementsController {
   }
 
   @Post('placements/:id/end')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'End a placement; its history is retained' })
+  // The same rule as placing: the placement room's school and BOARDING_PLACE.
+  @SkipRoles()
+  @UseGuards(PlacementRoomSchoolGuard)
+  @ApiOperation({
+    summary:
+      'End a placement; its history is retained; requires BOARDING_PLACE for the dormitory',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 200,
@@ -101,6 +109,7 @@ export class BoardingPlacementsController {
       tenantId,
       new Date(data.end_date),
       boardingRequestScope(req),
+      requireActorId(req.user?.sub),
     );
   }
 }

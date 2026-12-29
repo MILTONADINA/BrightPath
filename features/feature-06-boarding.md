@@ -200,6 +200,9 @@ Acceptance of the placement route (PROVISIONAL, ledger BM-152):
 - **AS-PR-AC4**: A support or impersonated session answers the same 404 "Room not found".
 - **AS-PR-AC5**: A staff member of the school without `BOARDING_PLACE` is refused (403 `BOARDING_CAPABILITY_REQUIRED`).
 - **AS-PR-AC6**: A staff member without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for a placed learner, an unknown learner, a placeable learner and a replayed intent, and no placement is returned.
+- **AS-PR-AC7** (PROVISIONAL, ledger BM-185): `POST /boarding/placements/{id}/end` takes the rule of create: a staff member of the placement room's school who holds `BOARDING_PLACE` for its dormitory ends it, and a role label alone does not.
+- **AS-PR-AC8** (PROVISIONAL, ledger BM-185): A caller without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for an existing placement and one that does not exist, and nothing is written.
+- **AS-PR-AC9** (PROVISIONAL, ledger BM-185): A holder of `BOARDING_PLACE` gets the same 404 "Allocation not found" for a sibling school's placement and one that does not exist, and nothing is written.
 - Every refusal above writes nothing.
 
 Acceptance of the welfare event write order (BP-BOARDING-WELFARE-001; PROVISIONAL, ledger BM-185):

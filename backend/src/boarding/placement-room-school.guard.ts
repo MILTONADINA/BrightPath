@@ -9,11 +9,17 @@ import { isUUID } from 'class-validator';
 import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
+import { liveBoardingAssignmentWhere } from './assignment-lifecycle.helper';
 import {
   hasPlacementCapability,
   placementCapabilityRequired,
 } from './boarding-placement-capability.helper';
 import type { BoardingRequest } from './boarding-request-scope.helper';
+
+type PlacementRequest = BoardingRequest & {
+  body?: { room_id?: unknown };
+  params?: { id?: string };
+};
 
 /**
  * BP-BOARDING-PLACE-001: the school of a placement is the school of its room,
@@ -30,9 +36,9 @@ export class PlacementRoomSchoolGuard implements CanActivate {
   constructor(private readonly prisma: PrismaService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<BoardingRequest & { body?: { room_id?: unknown } }>();
+    const request = context.switchToHttp().getRequest<PlacementRequest>();
+    const endId = request.params?.id;
+    if (endId !== undefined) return this.admitEnd(request, endId);
     if (isImpersonatedRequest(request)) this.refuse('support_session');
     const roomId = request.body?.room_id;
     // Guards run before validation: a value that is no id is left to the DTO
@@ -54,6 +60,74 @@ export class PlacementRoomSchoolGuard implements CanActivate {
     });
     const organizationId = room?.dormitories?.organization_id;
     if (!room || !organizationId) this.refuse('room_unknown');
+    return this.admit(
+      request,
+      { tenantId, userId, dormitoryId: room.dormitory_id, organizationId },
+      'Room not found',
+    );
+  }
+
+  /**
+   * The end of a placement takes the same rule, from the placement's room. A
+   * caller who holds BOARDING_PLACE nowhere is refused before the placement is
+   * read, so the answer does not say whether it exists.
+   */
+  private async admitEnd(
+    request: PlacementRequest,
+    id: string,
+  ): Promise<boolean> {
+    const missing = 'Allocation not found';
+    if (isImpersonatedRequest(request)) this.refuse('support_session', missing);
+    const tenantId = request.user?.tenant_id;
+    const userId = request.user?.sub ?? request.user?.userId;
+    if (!tenantId || !userId) this.refuse('no_principal', missing);
+    const onDuty = await this.prisma.boarding_placement_assignments.findFirst({
+      where: {
+        tenant_id: tenantId,
+        staff_user_id: userId,
+        capability: 'BOARDING_PLACE',
+        ...liveBoardingAssignmentWhere(),
+      },
+      select: { id: true },
+    });
+    if (!onDuty) this.refuseCapability();
+    // A value that is no id is left to the ParseUUIDPipe.
+    if (!isUUID(id)) return true;
+    const placement = await this.prisma.bed_allocations.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        dormitories: { tenant_id: tenantId },
+      },
+      select: {
+        dormitory_id: true,
+        dormitories: { select: { organization_id: true } },
+      },
+    });
+    const organizationId = placement?.dormitories?.organization_id;
+    if (!placement || !organizationId) {
+      this.refuse('placement_unknown', missing);
+    }
+    const dormitoryId = placement.dormitory_id;
+    return this.admit(
+      request,
+      { tenantId, userId, dormitoryId, organizationId },
+      missing,
+    );
+  }
+
+  /** Staff of that school, then BOARDING_PLACE for that dormitory. */
+  private async admit(
+    request: PlacementRequest,
+    at: {
+      tenantId: string;
+      userId: string;
+      dormitoryId: string;
+      organizationId: string;
+    },
+    missing: string,
+  ): Promise<boolean> {
+    const { tenantId, userId, dormitoryId, organizationId } = at;
     const staff = await isStaffMemberOfSchool(
       tenantId,
       organizationId,
@@ -61,26 +135,28 @@ export class PlacementRoomSchoolGuard implements CanActivate {
       new Date(),
       this.prisma,
     );
-    if (!staff) this.refuse('not_staff');
+    if (!staff) this.refuse('not_staff', missing);
     const scope = { tenantWide: false, organizationIds: [organizationId] };
     const capable = await hasPlacementCapability(
       this.prisma,
       tenantId,
       userId,
-      room.dormitory_id,
+      dormitoryId,
       organizationId,
       scope,
     );
-    if (!capable) {
-      this.logger.warn('placement denied: capability');
-      throw placementCapabilityRequired();
-    }
+    if (!capable) this.refuseCapability();
     request.organizationScope = scope;
     return true;
   }
 
-  private refuse(reason: string): never {
+  private refuseCapability(): never {
+    this.logger.warn('placement denied: capability');
+    throw placementCapabilityRequired();
+  }
+
+  private refuse(reason: string, missing = 'Room not found'): never {
     this.logger.warn(`placement denied: ${reason}`);
-    throw new NotFoundException('Room not found');
+    throw new NotFoundException(missing);
   }
 }

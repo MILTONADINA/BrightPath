@@ -339,6 +339,91 @@ describe('BP-BOARDING-PLACE-001 placement route admission', () => {
   });
 });
 
+// The end of a placement takes the rule of its creation. Grant-only callers.
+describe('BP-BOARDING-PLACE-001 placement end admission', () => {
+  const end = (id: string) =>
+    request(app.getHttpServer())
+      .post(`/api/v1/boarding/placements/${id}/end`)
+      .send({ end_date: '2026-03-01' });
+  const occupied = () =>
+    prisma.bed_allocations.count({
+      where: { tenant_id: tenant, status: 'occupied' },
+    });
+  let atHome: string;
+  let atSibling: string;
+
+  beforeAll(async () => {
+    caller = placer;
+    const made = await place(home.room, {
+      learner_id: secondLearner,
+      bed_number: '2',
+    });
+    atHome = (made.body as { data: { id: string } }).data.id;
+    await prisma.students.create({
+      data: {
+        id: ref(36),
+        tenant_id: tenant,
+        organization_id: sibling,
+        admission_number: 'P-3',
+        first_name: 'Synthetic',
+        last_name: 'Learner',
+      },
+    });
+    const year = await prisma.academic_years.findFirstOrThrow({
+      where: { tenant_id: tenant },
+    });
+    atSibling = (
+      await prisma.bed_allocations.create({
+        data: {
+          tenant_id: tenant,
+          student_id: ref(36),
+          dormitory_room_id: away.room,
+          dormitory_id: away.dormitory,
+          academic_year_id: year.id,
+          bed_number: '1',
+          allocation_date: new Date('2026-02-01Z'),
+          status: 'occupied',
+        },
+      })
+    ).id;
+  });
+
+  it('AS-PR-AC8: without BOARDING_PLACE an existing and a missing placement answer alike', async () => {
+    caller = other;
+    const before = await occupied();
+    for (const id of [atHome, atSibling, ref(99)]) {
+      const res = await end(id);
+      expect([res.status, res.body]).toMatchObject([
+        403,
+        { error: { code: 'BOARDING_CAPABILITY_REQUIRED' } },
+      ]);
+    }
+    await expect(occupied()).resolves.toBe(before);
+  });
+
+  it('AS-PR-AC9: a sibling school placement is not found and stays', async () => {
+    caller = placer;
+    const before = await occupied();
+    for (const id of [atSibling, ref(99)]) {
+      expect(answer(await end(id))).toEqual({
+        status: 404,
+        refusal: 'Allocation not found',
+      });
+    }
+    await expect(occupied()).resolves.toBe(before);
+  });
+
+  it('AS-PR-AC7: the grant holder with BOARDING_PLACE ends a placement', async () => {
+    caller = placer;
+    const before = await occupied();
+    expect(answer(await end(atHome))).toEqual({
+      status: 201,
+      refusal: undefined,
+    });
+    await expect(occupied()).resolves.toBe(before - 1);
+  });
+});
+
 // RolesGuard still asks this route for a role label, so these callers hold one.
 describe('BP-BOARDING-WELFARE-001 welfare event write order', () => {
   const label = (person: string) =>

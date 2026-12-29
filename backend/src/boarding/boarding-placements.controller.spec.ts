@@ -101,6 +101,7 @@ describe('US-06.2 placements contract (BP-BOARDING-PLACE-001)', () => {
       'tenant-1',
       new Date('2026-06-30'),
       schoolAScope,
+      'user-1',
     );
   });
 });

@@ -1522,7 +1522,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | SubjectCatalog / /admin/subjects | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | SubjectCatalog / /admin/subjects | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| UsersRoles / /admin/users-roles | UserRolesController_updateAccount | PUT /api/v1/user-roles/:id/account | — | no | UNCATALOGUED | apps/portal/src/components/admin/EditUserRoleDialog.tsx:63 |
+| UsersRoles / /admin/users-roles | UserRolesController_updateAccount | PUT /api/v1/user-roles/:id/account | — | no | UNCATALOGUED | apps/portal/src/components/admin/EditUserRoleDialog.tsx:66 |
 | UsersRoles / /admin/users-roles | UsersProfilePagesController_list | GET /api/v1/users/profiles-with-roles/page | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/dashboard.ts:129 |
 | UsersRoles / /admin/users-roles | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | UsersRoles / /admin/users-roles | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
@@ -4958,7 +4958,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/dashboard | GradesTeacherStatsController_getAssessmentStats | GET /api/v1/grades/teacher/:teacherId/assessment-stats | — | no | UNCATALOGUED | apps/portal/src/hooks/useGrades.ts:90 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TeacherHome / /teacher/dashboard | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:197 |
+| TeacherHome / /teacher/dashboard | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:204 |
 | TeacherHome / /teacher/dashboard | AssessmentsReadController_findAll | GET /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:27 |
 | TeacherHome / /teacher/dashboard | TimetableEntriesCrudController_findEntries | GET /api/v1/timetables/entries | — | no | UNCATALOGUED | apps/portal/src/lib/api/scheduling/entry-pages.ts:10 |
 | TeacherHome / /teacher/dashboard | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |
@@ -5146,7 +5146,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/home | GradesTeacherStatsController_getAssessmentStats | GET /api/v1/grades/teacher/:teacherId/assessment-stats | — | no | UNCATALOGUED | apps/portal/src/hooks/useGrades.ts:90 |
 | TeacherHome / /teacher/home | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherHome / /teacher/home | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TeacherHome / /teacher/home | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:197 |
+| TeacherHome / /teacher/home | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:204 |
 | TeacherHome / /teacher/home | AssessmentsReadController_findAll | GET /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:27 |
 | TeacherHome / /teacher/home | TimetableEntriesCrudController_findEntries | GET /api/v1/timetables/entries | — | no | UNCATALOGUED | apps/portal/src/lib/api/scheduling/entry-pages.ts:10 |
 | TeacherHome / /teacher/home | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |

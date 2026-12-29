@@ -18,7 +18,10 @@ import { BFF_WEB_SESSION_RUNTIME } from './bff-web-session.runtime';
 import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.controller';
 import type { RecoveryCeremony } from './web-ceremonies/recovery-ceremony.helper';
 import type { InvitationSetupCeremony } from './web-ceremonies/invitation-setup.helper';
-import { WEB_CEREMONIES_RUNTIME } from './web-ceremonies/web-ceremonies.runtime';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  type WebCeremoniesRuntime,
+} from './web-ceremonies/web-ceremonies.runtime';
 
 /**
  * Real router, DTO validation, intake, controllers, lifecycle/ceremonies,
@@ -30,6 +33,7 @@ export async function uniformApp(parts: {
   lifecycle?: BffSessionLifecycle;
   recovery?: RecoveryCeremony;
   invitationSetup?: InvitationSetupCeremony;
+  admitInvitationSetup?: WebCeremoniesRuntime['admitInvitationSetup'];
 }): Promise<INestApplication> {
   const bff = runtimeOf({ ...healthy });
   const mod = await Test.createTestingModule({

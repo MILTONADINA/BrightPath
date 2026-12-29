@@ -1,0 +1,84 @@
+{
+  "verdict": "FIX",
+  "head": "76120ea5158a98078dabfeb066b152cb22d6798f",
+  "summary": "The change widens nothing: two files (a builder report and one spec line) and no product code. The binding is not built. The builder's reason for stopping held when it built, but the grant table has since gained ten counseling rows marked named grant, so the spec line it adds (O-10-5) is now false.",
+  "findings": [
+    {
+      "file": "features/feature-10-counseling.md",
+      "line": 353,
+      "clause": "feature 10 O-10-5; build brief: bind the counseling capabilities the PROVISIONAL table marks grantable",
+      "severity": "medium",
+      "command": "git show a43d35e025:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md | grep -n -i counsel",
+      "last_line": "879:| `counseling.safety.act` | ... | named grant, plus the module assignment or relationship check | REQUIRED | - |",
+      "what": "O-10-5 says the table has no counseling.* row and that none is grantable. The current table head a43d35e025 lists ten: case.read, disclose.authorize, disclose.request, note.read, note.write, plan.write, referral.create, safeguarding.hold, safeguarding.read, safety.act. They were added by b82add8705 (2026-12-23T11:53 CST), after the build commits (08:56 CST); at the builder's cited 98830278 there were none, so the builder did not misread it. The line, and the builder report's missing_bindings 2 and owner question, must not be joined as current fact."
+    },
+    {
+      "file": "backend/src/counseling/counseling-capability.service.ts",
+      "line": 37,
+      "clause": "build brief acceptance: binding to the shared reader plus a route test on a stored named grant; feature 10 FR-007; feature 30 FR-072",
+      "severity": "medium",
+      "command": "git diff --stat b729ca2410...76120ea515",
+      "last_line": "2 files changed, 102 insertions(+)",
+      "what": "The criterion is unmet. has() returns false and organizationsWith() returns [] for every caller, and no route test on a stored grant exists. This fails closed, so it is not a security defect. A further round can repair it: rows for the ten ids are needed in backend/src/auth/role-grants/school-capability.catalogue.ts (dev fe0c5f2ae0 has safeguarding.counselling.read there and no counseling.* id), then the binding and the admitting test. Adding catalogue ids admits holders, so the next brief must authorize it explicitly and respect the release fences. The other eleven counseling ids, including disclose.receive, have no table row and must stay refused."
+    },
+    {
+      "file": "docs/evidence/cloud-bind-counseling-reader-report.json",
+      "line": 0,
+      "clause": "report accuracy (missing_bindings 3, base note)",
+      "severity": "low",
+      "command": "git show origin/dev:backend/openapi.json | grep -o '\"/api/v1/access/schools/[^\"]*\"'",
+      "last_line": "\"/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals\"",
+      "what": "Stale against dev fe0c5f2ae0: the school capability issue and withdrawal routes now exist, and the shared catalogue is no longer empty. The reader branch head is now 1f8c47a031, not b096d322bf. The next binder should start from current dev."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Counseling capability source bound to the shared reader for table-grantable ids",
+      "proven": false,
+      "note": "Not built."
+    },
+    {
+      "criterion": "Route test on a stored named grant",
+      "proven": false,
+      "note": "No test written."
+    },
+    {
+      "criterion": "No role default, nothing admitted or enabled",
+      "proven": true,
+      "note": "The diff changes no product code; the source still refuses everyone."
+    }
+  ],
+  "six_point_bar": {
+    "item": "counseling capability binding",
+    "1_real_route_test": false,
+    "2_stored_holder_admitted": false,
+    "3_screen_ids_emitted": "not applicable: no screen changed",
+    "4_record_written_by_product_chain": false,
+    "5_way_in": "not applicable: no screen changed",
+    "6_record_producible_on_chain": false
+  },
+  "spec_tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/counseling/FR-007.capability-plus-assignment.spec.ts --maxWorkers=2",
+      "last_lines": "Tests: 14 passed, 14 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/counseling/FR-007.legacy-doors.spec.ts --maxWorkers=2",
+      "last_lines": "Tests: 24 passed, 24 total"
+    }
+  ],
+  "spec_tests_note": "The builder wrote no test. These are the existing FR-007 specs; they supply their own grant stubs and do not prove the missing criterion.",
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries": "PASS: 8323 backend files, 1712 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "owner_questions": [
+    "The ten counseling rows are addendum 'cloud draft rows' in a PROVISIONAL, dev-only table. Feature 10 O-10-3 says no counseling role or capability exists in release 1, and O-10-2 (accountable owner) is open. Should they enter the code catalogue now? Safest default: no, until the CTO says so.",
+    "The addendum lists no 'Not with' pair for counseling.disclose.request and counseling.disclose.authorize. Is that intended?"
+  ],
+  "not_done": [
+    "The advisor review was unavailable (rate-limited).",
+    "No mutants, probes, sweeps, gate sections or whole suites (owner order of 12-23)."
+  ]
+}

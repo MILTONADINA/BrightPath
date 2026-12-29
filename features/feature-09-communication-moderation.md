@@ -493,6 +493,15 @@ does not widen that boundary. No grant source, provider or profile is enabled.
   version the locked reservation already proves the fit and MUST NOT be counted
   again.
 
+**PROVISIONAL (owner questions, 2026-12-29).** Three choices in the `budget`
+rule are safe defaults that move no money and await an owner decision: every
+unsettled row, whenever queued, counts at a dispatch-time recount; a refusal that
+rests only on dispatching rows requeues and does not suppress; and concurrent
+workers over an over-committed allowance are neither locked nor ordered, so both
+may suppress. The reservation-time count is unchanged and still counts only rows
+created inside the period, so a row carried over from an earlier period is not
+seen when a new batch reserves.
+
 Local row proofs are
 `backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts`,
 `comm-dispatch-effect-budget.fr-023.spec.ts`,

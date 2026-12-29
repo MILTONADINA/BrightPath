@@ -9252,6 +9252,7 @@
 "backend/src/institution-model/dto/institution-model-response.dto.ts",
 "backend/src/institution-model/dto/institution-model.dto.ts",
 "backend/src/institution-model/institution-model-approvals.service.ts",
+"backend/src/institution-model/institution-model-capability.guard.ts",
 "backend/src/institution-model/institution-model-claims.service.ts",
 "backend/src/institution-model/institution-model-consent.service.ts",
 "backend/src/institution-model/institution-model-messaging.controller.ts",

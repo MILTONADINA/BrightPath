@@ -1,0 +1,80 @@
+{
+  "verdict": "FIX",
+  "head": "48c075a7710ac2ab9f357cda23c6d2f3cddc533b",
+  "base": "feature/cloud-sync-conflict-id-20261222; merged dev 4146089a4c; origin/dev now 58f36fce26 (backend/src/sync unchanged between the two; features/feature-57-api-sync.md changed but holds no FR-032)",
+  "method": "Read the diff against dev and the repaired verdict, ran the spec files one per command, the backend type check, the two required checks, the checks behind [36] [43] [44] and the OpenAPI freshness check. No probe or mutant: findings F1 to F3 come from reading and were NOT executed. Red-before-code lines were not re-run.",
+  "criteria": [
+    "Repaired finding 1 (grade answered before authorization): NOT fully closed. Live grades: closed (backend/src/sync/sync-upsert.runners.ts:435, before admitted() and every 409). Soft-deleted or withdrawn grades: open, see F1.",
+    "Repaired finding 2 (admitting case): NOT closed. The holder is a seeded user_roles row (backend/src/sync/sync-record-grade-route.spec-helper.ts:151-158,187); a grant-only holder is asserted refused (sync-record-grade-authz.FR-032.http.spec.ts:146). See F3.",
+    "Repaired finding 3 (keep mine on a natural-key conflict): closed for grades and attendance (backend/src/sync/sync-conflict-apply.helper.ts:73-78; sync-record-conflict-id.FR-032.spec.ts:580). Proved by direct calls with stand-ins, not over the route.",
+    "Repaired LOW findings (null-school round, later-than base on delete, unregistered SYNC.BASE_VERSION.REQUIRED): outside the repair brief; the report says so.",
+    "Claim 'finding 1 repaired and proved': the five red-then-green cases all use a live grade; none covers a soft-deleted or withdrawn one. 7 passed.",
+    "Claim 'a caller PATCH would refuse now gets 403': false for a soft-deleted grade and a privileged label (backend/src/sync/sync-upsert.helpers.ts:258), who gets 409.",
+    "Claim 'POST /sync/intents cases': they call SyncOperationService.submit directly, not the route (sync-record-grade-authz.FR-032.http.spec.ts:172).",
+    "Claim 'out-of-range check now inside the transaction, after authorization': confirmed (sync-upsert.runners.ts:442).",
+    "Claim 'keep mine takes the conflict's record only when the authored id names none': confirmed (sync-conflict-apply.helper.ts:75-78).",
+    "Claim FR-030 renumbered to FR-032 with no collision on current dev: confirmed.",
+    "Claim typecheck, unbounded-queries, god-files, openapi, [36] [43] [44]: reproduced, all pass.",
+    "Claim operation catalogue file and backend/src/academic identical to dev 4146089a4c: confirmed (empty diff). The STALE result itself was not re-run.",
+    "Claim 'changed_assertions []': true for the repair commits (3c6ce5d71f..48c075a771 edits no existing assertion in product specs; it adds cases).",
+    "Claim 51 suites, 810 tests: not re-run (no suite sweep).",
+    "School boundary: can be crossed by reading the code, see F1 and F2. No tenant crossing found: every stored-row and conflict lookup read here carries tenant_id.",
+    "Permission and sign-in checks against dev: no guard, role list or capability changed; live-grade authorization is stricter than dev. The conflict row stored by the record route is a new write and a new read path compared with dev.",
+    "Admitting cases over the real route with access_grants only: none. The only admitted HTTP case answers 409 (no successful write over the route), and no HTTP case uses a holder of another school."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "A soft-deleted or withdrawn grade is answered, stored and named to a caller with no grant on it, across schools",
+      "where": "backend/src/sync/sync-upsert.helpers.ts:250-268 (reached from sync-upsert.runners.ts:435); sync-upsert.runners.ts:486; sync-record-conflict.helper.ts:85-114",
+      "chain": "assertUpdatable takes the tombstone branch, assertSyncGradeMutable, which returns on a privileged request role label (admin, school_admin, principal, owner, exam_officer) with no grant and no school predicate on the stored grade. A caller of school A who holds the draft grant in A posts their own valid context with a school B soft-deleted grade id to POST /sync/record/grades. assertSameGradeIdentity throws SYNC.CONFLICT; the record route stores the whole stored row (readConflictServerRecord, tenant and id only) and returns conflict_id. An approved WITHDRAW revision produces such rows (grades/grades-revision-decision.helper.ts:151).",
+      "impact": "GET /sync/conflicts/:conflictId then returns marks and remarks when the caller also holds a role in B, or when the grade sits in a programme section, filed with no school (F2). Without either, the read is 404 but a school A caller has still written a conflict row into school B. POST /sync/intents shares the tombstone branch; there the leak on dev was wider (every grade), so that half is older than this piece. FR-032 says a refused caller gets no conflict id and nothing is stored.",
+      "limits": "Needs the grade id and a privileged label. The record route is profile-denied today. Read from code, not executed.",
+      "suggested_fix": "Spec row and failing HTTP test first: decide the stored row's school (grant and school scope) in the tombstone branch before any answer."
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "A conflict about a programme-section grade is filed with no school, so any school of the tenant can read and resolve it",
+      "where": "backend/src/sync/sync-operation-school.helper.ts:60-73 (used by sync-record-conflict.helper.ts:85); common/organization-scope.helper.ts:199",
+      "detail": "readRecordSchool reads only class_sections.classes.organization_id. A programme section has no class; the grade's school is then the programme's (grades/grades-write-organization.guard.ts organizationFromSection, also stored in grades.organization_id). The conflict gets organization_id null, which every school scope covers. FR-032 says a caller of another school can neither read nor resolve it. The lookup is older than this piece (intents path); the record route writing conflicts through it is new. The reader still needs the conflict id and a sync role. Read from code, not executed."
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "No admitting case runs the real route with access_grants only",
+      "where": "backend/src/sync/sync-record-grade-route.spec-helper.ts:151-158; sync-record-grade-authz.FR-032.http.spec.ts:62,146",
+      "detail": "b86-cloud-RULES THE ADMITTING CASE and the verify brief require a grant-only holder; a seeded user_roles row is a FIX. OfflineRecoveryAdmissionGuard (release admission) is also overridden and assertSyncReplayAdmitted spied. RolesGuard admits no grant-only holder, so closure waits on the builder's owner question; another test-only repair cannot close it."
+    }
+  ],
+  "follow_ups": [
+    "Keep mine takes the version of the record the conflict names, then the runner finds the row by natural key again. If another row has taken that key since, the base belongs to a different row. Not traced further.",
+    "Owner: decide whether grant-only holders may use the sync routes and read or resolve conflicts (PROVISIONAL default: no).",
+    "SyncModule binds no SECURITY_CAPABILITY_GRANTS provider (builder's missing_bindings).",
+    "backend/openapi.json description was edited by hand; the freshness check passes."
+  ],
+  "spec_tests": [
+    "src/sync/sync-record-grade-authz.FR-032.http.spec.ts: Tests: 7 passed, 7 total",
+    "src/sync/sync-record-conflict-id.FR-032.spec.ts: Tests: 23 passed, 23 total",
+    "src/sync/sync-no-base-version.FR-032.spec.ts: Tests: 18 passed, 18 total",
+    "src/sync/sync-record.controller.spec.ts: Tests: 20 passed, 20 total",
+    "src/sync/sync-upsert.service.spec.ts: Tests: 74 passed, 74 total",
+    "src/sync/sync-security-round-race.spec.ts: Tests: 2 passed, 2 total",
+    "src/sync/sync-security-round-capability.FR-007.spec.ts: Tests: 24 passed, 24 total"
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8421 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8305 source files scanned with four per-tree floors",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "36": "PASS: 671 Flutter test files — 0 orphans",
+    "43": "PASS",
+    "44": "PASS (behavioural proofs and cross-surface source proofs)"
+  },
+  "not_done": [
+    "F1 and F2 not reproduced by a test (read-only verifier; spec tests only).",
+    "Red lines before the code and the 51-suite regression not re-run.",
+    "Operation catalogue freshness and shared projection not re-run."
+  ]
+}

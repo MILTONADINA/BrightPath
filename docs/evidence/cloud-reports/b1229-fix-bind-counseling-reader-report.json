@@ -1,0 +1,143 @@
+{
+ "verdict": "PARTIAL",
+ "summary": "Both MEDIUM findings repaired. O-10-5 is corrected. The ten table ids are bound to the FR-072 reader. Three of them (referral.create, note.write, disclose.request) admit a stored holder; seven need a second factor that no counseling route can pass yet, so they admit nobody. No counseling operation is enabled: every counseling route still answers 404 with the production profile.",
+ "head_note": "Code commit 83e25ebbe2. origin/dev 9b8518a900 merged last (2947d4a83f); on that head [36], [43], [44], both subgates, the new spec and the backend type check passed. The 69-suite run was on the earlier merge of 4146089a4c.",
+ "findings": [
+  {
+   "finding": "features/feature-10-counseling.md O-10-5 false (medium)",
+   "status": "FIXED",
+   "commit": "0d77206767"
+  },
+  {
+   "finding": "backend/src/counseling/counseling-capability.service.ts not bound, no route test on a stored grant (medium)",
+   "status": "FIXED for the binding and the route test; see not_done",
+   "commit": "83e25ebbe2"
+  },
+  {
+   "finding": "builder report stale against dev (low)",
+   "status": "NOT IN SCOPE (brief: HIGH and MEDIUM); this report replaces its missing_bindings"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "A stored named grant admits its holder through the real route",
+   "clause": "feature 10 FR-007 named grant binding",
+   "test": "backend/src/counseling/FR-007.named-grant.spec.ts 'admits a holder of the named grant and stores one referral'",
+   "red": "Expected: 201 / Received: 404",
+   "green": "Tests: 32 passed, 32 total (this spec)",
+   "code": "backend/src/counseling/counseling-capability.service.ts has()"
+  },
+  {
+   "criterion": "Impersonation is refused before any grant is read",
+   "clause": "same",
+   "test": "backend/src/counseling/FR-007.named-grant.spec.ts 'refuses an impersonated request'",
+   "red": "Expected: 403 / Received: 404",
+   "green": "Tests: 32 passed, 32 total (this spec)",
+   "code": "backend/src/counseling/counseling-actor.ts; counseling-capability.guard.ts"
+  },
+  {
+   "criterion": "NONE ids are held only at the granted school; REQUIRED ids admit nobody without a factor",
+   "clause": "same",
+   "test": "backend/src/counseling/FR-007.named-grant.spec.ts 'holds %s only at the granted school', 'admits nobody to %s without a proven second factor'",
+   "red": "Expected: true / Received: false; 'Received promise resolved instead of rejected'",
+   "green": "Tests: 32 passed, 32 total (this spec)",
+   "code": "backend/src/counseling/counseling-capability.service.ts"
+  },
+  {
+   "criterion": "The catalogue lists exactly the ten ids with the table's factor",
+   "clause": "same",
+   "test": "backend/src/counseling/FR-007.named-grant.spec.ts 'the school catalogue lists exactly the ten table ids, with their factor'",
+   "red": "failed before the rows were added (14 failed, 18 passed)",
+   "green": "Tests: 32 passed, 32 total (this spec)",
+   "code": "backend/src/auth/role-grants/school-capability.catalogue.ts"
+  },
+  {
+   "criterion": "Refusals: no grant, admin role only, sibling school, other tenant, ended, revoked, the eleven other ids, operation not in the release",
+   "clause": "same; FR-009",
+   "test": "backend/src/counseling/FR-007.named-grant.spec.ts",
+   "red": "retained refusals: they pass before and after the change",
+   "green": "Tests: 32 passed, 32 total (this spec)",
+   "code": "reader and CounselingProfileGuard, unchanged"
+  }
+ ],
+ "test_seam": "The admitting route case adds 'counseling.referrals' to ENABLED_COUNSELING_OPERATIONS inside the test and removes it, as FR-007.legacy-doors.spec.ts does. Without that the profile guard answers 404 (tested). Only SupabaseGuard is overridden; the holder has access_grants rows and no user_roles row. The database is the in-memory grant world of named-grant-route.spec-helper.ts, with the enrolment and referral tables modelled in the spec.",
+ "changed_assertions": [
+  {
+   "file": "backend/src/common/capabilities/counseling.capabilities.spec.ts",
+   "old": "'grants no capability from any source (OWNER-GRANT-001 open)', service built with no store",
+   "new": "'grants no capability without a stored named grant', same expectations over a store with no named grant"
+  },
+  {
+   "file": "backend/src/counseling/FR-007.capability-plus-assignment.spec.ts",
+   "old": "'the production capability source grants nothing (OWNER-GRANT-001 open)'",
+   "new": "'... grants nothing without a stored named grant', same expectations"
+  },
+  {
+   "file": "backend/src/counseling/counseling-case-notes.service.spec.ts",
+   "old": "'FR-007: the default capability source grants no counseling capability'",
+   "new": "'FR-007: the capability source grants nothing without a stored named grant', same expectations"
+  },
+  {
+   "file": "backend/src/counseling/counseling-legacy-access.spec.ts",
+   "old": "'refuses every legacy handler while no grant source exists (OWNER-GRANT-001)'",
+   "new": "'refuses every legacy handler to a person with no named grant', same expectations"
+  },
+  {
+   "file": "backend/src/counseling/counseling.access.spec.ts; counseling.controller.spec.ts",
+   "old": "new CounselingCapabilityService()",
+   "new": "built over a store with no named grant; expectations unchanged"
+  }
+ ],
+ "commits": [
+  "0d77206767",
+  "83e25ebbe2",
+  "d946ca15b4 (merge of origin/dev)",
+  "98e04cdcb0 (first report)",
+  "the follow-up commit that types the spec ids and corrects the vocabulary comment",
+  "the commit that updates this report"
+ ],
+ "six_point_bar": {
+  "1_real_route_test": "holds for referral.create, with the test seam above; not for the other nine",
+  "2_stored_holder_admitted": "holds for referral.create (route), note.write and disclose.request (service only); not for the seven REQUIRED ids",
+  "3_screen_ids_emitted": "not applicable: no screen changed",
+  "4_record_written_by_product_chain": "not proven by a run: the issue DTO (school-capability-grants.dto.ts, @IsIn over the catalogue keys) and school-capability-grants.lifecycle.helper.ts:107 (isSchoolCapability) accept the ten ids; no route test issued a counseling id",
+  "5_way_in": "not applicable: no screen changed",
+  "6_record_producible_on_chain": "not met: no operation is enabled, and note.write and disclose.request need a case assignment that no product route can create without case.open (no table row)"
+ },
+ "checks": {
+  "tests": "69 suites / 1007 tests passed: src/counseling/, the specs outside it that import a changed file, and the two school capability catalogue specs",
+  "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "[36]": "PASS: 671 Flutter test files — 0 orphans (all parts of the section passed)",
+  "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
+  "[44]": "PASS (behavioural proofs and cross-surface source proofs)",
+  "unbounded-queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
+  "god-files": "PASS: 8305 source files scanned with four per-tree floors",
+  "openapi": "node scripts/check-openapi-freshness.mjs: PASS, backend/openapi.json exactly matches a fresh deterministic export (no join step for the clients)",
+  "other_catalogue_reader": "src/ux-journeys/staging-release-catalogue.adapter.spec.ts: 7 passed"
+ },
+ "design_choices": [
+  "has() answers no on the reader's step-up refusal, so a FR-007 case refusal stays one existence-hiding 404; organizationsWith() lets it through because it names no record.",
+  "Impersonation is refused in counselingActor and the capability guard, so it covers every counseling route and the legacy doors.",
+  "The catalogue rows carry no requirement field, so no release list publishes them.",
+  "Catalogue rows were added by hand: no generator for that file was found in scripts/ or .github/."
+ ],
+ "missing_bindings": [
+  "A session second factor for counseling routes (and for reader callers generally): case.read, disclose.authorize, note.read, plan.write, safeguarding.hold, safeguarding.read and safety.act admit nobody until one is passed.",
+  "Table rows for counseling.case.open and case.reassign (and the other nine ids): without case.open no product route creates a case or an assignment."
+ ],
+ "owner_questions": [
+  "No other addendum row of the grant table is in the dev code catalogue (0 of the rows in class-c, clinical, item44, boarding, timetable, drafting, tvet, records, people, tertiary, other and lms; the grant table itself is on the docs branch, not on dev). These ten counseling rows are the first. The repair took the brief's 'repair every MEDIUM finding' as the authority the verdict asked for. If they must not be in the dev catalogue yet, delete the ten rows: every counseling id is then refused again, and the binding and the impersonation refusal can stay (FR-007.named-grant.spec.ts would need the matching change).",
+  "O-10-3 says release 1 has no counseling role or capability; no operation is enabled. Confirm that a dev-only catalogue row is compatible with it.",
+  "The table lists no 'Not with' pair for counseling.disclose.request and counseling.disclose.authorize. Is that intended?"
+ ],
+ "owner_must_add": [
+  "a decision on the two questions above"
+ ],
+ "not_done": [
+  "Step-up wiring for the seven REQUIRED ids",
+  "A route run of the school capability issue path for a counseling id",
+  "Route tests for note.write and disclose.request",
+  "No migration added; 20261223233200 is unused",
+  "No mutants, sweeps, whole suites or database sections (owner order of 12-23)"
+ ]
+}

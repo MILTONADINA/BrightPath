@@ -111,6 +111,12 @@ PROVISIONAL (CTO ruling 2026-12-23): this file was silent on named school capabi
 - **AS-UX9a-1**: The holder of a named grant sees its id for that school; with the session at a sibling school, no grant, or an administrator without a named grant, it is absent; an ended or revoked grant is absent at the next call; the empty catalogue answers none.
 - **AS-UX9a-2**: A release runtime answers a named id only through its row's requirement in the school's profile; an impersonated session is answered none.
 
+### Acts a school nomination admits (FR-009e, PROVISIONAL)
+
+PROVISIONAL, ledger BM-126; the owner confirms before main.
+
+- **FR-009e (named approver duty)**: For each approver family whose approve route is catalogued under a requirement id, the person the school has named for that family at the school the session acts in MUST be answered `<requirement id>:APPROVE`, decided by the same service the approve route asks, so an ended, withdrawn or not-yet-begun nomination, or a duty the school forbids beside it, answers nothing at once. An impersonated session is answered nothing. Today there is one family, `cohort_section_link`, under `BP-ENROLMENT-SECTION-LINK-001` (feature 96 FR-013, ledger BM-147), which is PENDING REGISTRATION: it is therefore published only on a runtime that is not release-restricted and has resolved a signed staging manifest, on the portal surface, and under a signed profile only where that profile lists the row for that school, which no profile can until the row is registered. A family whose route cites a registered row is not in the table; adding one adds the rule that the row is listed first.
+
 ### The platform operator on a staging stack (FR-009b, PROVISIONAL)
 
 PROVISIONAL (ledger BM-072): without it a bootstrap operator opens none of its own screens on a staging stack, and no school can be provisioned there.

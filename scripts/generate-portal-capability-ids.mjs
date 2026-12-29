@@ -30,6 +30,7 @@ const ROLE_CATALOGUE = 'backend/src/auth/role-grants/first-school-role.catalogue
 const PLATFORM_ROUTES = 'backend/src/ux-journeys/platform-operator-operations.helper.ts';
 const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.helper.ts';
 const APPROVE_DUTIES = 'backend/src/ux-journeys/approve-duty-publication.helper.ts';
+const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 
 const ts = createRequire(path.join(ROOT, 'apps/portal/package.json'))('typescript');
@@ -127,8 +128,31 @@ function literals(node, where) {
   });
 }
 
-/** The sorted ids the two source texts declare. */
-export function capabilityIdsFrom(catalogueText, routesText) {
+/** The name and value of each plain entry of a declared object literal. */
+function entries(node, where) {
+  if (!ts.isObjectLiteralExpression(node)) throw new Error(`${where}: expected an object literal`);
+  return node.properties.map((property) => {
+    if (!ts.isPropertyAssignment(property)) throw new Error(`${where}: expected plain entries`);
+    return [property.name.getText(), unwrap(property.initializer)];
+  });
+}
+
+/** FR-009e: the approve duties published for named-approver families. */
+export function admissionsFrom(admissionsText) {
+  const families = entries(declared(ADMISSIONS, admissionsText, 'APPROVER_DUTY_FAMILIES'), 'APPROVER_DUTY_FAMILIES');
+  return {
+    approver_duties: Object.fromEntries(
+      families.map(([family, row]) => {
+        const id = Object.fromEntries(entries(row, family)).id;
+        if (!id || !ts.isStringLiteral(id)) throw new Error(`${family}: id is not a string literal`);
+        return [family, `${id.text}:APPROVE`];
+      }),
+    ),
+  };
+}
+
+/** The sorted ids the source texts declare. */
+export function capabilityIdsFrom(catalogueText, routesText, admissionsText) {
   const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
@@ -137,6 +161,7 @@ export function capabilityIdsFrom(catalogueText, routesText) {
   });
   const routes = declared(PLATFORM_ROUTES, routesText, 'PLATFORM_ROUTE_OPERATION_IDS');
   ids.push(...literals(routes, 'PLATFORM_ROUTE_OPERATION_IDS'));
+  ids.push(...Object.values(admissionsFrom(admissionsText).approver_duties));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
@@ -146,8 +171,9 @@ function main(mode) {
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, STAGING_OPERATOR, APPROVE_DUTIES],
-      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES)),
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS],
+      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS)),
+      ...admissionsFrom(read(ADMISSIONS)),
       roles: roleIdsFrom(read(ROLE_CATALOGUE)),
       staging: stagingIdsFrom(read),
     },

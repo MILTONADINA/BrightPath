@@ -1927,6 +1927,7 @@ import 'package:brightpath_api/src/model/feature96_learner_batch_supersede_dto.d
 import 'package:brightpath_api/src/model/feature96_learner_batch_supersession_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
+import 'package:brightpath_api/src/model/fee_policy_version_read_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_log_cursor_item_dto.dart';
 import 'package:brightpath_api/src/model/fee_reminder_log_cursor_page_dto.dart';
@@ -2032,6 +2033,7 @@ import 'package:brightpath_api/src/model/finance_fee_item_page_dto.dart';
 import 'package:brightpath_api/src/model/finance_fee_item_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_fee_item_supersede_dto.dart';
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
+import 'package:brightpath_api/src/model/finance_fee_policy_controller_get_fee_policy200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
@@ -7194,6 +7196,7 @@ part 'serializers.g.dart';
   Feature96LearnerBatchSupersessionDto,
   FeePolicyPageMetaResponseDto,
   FeePolicyPageResponseDto,
+  FeePolicyVersionReadResponseDto,
   FeePolicyVersionResponseDto,
   FeeReminderLogCursorItemDto,
   FeeReminderLogCursorPageDto,
@@ -7299,6 +7302,7 @@ part 'serializers.g.dart';
   FinanceFeeItemResponseDto,
   FinanceFeeItemSupersedeDto,
   FinanceFeePolicyControllerCreateFeePolicy201Response,
+  FinanceFeePolicyControllerGetFeePolicy200Response,
   FinanceFeePolicyControllerListFeePolicies200Response,
   FinanceFeeRemindersControllerListLogs200Response,
   FinanceFeeRemindersControllerListRules200Response,

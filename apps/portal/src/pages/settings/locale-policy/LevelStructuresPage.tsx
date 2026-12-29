@@ -127,6 +127,15 @@ export default function LevelStructuresPage() {
         Level structure
       </Typography>
       <OfflineBanner online={online} />
+      {/* FR-006: outside the form, which goes while the list is unread or once the write shows in it. */}
+      {saveUnconfirmed && (
+        <Alert severity="warning" role="status" sx={{ mb: 2 }}>
+          We could not confirm whether the level structure was saved.{' '}
+          {!listCurrent && 'Reload the list to check. Nothing is saved twice.'}
+          {listCurrent && rows.length > 0 && 'The list shows what is saved now.'}
+          {listCurrent && rows.length === 0 && 'Press Save again with the same entries to check. Nothing is saved twice.'}
+        </Alert>
+      )}
       {savedVersion !== null && (
         <Alert severity="success" role="status" sx={{ mb: 2 }}>
           Level structure saved as version {savedVersion}.
@@ -234,12 +243,6 @@ export default function LevelStructuresPage() {
             {formError && (
               <Alert severity="error" role="alert">
                 {formError}
-              </Alert>
-            )}
-            {saveUnconfirmed && (
-              <Alert severity="warning" role="status">
-                We could not confirm whether the level structure was saved. Press Save again with the same
-                entries to check. Nothing is saved twice.
               </Alert>
             )}
             <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>

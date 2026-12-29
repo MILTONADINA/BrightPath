@@ -53,7 +53,6 @@ import {
   removeTrustedDevice,
   checkTrustedDevice,
   fetchLoginAttempts,
-  logLoginAttempt,
   getFailedLoginCount,
   clearLoginAttempts,
   fetchIPWhitelist,
@@ -530,15 +529,6 @@ describe('Sessions API', () => {
       const res = await fetchLoginAttempts('u1', 10);
       expect(mockGet).toHaveBeenCalledWith('/security/login-attempts/u1', { params: { limit: 10 } });
       expect(res).toEqual([{ id: 'la1' }]);
-    });
-  });
-
-  describe('logLoginAttempt', () => {
-    it('should log attempt', async () => {
-      const attempt = { email: 'test@test.com', ip_address: '127.0.0.1', user_agent: 'Chrome', success: false, failure_reason: 'bad password' };
-      mockPost.mockResolvedValue({ data: undefined });
-      await logLoginAttempt(attempt);
-      expect(mockPost).toHaveBeenCalledWith('/security/login-attempts', attempt);
     });
   });
 

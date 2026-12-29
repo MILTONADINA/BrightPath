@@ -1,0 +1,506 @@
+{
+ "verdict": "ACCEPT",
+ "verdict_line": "ACCEPT: the five listed items hold and no money, tenant, school, sign-in or permission finding was found. NOT JOINABLE AS-IS: (1) the reviewed Dart tree digest must be re-pinned on the merged tree ([84]); (2) the merged helper head 616c58c53f brings its own reds ([9], [48], [93]), so it must land or be repaired first; (3) docs/security/inventories/crypto-inventory.json must be regenerated after merging current dev.",
+ "head": "830e1ea253c7ce46917f83fe9e6acafac644a7e3",
+ "base_branch": "feature/cloud-portal-enrolment-fix1-20261222",
+ "criteria": [
+  {
+   "item": 1,
+   "holds": true,
+   "result": "Learner list has an explicit school predicate, ANDed onto the caller scope (backend/src/common/student-list-scope.helper.ts:160-178); a school the caller does not read is refused with 403 before any students query; controller, service and core service forward the name; classFilter keeps it under AND; the portal asks for the current school only.",
+   "evidence": [
+    "jest src/students/students-list-school.INV-TENANCY-003.spec.ts -> Tests: 7 passed, 7 total",
+    "mutant: predicate removed -> Tests: 2 failed, 5 passed, 7 total (restored)",
+    "mutant: read check removed -> Tests: 3 failed, 4 passed, 7 total (restored)",
+    "mutant: portal stops sending organization_id -> lists-and-handoff: Tests 1 failed | 5 passed (6) (restored)",
+    "jest src/students/students-list-read.INV-AUTHZ-046.spec.ts -> Tests: 11 passed, 11 total"
+   ]
+  },
+  {
+   "item": 2,
+   "holds": true,
+   "result": "The piece's own commits after the helper merge add no migration, schema or helper product change and no direct enrolment_memberships or student_enrollments access; the screen writes only through the two published operations; the three migrations (helper head) contain no line-leading INSERT, UPDATE or DELETE. Attendance, grade, fee and list paths read through backend/src/enrolment-read/ (shared membership facts). listCurrentEnrolments itself has no product caller.",
+   "evidence": [
+    "jest -c jest.repo-contract.config.js src/enrolment-read/enrolled-here.repo-contract.test.ts -> Tests: 7 passed, 7 total",
+    "jest -c jest.repo-contract.config.js src/enrolment-read/no-stored-row-moved.repo-contract.test.ts -> Tests: 2 passed, 2 total"
+   ]
+  },
+  {
+   "item": 3,
+   "holds": true,
+   "result": "[36] passes and the path test drives product code; [99] passes and the generator leaves no diff.",
+   "evidence": [
+    "[36]: PASS: 3394 portal test files — 0 orphans",
+    "mutant: createMembership path altered -> published-paths: Tests 1 failed | 1 passed (2) (restored)",
+    "node scripts/security-inventories.mjs --write then --check -> security inventories: current; git status --porcelain empty"
+   ]
+  },
+  {
+   "item": 4,
+   "holds": true,
+   "result": "The statement is true for 5e4c37e812, the dev head it names. Current dev was not checked.",
+   "evidence": [
+    "on 5e4c37e812 [51]: OK: unbounded=0 trim=0 (baseline matched)",
+    "on 5e4c37e812 [68]: PASS: no third-party source text in 1520 tracked Markdown files",
+    "on 5e4c37e812 [89]: PASS: 32 known guard(s) without admission evidence (baseline, shrink-only)"
+   ]
+  },
+  {
+   "item": 5,
+   "holds": true,
+   "result": "The piece's tests pass. Gate sections that could run are listed under gates_on_head with each last line; the reds are attributed under gate_reds.",
+   "evidence": [
+    "enrolment-memberships/lists-and-handoff.test.tsx -> Tests 6 passed (6)",
+    "enrolment-memberships/membership.test.tsx -> Tests 39 passed (39)",
+    "enrolment-memberships/prerequisite.test.tsx -> Tests 21 passed (21)",
+    "enrolment-memberships/published-paths.test.ts -> Tests 2 passed (2)",
+    "pages/academic/g52-enrolment-receipt.test.tsx -> Tests 18 passed (18)",
+    "receipts/g52-receipt-census.test.ts -> Tests 11 passed (11)",
+    "pnpm --filter backend build -> exit 0; backend tsc --noEmit -> exit 0",
+    "generate-operation-catalogue.mjs --check -> exit 0",
+    "unbounded-queries -> PASS: 8285 backend files, 1712 findMany calls, zero unbounded",
+    "god-files -> PASS: 8244 source files scanned with four per-tree floors"
+   ]
+  }
+ ],
+ "six_point_bar": {
+  "1_real_route_or_screen": "not held: the school-filter spec calls the controller directly; the screen is not routed",
+  "2_stored_holder_admitted": "partly: the real list guard admits a grant-only holder in INV-AUTHZ-046; not exercised together with organization_id",
+  "3_real_capability_ids": "not re-checked",
+  "4_designed_grant_chain": "not re-checked",
+  "5_way_in": "not held: nothing outside the feature folder imports the screen",
+  "6_record_produced_through_product": "not held: no route drafts or publishes a section link (builder's statement, not re-checked)"
+ },
+ "gate_reds": {
+  "9": "one portal type error in obligation-refusals.test.ts:12 (payer_ref). The file arrives with helper head 616c58c53f; the piece changes nothing under pages/finance. A one-line test fix.",
+  "27": "dart absent: the Dart freshness and contract steps were NOT observed. The TypeScript projection and name-collision steps passed.",
+  "30": "same FAIL lines on helper head 616c58c53f; gitleaks and semgrep absent",
+  "41": "same three FAIL groups on helper head 616c58c53f",
+  "48": "stopped by this verifier's 1500 s limit while waiting on a control-plane test. The reachability manifest is stale by 9 paths on head and on helper head.",
+  "70": "same two FAIL lines on helper head 616c58c53f",
+  "77": "semgrep absent (spawnSync semgrep ENOENT)",
+  "81": "trivy absent",
+  "84": "CAUSED BY THIS PIECE: 581/582, the reviewed Dart tree digest only. A baseline pin, so a join step and not a builder repair.",
+  "93": "same FAIL lines on helper head 616c58c53f (enrolment_membership_ends.ended_on, stale wire inventory)"
+ },
+ "gates_on_head": {
+  "1": {
+   "result": "PASS",
+   "last_line": "PASS (1330 files)"
+  },
+  "2": {
+   "result": "PASS",
+   "last_line": "PASS: 8244 source files scanned with four per-tree floors"
+  },
+  "3": {
+   "result": "PASS",
+   "last_line": "PASS (5016 files)"
+  },
+  "4": {
+   "result": "PASS",
+   "last_line": "PASS: 802 source files scanned with the Flutter floor"
+  },
+  "5": {
+   "result": "PASS",
+   "last_line": "PASS (1/1, floor 1)"
+  },
+  "5a": {
+   "result": "PASS",
+   "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+  },
+  "7": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "7b": {
+   "result": "PASS",
+   "last_line": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8472 source files scanned)"
+  },
+  "7c": {
+   "result": "PASS",
+   "last_line": "PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes"
+  },
+  "8": {
+   "result": "PASS",
+   "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+  },
+  "9": {
+   "result": "FAIL",
+   "last_line": "Fix the new errors. This ratchet only permits downward baseline updates.",
+   "first_fail_line": "FAIL: error count rose 0 -> 1. New errors (vs baseline):"
+  },
+  "10": {
+   "result": "PASS",
+   "last_line": "PASS (15471 backend, 8428 portal, 797 flutter, 605 edge files scanned)"
+  },
+  "11": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "13": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "14": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "15a": {
+   "result": "PASS",
+   "last_line": "PASS: scripts/deploy zero-warning lint"
+  },
+  "16": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "18": {
+   "result": "PASS",
+   "last_line": "PASS (5/5, floor 5)"
+  },
+  "19": {
+   "result": "PASS",
+   "last_line": "PASS (3/3, floor 3)"
+  },
+  "19b": {
+   "result": "PASS",
+   "last_line": "PASS (9/9, floor 9)"
+  },
+  "20": {
+   "result": "PASS",
+   "last_line": "PASS (27/27, floor 27)"
+  },
+  "22": {
+   "result": "PASS",
+   "last_line": "PASS (1/1, floor 1)"
+  },
+  "23": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "24": {
+   "result": "PASS",
+   "last_line": "PASS (14/14, floor 14)"
+  },
+  "25": {
+   "result": "PASS",
+   "last_line": "PASS (4/4, floor 4)"
+  },
+  "26": {
+   "result": "PASS",
+   "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  "27": {
+   "result": "FAIL",
+   "last_line": "A skipped check is the failure mode this file exists to prevent.",
+   "first_fail_line": "FAIL: mobile Dart SDK freshness (exit 1):"
+  },
+  "28b": {
+   "result": "PASS",
+   "last_line": "PASS (8/8, floor 8)"
+  },
+  "29": {
+   "result": "PASS",
+   "last_line": "PASS (9/9, floor 9)"
+  },
+  "30": {
+   "result": "FAIL",
+   "last_line": "# duration_ms 140.344027",
+   "first_fail_line": "FAIL: workflow-guard-tests.yml: shipped proof step fails: PASS: scripts/check-production-licenses.test.mjs (6/6, floor 6)"
+  },
+  "31": {
+   "result": "PASS",
+   "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+  },
+  "33": {
+   "result": "PASS",
+   "last_line": "PASS (18/18 guard tests; 3394 test files clean)"
+  },
+  "34": {
+   "result": "PASS",
+   "last_line": "(87 detector selftest cases green)"
+  },
+  "34b": {
+   "result": "PASS",
+   "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+  },
+  "36": {
+   "result": "PASS",
+   "last_line": "PASS: 627 Flutter test files — 0 orphans"
+  },
+  "37": {
+   "result": "PASS",
+   "last_line": "PASS: 19844 source files — every role-rank call site is declared (16 allowed, all others use capabilities)"
+  },
+  "38": {
+   "result": "PASS",
+   "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+  },
+  "39": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "58": {
+   "result": "PASS",
+   "last_line": "PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)"
+  },
+  "41": {
+   "result": "FAIL",
+   "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+   "first_fail_line": "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136):"
+  },
+  "42": {
+   "result": "PASS",
+   "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1305 Prisma models"
+  },
+  "43": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "44": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "45": {
+   "result": "PASS",
+   "last_line": "OK: 0 unchecked (baseline 0)"
+  },
+  "45a": {
+   "result": "PASS",
+   "last_line": "INV-CONC-005 independent zero-population witness: PASS"
+  },
+  "46": {
+   "result": "PASS",
+   "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+  },
+  "47": {
+   "result": "PASS",
+   "last_line": "PASS: 3095 Prisma date/money native types match 474 applied tables"
+  },
+  "48": {
+   "result": "NOT COMPLETED",
+   "last_line": "Waiting for control-plane test (PID 3581) …"
+  },
+  "49": {
+   "result": "PASS",
+   "last_line": "PASS: 2767 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+  },
+  "50": {
+   "result": "PASS",
+   "last_line": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)"
+  },
+  "51": {
+   "result": "PASS",
+   "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+  },
+  "52": {
+   "result": "PASS",
+   "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+  },
+  "53": {
+   "result": "PASS",
+   "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+  },
+  "54": {
+   "result": "PASS",
+   "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+  },
+  "55": {
+   "result": "PASS",
+   "last_line": "PASS: 14601 executable sources contain no direct schema/privilege execution bypass"
+  },
+  "56": {
+   "result": "PASS",
+   "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+  },
+  "57": {
+   "result": "PASS",
+   "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+  },
+  "59": {
+   "result": "PASS",
+   "last_line": "PASS"
+  },
+  "62": {
+   "result": "PASS",
+   "last_line": "PASS: migration RLS lint — 1467 public tables in 738 migrations, 123 control-plane exemptions, 0 baselined violations"
+  },
+  "63": {
+   "result": "PASS",
+   "last_line": "PASS (18/18, floor 18)"
+  },
+  "64": {
+   "result": "PASS",
+   "last_line": "PASS (11/11, floor 11)"
+  },
+  "35": {
+   "result": "PASS",
+   "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+  },
+  "65": {
+   "result": "PASS",
+   "last_line": "PASS: governance bootstrap source, unfiltered job, and required context"
+  },
+  "66": {
+   "result": "PASS",
+   "last_line": "PASS (27/27, floor 27)"
+  },
+  "69": {
+   "result": "PASS",
+   "last_line": "check-migration-order: PASS (738 migrations at HEAD, 3 added vs merge base, base newest 20261222091000)"
+  },
+  "67": {
+   "result": "PASS",
+   "last_line": "PASS (17 tests, floor 17)"
+  },
+  "68": {
+   "result": "PASS",
+   "last_line": "PASS: no third-party source text in 1521 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+  },
+  "70": {
+   "result": "FAIL",
+   "last_line": "# duration_ms 1212.086108",
+   "first_fail_line": "FAIL: roles E2E static verification (exit 0, 0/0, floor 225):"
+  },
+  "72": {
+   "result": "PASS",
+   "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+  },
+  "73": {
+   "result": "PASS",
+   "last_line": "PASS (21/21, floor 21)"
+  },
+  "74": {
+   "result": "PASS",
+   "last_line": "PASS (12/12, floor 12)"
+  },
+  "82": {
+   "result": "PASS",
+   "last_line": "PASS evidence-records.cli"
+  },
+  "83": {
+   "result": "PASS",
+   "last_line": "PASS (2/2, floor 2)"
+  },
+  "84": {
+   "result": "FAIL",
+   "last_line": "PASS: 7084 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+   "first_fail_line": "FAIL: backend repo-contract jest (exit 1, 581/582, floor 439):"
+  },
+  "75": {
+   "result": "PASS",
+   "last_line": "public-secret-prefix: PASS files=8492 names=55"
+  },
+  "76": {
+   "result": "PASS",
+   "last_line": "secret-canary-scan: PASS marketing files=327 canaries=17"
+  },
+  "77": {
+   "result": "FAIL",
+   "last_line": "supply-chain-exceptions: PASS exceptions=0 evidence=1",
+   "first_fail_line": "FAIL: INV-SEC-067 unzipper extract-to-disk APIs remain unreachable (exit 1, 0/1, floor 1):"
+  },
+  "78": {
+   "result": "PASS",
+   "last_line": "override-consistency: PASS overrides=126"
+  },
+  "79": {
+   "result": "PASS",
+   "last_line": "sbom: PASS marketing components=117 lockfile_closure=115..120 sha256=367b65c0685b050e0599ac2ab0ae98021c07580d8caf5ba32ee2103c2a694655"
+  },
+  "80": {
+   "result": "PASS",
+   "last_line": "PASS (7/7, floor 7)"
+  },
+  "81": {
+   "result": "FAIL",
+   "last_line": "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0).",
+   "first_fail_line": "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0)."
+  },
+  "85": {
+   "result": "PASS",
+   "last_line": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+  },
+  "87": {
+   "result": "PASS",
+   "last_line": "PASS (8/8, floor 8)"
+  },
+  "88": {
+   "result": "PASS",
+   "last_line": "PASS: 738 migrations replayed; 1474 public tables, 1933 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+  },
+  "86": {
+   "result": "PASS",
+   "last_line": "PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+  },
+  "89": {
+   "result": "PASS",
+   "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+  },
+  "90": {
+   "result": "PASS",
+   "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+  },
+  "91": {
+   "result": "PASS",
+   "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+  },
+  "92": {
+   "result": "PASS",
+   "last_line": "PASS (1/1, floor 1)"
+  },
+  "93": {
+   "result": "FAIL",
+   "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+   "first_fail_line": "FAIL: inventoryFloor 484 is below the measured 485: a floor may only rise (run --update)"
+  },
+  "94": {
+   "result": "PASS",
+   "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+  },
+  "95": {
+   "result": "PASS",
+   "last_line": "PASS (8/8, floor 8)"
+  },
+  "96": {
+   "result": "PASS",
+   "last_line": "PASS (15/15, floor 15)"
+  },
+  "97": {
+   "result": "PASS",
+   "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+  },
+  "99": {
+   "result": "PASS",
+   "last_line": "security inventories: current"
+  }
+ },
+ "gates_not_run": {
+  "6": "needs ssh-keygen and initdb, neither present",
+  "12": "deno absent; the piece changes no edge function",
+  "17": "needs a Docker daemon",
+  "21": "whole portal and marketing suites, excluded by the owner order; only the piece test files were run, one at a time",
+  "28": "canonical Docker receipt",
+  "32": "whole browser E2E suite, excluded by the owner order; the piece adds no route",
+  "40": "flutter absent; the piece changes no Flutter file",
+  "60": "migration rebuild needs Docker",
+  "71": "needs a Docker daemon",
+  "98": "needs a Docker daemon"
+ },
+ "findings": [],
+ "follow_ups": [
+  "owner_must_add in the builder report is stale: it gives Dart digest e0c5d2e3... against reviewed 5e5f0a71..., but dev at e7b44ea5a9 pins debc70e2.... Recompute the digest on the merged tree.",
+  "Test shape: students-list-school.INV-TENANCY-003.spec.ts calls the controller directly with hand-set grant schools; enrolled-here.repo-contract.test.ts overrides EnrolmentExitReadGuard, mocks the grant source and enrols through services, not routes. The rules' admitting-case section calls an overridden authorization guard or a direct controller call a FIX; this brief blocks only on a real money, boundary or permission crossing and none was found, so the brief was applied. Add a real-route case with a grant-only holder before the screen is routed.",
+  "GET /students is admitted for a grant-only caller by BP-LEARNER-ONBOARD-BATCH-001, not by the enrolment capability: a holder of only BP-ENROLMENT-CREATE-001 gets the typed-id fallback.",
+  "The screen has no way in. Do not route it for a fee-charging school before section links can be published: every learner enrolled here is refused for fees as stale_enrollment.",
+  "boot-baseline-v2.repo-contract.test.ts 'owner show produces exact baseline...' failed once on head (580/582) and once on 5e4c37e812, then passed on a head rerun (581/582): intermittent here, cause not established."
+ ],
+ "environment": [
+  "Node 22.24.0 where the repository pins Node 20",
+  "gate sections were run one at a time from a scratch runner that copies the script's helper functions and each section's own commands; no script, baseline or product file was changed"
+ ],
+ "not_done": [
+  "The regenerated packages/dart-sdk/lib/src/api/students_api.dart was not independently verified (dart absent).",
+  "[48] did not complete; the sections in gates_not_run were not run.",
+  "The three ratchets were not run on a merge with current dev (e7b44ea5a9): a trial merge conflicts in docs/security/inventories/crypto-inventory.json."
+ ]
+}

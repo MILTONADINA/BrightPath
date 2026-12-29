@@ -6,7 +6,10 @@
  */
 import { Injectable } from '@nestjs/common';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
-import { capabilitiesHeldAt } from '../auth/role-grants/school-capability-holding.helper';
+import {
+  capabilitiesHeldAt,
+  holdsCapability,
+} from '../auth/role-grants/school-capability-holding.helper';
 import type { AlumniDmCapability } from '../common/capabilities/alumni-directory-mentorship.capabilities';
 import type { AlumniEventCapability } from '../common/capabilities/alumni-events.capabilities';
 import {
@@ -21,29 +24,51 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AlumniDmCapabilityGrantPort } from './alumni-dm-capability-grants.port';
 import type { AlumniEventGrantSource } from './alumni-event-capability.guard';
 
-/** A school that would admit only with a second factor is not held here. */
-async function schoolsWithoutFactor(
-  prisma: PrismaService,
-  tenantId: string,
-  principalId: string,
-  capability: string,
-): Promise<string[]> {
+/** A grant that would admit only with a second factor is not held here. */
+async function withoutFactor<T>(read: Promise<T>, notHeld: T): Promise<T> {
   try {
-    return await schoolsHolding(
-      tenantId,
-      principalId,
-      capability,
-      new Date(),
-      prisma,
-    );
+    return await read;
   } catch (error) {
     if (
       error instanceof DomainException &&
       error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
     )
-      return [];
+      return notHeld;
     throw error;
   }
+}
+
+function schoolsWithoutFactor(
+  prisma: PrismaService,
+  tenantId: string,
+  principalId: string,
+  capability: string,
+): Promise<string[]> {
+  return withoutFactor(
+    schoolsHolding(tenantId, principalId, capability, new Date(), prisma),
+    [],
+  );
+}
+
+/** Feature 47: `userId` is the real actor; the actor builder refuses impersonation. */
+export function storedAlumniJobsCapability(prisma: PrismaService) {
+  return (
+    tenantId: string,
+    userId: string,
+    organizationId: string,
+    capability: string,
+  ): Promise<boolean> =>
+    withoutFactor(
+      holdsCapability(
+        tenantId,
+        organizationId,
+        capability,
+        userId,
+        new Date(),
+        prisma,
+      ),
+      false,
+    );
 }
 
 /** Feature 46: `principalId` is the real actor; the guard refuses impersonation. */

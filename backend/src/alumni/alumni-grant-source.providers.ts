@@ -4,6 +4,7 @@ import { ALUMNI_EVENT_GRANT_SOURCE } from './alumni-event-capability.guard';
 import {
   StoredAlumniDmCapabilityGrants,
   StoredAlumniEventGrantSource,
+  storedAlumniJobsCapability,
 } from './alumni-stored-grant.sources';
 import {
   ALUMNI_JOBS_COMMUNITY_PORTS,
@@ -27,6 +28,8 @@ export const ALUMNI_EVENT_GRANT_PROVIDER: Provider = {
 export const ALUMNI_JOBS_GRANT_PROVIDER = {
   provide: ALUMNI_JOBS_COMMUNITY_PORTS,
   inject: [PrismaService],
-  useFactory: (_prisma: PrismaService): AlumniJobsCommunityPorts =>
-    UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
+  useFactory: (prisma: PrismaService): AlumniJobsCommunityPorts => ({
+    ...UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
+    hasCapability: storedAlumniJobsCapability(prisma),
+  }),
 };

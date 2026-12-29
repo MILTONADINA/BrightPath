@@ -25,6 +25,13 @@ is still bound to user, session, purpose, school and expiry (try another user's,
 a replay); the sweep claim (name every reader of `session_elevations`); a native session cannot get through even with a fresh password re-auth
 proof; the mutation; the citation changes. Run the route and step-up tests, `tsc`, `[36]` `[43]` `[44]`.
 
+CORRECTIONS the builder sent after the text above (they win over it). Give each its own line in `criteria`:
+1. The sweep of `session_elevations` also covers four `updateMany` sites; find them and judge them with the readers.
+2. `session_reauth_proofs` is written and read under the provider id and was NOT traced. Trace it.
+3. The citation `lms.quiz.accommodation.record` 70:69 is wrong; it stays 71:133. The fix rides addendum 2: check that it is so, and do
+   not report it as a new finding.
+4. The test's identity stub has no `assure()`, so the cookie-rotating step-up branch is not walked. Read that branch and judge it.
+
 Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (only HIGH or CRITICAL, money being wrong, a tenant or school boundary, or a
 sign-in or permission bypass, or a route that refuses every legitimate caller), `follow_ups`, `not_done`. A HIGH finding: commit and push the report
 at once, then go on. Your final message is one line starting with the verdict.

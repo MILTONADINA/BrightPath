@@ -1,6 +1,16 @@
 # Rules for every b86 cloud builder
 
-These rules apply to every brief in this folder (`lead-*.md` and `b86-cloud-*.md`). All cloud agents run on Sonnet 5.6 at high effort.
+## RESTART 2026-12-29 (read first; where anything below or in a brief differs, this section wins)
+
+- Every session is Sonnet 5.6 at MEDIUM effort.
+- `dev` is `663dc5a435`. This replaces every older "current dev head" below. A brief that pins its own base branch and head keeps them.
+- The repository is PUBLIC: no secret, key, token, password, personal data or `.env` content goes into any commit, report or log.
+- CI runs on GitHub-hosted runners.
+- A session may have been cut off on 12-23. If your deliver branch already exists on origin, fetch it, read its report and CONTINUE it
+  instead of starting over. Never amend, rebase or force-push it.
+- The report format is unchanged.
+
+These rules apply to every brief in this folder (`lead-*.md` and `b86-cloud-*.md`). All cloud agents run on Sonnet 5.6 at medium effort.
 
 Read `CLAUDE.md` in the repository first, then this file, then your brief. Where your brief is narrower, the brief wins. A brief marked HELD is not to be worked on.
 

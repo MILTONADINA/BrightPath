@@ -2,8 +2,9 @@
  * J147 and J148 through the route: the real feature 86 module with its
  * controllers, guards, JWT strategy, lifecycle services, approver adapter and
  * NamedApproverService, over a database double. The caller signs in with a
- * signed token and is admitted by a STORED approver nomination only; nothing
- * but the database is replaced.
+ * signed token and holds ONLY access_grants rows (no user_roles row): a school
+ * role grant and a STORED approver nomination. Nothing but the database is
+ * replaced.
  *
  * The nomination, membership, grant and rule reads are judged by the WHERE the
  * code sends. Raw SQL is not run: each statement gets a fixed or stored answer.
@@ -57,9 +58,6 @@ function holds(row: Row, where: Row): boolean {
 function database() {
   const stored = new TertiaryMemoryDb();
   const signIn = securityRoutePrisma();
-  signIn.user_roles.findMany.mockResolvedValue([
-    { role: 'registrar', tenant_id: TENANT, organization_id: SCHOOL },
-  ]);
   const rows = (table: string, where: Row) =>
     stored.rows(table).filter((row) => holds(row, where));
   const found = (table: string) => ({
@@ -99,10 +97,7 @@ function database() {
   const prisma = {
     ...signIn,
     profiles: { ...found('profiles'), findUnique: signIn.profiles.findUnique },
-    user_roles: {
-      ...found('user_roles'),
-      findMany: signIn.user_roles.findMany,
-    },
+    user_roles: found('user_roles'),
     organizations: found('organizations'),
     access_grants: found('access_grants'),
     access_grant_revocations: found('access_grant_revocations'),
@@ -176,15 +171,31 @@ describe('SL-GRANT and SL-RULE routes over the real wiring', () => {
       is_active: true,
       archived_at: null,
     });
-    for (const id of [USER, GRANTEE]) {
+    for (const id of [USER, GRANTEE])
       stored.seed('profiles', { id, tenant_id: TENANT, status: 'active' });
-      stored.seed('user_roles', {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        user_id: id,
-      });
-    }
+    // The grantee's membership check is not what these tests admit.
+    stored.seed('user_roles', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      user_id: GRANTEE,
+    });
   });
+
+  /** The caller's only membership: a current SCHOOL role grant. */
+  const appoint = () =>
+    stored.seed('access_grants', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      scope_kind: 'SCHOOL',
+      role: 'school_administrator',
+      principal_id: USER,
+      operations: ['BP-GRANT-ISSUE-001'],
+      delegable: false,
+      mfa_condition: 'NONE',
+      status: 'ACTIVE',
+      effective_from: new Date(Date.now() - 60_000),
+      effective_to: null,
+    });
 
   /** The stored record the school's nomination writes for the caller. */
   const nominate = (operation: string) =>
@@ -230,7 +241,13 @@ describe('SL-GRANT and SL-RULE routes over the real wiring', () => {
         reason: 'Appointed to review engagement',
       });
 
-    // The role alone admits nobody.
+    // A nomination without membership admits nobody.
+    nominate('school.named_approver.tertiary_attendance_capability_grant');
+    expect((await grant()).status).toBe(403);
+    stored.tables.delete('access_grants');
+
+    // The role grant alone admits nobody.
+    appoint();
     const refused = await grant();
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: 'TERTIARY.POLICY.MISSING' });
@@ -279,7 +296,13 @@ describe('SL-GRANT and SL-RULE routes over the real wiring', () => {
     const draft = () =>
       post('policy-rules', { intent_id: INTENT, kind: 'EXCEPTION', rule });
 
-    // The role alone admits nobody.
+    // A nomination without membership admits nobody.
+    nominate('school.named_approver.tertiary_attendance_rule');
+    expect((await draft()).status).toBe(403);
+    stored.tables.delete('access_grants');
+
+    // The role grant alone admits nobody.
+    appoint();
     const refused = await draft();
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: 'TERTIARY.POLICY.MISSING' });

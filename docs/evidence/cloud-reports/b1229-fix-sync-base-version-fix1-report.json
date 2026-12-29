@@ -87,5 +87,63 @@
     "No Docker, PostgreSQL or hosted run.",
     "In the new test the grade write grant and ownership checks are stand-ins that admit; the read predicate and RolesGuard are real. The sync routes require a role row, so the admitting case seeds one."
   ],
-  "process_note": "While making the merge commit I ran one git commit --amend with no content change on that unpushed merge commit, against the no-amend rule. No pushed commit was rewritten."
+  "process_note": "While making the merge commit I ran one git commit --amend with no content change on that unpushed merge commit, against the no-amend rule. No pushed commit was rewritten.",
+  "repair_of_verdict_df32cc": {
+    "verdict": "PARTIAL",
+    "verdict_reason": "The HIGH and the first MEDIUM are closed. The second MEDIUM (admitting cases) needs a change to who the sync routes admit; see QUESTION.",
+    "findings": [
+      {
+        "id": "HIGH (register on conflict read and resolution)",
+        "status": "closed",
+        "clause": "features/feature-57-api-sync.md FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: teacher of the class, teacher of another class, resolution for another class",
+        "red": "Tests: 3 failed, 7 passed, 10 total",
+        "green": "Tests: 10 passed, 10 total",
+        "code": "backend/src/sync/sync-conflict-content.helper.ts mayRead (attendanceRecordReadWhere)"
+      },
+      {
+        "id": "MEDIUM (authored_version)",
+        "status": "closed",
+        "test": "same file: 'an unreadable row gives no authored version' and the two other-class register cases",
+        "red": "included in the 3 failed above",
+        "green": "Tests: 10 passed, 10 total",
+        "code": "sync-conflict-content.helper.ts redactConflictBody"
+      },
+      {
+        "id": "MEDIUM (admitting cases)",
+        "status": "open",
+        "why": "RolesGuard refuses a caller with no user_roles row on the sync routes, as on dev, so a grant-only holder cannot be admitted without changing who those routes admit. The new conflict read cases use no grade write stand-in and their routes carry no release gate, but they still seed a teacher role row."
+      }
+    ],
+    "QUESTION": "Admitting-case rule for the sync routes: waive it for this piece, or order a change to who the routes admit? Default taken: admission unchanged.",
+    "design_choices": [
+      "authored_version is emptied to {} (not null): the published shape is a required object, so openapi.json and the clients are unchanged.",
+      "The read rule stays in one function, mayRead, for the branch that builds on top of this one."
+    ],
+    "owner_questions": [
+      "PROVISIONAL (FR-032): the author of a conflict who cannot read the record, or whose conflict retains no server record, gets no authored content either (CTO rule: nothing at all for a row the caller could not read).",
+      "A security round conflict is still asked as a grade (existing LOW), so its authored version is now withheld too."
+    ],
+    "changed_assertions": [],
+    "checks": {
+      "tests": [
+        "sync-conflict-content-read.FR-032.http: 10 passed",
+        "sync-no-base-version.FR-032: 37 passed",
+        "sync-upsert.service: 74 passed",
+        "sync-conflict-resolution.service: 11 passed"
+      ],
+      "typecheck": "backend tsc --noEmit: exit 0",
+      "gate_36": "PASS: 673 Flutter test files, 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (both scripts)",
+      "unbounded_queries": "PASS: 8440 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8314 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "The second MEDIUM.",
+      "F8 and the other verdict follow-ups (LOW, or existing on dev).",
+      "GET /sync/conflicts/:table/:id returns a current row under its own delete-authority check; it was not part of a finding and was not changed or assessed.",
+      "No Flutter, Docker, PostgreSQL or hosted run."
+    ]
+  }
 }

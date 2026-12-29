@@ -53,7 +53,7 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       transfers.push({ url: String(url), method: init?.method });
       return new Response(null, { status: 200 });
-    }),
+    })
   );
 });
 

@@ -148,12 +148,17 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
-      // Feature 18 FR-019.a and feature 31 FR-033.a: the correction approver's own
-      // page and the statements page, both list A operations (CTO order 2026-12-23).
-      // Ledger row: to be assigned (none for these entries yet).
+      // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
+      // operation (CTO order 2026-12-23).
+      // Ledger BM-171.
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/adjustments/corrections/approvals', 'BP-FIN-CORRECTION-001:APPROVE'],
+      // Reason: feature 31 FR-033.a, the statements page, a list A operation (CTO
+      // order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {

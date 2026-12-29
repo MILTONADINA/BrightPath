@@ -44,6 +44,7 @@ import {
 import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 import { atTimestampVersion } from '../common/timestamp-version';
 import { NO_TARGET_ANSWER, SyncTargetAdmitted } from './sync-target-admitted';
+import { requireGradeRowOrganizations } from '../grades/grades-row-organization.helper';
 
 export interface SyncUpsertResult {
   success: true;
@@ -586,10 +587,15 @@ export async function upsertGrade(
         logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
         return result(existing.id, u.updated_at, false);
       }
+      // BM-079: the school of the section canonicalized above, or no row.
+      const schools = await requireGradeRowOrganizations(tx, tenantId, [
+        dto.class_section_id,
+      ]);
       const c = await tx.grades.create({
         data: {
           id: dto.id,
           tenant_id: tenantId,
+          organization_id: schools.get(dto.class_section_id),
           student_id: dto.student_id,
           subject_id: dto.subject_id,
           assessment_id: dto.assessment_id,

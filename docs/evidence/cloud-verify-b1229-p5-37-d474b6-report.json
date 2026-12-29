@@ -4,12 +4,12 @@
   "head": "d474b6376252ada80915061f3ee790f4c612c36a",
   "compared_with": "origin/dev 76dd5762a5; merge base 663dc5a435",
   "criteria": [
-    "PASS diff scope: four backend source files, one new spec (no existing spec changed), feature 09 and three evidence JSON files; no migration, module, guard, controller, catalogue, profile, role or flag change (git diff --stat origin/dev...HEAD).",
-    "PASS tenant boundary: each count in the diff carries tenant_id (comm-outbox-reserve.helper.ts:64; sms-budget.helper.ts:92,115). The budget is tenant-wide: communication_sms_budget_policies has no school column (backend/prisma/schema.prisma:1764-1782).",
+    "PASS diff scope: four backend source files, one new spec (no existing spec changed), feature 09 and two evidence JSON files; no migration, module, guard, controller, catalogue, profile, role or flag change (git diff --stat origin/dev...HEAD).",
+    "PASS tenant boundary: each count in the diff carries tenant_id (comm-outbox-reserve.helper.ts:70; sms-budget.helper.ts:92,115). The budget is tenant-wide: communication_sms_budget_policies has no school column (backend/prisma/schema.prisma:1764-1782).",
     "PASS tenant predicates are held by tests that can fail: the outbox double and the acceptance ledger in comm-dispatch-effect-budget.fr-023.spec.ts honour `where` (read, not mutated).",
     "PASS permission and sign-in: no sign-in or permission line is in the diff, so none is weaker than on dev.",
     "PASS never sends more than dev would: under a newer version the recount now counts all unsettled rows, a superset of dev's in-period rows (comm-outbox-reserve.helper.ts:104-111); 'undecided' only requeues, nothing is sent (comm-outbox-recheck.helper.ts:192-198); same-version path unchanged (comm-outbox-reserve.helper.ts:100-102).",
-    "PASS counted at least once before a send: unsettled rows are read before acceptances (comm-outbox-reserve.helper.ts:104,110; sms-budget.helper.ts:110-122). The adapter records acceptance before the row leaves dispatching (sms-provider-adapter.ts:83-102, comm-outbox-effect.helper.ts:84-92); the callback commits both in one transaction (comm-provider-status-apply.helper.ts:141-191).",
+    "PASS counted at least once before a send: unsettled rows are read before acceptances (comm-outbox-reserve.helper.ts:104,110; sms-budget.helper.ts:110-122). The adapter records acceptance before the row leaves dispatching (sms-provider-adapter.ts:83-102, comm-outbox-effect.helper.ts:82-89); the callback commits both in one transaction (comm-provider-status-apply.helper.ts:142,175 inside the transaction opened at 96).",
     "PASS not charged or recorded twice: the diff adds no write to money or acceptance records and no resend path; a deferred row is claimed by compare-and-set and rechecked in full (comm-outbox-transition.helper.ts, deferOutboxRow).",
     "PASS report claim, F1 F2 F3 closed: comm-dispatch-effect-budget.fr-023.spec.ts 12 passed of 12. The red lines in the report were not reproduced.",
     "PASS report claim, spec tests: effect-budget 12/12, effect-gates 6/6, reference 25/25, accept row-proof 13/13, fr-023-gate-recheck 2/2, one file per command.",
@@ -37,6 +37,7 @@
   "follow_ups": [
     "Join: origin/dev is now 76dd5762a5, past the 663dc5a435 merged here. git merge-tree succeeds; in that range dev changed nothing under backend/src/communication or feature 09, and only added lines to backend/prisma/schema.prisma with no comm_ or communication_ match; the joiner still re-merges and reruns [36] [43] [44].",
     "Join: correct join_steps[0] before acting on it (see the FAIL line above).",
+    "Join: after the stored binding joins, add the builder's second join step, a real-route admitting case for POST /communication/dispatches with an access_grants-only holder.",
     "Low: the second pass reads acceptances before rows (comm-outbox-reserve.helper.ts:112-118), so an indeterminate row resolved by callback between the two reads is missed once and gives 'undecided' instead of 'refused'. Nothing is sent; the next recheck counts it. The clause says a row that settles during the count is counted at least once (feature 09:481 and following).",
     "Known, unchanged from dev, PROVISIONAL with an owner question: the reservation-time count only counts rows created inside the period (sms-budget.helper.ts:118), so carried-over rows plus a new batch can exceed the period allowance. Decide before any SMS profile is enabled.",
     "Owner question stands: lowering the allowance suppresses accepted messages for good."

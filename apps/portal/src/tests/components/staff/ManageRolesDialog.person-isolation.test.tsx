@@ -107,7 +107,7 @@ describe('ManageRolesDialog keeps each person to their own ticks (BM-048)', () =
       expect(backendApi.put).toHaveBeenCalledWith('/user-roles/user-b', {
         roles: ['hod', 'exam_officer'],
         organization_id: undefined,
-      });
+      }, { ownOutcomeNotice: true });
     },
   );
 });

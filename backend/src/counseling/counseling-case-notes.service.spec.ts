@@ -1,3 +1,5 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { grantWorld } from '../auth/role-grants/named-grant-route.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
@@ -304,8 +306,10 @@ describe('counseling case notes (FR-001, FR-007)', () => {
     );
   });
 
-  it('FR-007: the default capability source grants no counseling capability', async () => {
-    const source = new CounselingCapabilityService();
+  it('FR-007: the capability source grants nothing without a stored named grant', async () => {
+    const source = new CounselingCapabilityService(
+      grantWorld().db as PrismaService,
+    );
     expect(Object.values(COUNSELING_CAPABILITY).length).toBeGreaterThan(0);
     for (const capability of Object.values(COUNSELING_CAPABILITY)) {
       await expect(source.has(TENANT, SCHOOL, ACTOR, capability)).resolves.toBe(

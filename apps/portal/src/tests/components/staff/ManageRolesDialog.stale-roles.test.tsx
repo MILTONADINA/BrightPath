@@ -185,7 +185,7 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('locks the boxes and Save on a reopen until the fresh roles arrive', async () => {
@@ -278,7 +278,7 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('reads the roles again when a late save fails after the server applied it', async () => {
@@ -291,6 +291,8 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
 
     await act(async () => answerSave());
 
+    // The dialog that sent it is gone; this opening still has to hear about it.
+    expect(await screen.findByText(/could not confirm whether the roles/i)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(ADMIN)).toBeChecked());
     expect(screen.getByLabelText(TEACHER)).not.toBeChecked();
     await waitFor(() => expect(screen.getByLabelText(EXAMS)).toBeEnabled());
@@ -300,6 +302,6 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
       organization_id: 'org-a',
-    });
+    }, { ownOutcomeNotice: true });
   });
 });

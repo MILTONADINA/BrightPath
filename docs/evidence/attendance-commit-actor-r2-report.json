@@ -1,0 +1,88 @@
+{
+  "verdict": "DONE",
+  "items": {
+    "J045-backend": "FULLY CODED on this branch. The portal line and the regeneration below belong to other owners. New operations: none."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-010 committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/G5.4.attendance-version-history.spec.ts (whole file) and backend/src/attendance/G5.4.attendance-preflight.spec.ts (whole file)",
+      "red": "profiles line removed: \"TypeError: Cannot read properties of undefined (reading 'findFirst')\", 'Tests: 4 failed, 2 passed, 6 total' and 'Tests: 1 failed, 4 passed, 5 total'",
+      "green": "'Tests: 6 passed, 6 total' and 'Tests: 5 passed, 5 total'; git diff --numstat: 1 added, 0 deleted in each file",
+      "code": "fixtures only, one added line in each of the two specs"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-010 committer paragraph (J045), departed or erased sentences, features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-read.spec.ts :: shows no name and reads no other name source when the committer left the tenant / moved to another tenant / was erased",
+      "red": "mutant 1, public.users fallback: '-   \"display_name\": null,' '+   \"display_name\": \"Amina Otieno\",', 'Tests: 4 failed, 16 passed, 20 total'. mutant 2, a public.users read that finds nothing (name stays null): '+   \"public_users\",' in the touched-tables list for all three cases, 'Tests: 4 failed, 16 passed, 20 total'. Helper restored after each",
+      "green": "'Tests: 20 passed, 20 total' on head 0b8abcd887",
+      "code": "no production change: backend/src/attendance/attendance-commit-actor/attendance-commit-actor.helper.ts already reads only the tenant's profile"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "brief AC3",
+      "test": "the four attendance specs that import the committed-read helper, service, controller or DTO, each run alone",
+      "red": "see AC1 for the two G5.4 files",
+      "green": "attendance-commit-read.spec.ts 'Tests: 20 passed, 20 total'; attendance-page.integration-wave4.spec.ts 'Tests: 6 passed, 6 total'; G5.4.attendance-version-history.spec.ts 'Tests: 6 passed, 6 total'; G5.4.attendance-preflight.spec.ts 'Tests: 5 passed, 5 total'; whole-backend 'npx tsc --noEmit --incremental false' with a 16 GB heap: exit 0, no diagnostics, on head 20bbbada33 and again on the final code head 0b8abcd887 (the second run was needed because the spec changed)",
+      "code": "no code"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "brief AC4",
+      "test": "none: report content",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "no code"
+    }
+  ],
+  "checks": {
+    "eslint": "the three changed specs, --max-warnings=0: exit 0, no output",
+    "script_tests_registered": "node --test scripts/script-tests-registered.test.mjs: tests 15, pass 15, fail 0",
+    "jest_mount_scope":"PASS: 7072 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "coverage": "no non-test source changed in this round, so no coverage delta; round 1 recorded the actor helper at 100%",
+    "earlier_round": "release catalogue, tenancy, security inventories and projection checks are in attendance-commit-actor-report.json; they were not rerun because no source changed"
+  },
+  "commits": [
+    "d0dd208bf0 test(attendance): G5.4 fixtures hold the profiles table",
+    "6ebcc9cc77 docs(attendance): departed or erased committer clause",
+    "20bbbada33 test(attendance): no name from any other table",
+    "e92b007698 docs(evidence): round 2 report",
+    "4b93b235c5 docs(attendance): clause wording, left the tenant (not the school)",
+    "0b8abcd887 test(attendance): no cast; departed case named as leaving the tenant",
+    "(this updated report: the following commit)"
+  ],
+  "migrations": [],
+  "ports": [],
+  "picks_for_the_owner": [
+    "'Departed' is applied as having left the tenant: a person who only moved to another school of the same tenant still shows by name.",
+    "A committer who has left the tenant or been erased shows no name, only the person reference. The other choice (keeping the name) needs a snapshot stored at commit time, with a migration and an erasure rule.",
+    "The name lookup is predicated on tenant only, not school: a profile's school is the person's current context, so a school predicate would blank staff who moved. School scope is enforced on the commit row."
+  ],
+  "what_the_wiring_owner_must_add": [
+    "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export",
+    "node scripts/shared-ts-projection.mjs --write",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+    "bash scripts/mobile-dart-sdk.sh --write",
+    "No module registration and no release-catalogue entry",
+    "docs/evidence/attendance-commit-actor-g54-fixtures.patch is now applied by commit d0dd208bf0: do not apply it again"
+  ],
+  "portal_line": {
+    "file": "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx:32 (seen read-only in the portal job's checkout w-bld-a1-portal-attendance-1222, file last changed by 9566e1b859; not in this checkout, and round 1's d0df64bb0f does not resolve here)",
+    "today": "Committed by: not provided by this record",
+    "change_to": "Committed by: {record.committed_by.display_name ?? 'not provided by this record'}",
+    "type": "add committed_by: { person_id: string; display_name: string | null } to CommittedRegisterView, apps/portal/src/lib/api/attendance-configured-register.ts:12 (this corrects round 1, which also named ConfiguredCommit: the commit write does not return the field)"
+  },
+  "not_done": [
+    "Portal line and type (portal lane)",
+    "Regeneration (wiring owner)",
+    "Folder-wide jest runs, repo-contract jest and preflight_g3_4 node tests: not run (no route, DTO or catalogue change in this round)",
+    "real-PostgreSQL regression: merge path (no write and no migration)"
+  ],
+  "lessons": [
+    "round 1 never ran an importer of its DTO (wave4 spec) and two importers were outside its lane | importers listed with rg, each run alone | brief lane written from edited files, not importers | brief writer adds importing specs to the lane, proposed and not built | 4 + 1 red before, 6 and 5 passed after",
+    "round 1 cited the portal file by a commit that does not resolve here, and a type that does not carry the field | cited the file's own commit 9566e1b859 and the read type | a citation copied from another clone without reading it | cite only what rg or git log returns, proposed and not built | git show d0df64bb0f: invalid object name",
+    "this round first wrote 'as unknown' in a spec against the no-cast rule, and a clause that said left the school | return type annotation; clause and case name corrected | no check reads the added lines before commit | brief writer adds a diff scan for casts to the self-check, proposed and not built | eslint clean, 20 passed, tsc exit 0"
+  ]
+}

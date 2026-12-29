@@ -1,0 +1,284 @@
+{
+  "verdict": "PARTIAL",
+  "base": "6260fbb9ddc872518091235970770d3698b9e831",
+  "commits": [],
+  "commit_note": "The containing commit hash is supplied in the final worker report; it cannot be embedded in its own tree.",
+  "rows": [
+    {
+      "check": "whole-product census suites",
+      "test": "G3.3 every guard-decided first-half operation resolves to its real guard, and the NOT_PROVEN set is exactly the non-guard set",
+      "cause_class": "c",
+      "expected": "no MISSING deciding path",
+      "actual": "one MISSING path: finance.refund.request",
+      "cause": "ed8da46331 adds the 176th entry; floor(N/2)=88 now includes the legacy refund handler, which decides authority in LegacyRefundDelegationService rather than a capability route guard. The test only knew guard deciders.",
+      "fix_or_generator": "Classify that exact controller/handler and call the real controller, delegation service and FinanceModule capability provider; retain all refusal scenarios and assert zero ledger calls. Measured partition/boundary pins are separately listed.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts src/common/separation-of-duty.census.spec.ts src/common/security-content/fr-005-endpoint-conformance.spec.ts src/common/validation/api-dto-errors-fr-002.spec.ts src/release-authority/release-auth-p2-serve.e2e.spec.ts --maxWorkers=3",
+      "evidence_log_line": "    Expected value: not \"MISSING\"",
+      "evidence_log": "census-initial.log"
+    },
+    {
+      "check": "whole-product census suites",
+      "test": "G3.3 finance.refund.request: positive, sibling, foreign tenant, impersonation, revocation through the real deciding guard",
+      "cause_class": "c",
+      "expected": "a defined Row for the operation",
+      "actual": "undefined",
+      "cause": "Same unmodelled in-handler authority path, not an absent catalogue binding.",
+      "fix_or_generator": "Exercise the real delegated handler. Its current refund capability is unmapped, so every scenario refuses and never calls the ledger; no permission is invented.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts src/common/separation-of-duty.census.spec.ts src/common/security-content/fr-005-endpoint-conformance.spec.ts src/common/validation/api-dto-errors-fr-002.spec.ts src/release-authority/release-auth-p2-serve.e2e.spec.ts --maxWorkers=3",
+      "evidence_log_line": "    Received: undefined",
+      "evidence_log": "census-initial.log"
+    },
+    {
+      "check": "all cross-cutting suites",
+      "test": "G3.3 every guard-decided first-half operation resolves to its real guard, and the NOT_PROVEN set is exactly the non-guard set",
+      "cause_class": "c",
+      "expected": "no MISSING deciding path",
+      "actual": "one MISSING path: finance.refund.request",
+      "cause": "ed8da46331 adds the 176th entry; floor(N/2)=88 now includes the legacy refund handler, which decides authority in LegacyRefundDelegationService rather than a capability route guard. The test only knew guard deciders.",
+      "fix_or_generator": "Classify that exact controller/handler and call the real controller, delegation service and FinanceModule capability provider; retain all refusal scenarios and assert zero ledger calls. Measured partition/boundary pins are separately listed.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/common --maxWorkers=3 --silent",
+      "evidence_log_line": "    Expected value: not \"MISSING\"",
+      "evidence_log": "cross-cutting-initial.log"
+    },
+    {
+      "check": "all cross-cutting suites",
+      "test": "G3.3 finance.refund.request: positive, sibling, foreign tenant, impersonation, revocation through the real deciding guard",
+      "cause_class": "c",
+      "expected": "a defined Row for the operation",
+      "actual": "undefined",
+      "cause": "Same unmodelled in-handler authority path, not an absent catalogue binding.",
+      "fix_or_generator": "Exercise the real delegated handler. Its current refund capability is unmapped, so every scenario refuses and never calls the ledger; no permission is invented.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/common --maxWorkers=3 --silent",
+      "evidence_log_line": "    Received: undefined",
+      "evidence_log": "cross-cutting-initial.log"
+    },
+    {
+      "check": "G3.4 whole-chain proofs [17]",
+      "test": "G3.4 academic non-bypass-role whole-chain proof",
+      "cause_class": "b",
+      "expected": 307,
+      "actual": 316,
+      "cause": "Measured table coverage pin lagged import-closure growth: 86ec3c0dc9 reaches stock_reservations; f72f82cb42 maps own-session/signal routes reaching eight further existing tables.",
+      "fix_or_generator": "Raise only the measured helper table pin to 316 and the companion PG runner pin from 308 to 316. Operations stay 176. All CRUD/RLS assertions remain.",
+      "evidence_command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER nice -n 10 node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "evidence_log_line": "  316 !== 307",
+      "evidence_log": "g34-initial.log"
+    },
+    {
+      "check": "G3.4 whole-chain proofs [17]",
+      "test": "G3.4 finance non-bypass-role whole-chain proof",
+      "cause_class": "b",
+      "expected": 307,
+      "actual": 316,
+      "cause": "Measured table coverage pin lagged import-closure growth: 86ec3c0dc9 reaches stock_reservations; f72f82cb42 maps own-session/signal routes reaching eight further existing tables.",
+      "fix_or_generator": "Raise only the measured helper table pin to 316 and the companion PG runner pin from 308 to 316. Operations stay 176. All CRUD/RLS assertions remain.",
+      "evidence_command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER nice -n 10 node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "evidence_log_line": "  316 !== 307",
+      "evidence_log": "g34-initial.log"
+    },
+    {
+      "check": "G3.4 whole-chain proofs [17]",
+      "test": "G3.4 identity-platform non-bypass-role whole-chain proof",
+      "cause_class": "b",
+      "expected": 307,
+      "actual": 316,
+      "cause": "Measured table coverage pin lagged import-closure growth: 86ec3c0dc9 reaches stock_reservations; f72f82cb42 maps own-session/signal routes reaching eight further existing tables.",
+      "fix_or_generator": "Raise only the measured helper table pin to 316 and the companion PG runner pin from 308 to 316. Operations stay 176. All CRUD/RLS assertions remain.",
+      "evidence_command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER nice -n 10 node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "evidence_log_line": "  316 !== 307",
+      "evidence_log": "g34-initial.log"
+    },
+    {
+      "check": "backend repo-contract jest [84]",
+      "test": "FR-011 projection identities against the checked-in openapi.json digest",
+      "cause_class": "a",
+      "expected": [],
+      "actual": [
+        "dart: reviewed sha256:7c2dadedc4b452681bed19ff9f8d96e578c6f473508448dab93e8132e372c271 observed sha256:cb79699d872d78f3cd17e6989def3621c8e6612f299d8260ad19919a15ee5fa0"
+      ],
+      "cause": "The retained legacy Dart projection tree differs from its reviewed digest. This assertion is about the Dart FILES tree, not the freshly exported backend OpenAPI or shared TypeScript. Both Dart projections remain assigned to another job.",
+      "fix_or_generator": "Owner lane: bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; also finish bash scripts/mobile-dart-sdk.sh --write for the other assigned projection. Regeneration alone is not claimed to repair a reviewed-digest mismatch: review the full canonical diff and the protected projectionTreeDigests.dart identity, then rerun gate [84]. This job changes no baseline and runs neither generator.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest -c jest.repo-contract.config.js --maxWorkers=3",
+      "evidence_log_line": "Tests:       1 failed, 515 passed, 516 total",
+      "evidence_log": "repo-contract-initial.log"
+    },
+    {
+      "check": "all cross-cutting suites",
+      "test": "G3.6 NOT_PROVEN: list A rows with no HTTP binding of their own in the release catalogue",
+      "cause_class": "c",
+      "expected": "the old exception list also includes BP-TENANT-RESTRICT-001, BP-SESSION-CREATE-001, BP-ASSESSMENT-POLICY-001 and BP-OPS-SIGNAL-001",
+      "actual": "all four rows now have live catalogue bindings and are absent from the measured missing-binding set",
+      "cause": "Hand-maintained exception expectations were not tightened after f72f82cb42 and ed8da46331 mapped the routes.",
+      "fix_or_generator": "Remove only those four obsolete exceptions and positively assert each exact binding/requirement pairing; retain the complete DTO and missing-binding assertions.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/common --maxWorkers=3 --silent",
+      "evidence_log_line": "FAIL common/validation/G3.6.release-route-validation-census.spec.ts",
+      "evidence_log": "cross-cutting-initial.log"
+    },
+    {
+      "check": "all cross-cutting suites",
+      "test": "SEC-050 the real admission-number route envelopes the real service string for a school-scoped ADMIN fixture",
+      "cause_class": "c",
+      "expected": 200,
+      "actual": 403,
+      "cause": "3489af2df8 correctly adds OrganizationTenantRootGuard to a tenant-wide counter, but the envelope fixture still supplied school-only authority.",
+      "fix_or_generator": "Use tenant-root authority for the positive envelope fixture; add school-only HTTP 403 and zero-service-call assertions. Do not bypass or remove the real guard.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/common --maxWorkers=3 --silent",
+      "evidence_log_line": "    Received: 403",
+      "evidence_log": "cross-cutting-initial.log"
+    },
+    {
+      "check": "all cross-cutting suites",
+      "test": "G6.3.two-tenant-sibling-school.spec.ts: suite aborted before completing assertion reporting",
+      "cause_class": "c",
+      "expected": "completed tenancy scenarios with observed refusals",
+      "actual": "Jest worker encountered 4 child process exceptions, exceeding retry limit",
+      "cause": "69eb014964 changes missing invoice/payment detail to NotFoundException. Old assertions expected null. The raw-SQL test eagerly started both reads, then failed awaiting the invoice, leaving the payment rejection unhandled and killing the worker.",
+      "fix_or_generator": "Create/read/assert one promise at a time; assert 404 plus stable not-found messages for sibling, foreign-tenant and absent ids; preserve all raw tenant/school predicate assertions.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/common --maxWorkers=3 --silent",
+      "evidence_log_line": "    Jest worker encountered 4 child process exceptions, exceeding retry limit",
+      "evidence_log": "cross-cutting-initial.log"
+    },
+    {
+      "check": "focused diagnosis after worker-crash repair",
+      "test": "G6.3 finance invoice read: the service returns the A1 invoice and null for sibling A2 and tenant-B ids",
+      "cause_class": "c",
+      "expected": "invoice miss resolves null",
+      "actual": "NotFoundException: Invoice not found",
+      "cause": "The first focused retry exposed the sibling invoice expectations after the unhandled payment rejection was repaired; same 69eb014964 contract change.",
+      "fix_or_generator": "Apply the same explicit 404/message expectations to invoice misses and retain both service-read scope checks.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts src/common/validation/G3.6.release-route-validation-census.spec.ts src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=3",
+      "evidence_log_line": "    Rejected to value: [NotFoundException: Invoice not found]",
+      "evidence_log": "focused-fixed.log"
+    },
+    {
+      "check": "focused diagnosis after worker-crash repair",
+      "test": "G6.3 finance service reads: the raw-SQL cohort snapshot is bound to tenant A and school A1 only",
+      "cause_class": "c",
+      "expected": "invoice miss resolves null",
+      "actual": "NotFoundException: Invoice not found",
+      "cause": "The first focused retry exposed the sibling invoice expectations after the unhandled payment rejection was repaired; same 69eb014964 contract change.",
+      "fix_or_generator": "Apply the same explicit 404/message expectations to invoice misses and retain both service-read scope checks.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts src/common/validation/G3.6.release-route-validation-census.spec.ts src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=3",
+      "evidence_log_line": "    Rejected to value: [NotFoundException: Invoice not found]",
+      "evidence_log": "focused-fixed.log"
+    }
+  ],
+  "pins_changed": [
+    {
+      "pin": "supabase/migrations/tests/preflight-g3-4.helper.mjs:census.tables.length",
+      "old": 307,
+      "new": 316,
+      "measuring_command": "nice -n 10 node docs/evidence/b85-four-reds/measure.mjs",
+      "evidence_log_line": "MEASURED G3.4 operations=176 tables=316",
+      "moved_by": [
+        "86ec3c0dc9",
+        "f72f82cb42"
+      ]
+    },
+    {
+      "pin": "scripts/run-preflight-g3-4-postgres.mjs:census.tables.length",
+      "old": 308,
+      "new": 316,
+      "measuring_command": "nice -n 10 node docs/evidence/b85-four-reds/measure.mjs",
+      "evidence_log_line": "MEASURED G3.4 operations=176 tables=316",
+      "moved_by": [
+        "f72f82cb42"
+      ]
+    },
+    {
+      "pin": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:GUARD_IDS.length",
+      "old": 70,
+      "new": 73,
+      "measuring_command": "nice -n 10 node docs/evidence/b85-four-reds/measure.mjs",
+      "evidence_log_line": "MEASURED G3.3 catalogue=176 first_half=88 guard_decided=73 not_proven=15 boundary=finance.refund.request",
+      "moved_by": [
+        "f72f82cb42",
+        "ed8da46331"
+      ]
+    },
+    {
+      "pin": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:FIRST_HALF_IDS.at(-1)",
+      "old": "finance.reversal.list",
+      "new": "finance.refund.request",
+      "measuring_command": "nice -n 10 node docs/evidence/b85-four-reds/measure.mjs",
+      "evidence_log_line": "MEASURED G3.3 catalogue=176 first_half=88 guard_decided=73 not_proven=15 boundary=finance.refund.request",
+      "moved_by": [
+        "f72f82cb42",
+        "ed8da46331"
+      ],
+      "note": "companion equality for the measured declaration-order partition, not a debt/permission allow-list"
+    }
+  ],
+  "still_red": [
+    {
+      "check": "backend repo-contract jest [84]",
+      "why": "dart: reviewed sha256:7c2dadedc4b452681bed19ff9f8d96e578c6f473508448dab93e8132e372c271 observed sha256:cb79699d872d78f3cd17e6989def3621c8e6612f299d8260ad19919a15ee5fa0",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest -c jest.repo-contract.config.js --maxWorkers=3",
+      "evidence_log_line": "Test Suites: 1 failed, 88 passed, 89 total"
+    }
+  ],
+  "follow_ups": [
+    "Dart regeneration owner must finish both canonical projections, review the generated tree identity with the baseline owner without adding debt or bypasses, and rerun repo-contract Jest with --maxWorkers=3.",
+    "No Docker, live services, real-PostgreSQL runner, finance PostgreSQL regression, contract generators, whole backend suite, typecheck, production build, or CI-wide gates were run; the required install did execute its Prisma Client postinstall. These are diagnostics, not release/canonical backend proof."
+  ],
+  "checks": [
+    {
+      "check": "whole-product census suites",
+      "command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts src/common/separation-of-duty.census.spec.ts src/common/security-content/fr-005-endpoint-conformance.spec.ts src/common/validation/api-dto-errors-fr-002.spec.ts src/release-authority/release-auth-p2-serve.e2e.spec.ts --maxWorkers=3",
+      "initial_log": "census-initial.log",
+      "initial": "Tests:       2 failed, 147 passed, 149 total",
+      "final_log": "census-fixed.log",
+      "final": "Tests:       149 passed, 149 total",
+      "exit": 0
+    },
+    {
+      "check": "G3.4 whole-chain proofs [17]",
+      "command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER nice -n 10 node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "initial_log": "g34-initial.log",
+      "initial": "ℹ fail 3",
+      "final_log": "g34-fixed.log",
+      "final": "ℹ pass 319",
+      "exit": 0
+    },
+    {
+      "check": "backend repo-contract jest [84]",
+      "command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest -c jest.repo-contract.config.js --maxWorkers=3",
+      "initial_log": "repo-contract-initial.log",
+      "initial": "Tests:       1 failed, 515 passed, 516 total",
+      "final_log": null,
+      "final": "not rerun: no repair applied to the assigned Dart projection or protected digest",
+      "exit": 1
+    },
+    {
+      "check": "all cross-cutting suites",
+      "command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/common --maxWorkers=3 --silent",
+      "initial_log": "cross-cutting-initial.log",
+      "initial": "Test Suites: 4 failed, 671 passed, 675 total",
+      "final_log": "cross-cutting-fixed.log",
+      "final": "Tests:       8933 passed, 8933 total",
+      "exit": 0
+    }
+  ],
+  "mutation": {
+    "temporary_change": "force tenantWide=true inside OrganizationTenantRootGuard; fully restored before final verification",
+    "command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 npx jest --runTestsByPath src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=3",
+    "expected_failure_log": "counter-guard-mutation.log",
+    "expected_failure_line": "Tests:       1 failed, 13 passed, 14 total",
+    "restored_log": "counter-guard-restored.log",
+    "restored_line": "Tests:       14 passed, 14 total"
+  },
+  "evidence_preservation": "Complete raw logs retain reporter whitespace. The optional whole-index git diff --cached --check reports trailing whitespace in raw log files only; source/report whitespace is checked separately. No whitespace configuration, assertion, baseline or permission is relaxed to hide it.",
+  "coverage": {
+    "production_backend_source_delta": 0,
+    "note": "Only backend specs changed; no production statement/function was added or modified. Common suites ran without coverage; no module or whole-backend coverage claim."
+  },
+  "LESSONS": [
+    "Catalogue growth moves an ordinal half across an in-handler authority boundary | exercise the delegated handler instead of adding an exemption | G3.3.first-half-operations.spec.ts:rowOf | complete first-half resolution plus per-operation matrices | original MISSING/undefined failures; 149/149 census and 8933/8933 cross-cutting after repair.",
+    "Import closure expands while exact coverage counts lag | measured expansion to 316 | preflight-g3-4.helper.mjs:table pin and run-preflight-g3-4-postgres.mjs:table pin | read-only historical/current census plus shrink-refusing pin maintenance | 316 !== 307 then 319 PGlite proofs pass.",
+    "Newly catalogued rows remained listed as exceptions | tighten exception set and assert bindings | G3.6.release-route-validation-census.spec.ts:NOT_PROVEN case | all live route DTO validation plus exact missing set | initial exception mismatch, final cross-cutting pass.",
+    "Tenant-root guard invalidated a school-authorized response fixture | correct positive authority and retain negative school case | response-primitives.SEC-050.http.spec.ts:authentication stand-in | real HTTP envelope and no-allocation denial | forced-root mutation fails 403 vs 200; restored 14/14.",
+    "Detail reads changed null to not-found; eager concurrent rejection hid assertions | observe one promise at a time and check both invoice/payment contracts | G6.3.two-tenant-sibling-school.spec.ts:finance service reads | positive, sibling, foreign and absent refusals with raw predicate assertions | initial worker crash; focused invoice failures; final 675/675 suites.",
+    "Generated projection and reviewed tree identity differ | retain refusal, defer regeneration/review | surface-repo-conformance.helper.ts:readProjectionIdentity/checkContractSymmetry | unchanged FR-011 treeDrift assertion | retained gate [84] exact digest failure; no local baseline update.",
+    "Prisma idle-client error logs persist while diagnostic suites pass | no unrelated production change | prisma/prisma.service.ts:pool error listener | full uncensored command logs | retained as observed diagnostic output; no cause or production-health conclusion asserted."
+  ]
+}

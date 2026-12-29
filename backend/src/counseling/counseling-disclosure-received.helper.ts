@@ -12,6 +12,7 @@ import {
   ReceivedDisclosureQueryDto,
 } from './dto/disclosure.dto';
 import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /** The collaborators the recipient projection needs. */
 export interface ReceivedDisclosureDeps {
@@ -66,7 +67,7 @@ export async function listReceivedDisclosures(
     },
     orderBy: { id: 'asc' },
     take: query.limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
   });
   await deps.audit.logAwait({
     tenantId: actor.tenantId,

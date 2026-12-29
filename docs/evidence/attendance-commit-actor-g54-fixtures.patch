@@ -1,0 +1,20 @@
+diff --git a/backend/src/attendance/G5.4.attendance-version-history.spec.ts b/backend/src/attendance/G5.4.attendance-version-history.spec.ts
+--- a/backend/src/attendance/G5.4.attendance-version-history.spec.ts
++++ b/backend/src/attendance/G5.4.attendance-version-history.spec.ts
+@@ -139,5 +139,6 @@
+         corrected_at: new Date('2026-11-13T08:00:00.000Z'),
+       },
+     ]),
++    profiles: table([]),
+   };
+ }
+
+diff --git a/backend/src/attendance/G5.4.attendance-preflight.spec.ts b/backend/src/attendance/G5.4.attendance-preflight.spec.ts
+--- a/backend/src/attendance/G5.4.attendance-preflight.spec.ts
++++ b/backend/src/attendance/G5.4.attendance-preflight.spec.ts
+@@ -190,4 +190,5 @@
+       attendance_commits: {
+         findFirst: jest.fn().mockResolvedValue(commitRow()),
+       },
++      profiles: { findFirst: jest.fn().mockResolvedValue(null) },
+       attendance_commit_marks: {

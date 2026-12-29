@@ -45,7 +45,16 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
       class_sections: {
         // assessment.class_section_id is the parent classes.id (`cls1`), so
         // the section lookup must miss and the parent-class lookup must win.
-        findFirst: jest.fn().mockResolvedValue(null),
+        // A real section id answers with its class's school (BM-079).
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            Promise.resolve(
+              where?.id && where.id !== 'cls1'
+                ? { classes: { organization_id: 'school-a' }, programs: null }
+                : null,
+            ),
+          ),
       },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([

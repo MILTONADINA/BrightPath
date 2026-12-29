@@ -1,0 +1,48 @@
+FR-029 group send race: probe on a real PostgreSQL 16 (local, throwaway, no Docker).
+Schema: supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql, then all 735
+committed migrations in name order; the auth.users columns of the Prisma model auth_users added.
+Code under test: the shipped services and helpers through the real Prisma client.
+Probe source: group-send-race-pg-probe.spec.ts.txt (copy to backend/src/messages/*.spec.ts to rerun,
+with DATABASE_URL pointing at such a database).
+
+== with the change ==
+  blocked while removal is open [
+  'SELECT count(*)::int AS locked FROM ( SELECT id FROM public.conversat'
+  ]
+  send refused: You are not a participant of this conversation state { messages: 0, events_for_sender: 0, sender_left: true }
+  blocked while send is open [
+  'INSERT INTO "public"."conversation_messages" ("tenant_id","conversatio',
+  'UPDATE "public"."conversation_participants" SET "left_at" = $1 WHERE ('
+  ]
+  before release { messages: 0, events_for_sender: 0, sender_left: false }
+  order send then removal state { messages: 1, events_for_sender: 1, sender_left: true }
+  replay same id true foreign refused: You are not a participant of this conversation
+  concurrent sends fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled
+Tests:       4 passed, 4 total
+
+== mutation: FOR SHARE removed from conversation-send-membership.helper.ts ==
+  blocked while removal is open []
+  send stored state { messages: 1, events_for_sender: 1, sender_left: true }
+  blocked while send is open [
+  'INSERT INTO "public"."conversation_messages" ("tenant_id","conversatio'
+  ]
+  before release { messages: 0, events_for_sender: 0, sender_left: true }
+  replay same id true foreign refused: You are not a participant of this conversation
+  concurrent sends fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled,fulfilled
+Tests:       2 failed, 2 passed, 4 total
+
+== other guard mutations against messages-send.membership-race.spec.ts ==
+MUTATION: replay lookup drops the tenant predicate
+   ● AC5: another tenant cannot replay into this conversation
+   Tests:       1 failed, 10 passed, 11 total
+MUTATION: re-check runs before the insert
+   ● AC3: a restriction published while the insert is running still refuses the send
+   ● AC5: a replay that loses the insert race after the sender left returns the stored message
+   Tests:       2 failed, 9 passed, 11 total
+MUTATION: sender membership not re-read
+   ● AC1: a sender removed after the pre-check and before the insert is refused and nothing is stored
+   ● AC4: a removal arriving at any point of the send ends in one of the two orders, never a mix
+   Tests:       2 failed, 9 passed, 11 total
+MUTATION: departed sender keeps the file id
+   ● AC5: a departed sender replay mints no attachment download capability
+   Tests:       1 failed, 10 passed, 11 total

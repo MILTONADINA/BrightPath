@@ -54,6 +54,9 @@ describe('MessagesSendService', () => {
     // FR-016: no report, so no restored version is projected.
     comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: jest.fn().mockResolvedValue([]),
+    // FR-029: the membership lock, and the suppressed recipients' events.
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    realtime_events: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
   };
 
@@ -281,6 +284,11 @@ describe('MessagesSendService', () => {
       );
       mockPrismaService.conversations.update.mockResolvedValue({});
       mockSendPolicy.assertCanSend.mockResolvedValue(new Set(['user-2']));
+      // FR-029: the insert transaction re-reads the block it records.
+      const block = { blocker_id: 'user-2', blockee_id: senderId };
+      mockPrismaService.comm_user_blocks.findMany
+        .mockResolvedValueOnce([block])
+        .mockResolvedValueOnce([block]);
       mockPrismaService.conversation_participants.findMany.mockResolvedValue([
         { user_id: senderId },
         { user_id: 'user-2' },

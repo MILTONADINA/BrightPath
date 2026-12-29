@@ -146,6 +146,12 @@ function page<T>(data: T[], meta: Record<string, unknown> = {}) {
   };
 }
 
+function invoicePage<T>(data: T[]) {
+  return { data: { data, meta: {
+    limit: 100, has_more: false, next_cursor: null, generation,
+  } } };
+}
+
 describe('api/bursar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -303,7 +309,7 @@ describe('api/bursar', () => {
   // ---- Invoices ----
 
   it('fetchOutstandingAccounts uses the BURSAR-authorized multi-status page', async () => {
-    mockGet.mockResolvedValue(page([invoiceRow()]));
+    mockGet.mockResolvedValue(invoicePage([invoiceRow()]));
     const result = await fetchOutstandingAccounts('t1', 10);
     expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
       params: { status: 'pending,partial,overdue', limit: 100 },
@@ -316,7 +322,7 @@ describe('api/bursar', () => {
   // The api client maps them onto the portal shape (total_amount / paid_amount)
   // so the dashboard renders a real, non-zero balance instead of 0.
   it('fetchOutstandingAccounts maps total_amount and amount_paid onto the portal shape', async () => {
-    mockGet.mockResolvedValue(page([invoiceRow()]));
+    mockGet.mockResolvedValue(invoicePage([invoiceRow()]));
     const result = await fetchOutstandingAccounts('t1');
     expect(result[0].total_amount).toBe('5000.00');
     expect(result[0].paid_amount).toBe('1500.00');
@@ -325,7 +331,7 @@ describe('api/bursar', () => {
   });
 
   it('fetchOutstandingAccounts applies the client-side limit', async () => {
-    mockGet.mockResolvedValue(page([
+    mockGet.mockResolvedValue(invoicePage([
       invoiceRow('77777777-7777-4777-8777-777777777777'),
       invoiceRow('88888888-8888-4888-8888-888888888888', { status: 'partial' }),
       invoiceRow('99999999-9999-4999-8999-999999999999', { status: 'overdue' }),
@@ -340,13 +346,13 @@ describe('api/bursar', () => {
       .mockResolvedValueOnce({
         data: {
           data: [invoiceRow()],
-          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'invoice-page-2', generation },
+          meta: { total: 2, limit: 100, has_more: true, next_cursor: 'invoice-page-2', generation },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: [invoiceRow('99999999-9999-4999-8999-999999999999', { status: 'overdue' })],
-          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+          meta: { total: 2, limit: 100, has_more: false, next_cursor: null, generation },
         },
       });
 
@@ -363,7 +369,7 @@ describe('api/bursar', () => {
   });
 
   it('fetchInvoices calls GET /finance/invoices with optional filters', async () => {
-    mockGet.mockResolvedValue(page([invoiceRow(undefined, {
+    mockGet.mockResolvedValue(invoicePage([invoiceRow(undefined, {
       subtotal: '100.30',
       total_amount: '100.30',
       amount_paid: '20.10',

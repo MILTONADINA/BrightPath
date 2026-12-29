@@ -1,6 +1,11 @@
 import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
+import 'package:brightpath/core/auth/app_secure_storage.dart';
+import 'package:brightpath/core/auth/install_marker.dart';
+import 'package:brightpath/core/offline/sync_queue_persistence.dart';
+import 'package:brightpath/main.dart' as app;
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/local_store_files.dart';
 import 'package:brightpath/core/database/local_store_key.dart';
@@ -12,9 +17,24 @@ import 'package:brightpath/core/offline/pull/drift_pull_stores.dart';
 import 'package:brightpath/core/offline/pull/pull_client.dart';
 import 'package:brightpath/core/offline/pull/pull_partition.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import '../offline/pull/pull_fakes.dart';
+
+class _Directories extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _Directories(this.path);
+  final String path;
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
+}
 
 class _Custodian implements LocalStoreKeyCustodian {
   Uint8List? value;
@@ -43,13 +63,38 @@ class _Custodian implements LocalStoreKeyCustodian {
 }
 
 void main() {
-  test('foreground startup handles permanent loss before loading queues', () {
-    final source = File('lib/main.dart').readAsStringSync();
-    expect(source, contains('openStartupLocalStore()'));
-    expect(
-      source.indexOf('LocalStoreRecoveryNotice('),
-      lessThan(source.indexOf('driftSyncQueue(db)')),
+  testWidgets('foreground startup handles permanent loss before loading queues',
+      (tester) async {
+    final onError = FlutterError.onError;
+    final onPlatformError = PlatformDispatcher.instance.onError;
+    final home = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('bp-cold-loss-'),
     );
+    addTearDown(() => home!.delete(recursive: true));
+    PathProviderPlatform.instance = _Directories(home!.path);
+    FlutterSecureStorage.setMockInitialValues({
+      // A queue left by an earlier release: loading the queue migrates and
+      // deletes it, so its presence shows the queue has not been loaded.
+      SyncQueuePersistence.storageKey: '[]',
+    });
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(() async {
+      await SandboxInstallMarker(() async => home).write();
+      // Store bytes with no key entry: permanent key loss.
+      await File('${home.path}/brightpath.sqlite').writeAsBytes([1, 2, 3]);
+      await app.main();
+    });
+    await tester.pumpAndSettle();
+    final queue = await tester.runAsync(
+      () => appSecureStorage.read(key: SyncQueuePersistence.storageKey),
+    );
+    // Restore the handlers main() installed before any expectation can fail.
+    FlutterError.onError = onError;
+    PlatformDispatcher.instance.onError = onPlatformError;
+    await tester.runAsync(() => Supabase.instance.dispose());
+
+    expect(find.byType(LocalStoreRecoveryNotice), findsOneWidget);
+    expect(queue, '[]');
   });
 
   late Directory directory;

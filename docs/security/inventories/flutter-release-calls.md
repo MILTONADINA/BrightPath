@@ -5,21 +5,21 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 89; catalogued: 12; uncatalogued: 77.
+Operations: 89; catalogued: 13; uncatalogued: 76.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
 | core/notifications (apps/flutter/lib/core/notifications/push_unregister.dart:27) | backend:DELETE /api/v1/notifications/device-token | DELETE /api/v1/notifications/device-token | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:17)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:93) | backend:DELETE /api/v1/sync/record/:table/:id | DELETE /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
+| core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:17)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:87) | backend:DELETE /api/v1/sync/record/:table/:id | DELETE /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
 | dashboard (apps/flutter/lib/features/dashboard/screens/home_screen.dart:13) | backend:GET /api/v1/analytics/dashboard/stats | GET /api/v1/analytics/dashboard/stats | no | REFUSED_UNCATALOGUED |
 | core/update (apps/flutter/lib/core/update/update_checker.dart:45) | backend:GET /api/v1/app/version-check | GET /api/v1/app/version-check | yes | REFUSED_UNMODELLED_CLASS |
 | core/api (apps/flutter/lib/core/api/api_client.dart:107) | attendanceCommitReadControllerCommitted | GET /api/v1/attendance/configured-sessions/:id/commit | yes | PROFILE_REQUIRED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:161)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:165)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:58) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | no | REFUSED_UNCATALOGUED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:112)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
-| core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:61)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_base_version.dart:16) | backend:GET /api/v1/attendance/records | GET /api/v1/attendance/records | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:29) | backend:GET /api/v1/attendance/records/:id | GET /api/v1/attendance/records/:id | no | REFUSED_UNCATALOGUED |
-| core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:45) | backend:GET /api/v1/auth/roles | GET /api/v1/auth/roles | no | REFUSED_UNCATALOGUED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:115)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart:32) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
+| core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:72)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_base_version.dart:16) | backend:GET /api/v1/attendance/records | GET /api/v1/attendance/records | no | REFUSED_UNCATALOGUED |
+| core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:38) | backend:GET /api/v1/attendance/records/:id | GET /api/v1/attendance/records/:id | no | REFUSED_UNCATALOGUED |
+| core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:45) | backend:GET /api/v1/auth/roles | GET /api/v1/auth/roles | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | core/offline (apps/flutter/lib/core/offline/class_cache.dart:37) | backend:GET /api/v1/classes | GET /api/v1/classes | no | REFUSED_UNCATALOGUED |
 | clinic (apps/flutter/lib/features/clinic/data/clinic_api.dart:28)<br>clinic (apps/flutter/lib/features/clinic/data/clinic_api.dart:46) | backend:GET /api/v1/clinic-visits | GET /api/v1/clinic-visits | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:150) | backend:GET /api/v1/conversations/available-teachers | GET /api/v1/conversations/available-teachers | no | REFUSED_UNCATALOGUED |
@@ -50,7 +50,7 @@ Operations: 89; catalogued: 12; uncatalogued: 77.
 | core/api (apps/flutter/lib/core/api/self_scope.dart:54) | backend:GET /api/v1/students/:id/class-section | GET /api/v1/students/:id/class-section | no | REFUSED_UNCATALOGUED |
 | core/api (apps/flutter/lib/core/api/self_scope.dart:40) | backend:GET /api/v1/students/by-profile/:profileId/id | GET /api/v1/students/by-profile/:profileId/id | no | REFUSED_UNCATALOGUED |
 | sync_conflicts (apps/flutter/lib/features/sync_conflicts/data/sync_conflict_api.dart:60) | backend:GET /api/v1/sync/conflicts/:conflictId | GET /api/v1/sync/conflicts/:conflictId | no | REFUSED_UNCATALOGUED |
-| offline_preload (apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart:113) | backend:GET /api/v1/sync/datasets/:datasetId/preload | GET /api/v1/sync/datasets/:datasetId/preload | no | REFUSED_UNCATALOGUED |
+| offline_preload (apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart:122) | backend:GET /api/v1/sync/datasets/:datasetId/preload | GET /api/v1/sync/datasets/:datasetId/preload | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/intent/intent_transport.dart:142) | backend:GET /api/v1/sync/intents/:intentId/status | GET /api/v1/sync/intents/:intentId/status | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/lost_response_identity.dart:82) | backend:GET /api/v1/sync/native-offline/intents/:intentId | GET /api/v1/sync/native-offline/intents/:intentId | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/pull/retained_report_client.dart:72) | backend:GET /api/v1/sync/retained-reports/:reportId | GET /api/v1/sync/retained-reports/:reportId | no | REFUSED_UNCATALOGUED |
@@ -61,17 +61,17 @@ Operations: 89; catalogued: 12; uncatalogued: 77.
 | transport (apps/flutter/lib/features/transport/data/transport_api.dart:21) | backend:GET /api/v1/transport/trips/today | GET /api/v1/transport/trips/today | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:47)<br>core/offline (apps/flutter/lib/core/offline/authenticated_reachability.dart:75)<br>dashboard (apps/flutter/lib/features/dashboard/providers/dashboard_profile_provider.dart:40) | backend:GET /api/v1/users/me/profile | GET /api/v1/users/me/profile | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:189) | backend:PATCH /api/v1/messages/conversations/:id/read | PATCH /api/v1/messages/conversations/:id/read | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:14)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:90) | backend:PATCH /api/v1/sync/record/:table/:id | PATCH /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
+| core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:14)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:84) | backend:PATCH /api/v1/sync/record/:table/:id | PATCH /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
 | core/services (apps/flutter/lib/core/services/file_upload_reconciler.dart:82) | backend:PATCH /api/v1/users/me/profile | PATCH /api/v1/users/me/profile | no | REFUSED_UNCATALOGUED |
 | assets (apps/flutter/lib/features/assets/data/asset_journeys_api.dart:52) | backend:POST /api/v1/assets/handovers/:id/acknowledgement | POST /api/v1/assets/handovers/:id/acknowledgement | no | REFUSED_UNCATALOGUED |
 | assets (apps/flutter/lib/features/assets/data/asset_journeys_api.dart:25) | backend:POST /api/v1/assets/scan-intents | POST /api/v1/assets/scan-intents | no | REFUSED_UNCATALOGUED |
 | attendance (apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart:41)<br>attendance (apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart:55) | backend:POST /api/v1/attendance/commits/:id/corrections | POST /api/v1/attendance/commits/:id/corrections | yes | PROFILE_REQUIRED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:135)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:114) | backend:POST /api/v1/attendance/configured-sessions | POST /api/v1/attendance/configured-sessions | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:139)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:114) | backend:POST /api/v1/attendance/configured-sessions | POST /api/v1/attendance/configured-sessions | yes | PROFILE_REQUIRED |
 | core/api (apps/flutter/lib/core/api/api_client.dart:97)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart:99)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart:121) | attendanceConfiguredCommitControllerCommit | POST /api/v1/attendance/configured-sessions/:id/commits | yes | PROFILE_REQUIRED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:64) | nativeSessionControllerBind | POST /api/v1/auth/native/session/bind | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:111) | nativeSessionControllerLogout | POST /api/v1/auth/native/session/logout | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:131) | nativeSessionControllerRevoke | POST /api/v1/auth/native/session/revoke | no | REFUSED_UNCATALOGUED |
-| clinic (apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart:179)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:81) | backend:POST /api/v1/clinic-visits | POST /api/v1/clinic-visits | no | REFUSED_UNCATALOGUED |
+| clinic (apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart:138) | backend:POST /api/v1/clinic-visits | POST /api/v1/clinic-visits | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:121) | backend:POST /api/v1/conversations | POST /api/v1/conversations | no | REFUSED_UNCATALOGUED |
 | core/services (apps/flutter/lib/core/services/file_upload_http.dart:141) | backend:POST /api/v1/files/confirm | POST /api/v1/files/confirm | no | REFUSED_UNCATALOGUED |
 | files (apps/flutter/lib/features/files/data/file_reservation_dio_transport.dart:22) | backend:POST /api/v1/files/reservations | POST /api/v1/files/reservations | no | REFUSED_UNCATALOGUED |
@@ -89,10 +89,10 @@ Operations: 89; catalogued: 12; uncatalogued: 77.
 | core/auth (apps/flutter/lib/core/auth/auth_compliance_api.dart:80) | backend:POST /api/v1/security/mfa/:userId/verify | POST /api/v1/security/mfa/:userId/verify | no | REFUSED_UNCATALOGUED |
 | sync_conflicts (apps/flutter/lib/features/sync_conflicts/data/sync_conflict_api.dart:70) | backend:POST /api/v1/sync/conflicts/:conflictId/resolution | POST /api/v1/sync/conflicts/:conflictId/resolution | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/intent/intent_transport.dart:67) | backend:POST /api/v1/sync/intents/batch | POST /api/v1/sync/intents/batch | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/pull/lease_holder.dart:132) | backend:POST /api/v1/sync/leases/:leaseId/renew | POST /api/v1/sync/leases/:leaseId/renew | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/pull/pull_client.dart:104) | backend:POST /api/v1/sync/offline-pack | POST /api/v1/sync/offline-pack | yes | REFUSED_UNMODELLED_CLASS |
+| core/offline (apps/flutter/lib/core/offline/pull/lease_holder.dart:134) | backend:POST /api/v1/sync/leases/:leaseId/renew | POST /api/v1/sync/leases/:leaseId/renew | no | REFUSED_UNCATALOGUED |
+| core/offline (apps/flutter/lib/core/offline/pull/pull_client.dart:108) | backend:POST /api/v1/sync/offline-pack | POST /api/v1/sync/offline-pack | yes | REFUSED_UNMODELLED_CLASS |
 | offline/typed_outbox_sender.dart (apps/flutter/lib/offline/typed_outbox_sender.dart:85) | backend:POST /api/v1/sync/operations | POST /api/v1/sync/operations | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:11)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:87) | backend:POST /api/v1/sync/record/:table | POST /api/v1/sync/record/:table | yes | REFUSED_UNMODELLED_CLASS |
+| core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:11)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:81) | backend:POST /api/v1/sync/record/:table | POST /api/v1/sync/record/:table | yes | REFUSED_UNMODELLED_CLASS |
 | sync_repair (apps/flutter/lib/features/sync_repair/data/sync_repair_api.dart:94) | backend:POST /api/v1/sync/repair-advisories | POST /api/v1/sync/repair-advisories | no | REFUSED_UNCATALOGUED |
 | transport (apps/flutter/lib/features/transport/data/transport_api.dart:57) | backend:POST /api/v1/transport/incidents | POST /api/v1/transport/incidents | no | REFUSED_UNCATALOGUED |
 | transport (apps/flutter/lib/features/transport/data/transport_api.dart:53) | backend:POST /api/v1/transport/trips/:tripId/alightings | POST /api/v1/transport/trips/:tripId/alightings | no | REFUSED_UNCATALOGUED |
@@ -108,6 +108,10 @@ PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation.
 - RoleGrantsController.revoke: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issuePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.revokePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- ApproverNominationsController.name: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- ApproverNominationsController.withdraw: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolCapabilityGrantsController.grant: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolCapabilityGrantsController.withdraw: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - IdentityInvitationsController.issue: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - IdentityInvitationsController.revoke: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - IdentityInvitationReissueController.reissue: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF

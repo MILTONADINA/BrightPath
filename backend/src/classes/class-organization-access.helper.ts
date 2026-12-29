@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export function classOrganizationWhere(
@@ -62,6 +63,11 @@ export async function assertClassSectionInOrganizationScope(
   tenantId: string,
   scope: ActorOrganizationScope,
 ) {
+  // INV-TENANCY-001: an undefined tenant_id filter is dropped by Prisma, so
+  // another tenant's section would be found. Refuse before the query.
+  requireTenantId(tenantId);
+  // A missing section id would match any section of the tenant.
+  if (!sectionId) throw new NotFoundException('Class section not found');
   const row = await prisma.class_sections.findFirst({
     where: {
       id: sectionId,

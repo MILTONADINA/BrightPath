@@ -38,6 +38,8 @@ export type WorkerReport =
 
 export const DEATH_PROVIDER = 'fake-sms-proof';
 export const DEATH_ACCOUNT = 'proof-account-1';
+/** INV-TRUTH-006: hard ceiling of next() calls pending on one worker. */
+export const DEATH_MAX_WAITERS = 100;
 
 export interface OwnedWorker {
   pid: number | undefined;
@@ -90,6 +92,8 @@ export function startWorker(input: WorkerInput): OwnedWorker {
         if (found) return found;
         if (child.exitCode !== null || child.signalCode !== null)
           throw new Error(`worker exited before ${kind}: ${stderr}`);
+        if (waiters.length >= DEATH_MAX_WAITERS)
+          throw new Error(`worker waiter ceiling reached before ${kind}`);
         await new Promise<void>((wake) => waiters.push(wake));
       }
     },

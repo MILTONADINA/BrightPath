@@ -117,6 +117,12 @@ function fixture(grants: Row[] = [{ role: 'finance_preparer' }]) {
   const req: SchoolCapabilityRequest = {
     user: { sub: ADMIN, tenant_id: TENANT_A },
   };
+  const contextFor = (route: Route) =>
+    ({
+      getHandler: () => FinanceStudentsController.prototype[route],
+      getClass: () => FinanceStudentsController,
+      switchToHttp: () => ({ getRequest: () => req }),
+    }) as ExecutionContext;
   async function invoke(
     route: Route,
     target = STUDENT_A,
@@ -124,17 +130,22 @@ function fixture(grants: Row[] = [{ role: 'finance_preparer' }]) {
   ) {
     req.params = route === 'statement' ? { studentId: target } : {};
     req.query = query;
-    const context = {
-      getHandler: () => FinanceStudentsController.prototype[route],
-      getClass: () => FinanceStudentsController,
-      switchToHttp: () => ({ getRequest: () => req }),
-    } as ExecutionContext;
-    await guard.canActivate(context);
+    await guard.canActivate(contextFor(route));
     return route === 'statement'
       ? controller.statement(req as never, target)
       : controller.listForStatements(req as never, { limit: 100, ...query });
   }
-  return { req, invoke, students, ledgerRead, labels, raw, controller };
+  return {
+    req,
+    invoke,
+    guard,
+    contextFor,
+    students,
+    ledgerRead,
+    labels,
+    raw,
+    controller,
+  };
 }
 
 describe('statement route grant boundary', () => {
@@ -172,6 +183,16 @@ describe('statement route grant boundary', () => {
       });
       expect(f.labels).not.toHaveBeenCalled();
       expect(f.raw.profiles.findUnique).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(routes)(
+    '%s guard admits the legitimate finance preparer (INV-SEC-003)',
+    async (route) => {
+      const f = fixture();
+      await expect(f.guard.canActivate(f.contextFor(route))).resolves.toBe(
+        true,
+      );
     },
   );
 

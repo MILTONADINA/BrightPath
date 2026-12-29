@@ -273,7 +273,23 @@ describe('EditUserRoleDialog', () => {
       email: 'jane@school.com',
       phone: '+254712345678',
       roles: ['teacher'],
+      shown_roles: ['teacher'],
     });
+  });
+
+  it('keeps sending the roles first shown after a box is changed', async () => {
+    wrap(
+      <EditUserRoleDialog open={true} onOpenChange={vi.fn()} user={sampleUser} />
+    );
+
+    fireEvent.click(screen.getByTestId('checkbox-role-student'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
+    expect(backendApi.put).toHaveBeenCalledWith(
+      '/user-roles/user1/account',
+      expect.objectContaining({ roles: ['teacher', 'student'], shown_roles: ['teacher'] }),
+    );
   });
 });
 

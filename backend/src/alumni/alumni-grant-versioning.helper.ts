@@ -31,6 +31,7 @@ export interface GrantRow {
   receipt_id: string;
   intent_id: string;
   alumni_id: string;
+  actor_id: string | null;
 }
 
 /** Structural view of one grant table on a transaction client. */
@@ -164,11 +165,17 @@ export async function writeGrantVersionTx(
     },
   });
   if (
-    assertSameIntent(replay as unknown as Record<string, unknown> | null, {
-      alumni_id: ctx.alumniId,
-      ...spec.key,
-      ...(spec.grant ? { audience: spec.grant.audience } : {}),
-    })
+    assertSameIntent(
+      replay ? { ...replay, withdrawal: replay.revoked_at !== null } : null,
+      {
+        alumni_id: ctx.alumniId,
+        actor_id: ctx.actorUserId,
+        ...spec.key,
+        version: spec.expectedVersion + 1,
+        withdrawal: !spec.grant,
+        ...(spec.grant ?? {}),
+      },
+    )
   ) {
     return replay;
   }

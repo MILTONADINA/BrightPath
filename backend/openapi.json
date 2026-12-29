@@ -336147,6 +336147,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "ended_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The civil day the membership ended; present when a membership was withdrawn"
+          },
           "effective_at": {
             "type": "string",
             "format": "date-time"

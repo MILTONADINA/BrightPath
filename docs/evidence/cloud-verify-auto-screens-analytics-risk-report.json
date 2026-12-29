@@ -1,0 +1,56 @@
+{
+  "verdict": "FIX",
+  "head": "dfe7d62ff56d23d7cf41baa47083358cf3bfd7d1",
+  "summary": "The diff is two documents: the builder report and one PROVISIONAL open question in feature 63. No code, test, route, capability, role or release file changed, so nothing is admitted or enabled and no money or tenant boundary moved. J061 and J062 are not built, so neither criterion is proven. A further round can repair that; the approach is not rejected.",
+  "findings": [
+    {
+      "file": "docs/evidence/cloud-screens-analytics-risk-report.json",
+      "line": 11,
+      "clause": "lead-build-screens-analytics-risk J061, THE BAR a-d; feature 63 FR-007",
+      "severity": "medium",
+      "command": "git diff --name-status b197fcd8c6 dfe7d62ff5",
+      "last_line": "M\tfeatures/feature-63-lms-analytics-recognition.md",
+      "what": "J061 is not built: no route admits a stored grant-only holder, no routed screen meets the bar, and there is no test. The block is real at the pinned head: the alerts route is RolesGuard/user_roles only and the cue grant source is deny-all."
+    },
+    {
+      "file": "docs/evidence/cloud-screens-analytics-risk-report.json",
+      "line": 18,
+      "clause": "lead-build-screens-analytics-risk J062, THE BAR a-d; feature 63 FR-007",
+      "severity": "medium",
+      "command": "git diff --name-status b197fcd8c6 dfe7d62ff5",
+      "last_line": "M\tfeatures/feature-63-lms-analytics-recognition.md",
+      "what": "J062 is not built: no screen shows one learner's cue, POST /analytics/risk/calculate/{studentId} is label-gated, and there is no test."
+    },
+    {
+      "file": "docs/evidence/cloud-screens-analytics-risk-report.json",
+      "line": 65,
+      "clause": "feature 30 FR-072 (missing_bindings 3 and 4)",
+      "severity": "low",
+      "command": "git grep -n -A3 \"provide: AnalyticsCapabilityGrantSource\" origin/dev -- backend/src/analytics/analytics.module.ts",
+      "last_line": "origin/dev:backend/src/analytics/analytics.module.ts-195-    },",
+      "what": "Stale against dev 9139bb620b (correct at the pinned head): SCHOOL_CAPABILITIES there has analytics.support_cue.generate and .review, and openapi.json publishes /access/schools/{organizationId}/capabilities. AnalyticsCapabilityGrantSource is still DenyAll. The next round should start from current dev and bind it; whether dev has a reader form that lists a person's schools (missing_bindings 5) was not checked."
+    }
+  ],
+  "criteria": [
+    { "criterion": "J061 risk scores list", "proven": false, "why": "No route, screen or test. No spec test exists to run." },
+    { "criterion": "J062 one risk score", "proven": false, "why": "No route, screen or test. No spec test exists to run." },
+    { "criterion": "THE BAR a (real route or screen test)", "proven": false, "why": "No test." },
+    { "criterion": "THE BAR b (stored holder admitted)", "proven": false, "why": "DenyAllAnalyticsCapabilityGrantSource on support cues; RolesGuard reads user_roles only on the risk routes." },
+    { "criterion": "THE BAR c (BP-* id emitted)", "proven": false, "why": "No screen asks for one." },
+    { "criterion": "THE BAR d (record written by product routes)", "proven": false, "why": "The label writers read (user-roles, auth/roles/contexts, owner assign-principal) each need a label the caller already holds." },
+    { "criterion": "Nothing admitted or enabled; no score route added (FR-007, O-63-1)", "proven": true, "why": "Diff is two documents; openapi.json has no /analytics/risk/scores path." }
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors",
+    "tests": "None run: the builder added none and the builder brief names none.",
+    "typecheck": "Not run: no package changed."
+  },
+  "owner_questions": [
+    "Feature 63 open question 6 stands: what J061 and J062 present when automatic scores may not be shown. The provisional default admits nobody."
+  ],
+  "not_done": [
+    "Gate sections [36], [43], [44] and the required-check scripts: not run (the brief forbids gate sections).",
+    "The advisor review of this verdict was unavailable (rate-limited)."
+  ]
+}

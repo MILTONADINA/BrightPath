@@ -1,0 +1,131 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "features/feature-36-tenancy-lifecycle.md: FR-031..FR-034 and the FR count (spec first, as in round 2)",
+    "docs/security/inventories/crypto-inventory.json (a20869ad8c): canonical regeneration of a stale inventory; it holds only other files' changes, so the generated-file owner may drop the commit",
+    "20261223232000 also widens the commercial_offers billing_period CHECK with 'term' in the same migration as new tables (the standing pre-answer covers a list-only migration)"
+  ],
+  "scope_of_verdict": "AC1-AC5 are built and proven in the lane. P1-57 is coded in the lane but NOT FULLY CODED: a running application does not serve it until the items in p1_57.blocked_by are done.",
+  "p1_57": {
+    "status": "CODED IN LANE, NOT FULLY CODED",
+    "proven": "On the replayed chain (739 migrations) two operators approve the three versions, one drafts and another approves a school offer, and the existing ActivationOffersService and SubscriptionActivationService list and activate it over a real Prisma client. The collection-evidence port is a stub answering conclusive_paid.",
+    "owner_wiring": [
+      "backend/src/app.module.ts: PlatformPricingModule is not imported, so no route exists in the application",
+      "release catalogue: no entry for the six routes, so a release-restricted runtime refuses them; the first-school profile also does not enable the catalogue operations",
+      "generated files and restore notes are stale until their owners regenerate them (see owners_must_add)"
+    ],
+    "blocked_by": [
+      "two live platform operators are needed (draft and approve). The hosted bootstrap creates one; no solo exception was built",
+      "a charged offer activates only to pending_evidence with the default UnconfiguredCollectionEvidence; an active subscription needs the payment collection adapter (another branch)",
+      "tenancy-lifecycle OFFER_BILLING_PERIODS (dto/commercial-offer.dto.ts) lacks 'term', so the declared enum of the activation read is wrong for Kenya and Africa offers and generated clients may reject it",
+      "tenants whose currency differs from the price currency (any non-KES, non-USD tenant outside Kenya) are refused currency_mismatch, because activation requires offer currency = tenant currency and no conversion is assumed",
+      "a tenant with more than one live school is refused school_scope_ambiguous: activation is per tenant and no order says how several schools are priced",
+      "no portal screen for drafting or approving (outside the lane)"
+    ]
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-031, features/feature-36-tenancy-lifecycle.md",
+      "test": "backend/src/platform-pricing/price-list.controller.spec.ts :: 'drafts, approves, lists and reads in force', the 'refuses ... with 400' rows, 'a release-restricted runtime refuses %s %s until it is catalogued' (6 routes), 'every route sits behind sign-in and a live operator grant; writes need MFA proof'; docs/evidence/platform-price-list-lifecycle.test.mjs :: 'draft then second-operator approval: each write applies once'",
+      "red": "before code: Cannot find module './price-list.controller'. Mutants: release-authority-probe on in-force -> 'Expected constructor: DomainException ... Received value: true'; ValidateNested removed on AFRICA -> 'expected 400 \"Bad Request\", got 201 \"Created\"' (8 rows); RequireMfaProof removed -> 'Expected: \"required\" Received: undefined'; draft_key_ignored, draft_key_loose killed",
+      "green": "price-list.controller.spec.ts: Tests: 31 passed, 31 total (includes the real response interceptor; removing ProjectedResponse on draft leaks secret_column and fails; each release refusal has an admitting control for the same binding). MFA proof is enforced by the global MfaPolicyGuard; this spec checks the route metadata only",
+      "code": "backend/src/platform-pricing/price-list.controller.ts, school-offer.controller.ts, dto/"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-032, features/feature-36-tenancy-lifecycle.md",
+      "test": "backend/src/platform-pricing/price-list-authority.spec.ts; lifecycle proof :: 'a principal without a live platform operator grant cannot draft...', 'the database itself refuses a same-person approval row'",
+      "red": "before code: Cannot find module './price-list-authority'. Mutants: grant check removed -> 'refuses a principal with no live platform-operator grant' fails (Received value: null); self_approval, second_person_constraint, offer_self_approval killed",
+      "green": "Tests: 3 passed, 3 total; ok 2 and ok 4 of the lifecycle proof",
+      "code": "backend/src/platform-pricing/price-list-authority.ts, supabase/migrations/20261223231900_platform_price_list_lifecycle.sql"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-033, features/feature-36-tenancy-lifecycle.md",
+      "test": "lifecycle proof :: 'with no approved version nothing is in force...', 'a newer unapproved or not yet effective version is never read...'; price-list.service.spec.ts :: 'reads all three parts or none'",
+      "red": "before code: ERR_MODULE_NOT_FOUND backend/src/platform-pricing/price-list.service.ts. Mutants: reader_takes_draft_publication -> not ok 1 (the unapproved seed is returned); reader_takes_newest -> not ok 8 'not yet effective '13000' !== '12345''; offer_no_approved -> 'Missing expected rejection.'",
+      "green": "ok 1, ok 8; price-list.service.spec.ts: Tests: 13 passed, 13 total",
+      "code": "backend/src/platform-pricing/approved-price.reader.ts, 20261223231900"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-034, features/feature-36-tenancy-lifecycle.md",
+      "test": "docs/evidence/platform-price-list-lifecycle.test.mjs :: 'a school offer is priced from the approved version...', 'with no approved version...', 'a school below the minimum...', 'refusals: ...', 'a newer unapproved...'",
+      "red": "before code: ERR_MODULE_NOT_FOUND (same run as AC3). Mutants: offer_minimum '12345' !== '700000'; offer_counts_withdrawn '61' !== '60'; offer_group_tenant, offer_currency, offer_superseded 'Missing expected rejection.'",
+      "green": "# tests 10 # pass 10 # fail 0; 19 mutants KILLED; SURVIVORS: 0; UNMUTATED EXIT: 0. Includes activation refused with none in force, another tenant unable to list or activate the offer, and append-only and browser-access mutants",
+      "code": "supabase/migrations/20261223232000_platform_school_offers.sql, backend/src/platform-pricing/school-offer.service.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "round brief AC5",
+      "test": "this report",
+      "red": "not applicable (report)",
+      "green": "not applicable (report)",
+      "code": "docs/evidence/platform-price-list-r3-report.json"
+    }
+  ],
+  "commits": ["9aab1db42c", "e275b3eeed", "eae432d4ae", "0b2e00563d", "76ba83a54e", "a20869ad8c", "800b3ac8fb", "5b143ccea8", "the commit that holds this file version"],
+  "migrations": ["20261223231900_platform_price_list_lifecycle.sql", "20261223232000_platform_school_offers.sql"],
+  "ports": [
+    "PriceListAuthorityPort (PRICE_LIST_AUTHORITY): OperatorGrantPriceListAuthority bound in PlatformPricingModule; default DenyAllPriceListAuthority",
+    "ApprovedPriceReader: exported for activation and billing owners; the activation service does not call it, it reads the commercial_offers row priced from the approved versions",
+    "PricingSqlPort and PricingAuthorityPort (round 1) unchanged and still unbound"
+  ],
+  "runs": {
+    "platform_pricing_jest_with_coverage": "Tests: 54 passed, 54 total; coverage (measured before the last test-only commit): Statements 100% (256/256), Functions 100% (44/44), Lines 100% (236/236), Branches 81.39% (70/86); round 1 base of this module: statements 100% (21/21)",
+    "lifecycle_proof_and_mutants": "node docs/evidence/platform-price-list-lifecycle-mutations.mjs -> 19 KILLED; # pass 10; SURVIVORS: 0",
+    "round_1_persistence_proof": "26 pass, 0 fail with the new migrations",
+    "tsc": "npx tsc --noEmit --incremental false -p tsconfig.json (16 GB): no output",
+    "eslint": "src/platform-pricing --max-warnings=0: clean",
+    "passed_checks": "check-tenancy-invariants (114 current / 114 recorded); check-spec-traceability PASS; check-backend-jest-mount-scope PASS; script-tests-registered 15/15; check-endpoint-dto-binding OK (0 unvalidated); response-projection route-wide 3/3 (reads every controller file); release-operation-disabled census G5.5 6/6; separation-of-duty census 6/6 (imports named controllers only, so it does not examine these)"
+  },
+  "red_checks_for_owners": [
+    "check-release-catalogue printed unmapped_new=0, but it reads the stale operation-catalogue.json, so that is not a pass: after regeneration expect the six routes as new unmapped bindings until they are catalogued",
+    "generate-operation-catalogue --check: STALE backend/operation-catalogue.json (six new routes)",
+    "check-migration-review: SCOPE_INVALID for platform_price_drafts and platform_price_approvals, plus round 1's four (PLATFORM_CATALOGUE declarations)",
+    "check-migration-rls: unclassified-no-tenant-id for the same six platform tables, and round 1's dynamic EXECUTE line in 20261223231700",
+    "check-restore-note-dependencies: 20261110124452 must list 20261223232000_platform_school_offers in revert-first (owner generator). A second line (20261222091000 ledger) is not from this branch's files"
+  ],
+  "owners_must_add": {
+    "module_registration_needed": ["PlatformPricingModule in backend/src/app.module.ts"],
+    "catalogue_entries_needed": [
+      "GET /api/v1/platform/pricing/versions",
+      "GET /api/v1/platform/pricing/versions/in-force",
+      "POST /api/v1/platform/pricing/versions",
+      "POST /api/v1/platform/pricing/versions/:draftId/approve",
+      "POST /api/v1/platform/pricing/schools/:schoolId/offers",
+      "POST /api/v1/platform/pricing/school-offers/:offerId/approve"
+    ],
+    "error_codes": "none new. Reused: LIFECYCLE.OPERATION.NOT_GRANTED, LIFECYCLE.INTENT.CONFLICT, SAAS.OFFER.UNAVAILABLE, SAAS.OFFER.APPROVAL_CONFLICT, RESOURCE.NOT_FOUND, VALIDATION.FIELD_INVALID, with a closed details.reason",
+    "pins_and_generated": [
+      "operation catalogue, OpenAPI, shared and Dart projections",
+      "migration review declarations, control-plane allowlist, restore notes",
+      "CI registration of docs/evidence/platform-price-list-lifecycle.test.mjs (10 tests) and platform-price-list-persistence.test.mjs (26 tests); run with TSX_TSCONFIG_PATH=backend/tsconfig.json for the first"
+    ],
+    "tenancy_lifecycle": ["add 'term' to OFFER_BILLING_PERIODS"]
+  },
+  "picks_for_the_owner": [
+    "Versions published without an approval fact, including the committed practice seed 20261223231800 (which carries the 2026-12-22 prices), are unapproved: billing never reads them. The owner's prices have to be entered through draft and approve",
+    "Round 1's public price, quote and accept functions still read unapproved versions, and platform_pricing_publish is still executable by the backend role (one person, no approval). Decide whether to restrict both to approved versions",
+    "Any live platform operator may draft and any other may approve. Narrower grants and a purpose-bound step-up do not exist for these operations; writes require current MFA proof only",
+    "A solo operator cannot approve anything (O-36-6's solo exception was not built)",
+    "Tax code and rate, validity, entitlement end, entitlements and terms reference are stated by the drafter and confirmed by the approver; nothing is defaulted",
+    "The pricing country is the tenant's country_code (schools.country is free text)",
+    "Active students are distinct 'enrolled' enrolments of the tenant at drafting time",
+    "The existing POST /platform/commercial-offers/:id/approve could approve a price-list draft without the superseded-version check; today no grant source admits saas.catalog.approve there"
+  ],
+  "defects_found": [],
+  "not_done": [
+    "jest.repo-contract config and supabase/migrations/tests/preflight_g3_4_*: not run (no catalogue entry or census pin was changed)",
+    "price draft and approve write no platform audit-chain fact (appendPlatformOperatorAuditFact); their record is the append-only draft, approval and publication rows. School offers write audit_logs rows",
+    "real-PostgreSQL regression: merge path (no Docker). Advisory-lock serialisation of concurrent draft and approve is not proven on a multi-connection server",
+    "/verify not run: it needs Docker and whole suites, both excluded for this job; the focused checks above replace it",
+    "agent-lessons.jsonl not appended: this job may change only its checkout; the lessons are below"
+  ],
+  "lessons": [
+    "security-inventories --check was stale for files this branch does not change | regenerated with the canonical generator in its own commit a20869ad8c so it can be dropped | the inventory is not regenerated at integration | run the check in the batch pre-flight before jobs start | --write reported 0 unlisted, 0 unreviewed",
+    "One failed statement made pglite-socket close the connection and later tests failed for no reason of their own | fixed the first failure | pglite-socket behaviour | the mutation runner counts a kill only for the named test with a non-hook failure | 13 kills each name their test",
+    "A lifecycle audit row needs the operator in public.users (audit_logs_user_id_fkey); a fixture with only a profile failed | fixture inserts the users row | two identity tables | the whole-chain proof writes through the real foreign key | ok 5"
+  ]
+}

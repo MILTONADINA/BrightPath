@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { advanceConversationReadWatermark } from './conversation-write-concurrency.helper';
 import { countUnreadConversationMessages } from './messages-conversation-list-page.helper';
 import { listRelationshipConversationRecipients } from './conversation-recipient-directory.helper';
+import { lastMessagePreviews } from './message-restricted-view.helper';
 
 export interface ParentTeacherConversation {
   id: string;
@@ -78,6 +79,12 @@ export class ConversationsParentTeacherService {
       },
       orderBy: { last_message_at: 'desc' },
     });
+    // FR-006: a restricted last message has no body and no file identity.
+    const previews = await lastMessagePreviews(
+      this.prisma,
+      tenantId,
+      rows.flatMap((row) => row.conversation_messages.slice(0, 1)),
+    );
     return rows.map((row) => {
       const other = row.conversation_participants.find(
         (participant) => participant.user_id !== userId,
@@ -96,7 +103,7 @@ export class ConversationsParentTeacherService {
           new Date(0)
         ).toISOString(),
         created_at: (row.created_at ?? new Date(0)).toISOString(),
-        last_message: last ?? undefined,
+        last_message: last ? previews.get(last.id) : undefined,
       };
     });
   }

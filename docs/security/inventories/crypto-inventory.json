@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 685,
+    "files": 688,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
       "hash": 268,
-      "kdf": 7,
+      "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 505,
+      "random": 507,
       "signature": 17,
       "webcrypto": 49
     },
@@ -713,7 +713,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            48
+            49
           ]
         }
       ],
@@ -729,7 +729,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            175
+            177
           ]
         }
       ],
@@ -745,7 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            112
+            113
           ]
         }
       ],
@@ -900,6 +900,22 @@
           "count": 1,
           "lines": [
             61
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            131
           ]
         }
       ],
@@ -1091,7 +1107,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            99
+            134
           ]
         }
       ],
@@ -1155,7 +1171,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -1228,7 +1244,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            142
+            138
           ]
         }
       ],
@@ -1526,7 +1542,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            75
+            76
           ]
         }
       ],
@@ -1647,7 +1663,7 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/auth/principal-exit-fence.helper.ts",
+      "file": "backend/src/auth/principal-grant-transition.helper.ts",
       "surface": "backend",
       "uses": [
         {
@@ -1656,7 +1672,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            46
+            257
           ]
         }
       ],
@@ -1722,7 +1738,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            47
+            52
           ]
         }
       ],
@@ -3330,7 +3346,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -4629,16 +4645,17 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            36
+            13
           ]
         },
         {
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 1,
+          "count": 2,
           "lines": [
-            35
+            35,
+            55
           ]
         }
       ],
@@ -5048,7 +5065,23 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            63
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/institution-rules/academic-programme.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
           ]
         }
       ],
@@ -5722,7 +5755,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            89
+            93
           ]
         }
       ],
@@ -6594,7 +6627,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            112
+            111
           ]
         }
       ],
@@ -6691,7 +6724,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            347
+            357
           ]
         }
       ],
@@ -7043,7 +7076,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            20
           ]
         }
       ],
@@ -7477,7 +7510,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            66
+            68
           ]
         }
       ],
@@ -8468,7 +8501,7 @@
           "count": 2,
           "lines": [
             56,
-            224
+            91
           ]
         }
       ],
@@ -9290,7 +9323,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            78
+            79
           ]
         }
       ],
@@ -9563,7 +9596,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            157
+            158
           ]
         }
       ],
@@ -9774,7 +9807,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            34
+            42
           ]
         },
         {
@@ -9783,7 +9816,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            21
+            22
           ]
         }
       ],
@@ -9960,7 +9993,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            106
+            107
           ]
         }
       ],
@@ -10997,7 +11030,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            67
+            74
           ]
         }
       ],
@@ -11809,6 +11842,23 @@
       "key_sources": []
     },
     {
+      "file": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "kdf",
+          "operation": "pointycastle-kdf",
+          "algorithm": "HKDFKEYDERIVATOR",
+          "count": 2,
+          "lines": [
+            83,
+            120
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/flutter/lib/core/offline/intent/intent_author.dart",
       "surface": "flutter",
       "uses": [
@@ -11891,10 +11941,9 @@
           "category": "random",
           "operation": "uuid-v4",
           "algorithm": "UUIDV4",
-          "count": 2,
+          "count": 1,
           "lines": [
-            55,
-            96
+            37
           ]
         }
       ],
@@ -12054,8 +12103,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            125,
-            129
+            129,
+            130
           ]
         }
       ],
@@ -12292,8 +12341,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            26,
-            27
+            45,
+            46
           ]
         }
       ],

@@ -1,5 +1,9 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import { DISABLED_PROFILE_STATUSES } from './account-access-status';
+import {
+  withoutPlatformLabels,
+  withoutUnprovenPlatformLabels,
+} from './platform-operator-authority.helper';
 import { principalHoldsMfaRequiredRole } from './role-grants/role-grant.resolver';
 import {
   type Assurance,
@@ -96,7 +100,10 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
     /** Same rule as assertTenantActive: missing row, is_active=false or terminal status. */
     readonly inactive: boolean;
   } | null;
-  /** Live user_roles rows in the principal tenant; never token labels. */
+  /**
+   * Live user_roles rows in the principal tenant; never token labels, and no
+   * platform label the principal has not earned (INV-AUTHZ-350).
+   */
   readonly roleRows: readonly SnapshotRoleRow[];
   readonly mfa: {
     readonly requireMfa: boolean;
@@ -134,6 +141,10 @@ type SnapshotPrisma = Pick<
   | 'user_sessions'
   | 'public_users'
   | '$queryRaw'
+  | 'access_grants'
+  | 'access_grant_revocations'
+  | 'platform_grant_revocations'
+  | 'profiles'
 > &
   leaf.LeafSchoolPrisma;
 
@@ -264,10 +275,18 @@ export async function buildRequestAuthorizationSnapshot(
       ),
       principalHoldsMfaRequiredRole(prisma as never, tenantId, subjectId),
     ]);
-    const roleRows = roles.map((r) => ({
+    const storedRows = roles.map((r) => ({
       role: r.role,
       organization_id: r.organization_id ?? null,
     }));
+    // INV-AUTHZ-350: a platform label counts only for a tenant-less principal
+    // with a live operator grant. Every later guard reads the filtered rows.
+    const roleRows =
+      tenantId === null
+        ? await withoutUnprovenPlatformLabels(prisma, subjectId, storedRows)
+        : withoutPlatformLabels(storedRows);
+    // Narrowing only: a dropped label keeps its second-factor requirement.
+    const droppedPlatformLabel = roleRows.length < storedRows.length;
     // A revoked session never carries assurance, whatever its elevation row says.
     const { elevation, hasVerifiedFactor: providerHoldsFactor } = assuranceRead;
     const sessionProven = elevation !== null && !sessionRevoked;
@@ -343,7 +362,7 @@ export async function buildRequestAuthorizationSnapshot(
         factor: sessionProven ? elevationFactor(elevation) : null,
         sessionProven,
         hasVerifiedFactor,
-        grantRequiresMfa,
+        grantRequiresMfa: grantRequiresMfa || droppedPlatformLabel,
       },
       sessionRevoked,
     };

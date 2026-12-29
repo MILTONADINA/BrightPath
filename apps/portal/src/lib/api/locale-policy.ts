@@ -11,6 +11,7 @@
  * generation is re-run for this feature (CLAUDE.md rule 10).
  */
 import { backendApi } from '@/lib/backend-api';
+import { API_OPERATIONS } from '@brightpath/shared/api';
 
 export const LOCALE_POLICY_OFFLINE_CAPABLE = false as const;
 
@@ -178,6 +179,32 @@ export async function archiveSubject(
     { intent_id: intentId, base_version_no: subject.version_no },
     { ...intentHeaders(intentId), params: { organization_id: organizationId } },
   );
+  return unwrap<LocalePolicySubject>(data);
+}
+
+export async function supersedeLevelStructure(organizationId: string, id: string, body:
+  Omit<Parameters<typeof createLevelStructure>[0], 'organization_id'> & { base_version_no: number },
+) {
+  const operation = API_OPERATIONS.LocalePolicyLevelStructureController_supersede;
+  const { data } = await backendApi.request({
+    method: operation.method,
+    url: operation.path.replace('/api/v1', '').replace('{id}', encodeURIComponent(id)),
+    params: { organization_id: organizationId },
+    ...intentHeaders(body.intent_id), data: body,
+  });
+  return unwrap<LocalePolicyLevelStructure>(data);
+}
+
+export async function supersedeSubject(organizationId: string, id: string, body:
+  Omit<Parameters<typeof createSubject>[0], 'organization_id' | 'code'> & { base_version_no: number },
+) {
+  const operation = API_OPERATIONS.LocalePolicySubjectController_supersede;
+  const { data } = await backendApi.request({
+    method: operation.method,
+    url: operation.path.replace('/api/v1', '').replace('{id}', encodeURIComponent(id)),
+    params: { organization_id: organizationId },
+    ...intentHeaders(body.intent_id), data: body,
+  });
   return unwrap<LocalePolicySubject>(data);
 }
 

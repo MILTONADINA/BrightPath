@@ -1,0 +1,89 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "P3#34": "NOT CONNECTED. 51 of 55 rows in specs 21 and 30 are covered by title. US-21.5 and FR-016 wait on DECISION::BP-ACCOUNT-STATUS-001 (features/feature-21-identity-relationships.md:575; backend/src/identity/identity-account-status.rules.ts:23-25 has no allowed edge). US-21.7 and FR-013 wait on DECISION::BP-ACCOUNT-AGE-TRANSITION-001 (features/feature-21-identity-relationships.md:574; backend/src/identity/identity-account.service.ts:87-102 only refuses). Nothing was built for them."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 US-21.5",
+      "clause": "feature-21 US-21.5, BP-ACCOUNT-STATUS-001",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": "backend/src/identity/identity-account-status.rules.ts:23-25; backend/src/identity/identity-account.service.ts:104-149"
+    },
+    {
+      "criterion": "AC1 FR-016",
+      "clause": "feature-21 FR-016, BP-ACCOUNT-STATUS-001",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": "backend/src/identity/identity-account.controller.ts:81; backend/src/identity/identity-account.service.ts:104-149"
+    },
+    {
+      "criterion": "AC1 US-21.7",
+      "clause": "feature-21 US-21.7, BP-ACCOUNT-AGE-TRANSITION-001",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": "backend/src/identity/identity-account.controller.ts:127; backend/src/identity/identity-account.service.ts:87-102"
+    },
+    {
+      "criterion": "AC1 FR-013",
+      "clause": "feature-21 FR-013, BP-ACCOUNT-AGE-TRANSITION-001",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": "backend/src/identity/identity-account.service.ts:87-102"
+    },
+    {
+      "criterion": "AC2 (list the open rows)",
+      "clause": "features/feature-21-identity-relationships.md and features/feature-30-principal-capabilities.md",
+      "test": "Title scan, not a repository test: docs/evidence/cloud-build-p3-34-criteria-map.json, 'count'",
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "open_rows": ["US-21.5", "US-21.7", "FR-013", "FR-016"],
+  "measured": [
+    "pnpm --filter backend exec jest src/identity/identity.row-proof-w15-feature-21.spec.ts --maxWorkers=2 -> Tests: 4 passed, 4 total",
+    "pnpm --filter backend exec jest src/identity/identity-feature-21-account-rows.spec.ts --maxWorkers=2 -> Tests: 15 passed, 15 total",
+    "pnpm --filter backend exec jest src/identity/identity-US-21.1-21.4-21.5-21.6-21.7.spec.ts --maxWorkers=2 -> Tests: 13 passed, 13 total",
+    "These runs were on the unchanged base. They show the two operations are refused; they do not prove any of the four rows."
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    "No proof title was added for the four rows: the brief says a row that waits for a decision is reported, not built, and a title without NOT_PROVEN over a refusal-only test would count the row as done.",
+    "No clause was written in the feature files, because no behaviour was built.",
+    "The line-107 test title in identity-US-21.1-21.4-21.5-21.6-21.7.spec.ts was left as it is. It only counts if describe and it text are joined; see the criteria map, 'note_for_row_counters'."
+  ],
+  "commits": [
+    "60eedb4e docs(evidence): p3-34 criteria map, four spec 21 rows wait on decisions",
+    "the commit that adds this report (a commit cannot name its own hash)"
+  ],
+  "owner_must_add": [],
+  "picks_for_the_owner": [
+    {
+      "id": "DECISION::BP-ACCOUNT-STATUS-001",
+      "who": "Owner",
+      "unblocks": ["US-21.5", "FR-016"],
+      "question": "Which status edges are allowed, who may take each one (school administrator for their own school's membership, or platform operator for the whole account), what restricted, pending and closed block, and what are the notice, appeal, reactivation and staff-exit rules?",
+      "recommendation_not_approved": "docs/evidence/decision-proposal-account-status-20261218.md section 3: active<->suspended and active<->compromised with no self-reactivation; {active,suspended}->closed by the platform operator only; leave pending and restricted out until they have a meaning.",
+      "also_needed": "OWNER-IDENTITY-001 keeps these transitions off in release 1. account.status.transition is held by no role until OWNER-GRANT-001 is decided."
+    },
+    {
+      "id": "DECISION::BP-ACCOUNT-AGE-TRANSITION-001",
+      "who": "Counsel through LB-08 for the age and guardian rules; owner for the disputed-age process and notices",
+      "unblocks": ["US-21.7", "FR-013"],
+      "question": "For each jurisdiction in the cohort: the age or event of adult authority, how guardian authority ends or narrows, how a disputed date of birth holds the change, and who is told and when.",
+      "recommendation_not_approved": "Keep the operation disabled until counsel's matrix answers. No age value is proposed here."
+    }
+  ],
+  "not_done": [
+    "AC1: none of US-21.5, US-21.7, FR-013, FR-016 is proven, and no test goes from red to green.",
+    "After the status decision, the write, session fence, notice and audit are still to be built. The write path lands in backend/src/identity/identity-account.service.ts, which this brief marks as held by other running work.",
+    "Sections [36], [43] and [44] of scripts/ci-local-gates.sh and the backend type check were not run: no file under backend/src was added or changed.",
+    "The bodies of the 51 rows already covered by title were not re-audited."
+  ]
+}

@@ -42,7 +42,7 @@ export async function listDormitoryOccupancy(
       where,
       select: { id: true, student_id: true, created_at: true },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
+      ...(cursor ? { cursor, skip } : {}),
       take: limit + 1,
     }),
     prisma.bed_allocations.count({ where }),

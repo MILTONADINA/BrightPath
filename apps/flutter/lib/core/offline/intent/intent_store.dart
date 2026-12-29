@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import 'device_key_intent_sealer.dart';
 import 'intent_capture_stamp.dart';
 import 'intent_catalogue.dart';
 import 'intent_partition.dart';
@@ -38,8 +39,9 @@ class IntentStore {
   final IntentPayloadSealer _sealer;
   final IntentClock _now;
 
-  IntentStore(this._db, this._sealer, {IntentClock? clock})
-      : _now = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
+  IntentStore(this._db, IntentPayloadSealer sealer, {IntentClock? clock})
+      : _sealer = sealerForOpen(sealer, _db),
+        _now = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   $OfflineIntentsTable get _table => _db.offlineIntents;
 

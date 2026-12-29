@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import { endNominations } from '../approver-grants/approver-grants-ending.helper';
 
 type Grant = {
   id: string;
@@ -7,6 +8,11 @@ type Grant = {
   role: string | null;
   version: number;
 };
+
+const erasureDigest = (tenantId: string, userId: string, grantId: string) =>
+  createHash('sha256')
+    .update(`gdpr_erasure|${tenantId}|${userId}|${grantId}`)
+    .digest('hex');
 
 /** End A's canonical memberships, including scheduled grants, without deleting history. */
 export async function endErasedTenantGrants(
@@ -16,6 +22,20 @@ export async function endErasedTenantGrants(
   now: Date,
   actorUserId?: string,
 ): Promise<void> {
+  // School-named nominations are append-only (feature-30 FR-025): ended first,
+  // so the SELECT below no longer sees them. An erased person who is also the
+  // actor is refused with APPROVER_SELF_NAMING while they hold one.
+  if (actorUserId)
+    await endNominations(tx, {
+      tenantId,
+      personId: userId,
+      actorId: actorUserId,
+      reason: 'gdpr_erasure',
+      intent: (grant) => ({
+        intentId: randomUUID(),
+        digest: erasureDigest(tenantId, userId, grant.id),
+      }),
+    });
   let cursor: string | null = null;
   for (;;) {
     const rows: Grant[] = await tx.$queryRaw(Prisma.sql`
@@ -33,9 +53,7 @@ export async function endErasedTenantGrants(
       throw new Error('Canonical erasure requires an authorized actor');
     for (const grant of rows) {
       const intentId = randomUUID();
-      const digest = createHash('sha256')
-        .update(`gdpr_erasure|${tenantId}|${userId}|${grant.id}`)
-        .digest('hex');
+      const digest = erasureDigest(tenantId, userId, grant.id);
       if (grant.role !== null) {
         if (!grant.organization_id)
           throw new Error('School grant scope is required');

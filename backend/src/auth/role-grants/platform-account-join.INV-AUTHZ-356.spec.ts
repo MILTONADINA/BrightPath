@@ -140,6 +140,15 @@ function world() {
     is_active: true,
   });
   let caller = PERSON;
+  // What another transaction commits while this one waits for its row lock.
+  const race: { commit?: () => Promise<void> } = {};
+  const authUsers = new Set([OPERATOR, PERSON]);
+  const locks: string[] = [];
+  const lock = async (table: string, id: unknown, present: boolean) => {
+    locks.push(table);
+    await race.commit?.();
+    return present ? [{ id }] : [];
+  };
   const models = {
     ...store,
     profiles,
@@ -177,9 +186,19 @@ function world() {
       create: jest.fn(() => Promise.resolve({ id: 'onboarding-1' })),
     },
     $queryRaw: jest.fn((query: unknown) => {
+      const sql = query as { sql?: string; values?: unknown[] };
       const text = Array.isArray(query)
         ? query.join(' ')
-        : String((query as { sql?: string }).sql ?? '');
+        : String(sql.sql ?? '');
+      const id = sql.values?.[0];
+      if (/FROM public\.profiles.*FOR UPDATE/s.test(text))
+        return lock(
+          'profiles',
+          id,
+          store.profiles.rows.some((row) => row.id === id),
+        );
+      if (/FROM auth\.users.*FOR UPDATE/s.test(text))
+        return lock('auth.users', id, authUsers.has(String(id)));
       if (/email_confirmed_at/i.test(text))
         return Promise.resolve([{ email: emailOf(caller) }]);
       if (/initialize_tenant/i.test(text)) return Promise.resolve(signUp());
@@ -197,6 +216,9 @@ function world() {
     found,
     consume,
     signUp,
+    race,
+    locks,
+    authUsers,
     as: (subject: string) => {
       caller = subject;
     },
@@ -341,6 +363,57 @@ describe('INV-AUTHZ-356 a platform account is given no school', () => {
         expect(w.models.user_roles.create).not.toHaveBeenCalled();
       },
     );
+  });
+
+  describe('a grant committed while the join waits for its lock', () => {
+    const grantOnce = () => {
+      w.race.commit = async () => {
+        w.race.commit = undefined;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        seedOperator(w.store, {
+          principal_id: PERSON,
+          effective_from: new Date(),
+        });
+      };
+    };
+
+    it('refuses the sign-up before the sign-up function runs', async () => {
+      grantOnce();
+      const res = await initialize(PERSON);
+      expect(res.status).toBe(403);
+      expect(w.signUp).not.toHaveBeenCalled();
+      expect(w.models.tenants.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses the acceptance with nothing consumed', async () => {
+      grantOnce();
+      const res = await accept(PERSON);
+      expect(res.status).toBe(403);
+      expect(w.consume).not.toHaveBeenCalled();
+      expect(tenantOf(PERSON)).toBeNull();
+    });
+  });
+
+  describe('a caller with no profile row yet', () => {
+    const dropProfile = () => {
+      const at = w.store.profiles.rows.findIndex((row) => row.id === PERSON);
+      w.store.profiles.rows.splice(at, 1);
+    };
+
+    it('locks the auth account and signs up, as before', async () => {
+      dropProfile();
+      const res = await initialize(PERSON);
+      expect(res.status).toBe(201);
+      expect(w.locks).toEqual(['profiles', 'auth.users']);
+    });
+
+    it('refuses when there is no auth account to lock either', async () => {
+      dropProfile();
+      w.authUsers.delete(PERSON);
+      const res = await initialize(PERSON);
+      expect(res.status).toBe(403);
+      expect(w.signUp).not.toHaveBeenCalled();
+    });
   });
 
   it('refuses when the grant read cannot prove the person holds no grant', async () => {

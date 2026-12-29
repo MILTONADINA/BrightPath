@@ -32,6 +32,12 @@ describe('InstitutionPrimaryHomeworkService', () => {
       },
       classes: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
+      // The caller: tenant-wide staff, so every school predicate is empty.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'principal', organization_id: null }]),
+      },
       kcpe_prep_modules: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({

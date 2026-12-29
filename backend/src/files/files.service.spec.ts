@@ -942,13 +942,14 @@ describe('FilesService', () => {
       expect(result.id).toBe(confirmed.id);
     });
 
-    it('does not scope when caller has no roles (empty roles array)', async () => {
+    it('FR-009.a scopes a caller with no roles to their own files', async () => {
       const confirmed = await seedFile('someone-else');
-      const result = await service.getFile(confirmed.id, 'tenant-1', {
-        userId: 'x',
-        roles: [],
-      });
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'x',
+          roles: [],
+        }),
+      ).rejects.toThrow(/not found/i);
     });
   });
 

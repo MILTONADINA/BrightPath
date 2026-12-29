@@ -17,16 +17,15 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { INSTITUTION_OUTCOMES } from '../common/graph-institution-model-policy-helper';
 import { InstitutionModelApprovalsService } from './institution-model-approvals.service';
 import { InstitutionModelClaimsService } from './institution-model-claims.service';
 import {
-  INSTITUTION_MODEL_ROLES,
-  institutionActorOf,
-} from './institution-model-scope.helper';
+  InstitutionModelCapability,
+  InstitutionModelCapabilityGuard,
+} from './institution-model-capability.guard';
+import { institutionActorOf } from './institution-model-scope.helper';
 import {
   PagedSchoolQueryDto,
   RecordOutcomeApprovalDto,
@@ -43,7 +42,7 @@ import {
 /** BPB-INSTITUTION-MODEL: source claims (FR-002) and outcome approvals (FR-001). */
 @ApiTags('Institution model')
 @Controller('institution-model')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, InstitutionModelCapabilityGuard)
 export class InstitutionModelController {
   constructor(
     private readonly claims: InstitutionModelClaimsService,
@@ -51,7 +50,7 @@ export class InstitutionModelController {
   ) {}
 
   @Post('source-claims')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability('institution_model.source_claim.record', 'body')
   @ApiOperation({
     summary:
       'Record a source-classified claim; a promotion is refused unless the classification verdict allows it (idempotent by intent_id)',
@@ -68,7 +67,7 @@ export class InstitutionModelController {
   }
 
   @Get('source-claims/replay')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability('institution_model.source_claim.replay', 'query')
   @ApiOperation({
     summary:
       'Replay the classification verdict over stored claims and list refusals (page size at most 100)',
@@ -89,7 +88,10 @@ export class InstitutionModelController {
   }
 
   @Post('outcome-approvals')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability(
+    'institution_model.outcome_approval.record',
+    'body',
+  )
   @ApiOperation({
     summary:
       'Record an approval or revocation for exactly one institution outcome (idempotent by intent_id)',
@@ -106,7 +108,7 @@ export class InstitutionModelController {
   }
 
   @Get('outcomes/:outcome/access')
-  @Roles(...INSTITUTION_MODEL_ROLES)
+  @InstitutionModelCapability('institution_model.outcome_access.read', 'query')
   @ApiParam({ name: 'outcome', enum: INSTITUTION_OUTCOMES })
   @ApiOperation({
     summary:

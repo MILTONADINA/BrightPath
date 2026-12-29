@@ -1,0 +1,299 @@
+[
+ {
+  "id": "named-code",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "tells a refused caller whether an approver is named",
+  "killed": true,
+  "red": "2 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "default-directory",
+  "code": "backend/src/analytics/participation-definition-approver.port.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "binds the default refusing approver",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).rejects.toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "list-drafts-approver",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "tells a refused caller whether an approver is named",
+  "killed": true,
+  "red": "2 failed: Error: expected 403 \"Forbidden\", got 200 \"OK\" ----",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "list-versions-approver",
+  "code": "backend/src/analytics/participation-definition-lifecycle.service.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "tells a refused caller whether an approver is named",
+  "killed": true,
+  "red": "2 failed: Error: expected 403 \"Forbidden\", got 200 \"OK\" ----",
+  "green": "2 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school-check",
+  "code": "backend/src/analytics/participation-definition-request.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "answers 404 for a school of another tenant",
+  "killed": true,
+  "red": "4 failed: Error: expected 404 \"Not Found\", got 201 \"Created\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school-check-tenant",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "answers 404 for a school of another tenant",
+  "killed": true,
+  "red": "4 failed: Error: expected 404 \"Not Found\", got 201 \"Created\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school-check-school",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "answers 404 for a school of another tenant",
+  "killed": true,
+  "red": "4 failed: Error: expected 404 \"Not Found\", got 201 \"Created\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:draft-list",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "pages drafts of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 2 + Received  + 2",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:draft-receipts",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "pages drafts of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:draft-cursor",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "refuses a cursor from outside the school",
+  "killed": true,
+  "red": "1 failed: Error: expected 400 \"Bad Request\", got 200 \"OK\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:version-cursor",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "refuses a cursor from outside the school",
+  "killed": true,
+  "red": "1 failed: Error: expected 400 \"Bad Request\", got 200 \"OK\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:version-list",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "lists approved versions of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 0 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:draft-list",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "pages drafts of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 3 + Received  + 3",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:draft-receipts",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "pages drafts of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:draft-cursor",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "refuses a cursor from outside the school",
+  "killed": true,
+  "red": "1 failed: Error: expected 400 \"Bad Request\", got 200 \"OK\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:version-cursor",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "refuses a cursor from outside the school",
+  "killed": true,
+  "red": "1 failed: Error: expected 400 \"Bad Request\", got 200 \"OK\" ----",
+  "green": "4 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:version-list",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "lists approved versions of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 0 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "unapproved-hidden",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "lists approved versions of one school only",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 0 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "default-page",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "drafts, lists as DRAFT",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "status",
+  "code": "backend/src/analytics/participation-definition-reads.helper.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "drafts, lists as DRAFT",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "page-cap",
+  "code": "backend/src/analytics/dto/participation-definition.dto.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "rejects a missing school selector and an oversized page",
+  "killed": true,
+  "red": "1 failed: Error: expected 400 \"Bad Request\", got 200 \"OK\" ----",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "intent-case",
+  "code": "backend/src/analytics/dto/participation-definition.dto.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "keeps one intent when a retry changes the letter case",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-ai-source",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "labels a model answer AI",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-rules-source",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "labels the rule-based fallback RULES",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-unavailable-source",
+  "code": "backend/src/analytics/insights.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "labels the placeholder UNAVAILABLE",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-null-attendance",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "never states an unmeasured attendanceRate",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBe(expected) // Object.is equality Expected: \"Not enough records to assess\" Received: \"Attendance rate is null%\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-null-collection",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "never states an unmeasured collectionRate",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBe(expected) // Object.is equality Expected: \"Not enough records to assess\" Received: \"Fee collection at null%\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-on-track",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "never states an unmeasured avgScore",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBe(expected) // Object.is equality Expected: \"Not enough records to assess\" Received: \"School performance is on track\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-absent-average",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "keeps a finding on a measured figure",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).not.toContain(expected) // indexOf Expected substring: not \"Average score\" Received string:        \"Average score across all subjects is null%. Consider extra support for struggling students.\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "data-attendance",
+  "code": "backend/src/analytics/insights-tenant-data.helper.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "reads rates with no records behind them",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "data-average",
+  "code": "backend/src/analytics/insights-tenant-data.helper.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "reads rates with no records behind them",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "data-collection",
+  "code": "backend/src/analytics/insights-tenant-data.helper.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "reads rates with no records behind them",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "release-refusal",
+  "code": "backend/src/common/guards/release-admission.guard.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "in a release runtime",
+  "killed": true,
+  "red": "4 failed: Error: expect(received).toThrow(expected) Expected constructor: ServiceUnavailableException Received function did not throw",
+  "green": "4 passed, 0 failed (restored)"
+ }
+]

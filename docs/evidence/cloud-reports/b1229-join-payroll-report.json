@@ -1,0 +1,122 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/payroll-grant-binding-20261223 at 7ec60043b9, with origin/dev merged twice (663dc5a435, then 76dd5762a5 when it moved). One conflict, features/feature-30-principal-capabilities.md: the same FR-072a/b section sat in two places; one copy kept.",
+  "head_before_report": "3f33f9155a",
+  "verifier_report_read": "origin/feature/cloud-verify-payroll-grant-binding-20261222: ACCEPT, findings empty; open ledger items and follow-ups below.",
+  "items": {
+    "40 payroll": {
+      "1_real_route_test": "holds (payroll-grant-binding.spec.ts, real StaffModule and capability guard)",
+      "2_stored_holder_admitted": "holds for the grant; step-up reader, limit counter, database and sign-in guard are replaced in the test",
+      "3_bp_capability_ids": "does not hold: no screen changed; GET /me/capabilities emits the named payroll.* ids on a non-restricted runtime only, no BP-* id",
+      "4_stored_record_by_product_chain": "holds by reading (POST /access/role-grants, then POST /access/schools/{school}/capabilities); tests seed rows of that shape",
+      "5_way_in": "does not hold",
+      "6_record_producible_through_product": "does not hold: no portal screen creates a run or grants a capability"
+    },
+    "40 work leave": {
+      "1_real_route_test": "holds for payroll.input.admit and employment.clock.manual (real WorkLeaveModule; release admission guard of AppModule not booted)",
+      "2_stored_holder_admitted": "holds; database, audit writer and sign-in guard are replaced",
+      "3_bp_capability_ids": "not applicable: no screen",
+      "4_stored_record_by_product_chain": "holds by reading for the catalogued ids only",
+      "5_way_in": "does not hold: no screen",
+      "6_record_producible_through_product": "does not hold: no screen; the external fact ports are unconfigured; the /staff/leave routes stay contained as HR prototypes"
+    },
+    "J167": {
+      "1_real_route_test": "holds (bank export and retrieval over HTTP by a stored payroll.export holder)",
+      "2_stored_holder_admitted": "holds, same replacements as item 40 payroll",
+      "3_bp_capability_ids": "does not hold, as item 40 payroll",
+      "4_stored_record_by_product_chain": "holds by reading",
+      "5_way_in": "does not hold",
+      "6_record_producible_through_product": "does not hold"
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "work leave holder admitted by stored grant",
+      "clause": "D43-GRANTS",
+      "test": "backend/src/staff/work-leave/work-leave-grant-binding.spec.ts (8 tests)",
+      "red": "Expected \"WORK_LEAVE.COHORT.NOT_FROZEN\" Received \"WORK_LEAVE.CAPABILITY.NOT_GRANTED\"; step-up and clock.manual admitting cases red too",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/staff/work-leave/work-leave-stored-grants.ts; work-leave.module.ts; work-leave-access.helper.ts"
+    },
+    {
+      "criterion": "payslip account comes from the staff record (verifier ledger 7b)",
+      "clause": "D29-SELF-ID",
+      "test": "payroll-no-payee-account.spec.ts [D29-SELF-ID]",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/staff/payroll/payroll-staff-scope.helper.ts"
+    },
+    {
+      "criterion": "no correction approval after the run approval ended (verifier follow-up)",
+      "clause": "D29-CORRECTION-APPROVED",
+      "test": "payroll-own-work.spec.ts [D29-CORRECTION-APPROVED]",
+      "red": "1 failed, 3 passed",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/staff/payroll/payroll-correction.service.ts"
+    },
+    {
+      "criterion": "payroll routes opened by stored grants",
+      "clause": "D29-GRANTS",
+      "test": "payroll-grant-binding.spec.ts",
+      "red": "built on the source branch; not re-proven red",
+      "green": "Tests: 47 passed, 47 total",
+      "code": "backend/src/staff/payroll/payroll-stored-grants.ts"
+    },
+    {
+      "criterion": "J167 bank file over the real route",
+      "clause": "D29-NOPAYEE-001",
+      "test": "payroll-grant-binding.spec.ts [J167]",
+      "red": "none: proof of existing behaviour, passed on first run",
+      "green": "Tests: 47 passed, 47 total",
+      "code": "backend/src/staff/payroll.export.controller.ts"
+    }
+  ],
+  "last_lines": {
+    "spec_tests": "grant-binding 47/47; work-leave-grant-binding 8/8; fr-012 7/7; run-persist.cov 11/11; capabilities 6/6; guard.admit 2/2; own-work 4/4; stored-approver 12/12; FR-009a 11/11; no-payee-account 8/8; payee-injection 40/40; correction.cov 6/6; FR-011 9/9; leave.controller 16/16",
+    "tsc": "exit 0",
+    "eslint": "exit 0 (changed backend files, before the last dev merge)",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "unbounded-queries": "PASS: 8414 backend files, 1740 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors",
+    "[36]": "PASS: 671 Flutter test files — 0 orphans (last line of the script)",
+    "[43]": "PASS",
+    "[44]": "PASS (both scripts)"
+  },
+  "extra_runs": "Beyond the owner order, specs importing the changed payroll and work-leave code were also run once, one file each, after a shared fixture and the grant port changed; that found the three older specs updated here.",
+  "migrations": [],
+  "changed_assertions": [
+    "fr-012 GBFIX-F7: work-leave provider DENY_ALL_WORK_LEAVE_GRANTS -> StoredWorkLeaveGrantSource; test id GBFIX-F7-deny-all-providers -> GBFIX-F7-stored-providers.",
+    "FR-011.leave-policy and leave.controller specs: scopeFor expected 3 arguments -> the same 3 plus false (second factor).",
+    "payroll-correction.service.cov: run fixture gains a current approval; assertions unchanged.",
+    "payroll-test-fixture: seeded staff 1 and 2 now carry user_id."
+  ],
+  "join_steps": [
+    "Way in (point 5): a menu entry for /staff/payroll needs an operation id the portal projection can admit. That is a catalogue and release decision (navOperationBindings.ts plus a registered requirement on the catalogue row); not done here.",
+    "Points 5 and 6: a portal screen that grants a school capability, and one that freezes a payroll run."
+  ],
+  "owner_questions": [
+    "Ledger 7a (HIGH before any live payroll): backend/src/staff/payroll/payroll-run.service.ts takes rule sets and pay figures from the run request. Who authors and approves a server-held rule set, and what the approver reads before approving, are money rules. Default: not built; payroll stays fenced by PAYROLL_ENABLED and the release restriction. Keep it off until closed.",
+    "Ten work-leave capabilities are not in the school catalogue and so have no holder: employment.terms.read, clock.qr, clock.card, clock.location, clock.biometric, capture.read, time.read, leave.policy.publish, leave.emergency.record, assessment.criteria.publish. Default: left refused."
+  ],
+  "missing_bindings": [
+    "payroll.payslip.read-own",
+    "payroll.aggregate.read",
+    "the ten work-leave ids above"
+  ],
+  "commits": [
+    "2fb2aea919 merge dev",
+    "6e42419ef2 spec",
+    "84b19f4b9e tests",
+    "7ef36e58f7 code",
+    "9882cb8c92 older specs",
+    "1f0ef4948e J167 route test",
+    "3f33f9155a merge dev"
+  ],
+  "not_done": [
+    "Verdict PARTIAL: points 3, 5 and 6 are open for every item.",
+    "Portal step-up: SECURITY.STEP_UP.REQUIRED is not in apps/portal/src/lib/api/step-up-signal.ts. Not changed: not checked that the portal dialog yields a second factor.",
+    "Verifier follow-ups not taken: grant re-read inside the writing transaction; per-school payroll intent keys (needs a migration).",
+    "Pre-existing on dev, not this piece: src/common/fr-020-no-direct-secret-env.spec.ts fails 1 of 8 on a DATABASE_URL read in university/university-vc-stats-school-scope.repo-contract.test.ts.",
+    "No independent verifier on the new money and permission code; no Docker, PostgreSQL or full suite."
+  ]
+}

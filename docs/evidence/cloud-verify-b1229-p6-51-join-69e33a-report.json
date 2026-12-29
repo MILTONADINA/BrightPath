@@ -1,0 +1,62 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The join and the sign-in, permission and step-up changes it brought in. P6 51 is NOT finished (see sec_ids_open in the join report) and this verdict does not change that.",
+  "date": "2026-12-29",
+  "head": "69e33a0a2d369b68a86bb4fe093aea9f6e8ad662",
+  "dev": "Joined dev was bbd700918d. dev is 9139bb620b at this check; it was not joined or judged (brief pins the head).",
+  "criteria": [
+    "HOLDS - repaired verdict (docs/evidence/cloud-verify-b1229-p6-51-1fe4f6-report.json on its branch): it has findings [] and verdict ACCEPT, so no finding was open. The SEC-028, SEC-105 and SEC-120 files are byte-identical from 1fe4f6ac85 to HEAD; its ACCEPT is carried and their three specs pass again.",
+    "HOLDS - merges: 2295eda8f6, b5ad455845 and 58fc1c0ceb. Re-running git merge-tree on their parents conflicts only in backend/operation-catalogue.json and docs/evidence/cloud-item-p6-51-report.json, so product_files_that_conflicted [] is true. git diff bbd700918d..HEAD holds only the two pieces and their reports. 58fc1c0ceb..HEAD adds only docs/evidence/cloud-reports/b1229-join-p6-51-report.json.",
+    "HOLDS - catalogue: generate-operation-catalogue.mjs --check passes (count 3345). The institution-model and academic guard rows that differ from bbd700918d are a catalogue that was stale on that dev head; the join's regeneration matches the sources, which the join did not change.",
+    "HOLDS - SEC-135 (backend/src/notifications/report-card-email.controller.ts:50-52; backend/src/notifications/report-card-email.module.ts:19-24; backend/src/communication/communication-approvals.controller.ts:65-67 and 81-83): the capability guard is added after SupabaseGuard and RolesGuard; no guard or role list is removed. CommCapabilityRouteGuard (backend/src/communication/comm-send-permission.guard.ts:325-356) takes tenant and actor from the session, never the body, and refuses when no capability is named. The bound source is DenyAllCommCapabilityGrants in both modules (communication.module.ts:144), as on the other send routes. Strictly tighter than dev.",
+    "HOLDS - SEC-126 (backend/src/release-authority/release-authority-control.service.ts:160-173): a digest intent id binds the same key and evidence as before; any other accepted id binds sha256(id) for both. Platform operator, MFA step-up, channel, CSRF, rate limit and single-use consume are unchanged (release-authority-control-auth.helper.ts:56-74); the store still filters by target and principal (release-authority-store.service.ts:41-72). It admits a lookup that was refused before, which is the intent. The elevation request accepts the derived key because it has the digest shape.",
+    "HOLDS - SEC-132 part (backend/src/common/rich-content-allowlist.helper.ts): scheme removal matches a superset of what dev matched, runs a bounded number of passes, cuts at the first scheme left after the cap, and runs again after tag and bracket handling. No database constraint pins the version (supabase/migrations/20261110124056_conversation_message_versions.sql:25 requires only >= 1).",
+    "HOLDS - tenant and school boundary: no query predicate, migration, RLS, money code, role or capability list changes in the joined piece. Route changes are three added guards.",
+    "NOT APPLICABLE / NOT HELD - admitting case over the real route with access_grants only: there is none. The SEC-135 routes admit nobody, and SEC-126 is an operator-session route, not an access_grants route. No spec is offered as an admitting case. The guard specs that admit use an in-memory source (backend/src/communication/comm-seeded-grants.spec-helper.ts) and communication-approvals.controller.spec.ts overrides RolesGuard and calls the controller directly; neither proves a stored holder.",
+    "HOLDS - join report: sec_ids_closed match the code and passing specs (SEC-135 send steps only); behaviour_changes is true for the three routes (incomplete on portal callers, see follow_ups); head 58fc1c0ceb and the other_conflicts entries are correct.",
+    "HOLDS - join report checks: all 12 spec files, backend tsc, openapi freshness, [36], [43], [44], unbounded_queries and god_files reproduced on 69e33a0a2d with the reported counts ([43] scanned 8734 files here, 8708 is the earlier piece's figure).",
+    "SIX POINTS - SEC-028: 1 not held (probe controller); 2-6 no admitted holder or screen. SEC-105, SEC-120: 1 not held (no HTTP test); 2-6 no admitted holder or screen. SEC-126: 1 not held (service level, mocked authority); 2 not shown by this diff; 3 and 5 no screen; 4 and 6 not shown. SEC-132: 1 not held for the new scheme cases (helper level); 2-6 not applicable. SEC-135: 1 not held (guard and metadata level); 2, 4, 6 not held (no grant source); 3, 5 no new screen."
+  ],
+  "findings": [],
+  "missing_bindings": [
+    "SEC-135: communication.message.send and communication.broadcast.send have no stored grant source (OWNER-GRANT-001), although the shared grant reader b729ca2410 is in this head. Neither report lists this under missing_bindings."
+  ],
+  "changed_assertions": [
+    "messages-sanitized-send.spec.ts, conversation-message-history.spec.ts, fr-025-stored-rich-content.spec.ts: sanitizer version 2 to 3.",
+    "adr007-control-plane.spec.ts, lookup principal case: session idempotency_key 'intent' to sha256Digest('intent'); two cases added.",
+    "communication-approvals.controller.spec.ts and communication-pagination.integration.spec.ts: seeded capability providers added. fr-024-send-step-capability.census.spec.ts: two controllers added."
+  ],
+  "checks": {
+    "global-guard-error-codes.SEC-028.http.spec.ts": "Tests:       4 passed, 4 total",
+    "ceremony-source-global-ceilings.SEC-105.spec.ts": "Tests:       2 passed, 2 total",
+    "login-ceiling-lift.SEC-120.spec.ts": "Tests:       7 passed, 7 total",
+    "G3.6.rich-text-property.spec.ts": "Tests:       15 passed, 15 total",
+    "fr-024-outside-census-send-steps.spec.ts": "Tests:       10 passed, 10 total",
+    "fr-024-send-step-capability.census.spec.ts": "Tests:       4 passed, 4 total",
+    "report-card-email.controller.spec.ts": "Tests:       2 passed, 2 total",
+    "adr007-control-plane.spec.ts": "Tests:       30 passed, 30 total",
+    "messages-sanitized-send.spec.ts": "Tests:       6 passed, 6 total",
+    "conversation-message-history.spec.ts": "Tests:       6 passed, 6 total",
+    "fr-025-stored-rich-content.spec.ts": "Tests:       6 passed, 6 total",
+    "communication-approvals.controller.spec.ts": "Tests:       6 passed, 6 total",
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "[36]": "PASS: 672 Flutter test files - 0 orphans",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8734 files; PASS",
+    "[44]": "check-behavioural-proofs: PASS; check-cross-surface-source-proofs: PASS",
+    "unbounded_queries": "PASS: 8436 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8311 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "Portal: besides the report card call, the approval request and review calls (apps/portal/src/hooks/useCommunicationTemplates.ts:74 and :101; ApprovalQueue is mounted in pages/CommunicationHub.tsx) now receive a refusal for every caller. The join report names only the report card route. These screens should show the standard not-available copy.",
+    "SEC-132: message history rows stored under sanitizer version 2 are returned as stored (backend/src/messages/conversation-message-versions.service.ts:75-83) and are not re-sanitized. Changing stored rows is an owner decision.",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md was edited by the joined branch (one sentence, no new clause id). Invariant specs are normally a join step; confirm it is wanted.",
+    "At the next join with dev (9139bb620b): git merge-tree reports one conflict, backend/operation-catalogue.json; regenerate it. dev changed backend/src/auth/roles.guard.ts after this join.",
+    "The follow-ups of the earlier verdict on SEC-120 and SEC-105 still stand."
+  ],
+  "not_done": [
+    "No mutation or probe (owner order), so the red lines of both builder reports are not re-observed.",
+    "communication-pagination.integration.spec.ts was not run (integration suite). No Docker, identity provider, browser or database-backed run; the SEC-126 step-up was judged by reading, not over HTTP.",
+    "Nothing was judged against dev 9139bb620b beyond the merge-tree line above. Other suites and gate sections were not run."
+  ]
+}

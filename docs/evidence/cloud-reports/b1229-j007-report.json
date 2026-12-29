@@ -37,7 +37,7 @@
    "test": "docs/evidence/unbuilt-product-audit-20261221/test_stores.py SameBytes",
    "red": "AssertionError: 3 != 1; Ran 1 test; FAILED (failures=1)",
    "green": "Ran 33 tests; OK",
-   "code": "docs/evidence/unbuilt-product-audit-20261221/picked_reader.py:30"
+   "code": "docs/evidence/unbuilt-product-audit-20261221/picked_reader.py:24"
   },
   {
    "criterion": "V-1 to V-3: saved snapshots equal a fresh census of this tree and every route citation resolves",

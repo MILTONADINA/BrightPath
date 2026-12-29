@@ -26,7 +26,8 @@ export async function listFeePolicyPage(
     ...(query.status ? { status: query.status } : {}),
     ...feePolicyReadScopeWhere(scope),
   };
-  const [rows, total] = await prisma.$transaction([
+  // Not `$transaction([...])`: a cursor lookup precedes the page read.
+  const [rows, total] = await Promise.all([
     prisma.fee_policy_versions.findMany({
       where,
       take: limit + 1,

@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -17,6 +18,7 @@ export const COMMIT_MARK_STATUSES = ['PRESENT', 'ABSENT', 'EXCUSED'] as const;
 /** One deliberate mark for one roster learner. */
 export class CommitMarkDto {
   @ApiProperty({ format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   learner_id!: string;
 
@@ -51,6 +53,7 @@ export class CommitConfiguredSessionDto {
     format: 'uuid',
     description: 'policy_version_id the session was opened against',
   })
+  @CanonicalUuid()
   @IsUUID()
   policy_version_id!: string;
 

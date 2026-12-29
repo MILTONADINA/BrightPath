@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -34,6 +35,7 @@ export class TertiaryProgressionDecisionDto extends TertiaryIntentDto {
     description: 'Learner principal, for the conflict check',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   learner_user_id?: string;
 
@@ -93,6 +95,7 @@ export class TertiaryDeferralDecisionDto extends TertiaryIntentDto {
     description: 'Learner principal, for the conflict check',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   learner_user_id?: string;
 

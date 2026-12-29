@@ -3,10 +3,10 @@
     "fields": 485,
     "decimal": 199,
     "date": 286,
-    "mappedFields": 34,
-    "mappings": 37,
-    "unmapped": 451,
-    "handlersWithResponseDto": 852
+    "mappedFields": 35,
+    "mappings": 38,
+    "unmapped": 450,
+    "handlersWithResponseDto": 854
   },
   "mapped": [
     {
@@ -143,6 +143,16 @@
       "dtoFile": "backend/src/disciplinary/dto/conduct-case-list.dto.ts",
       "projected": false,
       "handler": "backend/src/disciplinary/conduct/conduct-fair-process-read.controller.ts:44"
+    },
+    {
+      "model": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "dto": "EnrolmentExitView",
+      "property": "ended_on",
+      "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
     },
     {
       "model": "enrolment_memberships",
@@ -618,56 +628,56 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:74"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:74"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:74"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:74"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:74"
     },
     {
       "model": "asset_acquisitions",
@@ -751,7 +761,7 @@
       "table": "asset_scan_intents",
       "field": "quantity",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:134"
+      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:136"
     },
     {
       "model": "assets",
@@ -800,7 +810,7 @@
       "table": "assignment_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/assignments/journey/lms-assignment-lateness-facts.helper.ts:69"
+      "serializer": "backend/src/assignments/journey/lms-assignment-lateness-facts.helper.ts:70"
     },
     {
       "model": "attachment_logbooks",
@@ -1265,13 +1275,6 @@
       "serializer": "backend/src/staff/employment-appeal.helper.ts:106"
     },
     {
-      "model": "enrolment_membership_ends",
-      "table": "enrolment_membership_ends",
-      "field": "ended_on",
-      "kind": "Date",
-      "serializer": "backend/src/enrolment-read/membership-exit.helper.ts:110"
-    },
-    {
       "model": "exam_sessions",
       "table": "exam_sessions",
       "field": "end_date",
@@ -1381,21 +1384,21 @@
       "table": "finance_writeoffs",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:101"
     },
     {
       "model": "finance_writeoffs",
       "table": "finance_writeoffs",
       "field": "basis_amount_paid",
       "kind": "Decimal",
-      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:101"
     },
     {
       "model": "finance_writeoffs",
       "table": "finance_writeoffs",
       "field": "basis_total_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:101"
     },
     {
       "model": "fuel_logs",
@@ -2319,7 +2322,7 @@
       "table": "payments",
       "field": "payment_date",
       "kind": "Date",
-      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:73"
+      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:74"
     },
     {
       "model": "payroll_calculations",
@@ -2697,14 +2700,14 @@
       "table": "recruitment_requisitions",
       "field": "compensation_max",
       "kind": "Decimal",
-      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:78"
+      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:79"
     },
     {
       "model": "recruitment_requisitions",
       "table": "recruitment_requisitions",
       "field": "compensation_min",
       "kind": "Decimal",
-      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:78"
+      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:79"
     },
     {
       "model": "refunds",

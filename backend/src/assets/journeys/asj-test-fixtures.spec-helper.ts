@@ -22,6 +22,7 @@ const MODELS = [
   'assets',
   'staff',
   'profiles',
+  'organizations',
   'user_roles',
   'audit_logs',
   'asset_categories',
@@ -92,6 +93,10 @@ export function makeFakePrisma(): FakePrisma {
     Promise.resolve(cb(fake)),
   );
   fake.$queryRaw = jest.fn().mockResolvedValue([]);
+  // A person or school named in a body is the caller's own (INV-TENANCY-100);
+  // the refusals are proven in asj-person-target-ids.INV-TENANCY-100.http.spec.ts.
+  fake.profiles.findFirst.mockResolvedValue({ id: 'school-person' });
+  fake.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
   return fake;
 }
 

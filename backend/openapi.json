@@ -248468,6 +248468,14 @@
             "items": {
               "$ref": "#/components/schemas/RecordBoundaryCalendarTermViewDto"
             }
+          },
+          "legacy_terms": {
+            "type": "string",
+            "enum": [
+              "written",
+              "not_written_school_not_standalone"
+            ],
+            "description": "Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms."
           }
         },
         "required": [

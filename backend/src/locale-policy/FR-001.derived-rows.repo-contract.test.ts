@@ -376,6 +376,23 @@ describe('a published subject writes the subject row', () => {
     expect(await subjectRows('HIS')).toEqual([]);
   });
 
+  // PROVISIONAL (BM-143): nothing about a derived row takes effect in the future.
+  it('refuses an archive that ends after today, leaving the subject active', async () => {
+    const art = await publishSubject(school, 'MUS');
+    await expect(
+      subjects.archive(actor(school), art.id, school, {
+        intent_id: randomUUID(),
+        base_version_no: 1,
+        effective_to: '2099-01-01',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'LOCALE.FUTURE_EFFECTIVE_DATE_UNSUPPORTED' },
+    });
+    expect((await subjectRows('MUS')).map((row) => row.is_active)).toEqual([
+      true,
+    ]);
+  });
+
   // PROVISIONAL (BM-143): the inactive row keeps its code, so the refusal says why.
   it('says an archived subject held the code when it is published again', async () => {
     const art = await publishSubject(school, 'ART');

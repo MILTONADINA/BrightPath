@@ -148,6 +148,16 @@ function keypair(dir, name) {
   return { pub: `${path}.pub`, fingerprint };
 }
 
+// Later commits rebound pins in these three packet files, so their working-tree
+// bytes no longer reverse-apply. The fixture's private copy takes the bytes of
+// this dev commit instead; a fixed commit, because a branch name moves again.
+const PACKET_BASE = '4469c7f68e7e79528aec7002eee6d46f61233d5c';
+const REBOUND_SINCE_PACKET = [
+  'scripts/sign-owner-receipt.py',
+  'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md',
+  'docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md',
+];
+
 // The pre-patch, unsigned bytes of this working tree: if the packet is already
 // applied here, the fixture reverses it and restores the draft Status line.
 function fixture() {
@@ -188,6 +198,10 @@ function fixture() {
       const text = readFileSync(path, 'utf8');
       assert.equal(text.includes(formatted) || text.includes(reviewed), true, `${file}: known packet postimage`);
       writeFileSync(path, text.replace(formatted, reviewed));
+    }
+    for (const file of REBOUND_SINCE_PACKET) {
+      writeFileSync(join(repo, file),
+        execFileSync('git', ['show', `${PACKET_BASE}:${file}`], { cwd: root, env, maxBuffer: 2 ** 26 }));
     }
     git('apply', '-R', `${PACKET}/cells.patch`);
   }

@@ -32,7 +32,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
   it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 retains a permitted signed correction exactly as signed', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
-      m.employeeId === 'emp-1'
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? {
             ...m,
             adjustments: [{ id: 'adj-1', amount: '-50.00', currency: 'ZAR' }],
@@ -46,24 +46,29 @@ describe('payroll inputs are validated under sign, currency and conversion polic
 
     const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
     const correction = result.lines.find(
-      (l) => l.sourceRef === 'member:emp-1:adj:adj-1',
+      (l) =>
+        l.sourceRef === 'member:e1111111-1111-4111-8111-111111111111:adj:adj-1',
     );
     expect(correction).toMatchObject({
-      employeeId: 'emp-1',
+      employeeId: 'e1111111-1111-4111-8111-111111111111',
       kind: 'EARNING',
       amount: '-50.00',
       currency: 'ZAR',
     });
     // gross 950.00 less 10% tax (95.00) and a 5.00 deduction = net 850.00.
     expect(
-      result.lines.find((l) => l.employeeId === 'emp-1' && l.kind === 'NET'),
+      result.lines.find(
+        (l) =>
+          l.employeeId === 'e1111111-1111-4111-8111-111111111111' &&
+          l.kind === 'NET',
+      ),
     ).toMatchObject({ amount: '850.00' });
   });
 
   it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses a prohibited negative base with a per-line error and no partial result', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
-      m.employeeId === 'emp-1'
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? { ...m, base: { amount: '-1000.00', currency: 'ZAR' } }
         : m,
     );
@@ -79,7 +84,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
       issues: [
         {
           code: 'payroll.input_invalid',
-          path: 'emp-1.base',
+          path: 'e1111111-1111-4111-8111-111111111111.base',
           reason: 'NEGATIVE_PROHIBITED',
         },
       ],
@@ -93,7 +98,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
   it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses a net that a correction drives below zero', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
-      m.employeeId === 'emp-1'
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? {
             ...m,
             base: { amount: '100.00', currency: 'ZAR' },
@@ -113,7 +118,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
       issues: [
         {
           code: 'payroll.input_invalid',
-          path: 'emp-1.gross',
+          path: 'e1111111-1111-4111-8111-111111111111.gross',
           reason: 'NEGATIVE_PROHIBITED',
         },
       ],
@@ -124,7 +129,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
     // A permitted clawback keeps its sign and value on the line.
     const dto = createRunDto();
     const withClawback = dto.members.map((m) =>
-      m.employeeId === 'emp-1'
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? {
             ...m,
             adjustments: [
@@ -143,20 +148,24 @@ describe('payroll inputs are validated under sign, currency and conversion polic
     );
     expect(
       cleanCalc.result.lines.find(
-        (l) => l.sourceRef === 'member:emp-1:adj:clawback-1',
+        (l) =>
+          l.sourceRef ===
+          'member:e1111111-1111-4111-8111-111111111111:adj:clawback-1',
       ),
     ).toMatchObject({ kind: 'EARNING', amount: '-50.00', currency: 'ZAR' });
     // gross 950.00 - tax 95.00 - deduction 5.00 = net 850.00, exactly as signed.
     expect(
       cleanCalc.result.lines.find(
-        (l) => l.employeeId === 'emp-1' && l.kind === 'NET',
+        (l) =>
+          l.employeeId === 'e1111111-1111-4111-8111-111111111111' &&
+          l.kind === 'NET',
       ),
     ).toMatchObject({ amount: '850.00' });
 
     // A prohibited negative base on another member refuses with one per-line error.
     const other = createRunDto({ start: '2026-12-01', end: '2026-12-31' });
     const withNegative = other.members.map((m) =>
-      m.employeeId === 'emp-2'
+      m.employeeId === 'e2222222-2222-4222-8222-222222222222'
         ? { ...m, base: { amount: '-2000.00', currency: 'ZAR' } }
         : m,
     );
@@ -173,7 +182,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
       issues: [
         {
           code: 'payroll.input_invalid',
-          path: 'emp-2.base',
+          path: 'e2222222-2222-4222-8222-222222222222.base',
           reason: 'NEGATIVE_PROHIBITED',
         },
       ],

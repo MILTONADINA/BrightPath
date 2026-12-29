@@ -253,7 +253,7 @@ describe('Financial API Service', () => {
       mockGet.mockResolvedValue({
         data: {
           data: [validInvoiceRow()],
-          meta: { total: 1, limit: 100, hasMore: false, nextCursor: null, generation: pageGeneration },
+          meta: { total: 1, limit: 100, has_more: false, next_cursor: null, generation: pageGeneration },
         },
       });
       const result = await fetchStudentInvoices('s1');
@@ -299,7 +299,7 @@ describe('Financial API Service', () => {
         .mockResolvedValueOnce({
           data: {
             data: firstPage,
-            meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'invoice-cursor-101', generation: pageGeneration },
+            meta: { total: 101, limit: 100, has_more: true, next_cursor: 'invoice-cursor-101', generation: pageGeneration },
           },
         })
         .mockResolvedValueOnce({
@@ -313,7 +313,7 @@ describe('Financial API Service', () => {
                 balance: '0.00',
               }),
             ],
-            meta: { total: 101, limit: 100, hasMore: false, nextCursor: null, generation: pageGeneration },
+            meta: { total: 101, limit: 100, has_more: false, next_cursor: null, generation: pageGeneration },
           },
         });
 
@@ -342,7 +342,7 @@ describe('Financial API Service', () => {
             amount_paid: '2.00',
             balance: '8.00',
           })],
-          meta: { total: 50, limit: 10, hasMore: true, nextCursor: 'more', generation: pageGeneration },
+          meta: { total: 50, limit: 10, has_more: true, next_cursor: 'more', generation: pageGeneration },
         },
       });
 
@@ -361,7 +361,7 @@ describe('Financial API Service', () => {
 
     it('preserves a verified empty invoice list', async () => {
       mockGet.mockResolvedValue({
-        data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null, generation: pageGeneration } },
+        data: { data: [], meta: { total: 0, limit: 100, has_more: false, next_cursor: null, generation: pageGeneration } },
       });
 
       await expect(fetchInvoices()).resolves.toEqual([]);

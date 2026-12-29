@@ -3,7 +3,14 @@ import 'image_picker_widget_state.dart';
 
 /// Maps every upload failure to a terminal, retryable UI state. In particular,
 /// an ownership/staging exception must not leave the picker stuck uploading.
-PickUploadState pickUploadFailureState(Object error) {
+/// [nothingSaved] is the localised line for a send that left nothing behind.
+PickUploadState pickUploadFailureState(Object error, {String? nothingSaved}) {
+  if (error is FileUploadNotSavedException) {
+    return PickUploadState(
+      status: PickUploadStatus.error,
+      errorMessage: nothingSaved ?? error.message,
+    );
+  }
   if (error is FileUploadOfflineException) {
     return PickUploadState(
       status: PickUploadStatus.queued,

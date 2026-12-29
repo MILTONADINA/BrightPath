@@ -1,0 +1,37 @@
+MEASURED G3.4 operations=176 tables=316
+MEASURED G3.4 domain=academic tables=58
+MEASURED G3.4 domain=finance tables=45
+MEASURED G3.4 domain=identity-platform tables=213
+MEASURED G3.3 catalogue=176 first_half=88 guard_decided=73 not_proven=15 boundary=finance.refund.request
+BOUNDARY finance.reversal.list binding=GET /api/v1/finance/reversals
+BOUNDARY finance.dispute.open binding=POST /api/v1/finance/disputes
+BOUNDARY finance.dispute.resolve binding=POST /api/v1/finance/disputes/:id/resolution
+BOUNDARY finance.refund.request binding=POST /api/v1/finance/refunds
+HISTORICAL_PARTITION 2d5af8ecd9 catalogue=170 first_half=85 boundary=finance.reversal.list
+HISTORICAL_PARTITION f72f82cb42 catalogue=175 first_half=87 boundary=finance.dispute.resolve
+HISTORICAL_PARTITION ed8da46331 catalogue=176 first_half=88 boundary=finance.refund.request
+BOUND_ROW BP-TENANT-RESTRICT-001 platform.tenant.restrict=POST /api/v1/platform/tenants/:tenantId/restrictions; platform.tenant.restriction_lift=POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift
+BOUND_ROW BP-SESSION-CREATE-001 identity.self.roles.read=GET /api/v1/auth/roles; identity.self.password_status.read=GET /api/v1/users/me/password-status
+BOUND_ROW BP-ASSESSMENT-POLICY-001 publication.policy.current.read=GET /api/v1/academic-publication/policy/current
+BOUND_ROW BP-OPS-SIGNAL-001 operations.signal.journey.read=GET /api/v1/ops/signals/:journey
+HISTORICAL 2259dfdf57 operations=157 tables=307
+ADDED_TABLE since=2259dfdf57 table=lab_equipment source=backend/src/auth/permission-check.policy.ts:71 operations=identity.self.roles.read
+ADDED_TABLE since=2259dfdf57 table=lab_maintenance source=backend/src/auth/permission-check.policy.ts:72 operations=identity.self.roles.read
+ADDED_TABLE since=2259dfdf57 table=library_books source=backend/src/auth/permission-check.policy.ts:108 operations=identity.self.roles.read
+ADDED_TABLE since=2259dfdf57 table=library_borrowings source=backend/src/auth/permission-check.policy.ts:109 operations=identity.self.roles.read
+ADDED_TABLE since=2259dfdf57 table=operational_signal_drops source=backend/src/cohort-profiles/ops-signals-read.helper.ts:81 operations=operations.signal.journey.read
+ADDED_TABLE since=2259dfdf57 table=operational_signal_events source=backend/src/cohort-profiles/ops-signals-read.helper.ts:43 operations=operations.signal.journey.read
+ADDED_TABLE since=2259dfdf57 table=signal_inventories source=backend/src/cohort-profiles/ops-signals.service.ts:48 operations=operations.signal.journey.read
+ADDED_TABLE since=2259dfdf57 table=stock_reservations source=backend/src/assets/asset-stock-balance.helper.ts:34 operations=asset.stock.lot.quarantine_expired
+ADDED_TABLE since=2259dfdf57 table=user_invitations_v2 source=backend/src/users/users-create-identity.helper.ts:38 operations=identity.self.password_status.read
+ADDED_OPERATIONS since=2259dfdf57 publication.policy.current.read,enrolment.prerequisite-policy.draft,enrolment.prerequisite-policy.publish,enrolment.prerequisite.authorize,attendance.policy.list,attendance.policy.current,attendance.commit.read,attendance.session.list,attendance.session.read,attendance.session.roster,publication.grade.draft.save,publication.grade.decide,publication.grade.publish,asset.stock.lot.quarantine_expired,identity.self.roles.read,identity.self.password_status.read,platform.tenant.restrict,platform.tenant.restriction_lift,operations.signal.journey.read
+HISTORICAL 86ec3c0dc9 operations=158 tables=308
+ADDED_TABLE since=86ec3c0dc9 table=lab_equipment source=backend/src/auth/permission-check.policy.ts:71 operations=identity.self.roles.read
+ADDED_TABLE since=86ec3c0dc9 table=lab_maintenance source=backend/src/auth/permission-check.policy.ts:72 operations=identity.self.roles.read
+ADDED_TABLE since=86ec3c0dc9 table=library_books source=backend/src/auth/permission-check.policy.ts:108 operations=identity.self.roles.read
+ADDED_TABLE since=86ec3c0dc9 table=library_borrowings source=backend/src/auth/permission-check.policy.ts:109 operations=identity.self.roles.read
+ADDED_TABLE since=86ec3c0dc9 table=operational_signal_drops source=backend/src/cohort-profiles/ops-signals-read.helper.ts:81 operations=operations.signal.journey.read
+ADDED_TABLE since=86ec3c0dc9 table=operational_signal_events source=backend/src/cohort-profiles/ops-signals-read.helper.ts:43 operations=operations.signal.journey.read
+ADDED_TABLE since=86ec3c0dc9 table=signal_inventories source=backend/src/cohort-profiles/ops-signals.service.ts:48 operations=operations.signal.journey.read
+ADDED_TABLE since=86ec3c0dc9 table=user_invitations_v2 source=backend/src/users/users-create-identity.helper.ts:38 operations=identity.self.password_status.read
+ADDED_OPERATIONS since=86ec3c0dc9 publication.policy.current.read,enrolment.prerequisite-policy.draft,enrolment.prerequisite-policy.publish,enrolment.prerequisite.authorize,attendance.policy.list,attendance.policy.current,attendance.commit.read,attendance.session.list,attendance.session.read,attendance.session.roster,publication.grade.draft.save,publication.grade.decide,publication.grade.publish,identity.self.roles.read,identity.self.password_status.read,platform.tenant.restrict,platform.tenant.restriction_lift,operations.signal.journey.read

@@ -101,8 +101,15 @@ describe('EnrollmentsController', () => {
 
   // Feature 14: the withdrawal exit service behind EnrolmentExitController.
   const exits = { withdraw: jest.fn(), read: jest.fn() };
+  let enrollments: Record<string, jest.Mock>;
 
   beforeEach(async () => {
+    // One double per service method, so the refusal list cannot fall behind.
+    enrollments = Object.fromEntries(
+      Object.getOwnPropertyNames(EnrollmentsService.prototype)
+        .filter((name) => name !== 'constructor')
+        .map((name) => [name, jest.fn()]),
+    );
     exits.withdraw.mockReset();
     exits.read.mockReset();
     const module: TestingModule = await Test.createTestingModule({
@@ -119,7 +126,7 @@ describe('EnrollmentsController', () => {
       providers: [
         // EnrolmentExitReadGuard (INV-AUTHZ-046, #688) injects PrismaService; the guard is not exercised here.
         { provide: PrismaService, useValue: {} },
-        { provide: EnrollmentsService, useValue: {} },
+        { provide: EnrollmentsService, useValue: enrollments },
         { provide: EnrolmentExitService, useValue: exits },
       ],
     })
@@ -1205,7 +1212,9 @@ describe('EnrollmentsController', () => {
     refusal: new (...args: never[]) => Error = ForbiddenException,
   ): Promise<void> {
     await expect((async () => invoke())()).rejects.toThrow(refusal);
-    for (const fn of Object.values(exits)) {
+    // A list without the service these handlers call could not fail for them.
+    expect(Object.keys(enrollments).length).toBeGreaterThan(0);
+    for (const fn of [...Object.values(exits), ...Object.values(enrollments)]) {
       expect(fn).not.toHaveBeenCalled();
     }
   }

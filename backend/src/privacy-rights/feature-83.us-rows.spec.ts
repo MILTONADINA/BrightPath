@@ -632,6 +632,7 @@ describe('feature 83 user-story rows', () => {
     case_type: 'ACCESS',
     version: 1,
     organization_id: null,
+    subject_ref: SUBJECT,
     decision: null,
   };
   function txMock(caseRow: Record<string, unknown> | null) {
@@ -654,10 +655,17 @@ describe('feature 83 user-story rows', () => {
           propagation: a.data.propagation,
         })),
       },
-      students: { findFirst: jest.fn().mockResolvedValue(null) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       public_users: { findFirst: jest.fn().mockResolvedValue(null) },
       user_roles: { findFirst: jest.fn().mockResolvedValue(null) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      privacy_legal_holds: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn(
+        async (fn: (t: unknown) => unknown): Promise<unknown> => fn(tx),
+      ),
     };
     const prisma = {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),

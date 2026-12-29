@@ -1,13 +1,14 @@
 import type { PrismaService } from '../../prisma/prisma.service';
-import { resolveOutboxBody } from './comm-dispatch-effect-authority.helper';
+import {
+  isOutboxRowRestricted,
+  resolveOutboxBody,
+} from './comm-dispatch-effect-authority.helper';
+import { budgetAdmitsRow } from './comm-outbox-reserve.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { findBlockedRecipientIds } from '../user-block-rules.helper';
 import { findCurrentPreference } from '../comm-preference-rules.helper';
 import { dropExplicitSmsOptOuts } from '../sms/sms-consent.helper';
-import {
-  evaluateSmsBudget,
-  findActiveSmsBudget,
-} from '../sms/sms-budget.helper';
+import { findActiveSmsBudget } from '../sms/sms-budget.helper';
 import {
   createSmsDispatchContext,
   reserveSmsDispatch,
@@ -22,10 +23,7 @@ import {
   SUPPRESS_RECIPIENT,
   SUPPRESS_RELATIONSHIP,
 } from './comm-outbox-rules.helper';
-import {
-  isMessageRestricted,
-  SUPPRESS_MODERATION_RESTRICTED,
-} from '../moderation/comm-moderation-restriction-enforce.helper';
+import { SUPPRESS_MODERATION_RESTRICTED } from '../moderation/comm-moderation-restriction-enforce.helper';
 import {
   checkQuietHours,
   QUIET_HOURS_DEFERRED,
@@ -45,6 +43,8 @@ export interface ClaimedOutboxRow {
   message_id?: string | null;
   /** FR-023: the recipient operation this row's outcome is written back to. */
   recipient_operation_id?: string | null;
+  /** FR-023: the budget version this row's segments were reserved under. */
+  budget_version?: number;
 }
 
 /**
@@ -82,10 +82,11 @@ type RecheckClient = Pick<
  * is still an opted-in guardian, no explicit opt-out applies, the sender and recipient
  * do not block each other (per recipient: only this recipient is suppressed), a budget
  * still covers now and still admits the message, and the plan entitlement still admits
- * one send, and the row's message (when it carries one) is under no moderation
- * restriction in force (FR-010). Quiet hours (FR-026 AC-006) are evaluated in the
- * school time zone before the budget and entitlement gates. The first failing gate names the suppression
- * reason; no gate is skipped. Every retry (a requeued lease, a quiet-hours deferral)
+ * one send, and no moderation restriction in force withholds the row's message (when
+ * it carries one) or bars its sender from that conversation (FR-010). Quiet hours
+ * (FR-026 AC-006) are evaluated in the school time zone before the budget and
+ * entitlement gates. The first failing gate names the suppression reason; no gate is
+ * skipped. Every retry (a requeued lease, a quiet-hours deferral)
  * reaches the effect only through this function, so a retry effect is never sent on
  * a stale decision.
  */
@@ -95,12 +96,9 @@ export async function recheckOutboxRow(
   now: Date,
 ): Promise<OutboxRecheck> {
   const tenantId = row.tenant_id;
-  // FR-010/FR-023: a message under a message-scope restriction in force is never
-  // delivered; an undecidable restriction lookup suppresses too (fail closed).
-  if (
-    row.message_id &&
-    (await isMessageRestricted(prisma, tenantId, row.message_id, now))
-  ) {
+  // FR-010/FR-023: a restriction in force is never delivered past; an undecidable
+  // restriction lookup suppresses too (fail closed).
+  if (await isOutboxRowRestricted(prisma, row, now)) {
     return { ok: false, reason: SUPPRESS_MODERATION_RESTRICTED };
   }
   const body = await resolveOutboxBody(prisma, row);
@@ -184,7 +182,10 @@ export async function recheckOutboxRow(
   }
 
   const policy = await findActiveSmsBudget(prisma, tenantId, now);
-  if (!policy || evaluateSmsBudget(policy, body, 0, 0)) {
+  if (
+    !policy ||
+    !(await budgetAdmitsRow(prisma, tenantId, policy, row, body))
+  ) {
     return { ok: false, reason: SUPPRESS_BUDGET };
   }
 

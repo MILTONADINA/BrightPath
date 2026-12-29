@@ -414,6 +414,20 @@ describe('StaffController', () => {
         TENANT,
       );
     });
+
+    // The input dev passed: an explicit null, not an absent key.
+    it('getAssignments with null sub and null tenant_id', async () => {
+      await expectRefusal(
+        roots(),
+        () =>
+          assignmentsController.getAssignments(
+            's1',
+            fixture({ user: { sub: null, tenant_id: null } }),
+          ),
+        ForbiddenException,
+        TENANT,
+      );
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

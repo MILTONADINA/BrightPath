@@ -1,3 +1,5 @@
+import { requireTenantId } from '../common/require-tenant-id';
+
 /**
  * Per-table column allowlists for backup restore (mass-assignment defence).
  *
@@ -73,6 +75,7 @@ export function buildRestoreRow(
   raw: Record<string, unknown>,
   tenantId: string,
 ): Record<string, unknown> {
+  requireTenantId(tenantId);
   const allowed = RESTORE_COLUMN_ALLOWLIST[table] ?? [];
   const row: Record<string, unknown> = {};
   for (const col of allowed) {

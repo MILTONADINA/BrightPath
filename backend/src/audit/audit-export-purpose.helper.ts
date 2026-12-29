@@ -1,9 +1,16 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
+  auditManifestIntact,
   isUsableExceptionalGrant,
   type AuditDisclosurePrincipal,
+  type AuditExportManifest,
+  type AuditVerification,
 } from '../common/graph-security-audit-policy-helper';
+import type { AuditCheckpointSigner } from './audit-checkpoint.port';
+import type { AuditIntegrityAlertService } from './audit-integrity-alert.service';
 import {
   auditDisclosureDenied,
   writeAuditDisclosureReceipt,
@@ -57,6 +64,74 @@ async function denialReason(
   return isUsableExceptionalGrant(grant, principal, actor.tenantId, new Date())
     ? null
     : 'AUTHORITY_GRANT_UNUSABLE';
+}
+
+interface SnapshotIdentity {
+  id: string;
+  tenant_id: string;
+  organization_id: string | null;
+  window_start: Date;
+  window_end: Date;
+  first_sequence: bigint | null;
+  upper_sequence: bigint;
+}
+
+/** The request may spell a uuid in upper case; the column reads back in lower. */
+const sameId = (signed: string | null, stored: string | null) =>
+  signed?.toLowerCase() === stored?.toLowerCase();
+
+/**
+ * The stream takes its school and window from the row, so the row must still
+ * say what the signed manifest says.
+ */
+function manifestNamesSnapshot(
+  manifest: AuditExportManifest,
+  snapshot: SnapshotIdentity,
+): boolean {
+  return (
+    manifest.snapshot_id === snapshot.id &&
+    sameId(manifest.tenant_id, snapshot.tenant_id) &&
+    sameId(manifest.organization_id, snapshot.organization_id) &&
+    manifest.window_start === snapshot.window_start.toISOString() &&
+    manifest.window_end === snapshot.window_end.toISOString()
+  );
+}
+
+/**
+ * FR-005 retrieval revalidation before any byte or DOWNLOAD receipt: the
+ * stated purpose first, then the artifact identity. A manifest that no longer
+ * matches its digest, signature or snapshot row is a typed integrity failure,
+ * recorded and alerted; the range comes from the row, not the manifest.
+ */
+export async function revalidateExportRetrieval(
+  prisma: PrismaService,
+  signer: AuditCheckpointSigner,
+  alerts: AuditIntegrityAlertService,
+  actor: AuditExportActor,
+  snapshot: SnapshotIdentity & { purpose: string },
+  manifest: AuditExportManifest,
+): Promise<void> {
+  await revalidateExportPurpose(prisma, actor, snapshot, manifest.purpose);
+  const intact = auditManifestIntact(manifest, (payload, signature) =>
+    signer.verify(payload, signature),
+  );
+  if (intact && manifestNamesSnapshot(manifest, snapshot)) return;
+  const broken: AuditVerification = {
+    status: 'BROKEN',
+    break_class: 'MANIFEST_MISMATCH',
+    sequence: null,
+    index: null,
+  };
+  await alerts.recordBreak(actor.tenantId, 'EXPORT', broken, {
+    first_sequence:
+      snapshot.first_sequence === null ? null : Number(snapshot.first_sequence),
+    last_sequence: Number(snapshot.upper_sequence),
+  });
+  throw new DomainException(
+    ErrorCode.AUDIT_INTEGRITY_BREAK,
+    'Audit integrity check failed',
+    { sequence: broken.sequence, class: broken.break_class },
+  );
 }
 
 /** Throws the identity-opaque denial unless the stated purpose is still authorized. */

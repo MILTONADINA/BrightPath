@@ -9,6 +9,7 @@
 // ignore_for_file: unused_element, unused_import
 import 'package:brightpath_mobile_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_mobile_api/src/model/committed_actor_dto.dart';
 
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -18,6 +19,7 @@ part 'committed_session_view_dto.g.dart';
 /// CommittedSessionViewDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [commitId]
 /// * [sessionId]
 /// * [intentId]
@@ -27,10 +29,15 @@ part 'committed_session_view_dto.g.dart';
 /// * [entryCount]
 /// * [status]
 /// * [committedAt]
+/// * [committedBy]
 /// * [marks]
 @BuiltValue()
 abstract class CommittedSessionViewDto
     implements Built<CommittedSessionViewDto, CommittedSessionViewDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  CommittedSessionViewDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'commit_id')
   String get commitId;
 
@@ -58,6 +65,9 @@ abstract class CommittedSessionViewDto
 
   @BuiltValueField(wireName: r'committed_at')
   DateTime get committedAt;
+
+  @BuiltValueField(wireName: r'committed_by')
+  CommittedActorDto get committedBy;
 
   @BuiltValueField(wireName: r'marks')
   CommittedMarkVersionPageDto get marks;
@@ -92,6 +102,11 @@ class _$CommittedSessionViewDtoSerializer
     CommittedSessionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(CommittedSessionViewDtoPaginationEnum),
+    );
     yield r'commit_id';
     yield serializers.serialize(
       object.commitId,
@@ -137,6 +152,11 @@ class _$CommittedSessionViewDtoSerializer
       object.committedAt,
       specifiedType: const FullType(DateTime),
     );
+    yield r'committed_by';
+    yield serializers.serialize(
+      object.committedBy,
+      specifiedType: const FullType(CommittedActorDto),
+    );
     yield r'marks';
     yield serializers.serialize(
       object.marks,
@@ -167,6 +187,14 @@ class _$CommittedSessionViewDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CommittedSessionViewDtoPaginationEnum),
+          ) as CommittedSessionViewDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'commit_id':
           final valueDes = serializers.deserialize(
             value,
@@ -230,6 +258,13 @@ class _$CommittedSessionViewDtoSerializer
           ) as DateTime;
           result.committedAt = valueDes;
           break;
+        case r'committed_by':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommittedActorDto),
+          ) as CommittedActorDto;
+          result.committedBy.replace(valueDes);
+          break;
         case r'marks':
           final valueDes = serializers.deserialize(
             value,
@@ -264,6 +299,22 @@ class _$CommittedSessionViewDtoSerializer
     );
     return result.build();
   }
+}
+
+class CommittedSessionViewDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CommittedSessionViewDtoPaginationEnum LIVE_KEYSET =
+      _$committedSessionViewDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CommittedSessionViewDtoPaginationEnum> get serializer =>
+      _$committedSessionViewDtoPaginationEnumSerializer;
+
+  const CommittedSessionViewDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<CommittedSessionViewDtoPaginationEnum> get values =>
+      _$committedSessionViewDtoPaginationEnumValues;
+  static CommittedSessionViewDtoPaginationEnum valueOf(String name) =>
+      _$committedSessionViewDtoPaginationEnumValueOf(name);
 }
 
 class CommittedSessionViewDtoStatusEnum extends EnumClass {

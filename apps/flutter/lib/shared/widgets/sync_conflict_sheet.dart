@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/offline/conflict_resolution_keep_mine.dart'
+    show keepMineRefusal;
 import '../../core/offline/sync_queue.dart';
 import '../../l10n/sync/sync_l10n.dart';
 import 'sync_conflict_row.dart';
@@ -83,7 +85,9 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
       case SyncConflictResolution.stays:
         setState(() {
           _resolvingId = null;
-          _notice = context.syncL10n.syncConflictStaysInReview;
+          // Why this row cannot be sent, when the queue knows.
+          _notice = keepMineRefusal(operation) ??
+              context.syncL10n.syncConflictStaysInReview;
         });
         return;
     }

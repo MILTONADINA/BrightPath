@@ -436,7 +436,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-CONFLICT-001 FR-020 NOT_PROVEN (retired generic conflict strategies remain in native legacy queue)',
+    'BP-OFFLINE-CONFLICT-001 FR-020 NOT_PROVEN (the native queue has no generic conflict rule, but the server upsert still takes a base-less write as last-write-wins)',
     () {
       final operation = SyncOperation(
         id: 'authored',
@@ -446,15 +446,9 @@ void main() {
         data: {'score': 71},
         tenantId: 'tenant',
       );
-      expect(operation.conflictStrategy, ConflictStrategy.manual);
-      expect(
-        ConflictStrategy.values,
-        containsAll([
-          ConflictStrategy.lastWriteWins,
-          ConflictStrategy.serverWins,
-          ConflictStrategy.clientWins,
-        ]),
-      );
+      expect(operation.conflict.resolution, isNull);
+      expect(operation.conflict.authorises(null), isFalse);
+      expect(operation.toJson()['conflictStrategy'], 'held');
       expect(operation.data, {'score': 71});
     },
   );

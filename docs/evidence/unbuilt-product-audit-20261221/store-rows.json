@@ -1,0 +1,643 @@
+{
+ "source": "commit e8c9b45cf5: writers-rechecked.json and grants.json, identities only",
+ "writers": [
+  {
+   "model": "audit_log_entries",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "academic_programs",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "attachment_placements",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "comm_dispatch_audiences",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "comm_dispatch_audience_members",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "comm_quiet_hours_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "course_enrollments",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "developmental_milestones",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "hostel_allocations",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "kcpe_prep_modules",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "medical_records",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "plan_entitlements",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "research_panel_members",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "research_capability_grants",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "supervision_rules",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "staff_research_qualifications",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "supervisor_conflict_declarations",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "decision_vocabularies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "examiner_rules",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "research_family_activations",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "capstone_rules",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "semesters",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "sports_team_members",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "staff_departments",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "staff_leave_requests",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "student_achievements",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "student_certificates",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "subscription_plans",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "thesis_submissions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "transport_handover_authorities",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "university_courses",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "university_hostels",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "user_2fa",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "invoice_items",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "staff_subject_assignments",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "plan_instances",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "purchase_orders",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "suppliers",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "plan_feature_catalog",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "plan_parameter_catalog",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "plan_addon_catalog",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "plan_pricing_rules",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "subject_catalog",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "kcse_results",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "participation_indicator_definitions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "admission_policy_versions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "admission_expiry_policy_versions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "admission_capacity_versions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "admission_lead_policies",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "boarding_welfare_assignments",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "boarding_placement_assignments",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "profile_cells",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "cohort_members",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "institution_schema_variants",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "jurisdiction_profiles",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "privacy_legal_holds",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "security_entry_procedures",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "security_round_assignments",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "security_retention_policies",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "facility_work_order_types",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "facility_work_order_safety_decisions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "security_profile_versions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "entitlement_operation_maps",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tenant_cancellation_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_directory_disclosure_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "provider_operation_contracts",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "provider_callback_accounts",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "operation_evidence_links",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "conduct_purpose_grants",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "conduct_safety_assignments",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "lms_capability_profile",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "lms_external_resource_registry",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "lms_material_guardian_grants",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "lms_accommodation_partitions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "tertiary_attendance_capability_grants",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_attendance_policy_rules",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "engagement_indicators",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_lecturer_qualifications",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_delivery_providers",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_workload_rule_versions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_section_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_browse_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_achievement_evidence",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_prerequisite_waivers",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_waitlist_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_registration_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "tertiary_late_transition_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "competency_rule_versions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "competency_assessor_qualifications",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "competency_outcome_invalidations",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "evidence_holds",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "hr_staff_assignments",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "progression_policy_versions",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "surface_offline_boundary",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "payroll_payee_accounts",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "access_duty_conflicts",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "report_card_issue_deliveries",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "release_operation_catalogue",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "ux_evidence_records",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "capture_capabilities",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "alumni_quiet_hours_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_cost_owner_approvals",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "restricted_funds",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_event_feedback_grants",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_metric_values",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_geography_projection",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_journey_evidence",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_wire_prerequisites",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_field_visibility_grants",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "alumni_purpose_grants",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_discussion_policy_versions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_discussion_holds",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_discussion_retention_plan_items",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_completion_evidence",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_offline_quiz_proofs",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_measurement_evidence",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_media_representations",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_transfer_limits",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_channel_authorizations",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "lms_video_provider_profiles",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "exchange_connections",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "exchange_schema_versions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "identifier_mappings",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "provider_operation_decisions",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "webhook_event_types",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "webhook_retention_policies",
+   "earlier": "has_writer"
+  },
+  {
+   "model": "redirect_allowlist",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "release_evidence",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "subscription_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "job_retention_policies",
+   "earlier": "unchecked"
+  },
+  {
+   "model": "sync_retained_reports",
+   "earlier": "unchecked"
+  }
+ ],
+ "grants": [
+  {
+   "capability": "profile.claims.read",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "profile.claims.check",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "profile.budget.record",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "profile.locale.admit",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "ops.signal_inventory.approve",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "release.manifest.admit",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "release.manifest.transition",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "release.manifest.read",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "release.cohort.read",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "saas.catalog.manage",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "saas.catalog.approve",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "saas.trial.start",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "school.rename",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "saas.suspend",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "tenant.cancel",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "tenant.lifecycle.read",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "school.move",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "staff.school.transfer",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "school.create",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "school.archive",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "tenant.slug.claim",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "tenant.domain.claim",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "tenant.delete",
+   "earlier": "no-grant-path-closed-map"
+  },
+  {
+   "capability": "research.ethics.approve",
+   "earlier": "no-grant-path-unwritten-authority-store"
+  },
+  {
+   "capability": "research.supervisor.assign",
+   "earlier": "no-grant-path-unwritten-authority-store"
+  },
+  {
+   "capability": "research.result.issue",
+   "earlier": "no-grant-path-unwritten-authority-store"
+  },
+  {
+   "capability": "research.examiner.appoint",
+   "earlier": "no-grant-path-unwritten-authority-store"
+  },
+  {
+   "capability": "research.grant.issue",
+   "earlier": "no-grant-path-unwritten-authority-store"
+  }
+ ]
+}

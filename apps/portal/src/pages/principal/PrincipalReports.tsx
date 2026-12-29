@@ -3,7 +3,11 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import Box from "@mui/material/Box";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import Link from "@mui/material/Link";
-import { LINKED_REPORT_PROJECTIONS, reportProjectionPath } from "@/lib/api/tenant-isolation-reports";
+import {
+  LINKED_REPORT_PROJECTIONS,
+  reportProjectionPath,
+  reportProjectionTitle,
+} from "@/lib/api/tenant-isolation-reports";
 
 const PrincipalReports = () => {
   const navigate = useNavigate();
@@ -76,7 +80,7 @@ const PrincipalReports = () => {
       </Box>
 
       {/* Feature 37 US-37.4: bounded report projections with consistency labels.
-          Links appear only for registered projections; none is registered yet. */}
+          Links appear only for registered projections. */}
       <Card>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -95,7 +99,7 @@ const PrincipalReports = () => {
               {LINKED_REPORT_PROJECTIONS.map((name) => (
                 <li key={name}>
                   <Link component={RouterLink} to={reportProjectionPath(name)}>
-                    {name}
+                    {reportProjectionTitle(name)}
                   </Link>
                 </li>
               ))}

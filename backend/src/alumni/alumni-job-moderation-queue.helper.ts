@@ -15,6 +15,7 @@ import {
   type AlumniJobReportsPageDto,
   type AlumniJobReportsQueryDto,
 } from './dto/alumni-job-moderation-queue.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * FR-001 / US-47.1 staff moderation reads (spec "Screen Requirements: Jobs
@@ -89,7 +90,7 @@ export async function listModerationQueue(
     select: QUEUE_SELECT,
     orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
     take: limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor, ['moderation_state']),
   });
   const page = rows.slice(0, limit);
   const ids = page.map((r) => r.id);
@@ -208,7 +209,7 @@ export async function listPostingReports(
     },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
   });
   const page = rows.slice(0, limit);
   return {

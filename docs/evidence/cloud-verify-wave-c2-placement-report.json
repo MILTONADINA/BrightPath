@@ -1,0 +1,106 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ce7639f460",
+  "first_part": "judged here",
+  "scope": "143e8b0e42..ce7639f460 (items J122, J123, J164, the placement route guard, titles and census). Not merged with current dev.",
+  "criteria": [
+    {
+      "id": "P1-identical-answer",
+      "result": "PARTLY: status, code and body identical; timing class is NOT for the sibling-school room",
+      "evidence": "backend/src/boarding/placement-room-school.guard.ts:47, :55 and :63-65: room_unknown and not_staff share one refuse(), 404 'Room not found'; only the server log reason differs. Missing and other-tenant rooms stop after one filtered read (:38-46). A sibling-school room goes on to isStaffMemberOfSchool (:48-54). Probe on PGlite, 150 requests each, median ms: missing 4.4, other tenant 4.4, sibling 9.9. See follow_ups F2."
+    },
+    {
+      "id": "P2-guard-before-validation",
+      "result": "HOLDS",
+      "evidence": "Guard :31-34: a non-string or non-uuid returns true with no scope set and no read; the pipe then refuses before the handler. Probe: 'x', an array, an object and an absent room_id each gave 400 VALIDATION.FIELD_INVALID. Same isUUID as the DTO (dto/boarding-placement.dto.ts @IsUUID). An upper-case id is accepted and resolves the same row (uuid column); with an unknown learner it gave 404 'Student not found'. A support session is refused first (:30), also with a non-id body."
+    },
+    {
+      "id": "P3-nothing-else-without-RolesGuard",
+      "result": "HOLDS",
+      "evidence": "boarding-placements.controller.ts:39 keeps SupabaseGuard and RolesGuard on the class; :48 adds the new guard to POST placements only; :84-85 'placements/:id/end' keeps @Roles(ADMIN, PRINCIPAL) with no SkipRoles. POST placements was already @SkipRoles (:47), so RolesGuard returns early there; SupabaseStrategy (auth/supabase.strategy.ts) still refuses a disabled or locked profile, an inactive tenant and a revoked session."
+    },
+    {
+      "id": "P4-learner-in-room-school",
+      "result": "HOLDS",
+      "evidence": "Scope is the room's school only (guard :56-59). boarding-allocations.service.ts:39-46 reads the learner under it; boarding-bed-allocation-write.helper.ts:93 locks the learner under it and :173 asserts the same organization. Probe: a sibling-school learner got 404 'Student not found', with and without the capability."
+    },
+    {
+      "id": "P5-proof",
+      "result": "HOLDS, with one gap in what was re-run",
+      "evidence": "placement-route-scope.repo-contract.test.ts 5 of 5 (:269-:296), grant rows only, only SupabaseGuard stubbed, refusals assert no bed_allocations row. With the staff check removed: 1 failed, 4 passed. The claim that all 5 failed before the guard was not re-run."
+    },
+    {
+      "id": "P6-three-older-specs",
+      "result": "HOLDS",
+      "evidence": "Diffs of boarding-placements.controller.spec.ts, boarding-redaction.spec.ts and boarding-refusal-log.spec.ts add only the guard import and override; no assertion line changes."
+    },
+    {
+      "id": "O-oracle",
+      "result": "Within the room's school a staff member without BOARDING_PLACE can tell an already placed learner from a placeable one. Nothing crosses a school or tenant boundary.",
+      "order": "guard (room, staff) -> DTO -> boarding-allocations.service.ts:39-46 learner -> :50-56 intent replay -> :59-67 active bed -> :73 academic year -> :77 transaction -> boarding-bed-allocation-write.helper.ts:93 learner lock -> :123-131 capability -> :132 replay.",
+      "answers_without_capability": {
+        "already_placed_learner": "400 NOT_ELIGIBLE 'Student already has an active bed allocation'",
+        "unknown_learner": "404 NOT_FOUND 'Student not found'",
+        "placeable_learner": "403 BOARDING_CAPABILITY_REQUIRED 'BOARDING_PLACE capability required for this dormitory'",
+        "learner_of_another_school": "404 NOT_FOUND 'Student not found', same as unknown",
+        "another_persons_intent_same_school": "409 INTENT_CONFLICT 'Intent id was used for another placement'"
+      },
+      "evidence": "Probe (temporary test file, deleted afterwards). Another school's intent is outside the scoped replay read (boarding-placement-effect.helper.ts findPlacementReplay); that case was read, not run."
+    },
+    {
+      "id": "A1-sibling-school-404",
+      "result": "HOLDS",
+      "evidence": "staff-grant-routes.census.ts:110-133 declares the six routes with pathSchool('schoolId') and schoolNotFound; role-grants/staff-grant-route.ts:71 requires isStaffMemberOfSchool under the tenant. AC3 (assignment-routes.repo-contract.test.ts:308) passes for all three families, comparing the whole error body with an unknown school. Services and history read with tenant and school predicates. Another tenant's school on these six was judged by reading only."
+    },
+    {
+      "id": "A2-self-approval",
+      "result": "HOLDS",
+      "evidence": "assignment-approver.port.ts:76 refuses actor == subject before the nomination check, inside each write before replay (welfare and placement service :66 before :80; hr-staff-assignments.service.ts:72 before :85). The only create sites for the three assignment tables in backend/src are those three services. AC9 (:589) passes: ISSUE, CORRECT and REVOKE each 403 ASSIGNMENT_SELF_APPROVAL_REFUSED, rows and history unchanged."
+    },
+    {
+      "id": "A3-app-wide-guards-not-mounted",
+      "result": "Does not weaken the admission judgement",
+      "evidence": "app.module.ts:432-505 global guards (release, throttle, BFF, lifecycle, generation, subscription and others) run besides the route guards and are not what RolesGuard's staff admission relies on. The proof does not show these routes work in the assembled production application: release admission and the throttle are unexercised."
+    },
+    {
+      "id": "A4-mutations",
+      "result": "HOLDS",
+      "evidence": "Both repeated and reverted. Welfare @AdmitsStaffByGrant removed: 8 failed, 19 passed. Self check disabled: 3 failed, 24 passed. Unmutated: 27 of 27."
+    },
+    {
+      "id": "A5-narrowing",
+      "result": "Right and complete",
+      "evidence": "See narrowing_ruling."
+    }
+  ],
+  "narrowing_ruling": "Keep it. boarding/assignment-http.helper.ts:16-18 removes exactly platform_admin and vendor. No alias or implication maps into a listed role from them (super_admin normalizes to platform_admin, ROLE_IMPLICATIONS only class_teacher -> teacher). A tenant-less principal is also stopped by requireTenantId in assignmentHttpContext. These are school acts; a platform person who is also live staff of the school is still admitted as staff.",
+  "six_points": {
+    "J122_J123_J164": "1 holds (real route). 2 holds (grant-only holder, real RolesGuard). 3 not applicable or not met: no portal screen found for these six routes. 4 not proven: the school role grant is written directly by the test and the nomination through the service, not a product route. 5 does not hold: no screen or entry found. 6 not proven: the six operations are not in backend/openapi.json.",
+    "placement_route": "1 holds. 2 holds. 3 not judged. 4 not proven: access_grants and boarding_placement_assignments are seeded directly. 5 not judged: a portal PlacementForm exists, its way in was not checked. 6 does not hold yet: the placement assignment route is not published."
+  },
+  "findings": [],
+  "follow_ups": [
+    "F1 (medium): check BOARDING_PLACE before the learner, replay and active-bed reads (boarding-allocations.service.ts:39-67), so staff without it get one answer. The guard made this path reachable. Whether these staff can already read occupancy another way was not checked.",
+    "F2 (low): sibling-school room takes about twice as long as a missing one. It needs a known or guessed room UUID inside the caller's own tenant.",
+    "F3 (low): a person whose BOARDING_PLACE was revoked, still staff, resending their own earlier intent gets 201 with the stored placement row (service :50-57 returns before the capability check). Nothing is written.",
+    "F4 (low): assignment decide answers 404 for an unknown dormitory or employment and 403 for a known one to a staff member who is not the named approver (welfare service :54-65 then :66; the HR service likewise). Own school only.",
+    "F5: the placement guard admits grant holders only. A person who holds the school by role label alone is answered 404; check this against founder accounts before release.",
+    "F6: the route proof has no other-tenant school case for the six assignment routes."
+  ],
+  "checks": {
+    "route_proof_assignments": "Tests: 27 passed, 27 total",
+    "route_proof_placement": "Tests: 5 passed, 5 total",
+    "separation_of_duty_census": "Tests: 6 passed, 6 total",
+    "gate_36": "PASS: 671 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS",
+    "unbounded_queries": "PASS: 8418 backend files, 1729 findMany calls, zero unbounded",
+    "god_files": "PASS: 8302 source files scanned with four per-tree floors",
+    "backend_tsc": "exit 0"
+  },
+  "not_done": [
+    "Known reds named in the brief (what is red on 143e8b0e42 alone, the production-mode admission census, the G3.6 route census, two push-check lines of the base) were not re-run; both push checks named in the rules exit 0 on this head.",
+    "The dev merge inside the range was not judged (the brief limits judgement to the slice), and current dev was not merged.",
+    "The red-before-guard run was not repeated."
+  ]
+}

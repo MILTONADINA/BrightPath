@@ -459,7 +459,7 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:315",
       "disposition": "PENDING",
       "missing": {
-        "text": "Positive, negative and revocation-between-requests scenarios do not cover every enabled operation: the closed NOT_PROVEN list has none, and unmapped route bindings have no scenario row.",
+        "text": "Positive, negative and revocation-between-requests scenarios do not cover every enabled operation: the closed NOT_PROVEN list has none.",
         "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441",
         "contains": "const NOT_PROVEN: Readonly<",
         "read_as": "source",

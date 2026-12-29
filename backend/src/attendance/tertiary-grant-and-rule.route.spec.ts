@@ -178,22 +178,16 @@ describe('SL-GRANT and SL-RULE routes over the real wiring', () => {
     });
     for (const id of [USER, GRANTEE])
       stored.seed('profiles', { id, tenant_id: TENANT, status: 'active' });
-    // The grantee's membership check is not what these tests admit.
-    stored.seed('user_roles', {
-      tenant_id: TENANT,
-      organization_id: SCHOOL,
-      user_id: GRANTEE,
-    });
   });
 
-  /** The caller's only membership: a current SCHOOL role grant. */
-  const appoint = () =>
+  /** A person's only membership: a current SCHOOL role grant. */
+  const appoint = (person = USER, role = 'school_administrator') =>
     stored.seed('access_grants', {
       tenant_id: TENANT,
       organization_id: SCHOOL,
       scope_kind: 'SCHOOL',
-      role: 'school_administrator',
-      principal_id: USER,
+      role,
+      principal_id: person,
       operations: ['BP-GRANT-ISSUE-001'],
       delegable: false,
       mfa_condition: 'NONE',
@@ -259,6 +253,16 @@ describe('SL-GRANT and SL-RULE routes over the real wiring', () => {
     expect(stored.rows('tertiary_attendance_capability_grants')).toEqual([]);
 
     nominate('school.named_approver.tertiary_attendance_capability_grant');
+    // A grantee with neither a role grant nor a role row is not a member.
+    const outsider = await grant();
+    expect(outsider.status).toBe(404);
+    expect(outsider.body).toMatchObject({
+      code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
+    });
+    expect(stored.rows('tertiary_attendance_capability_grants')).toEqual([]);
+
+    // The grantee, too, is a member through a role grant alone.
+    appoint(GRANTEE, 'teacher');
     const response = await grant();
 
     expect(response.status).toBe(201);

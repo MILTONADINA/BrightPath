@@ -48,7 +48,7 @@ import CohortVersionsPage from '@/pages/academic/versions/CohortVersionsPage';
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import IdentityInvitationsPage from '@/pages/identity/IdentityInvitationsPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
-import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
+import { EMITTABLE_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
@@ -82,11 +82,8 @@ const COHORTS: Entry = {
 const ENTRIES = [INVITE_ADMINISTRATOR, PROVISIONING, STAFF_INVITATIONS, COHORTS];
 
 /** The grants the two bootstrap-created people hold (first-school-role.catalogue.ts). */
-const OPERATOR_GRANTS = [
-  'BP-TENANT-PROVISION-001', 'BP-TENANT-RESTRICT-001', 'BP-SAAS-ACTIVATE-001', 'BP-SESSION-REVOKE-001',
-  'BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001', 'BP-AUDIT-SEARCH-001', 'BP-OPS-SIGNAL-001',
-  'identity.platform_administrator.invitation_issue',
-];
+/** What the staging projection answers a bootstrap operator. */
+const OPERATOR_GRANTS = [...stagingFor('platform_operator')];
 const ADMINISTRATOR_GRANTS = [
   'BP-INVITATION-ISSUE-001', 'BP-INVITATION-REVOKE-001', 'BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001',
   'BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ASSESSMENT-POLICY-001',

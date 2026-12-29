@@ -1,0 +1,84 @@
+{
+  "verdict": "DONE",
+  "base": "fix/keyset-cursor-bypass-20261223 7e83edfddf07b9cac31a16d55ce361140c38a593",
+  "branch": "fix/keyset-cursor-bypass-r2-20261223",
+  "code_head": "5cfb277009709a07b4063239ff727288b08c7d95",
+  "spec_map": [
+    {
+      "criterion": "F2: an absent reconciliation resume row never skips items",
+      "clause": "API-PAGE-AC-002 (docs/architecture/specs/API_DESIGN_SPEC.md, PROVISIONAL sentence added first)",
+      "test": "backend/src/boarding/boarding-reconciliation-cursor.spec.ts: occupancy observations; overdue returns; an id that names no row",
+      "red": "Received promise resolved instead of rejected / Resolved to value: {\"data\": [], \"meta\": {\"hasMore\": false, \"limit\": 1, \"nextCursor\": null}, \"success\": true} (Tests: 3 failed, 3 total)",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/boarding/boarding-reconciliation-items.helper.ts:225; backend/src/common/keyset-cursor-scope.helper.ts:89; backend/src/common/keyset-pagination.helper.ts (callerCursor whenAbsent, callerRefusesAbsent)"
+    },
+    {
+      "criterion": "F1: the impersonation log cursor is resolved in the list's own target scope",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-impersonation.spec.ts: is looked up inside the caller target scope; outside that scope, or naming no row, is a 400",
+      "red": "Expected substring: \"JOIN profiles target\" ... Received string: \"FROM impersonation_logs marker WHERE marker.id = ?::uuid AND marker.tenant_id = ?::uuid )) \" ; Resolved to value: {\"items\": [], \"pageInfo\": {\"hasMore\": false, \"nextCursor\": null}, \"total\": 0} (Tests: 2 failed, 2 total)",
+      "green": "Tests:       2 passed, 2 total",
+      "code": "backend/src/auth/impersonation-audit-query.helper.ts (markerSql and the pre-check in queryImpersonationLogPage); backend/src/auth/impersonation-audit.service.ts (the 400 is not turned into a 500)"
+    }
+  ],
+  "other_tests_run": [
+    "src/common/keyset-cursor-callers.spec.ts: Tests: 14 passed, 14 total",
+    "src/common/keyset-cursor-raw-sql.spec.ts: Tests: 3 passed, 3 total",
+    "src/common/keyset-cursor-scope.helper.spec.ts: Tests: 10 passed, 10 total",
+    "src/common/keyset-pagination.helper.spec.ts: Tests: 13 passed, 13 total",
+    "src/boarding/boarding-reconciliation-items.spec.ts: Tests: 25 passed, 25 total",
+    "src/boarding/boarding-reconciliation-items.controller.cov.spec.ts: Tests: 2 passed, 2 total",
+    "src/boarding/FR-011.spec.ts: Tests: 87 passed, 87 total",
+    "src/common/graph-boarding-acceptance.spec.ts: Tests: 9 passed, 9 total",
+    "src/auth/impersonation-audit.service.spec.ts: Tests: 12 passed, 12 total",
+    "src/auth/auth-impersonation.controller.spec.ts: Tests: 18 passed, 18 total"
+  ],
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "check_lines": [
+    "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/common/keyset-cursor-callers.spec.ts",
+      "test": "boarding reconciliation answers a foreign id as an unknown one",
+      "old": "a foreign id and an unknown id both answer an empty data list",
+      "new": "a foreign id and an unknown id both reject with BadRequestException 'Invalid pagination cursor'; the in-scope cursor assertion is unchanged"
+    }
+  ],
+  "commits": [
+    "a7f852f5 docs(spec): an absent cursor row is refused on the boarding reconciliation and impersonation log lists",
+    "0a209278 fix(boarding): refuse a reconciliation cursor whose row left the caller's set",
+    "07597511 fix(auth): look up the impersonation log cursor in the list's own target scope",
+    "97384b0c docs(evidence): keyset cursor bypass repair report",
+    "5cfb2770 test(boarding): type the cursor test double without the forbidden cast",
+    "(this report update)"
+  ],
+  "design_choices": [
+    "Refuse with 400 rather than resume by sort position. Resuming needs the row looked up without its learner predicate, so a same-school row outside the caller's dormitories would position the page while an unknown id would not; API-PAGE-AC-002 says a resource predicate is never dropped.",
+    "The refusal is opt-in per list (callerCursor whenAbsent: 'refuse'). Every other list keeps its empty-page answer.",
+    "The impersonation list also refuses. Scoping its marker alone would have made a target who changes school between two pages end the list silently, which the recheck line forbids.",
+    "The impersonation marker carries the target scope only, not the request's own filters (impersonator, target, dates, active), as the brief and verdict say.",
+    "The impersonation refusal costs one extra SELECT, on pages after the first only."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should reconciliation paging survive a learner leaving the caller's dormitories between two pages, instead of asking the caller to start again?",
+      "default_taken": "No. 400 Invalid pagination cursor, marked PROVISIONAL in API-PAGE-AC-002. It admits nobody and can be changed later."
+    },
+    {
+      "question": "Should GET /auth/impersonation/logs answer 400 for a cursor outside the caller's target scope, where it answered 200 before? This goes past the verdict's fix, which only scoped the marker lookup.",
+      "default_taken": "Yes. 400 Invalid pagination cursor, marked PROVISIONAL in API-PAGE-AC-002. Without it a target who changes school between two pages ends the list silently."
+    }
+  ],
+  "owner_must_add": [],
+  "six_points": "A repair, not a feature: no route, screen, capability or grant changes. Point 1 (a test through the real route) does not hold; the tests drive the list function and the service over doubles. Points 2 to 6 do not apply.",
+  "not_done": [
+    "Nothing was run against PostgreSQL or through an HTTP route. The impersonation test reads statement text from a double.",
+    "Portal follow-on, outside this repair: apps/portal/src/pages/boarding/ReconciliationPage.tsx (about line 29). After the 400 the screen shows the load error, but Retry repeats the same cursor and Previous page is hidden until the screen is reopened. Change: on an invalid-cursor 400, reset cursors to [] and say the list was restarted.",
+    "Seen while reading, not changed: the RETURN_DISCREPANCY query has no learner predicate (learners are filtered after the read), so a same-school discrepancy id of a learner outside the caller's dormitories still positions that source.",
+    "Seen while reading, not changed or tested: the server-built cursor between two batches of one request uses skip 1; a row that changes state between those two reads could drop one unseen row.",
+    "The portal's fetchImpersonationLogs (apps/portal/src/lib/api/sessions/extended.ts) walks every page, so a 400 in the middle of the walk fails the whole load; a retry starts again from page one.",
+    "Backend lint was not run (owner order: spec tests, type check and the two check scripts only). Prettier was run on the edited files."
+  ]
+}

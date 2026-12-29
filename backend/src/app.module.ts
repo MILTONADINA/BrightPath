@@ -13,6 +13,8 @@ import { MachineCredentialBoundaryGuard } from './common/guards/machine-credenti
 import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
+import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
+import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -200,6 +202,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
+import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
   imports: [
@@ -237,6 +240,8 @@ import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
     AuthModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
+    ApproverGrantsHttpModule,
+    SchoolCapabilityGrantsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
@@ -411,6 +416,7 @@ import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
     ApiReplayModule,
     PrivacyRightsModule,
     WaveLWiringModule,
+    WaveA2WiringModule,
   ],
   controllers: [AppController],
   providers: [

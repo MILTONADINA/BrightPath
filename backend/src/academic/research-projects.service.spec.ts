@@ -39,7 +39,11 @@ describe('ResearchProjectsService', () => {
     service = module.get(ResearchProjectsService);
     // Default: any supervisor/co-supervisor staff id resolves within the tenant.
     // Cross-tenant regression cases override this to null.
-    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-in-tenant' });
+    // staff.user_id is not null: the appointee is someone other than the caller.
+    mockPrisma.staff.findFirst.mockResolvedValue({
+      id: 'staff-in-tenant',
+      user_id: 'another-user',
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -368,7 +372,10 @@ describe('ResearchProjectsService', () => {
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
         enrollmentRow(),
       );
-      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'sup-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({
+        id: 'sup-1',
+        user_id: 'another-user',
+      });
       mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-ok' });
 
       await service.create('user-1', dto);
@@ -423,7 +430,10 @@ describe('ResearchProjectsService', () => {
     it('update: a valid in-tenant supervisor proceeds to write', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
-      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'sup-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({
+        id: 'sup-1',
+        user_id: 'another-user',
+      });
       mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
 
       await service.update('rp-9', 'user-1', {
@@ -456,6 +466,8 @@ describe('ResearchProjectsService', () => {
         select: {
           id: true,
           student_program_enrollment_id: true,
+          supervisor_id: true,
+          co_supervisor_id: true,
           student_program_enrollments: {
             select: {
               programs: { select: { organization_id: true } },

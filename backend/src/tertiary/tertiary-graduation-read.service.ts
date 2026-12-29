@@ -165,6 +165,7 @@ export class TertiaryGraduationReadService {
         }),
       query.limit,
       query.after,
+      ['state'],
     );
     return {
       data: page.data.map(invitationReadView),

@@ -1,6 +1,7 @@
 /** Operator-only invitation contract: platform-administrator-invitation.dto.ts.
  * No tenant/role/ceiling in the body. The backend validates the target leaf.
  */
+import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '@/lib/api/backendApi';
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import type { BffElevationBinding } from '@/lib/web-session/bff-elevation';
@@ -28,6 +29,13 @@ export async function administratorInvitationBinding(
   };
 }
 
+/** The generated operation's path, relative to the client's /api/v1 base. */
+function issuePath(tenantId: string): string {
+  return API_OPERATIONS.PlatformAdministratorInvitationsController_issue.path
+    .replace(/^\/api\/v1/, '')
+    .replace('{tenantId}', encodeURIComponent(tenantId));
+}
+
 export async function issueAdministratorInvitation(
   tenantId: string, body: AdministratorInvitationBody,
 ): Promise<IdentityInvitationIssued> {
@@ -36,9 +44,7 @@ export async function issueAdministratorInvitation(
   const response = await withStepUp('PLATFORM_ROLE_GRANT', () => {
     // Recheck after a potentially long step-up; never queue an offline write.
     if (!navigator.onLine) throw new Error('Network Error');
-    return backendApi.post<IdentityInvitationIssued>(
-      `/platform/tenants/${encodeURIComponent(tenantId)}/administrator-invitations`, body, { headers },
-    );
+    return backendApi.post<IdentityInvitationIssued>(issuePath(tenantId), body, { headers });
   }, binding);
   return response.data;
 }

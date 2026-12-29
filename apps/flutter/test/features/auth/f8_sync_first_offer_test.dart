@@ -6,6 +6,9 @@
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/database/database_provider.dart';
+import 'package:drift/native.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -145,11 +148,15 @@ void main() {
       'ADR-012 F8 NATIVE-SESSION-AC-002: the sign-out prompt runs the foreground '
       'drain forced, then recounts the owner work', (tester) async {
     final recording = _RecordingSync();
+    // The recount reads the typed stores too, so the fixture needs a database.
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
     bool? result;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           isOnlineProvider.overrideWithValue(true),
+          appDatabaseProvider.overrideWithValue(db),
           syncServiceProvider.overrideWithValue(recording),
           syncQueueProvider.overrideWithValue(_EmptyQueue()),
           authProvider.overrideWith(_SignedInAuth.new),
@@ -203,6 +210,10 @@ class _RecordingSync extends SyncService {
 
 class _EmptyQueue extends SyncQueueManager {
   _EmptyQueue() : super(lock: testSyncQueueLock());
+
+  // Already loaded: the recount must not reach the secure-storage channel.
+  @override
+  Future<void> init() async {}
 
   @override
   List<SyncOperation> get all => const [];

@@ -217,6 +217,7 @@ jobs:
           run_proof scripts/ci/runner-toolchain-readiness.test.mjs 3
           run_proof scripts/security-inventories.test.mjs 21
           run_proof scripts/workflow-guards-dependency-scope.test.mjs 3
+          run_proof scripts/check-provider-key-custody.test.mjs 7
           exit "$status"
 
       - name: Semgrep ratchet regression tests

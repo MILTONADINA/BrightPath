@@ -126,6 +126,7 @@ describe('OrganizationOnboardingController', () => {
         '',
         body,
         '',
+        undefined,
       );
     });
 

@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "base": "origin/dev 9139bb620b",
+ "base": "origin/dev 9139bb620b at start; merged origin/dev 6044e217d4 before the final runs",
  "before_after": {
   "a": {
    "command": "node scripts/check-domain-persistence-contract.mjs",
@@ -22,7 +22,10 @@
     "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_region_map_versions - no tenant_id and no closed catalogue class declared in a migration header",
     "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header"
    ],
-   "after": null
+   "after": [
+    "selftest OK: 6 named rejections and the shrink-only ratchet hold",
+    "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+   ]
   },
   "b": {
    "command": "node scripts/check-migration-rls.mjs",
@@ -36,7 +39,10 @@
     "  new violation platform_region_map_versions: unclassified-no-tenant-id",
     "  new violation platform_trial_term_versions: unclassified-no-tenant-id"
    ],
-   "after": null
+   "after": [
+    "PASS: migration RLS lint selftest (positive and negative cases)",
+    "PASS: migration RLS lint \u2014 1492 public tables in 760 migrations, 132 control-plane exemptions, 0 baselined violations"
+   ]
   },
   "c": {
    "command": "node scripts/check-restore-note-dependencies.mjs",
@@ -60,7 +66,12 @@
     "  R1 20261110124452_36_tenancy_lifecycle.sql: revert first 20261223232400_platform_school_offer_school_scope (it depends on commercial_offers)",
     "FAIL: restore-note dependencies - 292 notes, 3 problems"
    ],
-   "after": null
+   "after": [
+    "20261110124604_05_mfa_session_elevation.sql: revert first 20261118160000_op_rls_close_classification, 20261119210000_bff_mfa_session_binding",
+    "20261119210000_bff_mfa_session_binding.sql: revert first (none)",
+    "20261120120000_library_fine_obligation_corrections.sql: revert first 20261126235000_scoped_access_path_indexes",
+    "PASS: restore-note dependencies - 292 notes, 0 problems"
+   ]
   },
   "d": {
    "command": "node scripts/check-release-catalogue.mjs",
@@ -73,7 +84,9 @@
     "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/versions/:draftId/approve",
     "release-catalogue: entries=189 failures=6 catalogue_unmapped_binding_total=3072 unmapped_new=6 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
    ],
-   "after": null
+   "after": [
+    "release-catalogue: entries=195 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+   ]
   },
   "e": {
    "command": "node scripts/check-wire-contract-roundtrip.mjs",
@@ -81,13 +94,63 @@
     "FAIL: inventoryFloor 485 is below the measured 486: a floor may only rise (run --update)",
     "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor"
    ],
-   "after": null
+   "after": [
+    "FAIL: inventoryFloor 485 is below the measured 486: a floor may only rise (run --update)",
+    "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor",
+    "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+   ]
   }
  },
- "migrations": [],
- "questions": [],
- "commits": [],
+ "migrations": [
+  "20261229000000_platform_pricing_typed_columns.sql (NEW, PROVISIONAL version, rename at the final join; rename also changes scripts/migration-review-declarations.json and the scope-class header reference)",
+  "20261223231700_platform_pricing.sql (EDITED: dynamic EXECUTE in platform_pricing_publish replaced by literal statements, same behaviour)"
+ ],
+ "questions": [
+  "QUESTION: (e) platform_school_offers.amount_minor never leaves the server today: no module imports PlatformPricingModule, so no pricing route is mounted and SchoolOfferViewDto is not in backend/openapi.json. The service now publishes amount_minor from the stored column, so the checker maps it once the module is mounted (checked in memory with that schema added). When is the module mounted? Mounting is enabling, so it was not done.",
+  "QUESTION: 20261223231700 was already merged and was edited, because the RLS lint judges each file and its dynamic-DDL legacy list is frozen. Was it applied to any database? If so that database keeps the old function until 20261223232100 and 20261229000000, which both replace it.",
+  "QUESTION: FR-034 cites BP-SAAS-ACTIVATE-001, which is on list A. All six disabled rows cite BP-SAAS-CATALOG-001 (registered, list C), so no release root can select them. Confirm.",
+  "QUESTION: the independent review judged the tables at 9139bb620b, before the typed columns. Grants, policies and writers are unchanged and every new function is revoked from all roles, but the new functions were not reviewed. It is also the basis for the six FR-014 reviewed-contract entries in scope-class.helper.ts, which the brief did not name."
+ ],
+ "commits": [
+  "b7e5ea3561 docs: record red-before for price list dev gates (BM-228)",
+  "3c11801cdc fix(pricing): publish versions with literal SQL so the RLS lint can replay it (BM-228)",
+  "898c3f60a0 fix(pricing): keep price list, quote and offer facts in typed columns (FR-008, BM-228)",
+  "9543f77ede fix(pricing): publish the school offer amount_minor from its stored column (BM-228)",
+  "236358543b chore: regenerate the 20261110124452 revert-first note (BM-228)",
+  "b35c96958d fix(release): catalogue the six pricing routes, disabled, under BP-SAAS-CATALOG-001 (BM-228)",
+  "a6dfb48cd7 fix(rls): classify the six platform price list tables after independent review (BM-228)"
+ ],
  "not_done": [
-  "in progress"
- ]
+  "(e) gate still exits 1 (see join_steps and the first question).",
+  "Outside the five: node scripts/check-migration-review.mjs exits 1 with six SCOPE_INVALID lines for the platform_* tables in 20261223231700 and 20261223231900. They come from the merged price list; 20261229000000 adds none.",
+  "Other release-catalogue specs and whole suites were not run (spec tests only)."
+ ],
+ "design_choices": [
+  "Typed columns instead of a JSON extension registration: price and quote documents hold amounts and currency, which FR-008 requires typed. Minor units are bigint, the schema convention.",
+  "Stored rows are converted by ADD COLUMN GENERATED, DROP EXPRESSION, DROP COLUMN, with an equality assertion before each drop. No trigger disabled, no UPDATE. subtotal, amount and minimum_applied of a quote are derived, not stored.",
+  "platform_school_offers keeps the stated terms as columns plus sha256 digests of the entitlements and the request. Replay comparison is now by digest, so numbers that differ only in scale (1.0 and 1.00) no longer count as equal.",
+  "All six allowlist entries are GLOBAL_REFERENCE, as for the schema-variant catalogue drafts and publications. ALLOWLIST_SIZE 126 to 132 and ALLOWLIST_SHA256 re-pinned in check-migration-rls.mjs, which the new entries require.",
+  "No INV clause id was chosen."
+ ],
+ "join_steps": [
+  "CTO files merge-receipts/verifier-price-list-platform-tables.json (cited by the allowlist and the reviewed contracts; not created here). Source: origin/feature/cloud-verify-b1229-price-list-tables 203e5d2aec, verdict ACCEPT, all six SAFE.",
+  "(e) node scripts/check-wire-contract-roundtrip.mjs --write ; then --update (raises inventoryFloor to 486). The unmapped line stays until PlatformPricingModule is mounted and backend/openapi.json is exported; then run both again (mappedFloor 36)."
+ ],
+ "changed_assertions": [
+  "backend/src/platform-pricing/price-list.service.spec.ts: setup gained a platform_school_offers.findFirstOrThrow stub; one test added (red: amount_minor missing from both answers; green 18/18). No existing assertion changed."
+ ],
+ "other_runs": {
+  "g36": "PASS: 673 Flutter test files \u2014 0 orphans",
+  "g43": "PASS",
+  "g44": "PASS",
+  "uq": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
+  "gf": "PASS: 8314 source files scanned with four per-tree floors",
+  "tsc backend": "exit 0, no output",
+  "price-list.service.spec.ts": "18 passed",
+  "release-list-cites-registered-rows (repo-contract)": "19 passed",
+  "domain-persistence-contract specs": "9 suites, 57 passed (before the dev merge)",
+  "check-migration-rls.test.mjs": "71 passed (before the dev merge)"
+ },
+ "sql_proof": "Scratch PostgreSQL 16 with stub parent tables, not the full chain and not committed: applied the eight pricing migrations, made drafts, approvals, an offer and an accepted quote, applied 20261229000000. All read documents were byte-identical before and after; replay, approval, accept and new drafts of all three kinds worked; the new CHECKs refused bad rows.",
+ "guard_refusal": "One command was refused: \"[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human\". The deletion was unneeded cleanup; nothing was deleted and a new mktemp directory was used instead."
 }

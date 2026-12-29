@@ -19,11 +19,11 @@
       "severity": "low",
       "command": "git show origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md | grep -n \"saas.catalog\"",
       "last_line": "726:| `saas.catalog.approve` | feature 30 FR-043 as amended (not yet on dev); feature 36 for the SaaS rows | no school grant: platform operator authority only | - | - |",
-      "what": "The first missing_bindings entry says OWNER-GRANT-001 provisional lists no capability for its families, J091 and J135 included. It does list saas.catalog.manage and saas.catalog.approve, as platform operator authority only, and features/feature-36-tenancy-lifecycle.md:236 names two operators (author and approver) for the commercial offer catalogue. The owner question for J091/J135 should say a holder class is named but not bound (role-grant-module-adapters.ts:22 maps neither id). It is no school grant, and BP-SAAS-CATALOG-001 is List C (feature 36:1035), so not binding it is still the safe default."
+      "what": "One sentence is loose. The first missing_bindings entry (line 23) says OWNER-GRANT-001 provisional lists no capability for its families, J091 and J135 included. The table does list saas.catalog.manage and saas.catalog.approve, as platform operator authority only, and features/feature-36-tenancy-lifecycle.md:236 names an author operator and a second approving operator. The builder's third entry already names both ids and the unmapped adapter (role-grant-module-adapters.ts:22); what is missing is that a holder class is named, which the J091/J135 owner question should say. Not binding it is still the safe default: it is no school grant and BP-SAAS-CATALOG-001 is List C (feature 36:1035)."
     },
     {
       "file": "backend/src/wiring/wave-l.routes.spec.ts",
-      "line": 90,
+      "line": 93,
       "clause": "b86 rules: evidence in a report shows what it claims",
       "severity": "low",
       "command": "pnpm --filter backend exec jest src/wiring/wave-l.routes.spec.ts --maxWorkers=2",
@@ -32,21 +32,66 @@
     }
   ],
   "criteria": [
-    { "item": "J083", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: @Roles() is empty (platform-admin.controller.ts:75) and the route is listed as withheld operator content (platform-operator-content-routes.ts:297-302)." },
-    { "item": "J091", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: no PlatformPriceListProjectionPort binding, staging refuses CATALOGUE_PRICE_LIST_SOURCE_REQUIRED, isPlatformReviewer answers false. See the low finding on saas.catalog." },
-    { "item": "J135", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: same bindings as J091." },
-    { "item": "J138", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED, no writes (binding spec)." },
-    { "item": "J192", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: no approver family; CATALOGUE_NAMED_APPROVER_REQUIRED, no writes. The table's lms-video-provider.profile.read is a read grant, not publication." },
-    { "item": "J193", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED, no writes." },
-    { "item": "J194", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED; also needs a J193 publication (catalogue-publication-write.helper.ts:88)." },
-    { "item": "J195", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: CATALOGUE_CONNECTION_PUBLICATION_REQUIRED (write helper :101); no approver-grants controller at this head, one exists on origin/dev." },
-    { "item": "J197", "proven": false, "bar_points_met": [], "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED, no writes." }
+    {
+      "item": "J083",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: @Roles() is empty (platform-admin.controller.ts:75) and the route is listed as withheld operator content (platform-operator-content-routes.ts:297-302)."
+    },
+    {
+      "item": "J091",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: no PlatformPriceListProjectionPort binding, staging refuses CATALOGUE_PRICE_LIST_SOURCE_REQUIRED, isPlatformReviewer answers false. See the low finding on saas.catalog."
+    },
+    {
+      "item": "J135",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: same bindings as J091."
+    },
+    {
+      "item": "J138",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED, no writes (binding spec)."
+    },
+    {
+      "item": "J192",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: no approver family; CATALOGUE_NAMED_APPROVER_REQUIRED, no writes. The table's grantable lms-video-provider ids cover a profile read, lessons and recordings (recording.publish is feature 72:45), not evidence publication."
+    },
+    {
+      "item": "J193",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED, no writes."
+    },
+    {
+      "item": "J194",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED; also needs a J193 publication (catalogue-publication-write.helper.ts:88)."
+    },
+    {
+      "item": "J195",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: CATALOGUE_CONNECTION_PUBLICATION_REQUIRED (write helper :101); no approver-grants controller at this head, one exists on origin/dev."
+    },
+    {
+      "item": "J197",
+      "proven": false,
+      "bar_points_met": [],
+      "stop_check": "Confirmed: CATALOGUE_REVIEWER_REQUIRED, no writes. The table's grantable webhook ids cover a school's own endpoints (feature 76:18); event types are a control-plane catalogue class (feature 76:153)."
+    }
   ],
   "wave_rulings": {
     "i": "No catalogue entry is added or changed.",
     "ii": "No route is added, so no new undecided route.",
     "iii": "No test is changed.",
-    "iv": "No new file under backend/src; no gate section run."
+    "iv": "No new file under backend/src. The one new file is the builder's report under docs/evidence; scripts/ci-local-gates.sh names docs/evidence only in a comment (line 976), so no section was run."
   },
   "spec_tests": [
     "pnpm --filter backend exec jest src/wiring/wave-l.publication-binding.spec.ts --maxWorkers=2 -> Tests:       33 passed, 33 total (database in memory: SQL, constraints and locks not proved)",

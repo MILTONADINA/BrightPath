@@ -1,0 +1,63 @@
+{
+  "verdict": "DONE",
+  "base": "e91ff5b0d9f0e8cd9bc2d24b2cfe82aa6019a2b9",
+  "head": "the commit that last changed this file",
+  "closed": [
+    {
+      "item": "1. HIGH, permission: a published platform or school duty rule did not stop a nomination",
+      "test": "backend/src/approver-grants/approver-grants-published-rules.spec.ts (4 tests: published platform rule refuses; published school rule refuses; only this school's rules are read; unreadable rules refuse)",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-published-rules.spec.ts --maxWorkers=2",
+      "failing_line": "Received promise resolved instead of rejected (Tests: 4 failed, 4 total)",
+      "passing_line": "Tests: 4 passed, 4 total",
+      "code": "backend/src/approver-grants/approver-grants-store.helper.ts:119-133",
+      "commit": "e5d6cfc868accb58535ffd80f25bc9640837f66d"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "item 1",
+      "clause": "feature-30 FR-024 (a forbidden duty combination is refused); feature-82 FR-017 (the published platform and school versions apply at grant issue; a failed rule read fails the issue)",
+      "test": "approver-grants-published-rules.spec.ts",
+      "red": "Tests: 4 failed, 4 total",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/approver-grants/approver-grants-store.helper.ts:119-133"
+    }
+  ],
+  "specs_that_use_the_changed_files": [
+    "approver-grants.spec.ts: Tests: 39 passed, 39 total",
+    "approver-grants-clock.spec.ts: Tests: 16 passed, 16 total",
+    "approver-grants-ending.spec.ts: Tests: 10 passed, 10 total",
+    "approver-grants-isolation.spec.ts: Tests: 19 passed, 19 total",
+    "approver-grants-refusals.spec.ts: Tests: 23 passed, 23 total",
+    "approver-grants-wire.spec.ts: Tests: 1 passed, 1 total"
+  ],
+  "checks": [
+    "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8349 backend files, 1718 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8250 source files scanned with four per-tree floors",
+    "prettier --check on the three edited files: All matched files use Prettier code style!"
+  ],
+  "changed_assertions": [],
+  "changed_test_doubles": [
+    "backend/src/approver-grants/approver-grants.spec-helper.ts: world().db.$queryRaw answered every raw read with the clock row; it now answers a tagged template (a published-rule read) with no rows, and Prisma.sql with the clock row as before. No assertion changed."
+  ],
+  "design_choices": [
+    "The nomination read returns the recorded pairs (still refused past 200) plus the grant store's own dutyConflicts, which reads the published versions. The product and test-double hunks are identical to 7d92e2b25 on feature/approver-grants-20261222, so a join keeps one copy. Cost: the recorded pairs are read twice (both reads bounded); a repeated pair changes no decision.",
+    "Before migration 20261222234500_access_duty_rule_versions.sql is applied, a nomination is now refused as unavailable, the same as a role grant issue."
+  ],
+  "commits": [
+    "e5d6cfc868accb58535ffd80f25bc9640837f66d fix(approver-grants): a published platform or school duty rule stops a nomination (FR-024)",
+    "the report commit"
+  ],
+  "not_closed": [],
+  "owner_questions": [],
+  "join_steps": [
+    "Join with feature/approver-grants-20261222: the hunks in approver-grants-store.helper.ts and approver-grants.spec-helper.ts match 7d92e2b25. The finding stays closed only if the join also keeps this branch's readDutyConflicts in backend/src/auth/principal-grant.store.ts (it is what reads the published rules).",
+    "docs/evidence/approver-grants-persistence.test.mjs lines 88-89: its transport reads query.text only, so both client.$executeRaw and client.$queryRaw must also accept tagged templates. The verifier already reported this file red on the base (5 of 6, the $executeRaw lock); this change adds a tagged $queryRaw on the same path. The file is in no runner and was not run here."
+  ],
+  "not_done": [
+    "No gate section, related-test sweep, real PostgreSQL, Docker or canonical backend run (owner order 05:45 CST 2026-12-23).",
+    "duty-rules.approver-binding.spec.ts and the three communication specs that import world() were not run: they do not issue a nomination.",
+    "Every other finding of the verifier's report was left to the merge ledger, as the brief says."
+  ]
+}

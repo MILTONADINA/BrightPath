@@ -1,0 +1,35 @@
+AC1 trace (J009, J010), taken on the base commit 30bde52717, whole tree, no path filter.
+
+Command:
+  git grep -n -E "comm_dispatch_audiences|comm_dispatch_audience_members|comm_quiet_hours_policies|CommDispatchAudience|comm_dispatch_audience|comm_quiet_hours" 30bde52717
+
+Every hit, by file (line numbers):
+
+Readers (production)
+  backend/src/communication/outbox/comm-dispatch-capability.guard.ts            47 (findFirst)
+  backend/src/communication/outbox/comm-dispatch-context.helper.ts              23 (type), 42 (findFirst)
+  backend/src/communication/outbox/comm-dispatch-audience.helper.ts             35 (type), 56 (members findMany)
+  backend/src/communication/cross-cutting/comm-quiet-hours.helper.ts            123 (type), 133 (findFirst)
+  backend/src/communication/outbox/comm-outbox-recheck.helper.ts                72 (type)
+
+Schema and migrations (DDL only, no INSERT)
+  backend/prisma/schema.prisma                                                  1978, 1988, 1989, 1994, 2001, 2058, 2074, 2075
+  supabase/migrations/20261110124516_09_comm_moderation_emergency_dispatch.sql  33, 307, 389, 404, 406, 411, 416, 417, 429, 431, 432, 439
+  supabase/migrations/20261209100200_comm_dispatch_reference_contract.sql       10, 19, 20, 22, 25, 31, 32, 33, 36-43, 50, 57, 59, 61
+
+Tests and test doubles
+  backend/src/common/tenancy/G3.3.first-half-operations.spec.ts                 353
+  backend/src/communication/outbox/comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts  74, 85, 385
+  backend/src/communication/outbox/comm-dispatch-reference.spec-helper.ts       130, 131
+  backend/src/communication/outbox/comm-outbox-fake.spec-helper.ts              290
+  supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs           33, 35-39, 41, 42, 44-46 (the only INSERTs, on a throwaway database)
+
+Generated files, records and documents
+  apps/portal/src/integrations/supabase/types.ts                                10062, 10075, 10081
+  scripts/migration-review-declarations.json                                    2680
+  features/feature-09-communication-moderation.md                               410, 412
+  docs/evidence/gate73-migration-review-debt-20261126.md                        888
+  docs/evidence/preflight-g3-4-rls-nonbypass-20261202-outside-census.txt        271
+
+Conclusion: no backend, edge function, seed, trigger or script writes any of the
+three tables. No production writer existed for J009 or J010.

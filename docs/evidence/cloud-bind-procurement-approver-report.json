@@ -214,7 +214,10 @@
       "backend repo-contract surface-repo-conformance": "Tests: 1 failed, 17 passed, 18 total (FR-011 dart digest, see open)",
       "portal src/tests/lib/api, pages/platform, hooks": "Test Files 622 passed (622); Tests 7408 passed (7408)",
       "portal src/tests/components/platform": "Test Files 14 passed (14); Tests 169 passed (169)",
-      "base": "portal src/tests/pages/platform before the change: Test Files 92 passed (92), Tests 487 passed (487). No other base run was made this session; base figures are the verifier's."
+      "base": "portal src/tests/pages/platform before the change: Test Files 92 passed (92), Tests 487 passed (487). No other base run was made this session; base figures are the verifier's.",
+      "backend jest src/common src/release-authority": "Test Suites: 7 failed, 795 passed, 802 total; Tests: 56 failed, 12695 passed, 12751 total (the verifier at d88ecd: 8 failed suites, 57 failed tests; the FR-002 suite is the one gone, and the seven left are on its merge-base list)",
+      "backend repo-contract src/common src/release-authority": "Test Suites: 3 failed, 42 passed, 45 total; Tests: 3 failed, 298 passed, 301 total (canonical-mount-inputs and boot-baseline-v2 are on the verifier's merge-base list; surface-repo-conformance is the FR-011 dart digest)",
+      "totals note": "The finance and release-catalogue run selected 591 suites, a wider pattern than the verifier's 420; the three failing suites are on its list."
     },
     "checks": {
       "typecheck": "backend tsc --noEmit --incremental false: exit 0; portal typecheck: 0 errors (baseline 0)",
@@ -222,7 +225,9 @@
       "gate_43": "PASS",
       "gate_44": "PASS (both checkers)",
       "unbounded_queries": "PASS: 8528 backend files, 1751 findMany calls, zero unbounded",
-      "god_files": "PASS: 8330 source files scanned with four per-tree floors"
+      "god_files": "PASS: 8330 source files scanned with four per-tree floors",
+      "security_inventories": "scripts/security-inventories.mjs --check: current",
+      "not_rerun": "Gate 72 persistence contract, migration RLS, restore-note dependencies, release catalogue and wire contract: this round changed no migration, route or money column. Their results stay as in repair_20261229."
     },
     "open": [
       "QUESTION: which stored grant admits a person of an operator-provisioned school to the procurement and governance routes without a role row? Default taken: role gate unchanged, nobody new admitted.",
@@ -241,6 +246,10 @@
       "9de90c54 test(finance)",
       "57dd67fd fix(portal)",
       "then this report"
-    ]
+    ],
+    "six_points": {
+      "J100 (price list)": "5 holds (the existing screen /platform/subscription-plans, now showing what the list returns). 1 holds for the screen with the data hook stubbed, not for the backend route. 2 and 4 unchanged and not re-proved, 3 no new capability id, 6 by reading: POST /platform/subscription-plans.",
+      "J175 (funds) and J196 (provider decisions)": "1 holds for draft, publish and list over the real routes. 2 holds only for a holder who also has a role row (role-label case). 3 not applicable, no screen. 4 does not hold for an operator-provisioned school. 5 does not hold, no screen or way in. 6 does not hold for an operator-provisioned school: the grants come from the capability route but the role row has no route there."
+    }
   }
 }

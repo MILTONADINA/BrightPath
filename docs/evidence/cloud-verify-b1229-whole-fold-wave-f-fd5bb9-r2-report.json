@@ -13,7 +13,7 @@
     "Six points, J188 (no HTTP route): 1 false; 2 to 6 not met or not applicable.",
     "Six points, J184, J185, J187 (LMS governed records, no admission gate): 1 not proven (RolesGuard stubbed); 2 and 4 not proven through the real guard chain; 3 and 5 no screen; 6 not verified.",
     "Six points, J147, J148, J149 (tertiary grants, rules, engagement): 1 not proven; 2 false (nobody admitted by stored grant); 3 and 5 no screen; 4 false; 6 not verified. No roadmap item holds all six.",
-    "Catalogue: new entries cite ids that are neither registered rows nor pending registrations (M5). Release-root selected-ids contract test passed.",
+    "Catalogue: new entries cite ids that are neither registered rows nor pending registrations (M5). release-authority/release-root-selected-ids.repo-contract.test.ts is not changed by the diff and passed.",
     "Spec tests and touched folders (analytics, attendance, tertiary-attendance, tertiary, lms, files, integrations, queues, release-control, release-catalogue, messages, communication, common, wiring): 14 of 1832 suites failed, 19 of 21634 tests. 3 of the 14 are red on dev too: common/SEC-F18.run-anchored-pattern, common/graph-alumni-outcomes-international-acceptance, common/validation/openapi-projected-response.",
     "Repo-contract suite: 3 of 120 suites failed, 3 of 800 tests. Red on dev too: release-authority/boot-baseline-v2. Head only: release-list-cites-registered-rows (M5), canonical-mount-inputs (22 expected, 24 measured; M6).",
     "Type check, backend (only changed package): exit 0. A first run was SIGKILLed while jest ran beside it in this container; the rerun alone passed.",
@@ -30,19 +30,19 @@
       "severity": "MEDIUM",
       "id": "M2",
       "title": "A guardian named as approver can publish a grant to themself by sending their own UUID in upper case (latent while access admission refuses)",
-      "detail": "Subject comparisons are case-sensitive string equality (access-governance.ts:54, lms-access-drafts.service.ts:189) on the request's guardianUserId (lms-access.dto.ts:94, @IsUUID accepts upper case; no lower-casing found). The database lookups and the uuid column match either case. A colleague still has to draft. Read from code; no probe run. Fix: compare canonical ids."
+      "detail": "Subject comparisons are case-sensitive string equality (access-governance.ts:54, lms-access-drafts.service.ts:189) on the request's guardianUserId (lms-access.dto.ts:94, @IsUUID accepts upper case; no lower-casing found). The database lookups and the uuid column match either case. A colleague still has to draft. Read from code; no probe run. Fix: compare canonical ids. Checked the DDL: no database constraint stops it (20261222162000 only has actor_id <> requested_by; lms_material_guardian_grants in 20261110124334 has no grantor/guardian check)."
     },
     {
       "severity": "MEDIUM",
       "id": "M3",
       "title": "New route tests override RolesGuard, so no new governed route is proven against the real role guard",
-      "detail": "release-control/governed/testing/governed-http.spec-helper.ts:44 (always true), lms/lms-lifecycle-routes.spec-helper.ts:206 (always true and injects the school scope), lms/governed-records/lms-governed-routes.spec.ts:88 (stubbed). The rules make this a FIX."
+      "detail": "release-control/governed/testing/governed-http.spec-helper.ts:44 (always true), lms/lms-lifecycle-routes.spec-helper.ts:206 (always true and injects the school scope), lms/governed-records/lms-governed-routes.spec.ts:88 (stubbed). The rules make this a FIX. lms-governed-routes.spec.ts:88 also calls the handlers directly. The four platform route specs jest.mock hasValidatedBffPrincipal (e.g. integrations/governed-callback-accounts.controller.spec.ts:12), which release-control/governed/governed-http.ts:89 uses to refuse. user_roles rows stand behind the admitted approver (attendance/tertiary-approver-binding.spec.ts:86, lms/lms-source-custody-runner.mjs:86, role edits in lms/access-grants/lms-access-drafts.spec.ts:86) and these are not named as role-label cases."
     },
     {
       "severity": "MEDIUM",
       "id": "M4",
       "title": "Migration and catalogue checks the rules require are red on this head and not on dev",
-      "detail": "check-migration-rls: platform_record_drafts and platform_record_publications unclassified (the script's other violations are on dev). check-restore-note-dependencies: 29 problems, dev 0. check-domain-persistence-contract [72]: 17 new items beyond dev's 15 (15 unregistered JSON columns, 2 tenantless tables). check-migration-review [73]: one extra line, stale STATE entry webhook_retention_policies. check-release-catalogue: 21 failures, dev 6 (15 STALE_UNMAPPED_BASELINE tertiary routes). check-wire-contract-roundtrip: committed inventory stale (head only); its floor and platform_school_offers.amount_minor lines are on dev too. Several are baseline or allowlist join steps, but they must be done before merge."
+      "detail": "check-migration-rls: platform_record_drafts and platform_record_publications unclassified (the script's other violations are on dev). check-restore-note-dependencies: 29 problems, dev 0. check-domain-persistence-contract [72]: 17 new items beyond dev's 15 (15 unregistered JSON columns, 2 tenantless tables). check-migration-review [73]: one extra line, stale STATE entry webhook_retention_policies. check-release-catalogue: 21 failures, dev 6 (15 STALE_UNMAPPED_BASELINE tertiary routes). check-wire-contract-roundtrip: committed inventory stale (head only); its floor and platform_school_offers.amount_minor lines are on dev too. Several are baseline or allowlist join steps, but they must be done before merge. The builder's b86-wave-f-report.json (reds_left) declares these as join steps (baselines, allowlists, restore notes), except the wire-contract inventory. It counted 24 restore-note problems; 5 of today's 29 name migrations that arrived with the dev merges (20261223232000, 232200, 232400, 20261229200700)."
     },
     {
       "severity": "MEDIUM",
@@ -54,13 +54,19 @@
       "severity": "MEDIUM",
       "id": "M6",
       "title": "Pinned censuses over the route graph, catalogue and DTOs are red on this head and not on dev",
-      "detail": "release-operation-disabled.census.G5.5 (compiled 3331 vs pinned 3270; its wrong-answer list was empty), tenancy/G3.3.catalogue-scope-census (66 routes not decided by a current-grant guard), tenancy/G3.3.first-half-operations (78 entries without a row), separation-of-duty.census (76 unclassified), release-catalogue-fr-007, validation/dto-invariants (9 new caller-supplied authority fields, e.g. DraftCallbackAccountDto.tenantId and organizationId; the school ones are scope-checked, the tenant one is an operator choice), canonical-mount-inputs."
+      "detail": "release-operation-disabled.census.G5.5 (compiled 3331 vs pinned 3270; its wrong-answer list was empty), tenancy/G3.3.catalogue-scope-census (66 routes not decided by a current-grant guard), tenancy/G3.3.first-half-operations (78 entries without a row), separation-of-duty.census (76 unclassified), release-catalogue-fr-007, validation/dto-invariants (9 new caller-supplied authority fields, e.g. DraftCallbackAccountDto.tenantId and organizationId; the school ones are scope-checked, the tenant one is an operator choice), canonical-mount-inputs. All but canonical-mount-inputs are declared by the builder as count or id pins for the join; they still have to move before merge."
     },
     {
       "severity": "MEDIUM",
       "id": "M7",
-      "title": "Three of the piece's own LMS specs fail at this head",
-      "detail": "lms/lms-approver-transaction.spec.ts:51 expects one lock statement and sees two; lms/evidence/lms-evidence-approver-handoff.spec.ts:60 sees lock, lock, approved, lock. Likely the approver port merged from dev locking again (not proven). lms/governed-records/lms-governed-routes.spec.ts:207 expects APPROVER_FAMILY_UNKNOWN, but approver-families.ts already lists the families (e.g. lines 79 and 80), so holds, retention plans and quiz proofs can be granted and used where the runtime is not release restricted. The comment at lms-governed-records.contract.ts:12 says otherwise."
+      "title": "Two of the piece's own LMS transaction specs fail at this head",
+      "detail": "lms/lms-approver-transaction.spec.ts:51 expects one lock statement and sees two; lms/evidence/lms-evidence-approver-handoff.spec.ts:60 sees lock, lock, approved, lock. Dev lacks both files. Likely the approver port merged from dev takes the school lock again (not proven)."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": "M9",
+      "title": "The piece's fail-closed sentinel is red: holds, retention plans and quiz proofs can be approved and recorded today",
+      "detail": "lms/governed-records/lms-governed-routes.spec.ts:207 expects APPROVER_FAMILY_UNKNOWN, but approver-grants/approver-families.ts:79-80 and the holds family are listed, and these routes have no admission gate where the runtime is not release restricted. lms-governed-records.contract.ts:12 says otherwise. Checked the effect: a published record writes holds, approved retention plans or quiz proof rows (lms-governed-projections.helper.ts), but the retention executor is refused to everyone (lms-discussion-capability.service.ts) and so is the offline quiz package (lms-offline-capability.service.ts), so no delete or unlock is reachable today."
     },
     {
       "severity": "MEDIUM",
@@ -85,6 +91,7 @@
     "Migrations were read statically; no SQL ran against PostgreSQL.",
     "M1 and M2 rest on code reading; no probe or new test was written.",
     "Portal, packages and Flutter: no file changed, so no type check or test run there.",
-    "The merge-base state of fr-020 was inferred from history, not run."
+    "The merge-base state of fr-020 was inferred from history, not run.",
+    "The 'red on dev too' runs of the three jest suites and boot-baseline used a dev worktree that borrowed this head's node_modules, Prisma client included; they were not rerun on dev's own install."
   ]
 }

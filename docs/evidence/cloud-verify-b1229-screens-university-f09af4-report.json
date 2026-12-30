@@ -1,0 +1,37 @@
+{
+  "verdict": "FIX",
+  "head": "f09af4d25e7fd2c4684c6ae7f0466b7815995838",
+  "summary": "The HIGH of the repaired verdict is still open (J071, J072, J073 not built). Both MEDIUMs are closed. The repair report's checked claims hold, and stopping on the HIGH follows the rule that a repair never widens who is admitted. It cannot be closed by another repair round without answers to the report's QUESTION lines.",
+  "criteria": [
+    { "item": "HIGH: J071, J072, J073 not built", "result": "OPEN", "evidence": "git diff --stat 551def0f0a HEAD: features/feature-88-tertiary-registration.md, features/feature-90-transcript-gpa.md, docs/evidence/cloud-screens-university-report.json. No route, screen or test." },
+    { "item": "MEDIUM: OQ-SCREENS-88-1 stale", "result": "CLOSED", "evidence": "features/feature-88-tertiary-registration.md:400 matches OWNER-GRANT-001 at a43d35e025: lines 658 and 893 (TERTIARY_DRAFT_DELEGATE twice) and 894-899 (six registration ids, named grant plus assignment or relationship check, MFA REQUIRED)." },
+    { "item": "MEDIUM: OQ-SCREENS-90-1 stale", "result": "CLOSED", "evidence": "features/feature-90-transcript-gpa.md:403 matches lines 862-864 at a43d35e025 (transcript.issue MFA REQUIRED and not with transcript.prepare; prepare and request.read named grant)." },
+    { "item": "Claim: shared reader, populated catalogue and issue route are on dev", "result": "HOLDS", "evidence": "backend/src/auth/role-grants/school-capability.catalogue.ts; POST /api/v1/access/schools/{organizationId}/capabilities in backend/openapi.json." },
+    { "item": "Claim: none of the nine ids is in the catalogue", "result": "HOLDS", "evidence": "No TERTIARY_REGISTRATION_*, TERTIARY_DRAFT_DELEGATE or transcript.* entry in school-capability.catalogue.ts." },
+    { "item": "Claim: the routes are gated by role labels only", "result": "HOLDS", "evidence": "tertiary-registration-submit.controller.ts:47, tertiary-registration.controller.ts:50, tertiary-registration-seat.controller.ts:51,82, tertiary-registration-transition.controller.ts:51,83,114, transcript-issuance.controller.ts:29, transcript-label.controller.ts:37, transcript-disclosure.controller.ts:43,58. None declares AdmitsSchoolGrant, so the grant door in roles.guard.ts:135-154 does not apply." },
+    { "item": "Claim: no release operation id covers the routes", "result": "HOLDS", "evidence": "backend/release-catalogue-unmapped.baseline:2237 and 2837-2845." },
+    { "item": "Claim: no product writer of transcript_requests; the university transcript read is not published", "result": "HOLDS", "evidence": "Search of backend/src and supabase/migrations for create, upsert and INSERT found inserts only in migration tests; no /university/transcripts path in backend/openapi.json; apps/portal/src/lib/api/tertiary.ts:245 calls it." },
+    { "item": "No tenant or school boundary crossed; no permission or sign-in check weaker than dev", "result": "HOLDS", "evidence": "The three files that differ from the merged dev head 551def0f0a are documents." },
+    { "item": "Admitting cases over the real route with access_grants only", "result": "NONE EXIST", "evidence": "No admitting case was written. J071: bar points 1 to 6, none holds. J072: none holds. J073: none holds." },
+    { "item": "Subgate checks", "result": "PASS", "evidence": "unbounded-queries: 'PASS: 8509 backend files, 1749 findMany calls, zero unbounded'. god-files: 'PASS: 8326 source files scanned with four per-tree floors'. Both equal the repair report." },
+    { "item": "Dev drift", "result": "NO EFFECT", "evidence": "origin/dev is f6c29506a5 (18:46 CST 12-29), after the repair's last commit (18:17 CST). 551def0f0a..f6c29506a5 changes none of the role-grant catalogue, university or transcript controllers, features 88 and 90, or the unmapped baseline; it changes backend/openapi.json without adding a path. Not merged." }
+  ],
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "J071, J072 and J073 are still not built (carried from the repaired verdict)",
+      "file": "docs/evidence/cloud-screens-university-report.json",
+      "detail": "Needs, outside this repair: a decision to bind the routes to named grants with the assignment or relationship check, the nine catalogue ids, BP-* operation ids, a specified route that creates a transcript request, then the screens with their entry points."
+    }
+  ],
+  "follow_ups": [
+    "docs/evidence/cloud-screens-university-report.json:65 and :84 still say the grant table lists no registration or transcript capability. The repair section says it is current where the two differ, but says it replaces only the last missing_bindings entry.",
+    "The J071 entry does not name the delegated draft routes (backend/src/university/tertiary-registration-draft.controller.ts:53-111). They are role-gated and check TERTIARY_DRAFT_DELEGATE, which is not in the catalogue. A draft is not a registration, so this changes no J071 result.",
+    "Both spec paragraphs cite the grant table on a branch that is not on dev.",
+    "Older than this diff: apps/portal/src/lib/api/tertiary.ts:247-248 turns a failed transcript read into an empty transcript (INV-TRUTH-001)."
+  ],
+  "not_done": [
+    "No spec test run: the builder and repairer wrote none and the briefs name none.",
+    "No type check: no package changed."
+  ]
+}

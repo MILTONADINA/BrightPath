@@ -18,6 +18,9 @@ import { AlumniWirePrerequisitesService } from './alumni-wire-prerequisites.serv
 import { AlumniMetricValuesEvidenceController } from './alumni-metric-values-evidence.controller';
 import { AlumniGeographyEvidenceController } from './alumni-geography-evidence.controller';
 import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.controller';
+import { AlumniEvidenceQueueController } from './alumni-evidence-queue.controller';
+import { AlumniEvidenceQueueGuard } from './alumni-evidence-queue.guard';
+import { AlumniEvidenceQueueService } from './alumni-evidence-queue.service';
 import {
   ALUMNI_OUTCOME_GRANT_READER,
   NoAlumniOutcomeGrantsReader,
@@ -57,9 +60,24 @@ import { evidenceApprovers } from './governed-evidence/evidence-approver.binding
     AlumniMetricValuesEvidenceController,
     AlumniGeographyEvidenceController,
     AlumniJourneyEvidenceController,
+    AlumniEvidenceQueueController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,
+    AlumniEvidenceQueueGuard,
+    {
+      provide: AlumniEvidenceQueueService,
+      inject: [
+        PrismaService,
+        EVIDENCE_RECEIPT_READER,
+        EVIDENCE_RELEASE_ADMISSION,
+      ],
+      useFactory: (
+        prisma: PrismaService,
+        reader: EvidenceReceiptReader,
+        admission: EvidenceReleaseAdmission,
+      ) => new AlumniEvidenceQueueService(prisma, reader, admission),
+    },
     AlumniMetricsService,
     AlumniEmploymentOutcomesService,
     AlumniGeographyService,

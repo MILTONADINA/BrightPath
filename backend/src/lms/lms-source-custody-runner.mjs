@@ -94,7 +94,7 @@ try {
     tenant_id: tenant, organization_id: school, family: 'lms_transfer_limits', version_no: 1, intent_id: 'intent-1',
     source_ref: 'retained-source-1', actor_id: approver, subject_id: author, reason: 'Institution review',
     profile_version: 'profile-1', artifact_ref: 'artifact-1', provenance: 'review-1', state: 'published',
-    effective_from: past, effective_to: future, values: '{}',
+    effective_from: past, effective_to: future,
     operation_id: 'lms.governance.lms_transfer_limits.publish',
   });
   await seed('lms_access_policy_versions', { ...decision, id: policy, intent_id: 'policy-1', family: 'lms_accommodation' });

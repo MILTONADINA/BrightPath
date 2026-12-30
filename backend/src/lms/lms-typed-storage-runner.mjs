@@ -93,7 +93,7 @@ async function accessPolicy() {
   });
   const row = await requireAccessPolicy(prisma, access, 'lms_guardian_material', new Date());
   assert.deepEqual(
-    [row.purposes, row.projections, row.accommodation_rules],
+    [row.purposes, row.projections, row.allowed_rules],
     [values.purposes, values.projections, []],
   );
   const reads = new LmsAccessReads(prisma, { isNamedApprover: yes }, { isAdmitted: yes });
@@ -144,8 +144,8 @@ async function governedRecords() {
     /lms_governed_records_content/, 'hold without subject');
   await refuses(`INSERT INTO public.lms_governed_records (${base}, plan_key, policy_ref, item_count) VALUES (${head('discussion_retention', 'approve', 'x-2')}, '${id(333)}', 'v1', 1)`,
     /lms\.governed_records\.items_incomplete/, 'plan without its items');
-  await refuses(`INSERT INTO public.lms_governed_record_items (tenant_id, organization_id, record_id, position, item_kind, contribution_id)
-    SELECT tenant_id, organization_id, id, item_count, 'contribution', '${id(339)}' FROM public.lms_governed_records WHERE item_count > 0 LIMIT 1`,
+  await refuses(`INSERT INTO public.lms_governed_record_items (tenant_id, organization_id, record_id, position, item_kind, contribution_id, version_no, operation_id)
+    SELECT tenant_id, organization_id, id, item_count, 'contribution', '${id(339)}', version_no, operation_id FROM public.lms_governed_records WHERE item_count > 0 LIMIT 1`,
     /lms\.append_only/, 'item added to a stored record');
 }
 
@@ -198,8 +198,8 @@ async function governanceVersions() {
     await appendOnly(table, /LMS_GOVERNANCE_HISTORY_IMMUTABLE/);
   }
   await refuses(`INSERT INTO public.lms_governance_transfer_limit_entries
-    (tenant_id, organization_id, version_id, position, category, limit_bytes, resumable_approved, evidence_ref)
-    SELECT tenant_id, organization_id, id, entry_count, 'late', 1, false, 'e' FROM public.lms_governance_versions
+    (tenant_id, organization_id, version_id, position, category, limit_bytes, resumable_approved, evidence_ref, version_no, operation_id)
+    SELECT tenant_id, organization_id, id, entry_count, 'late', 1, false, 'e', version_no, operation_id FROM public.lms_governance_versions
     WHERE family = 'lms_transfer_limits' AND version_no = 1`, /LMS_GOVERNANCE_HISTORY_IMMUTABLE/, 'entry added to a stored version');
   await refuses(`INSERT INTO public.lms_governance_versions
     (tenant_id, organization_id, family, version_no, intent_id, source_ref, actor_id, subject_id, reason, profile_version,

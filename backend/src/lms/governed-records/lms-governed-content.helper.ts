@@ -27,7 +27,7 @@ export const contentColumns = (payload: GovernedPayload) => ({
 export async function storeItems(
   client: Items,
   scope: ContentScope,
-  recordId: string,
+  record: { id: string; version_no: number; operation_id: string },
   payload: GovernedPayload,
 ): Promise<void> {
   if (!payload.items?.length) return;
@@ -35,7 +35,9 @@ export async function storeItems(
     data: payload.items.map((item, position) => ({
       tenant_id: scope.tenantId,
       organization_id: scope.schoolId,
-      record_id: recordId,
+      record_id: record.id,
+      version_no: record.version_no,
+      operation_id: record.operation_id,
       position,
       item_kind: item.kind,
       contribution_id: item.contributionId,

@@ -4,6 +4,7 @@ import type {
   GovernanceActor,
   GovernanceFamily,
 } from './lms-governance.contract';
+import { withValues } from './lms-governance-entries.helper';
 import type { GovernanceVersion } from './lms-governance-store.port';
 import { LmsGovernanceService } from './lms-governance.service';
 import type { LmsGovernanceVersionDto } from './lms-governance.dto';
@@ -59,7 +60,10 @@ export class LmsGovernanceReads {
       orderBy: { version_no: 'desc' },
       take: limit + 1,
     });
-    return historyPage(rows.map(governanceView), limit);
+    return historyPage(
+      (await withValues(this.prisma, rows)).map(governanceView),
+      limit,
+    );
   }
 
   async version(
@@ -77,6 +81,6 @@ export class LmsGovernanceReads {
       },
     });
     if (!row) throw new NotFoundException();
-    return governanceView(row);
+    return governanceView((await withValues(this.prisma, [row]))[0]);
   }
 }

@@ -4,7 +4,14 @@ import type {
   GovernanceCommand,
 } from './lms-governance.contract';
 
-export type GovernanceVersion = lms_governance_versions;
+/** A stored version with the values its typed entry rows hold. */
+export type GovernanceVersion = Omit<lms_governance_versions, 'entry_count'> & {
+  values: Prisma.JsonValue;
+};
+export type GovernanceAppend = Omit<
+  Prisma.lms_governance_versionsUncheckedCreateInput,
+  'entry_count'
+> & { values: Prisma.InputJsonObject };
 export const LMS_GOVERNANCE_STORE = Symbol('LMS_GOVERNANCE_STORE');
 
 export interface GovernanceStore {
@@ -19,7 +26,7 @@ export interface GovernanceStore {
   append(
     actor: GovernanceActor,
     command: GovernanceCommand,
-    data: Prisma.lms_governance_versionsUncheckedCreateInput,
+    data: GovernanceAppend,
     /** Rechecks authority on the append's own transaction; it throws to refuse. */
     revalidate: (transaction: Prisma.TransactionClient) => Promise<void>,
   ): Promise<GovernanceVersion>;

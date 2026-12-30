@@ -79,6 +79,9 @@ export async function lifecycleApp() {
     });
   const tables = {
     lms_governance_versions: memoryTable(),
+    lms_governance_capability_entries: memoryTable(),
+    lms_governance_resource_entries: memoryTable(),
+    lms_governance_transfer_limit_entries: memoryTable(),
     lms_access_policy_versions: memoryTable(),
     lms_access_drafts: memoryTable(),
     lms_guardian_grant_decisions: memoryTable(),
@@ -117,6 +120,22 @@ export async function lifecycleApp() {
       [TENANT, SIBLING, 9],
     ] as const) {
       const base = versioned(tenant, school, version);
+      // Each version's one entry carries a marker naming its owner.
+      const marker = `marker:${tenant}:${school}:${version}`;
+      for (const [family, table, field] of [
+        [FAMILIES[0], tables.lms_governance_capability_entries, 'capability'],
+        [FAMILIES[1], tables.lms_governance_resource_entries, 'host'],
+        [FAMILIES[2], tables.lms_governance_transfer_limit_entries, 'category'],
+      ] as const)
+        table.rows.push({
+          tenant_id: tenant,
+          organization_id: school,
+          version_id: `${family}-${String(base.id)}`,
+          position: 0,
+          [field]: marker,
+          link_checked_at: new Date('2026-01-01T00:00:00Z'),
+          limit_bytes: 1n,
+        });
       for (const family of FAMILIES)
         tables.lms_governance_versions.rows.push({
           ...base,
@@ -126,7 +145,7 @@ export async function lifecycleApp() {
           profile_version: 'profile-1',
           artifact_ref: 'artifact-1',
           source_ref: 'source-1',
-          values: { marker: `${tenant}:${school}:${version}` },
+          entry_count: 1,
           effective_from: LIVE.effective_from,
           effective_to: LIVE.effective_until,
           reason: 'private-reason',
@@ -139,7 +158,7 @@ export async function lifecycleApp() {
           family,
           purposes: [],
           projections: [],
-          accommodation_rules: [],
+          allowed_rules: [],
           request: 'sealed-request',
         });
       const decision = {

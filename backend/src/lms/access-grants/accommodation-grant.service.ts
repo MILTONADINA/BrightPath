@@ -96,7 +96,7 @@ export class LmsAccommodationGrantService {
           'lms_accommodation',
           new Date(),
         );
-        if (!policy.accommodation_rules.includes(input.target.rule))
+        if (!policy.allowed_rules.includes(input.target.rule))
           unavailable('LMS.ACCESS.POLICY_DENIED');
         let recordRef: string | null = null;
         if (input.state === 'approved') {

@@ -71,7 +71,7 @@ const accommodationValues = {
 const columns = (of: typeof values | typeof accommodationValues) => ({
   purposes: of.purposes,
   projections: of.projections,
-  accommodation_rules: of.accommodationRules,
+  allowed_rules: of.accommodationRules,
 });
 
 function harness() {

@@ -11,14 +11,18 @@ jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
 
 async function storeFixture() {
   const f = fixture('lms_external_resource_registry');
+  // The stored row has a count; its values live in the entry table.
+  const { values: _values, ...columns } = f.row;
+  const stored = { ...columns, entry_count: 0 };
+  const read = { ...columns, values: { entries: [] } };
   const tx = {
     lms_governance_versions: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockResolvedValue(f.row),
+      create: jest.fn().mockResolvedValue(stored),
     },
   };
   const prisma = {
-    lms_governance_versions: { findFirst: jest.fn().mockResolvedValue(f.row) },
+    lms_governance_versions: { findFirst: jest.fn().mockResolvedValue(stored) },
     $transaction: jest.fn(
       async (work: (value: typeof tx) => Promise<unknown>) => work(tx),
     ),
@@ -32,13 +36,15 @@ async function storeFixture() {
   const store = module.get(LmsGovernanceStore);
   const data = { ...f.row, values: {} };
   const revalidate = jest.fn(() => Promise.resolve());
-  return { ...f, tx, prisma, module, store, data, revalidate };
+  return { ...f, tx, prisma, module, store, data, stored, read, revalidate };
 }
 
 beforeEach(() => jest.mocked(writeAuditWithFact).mockReset());
 it('reads latest and intent with both tenant and school predicates', async () => {
   const f = await storeFixture();
-  await expect(f.store.current(actor, f.command.family)).resolves.toBe(f.row);
+  await expect(f.store.current(actor, f.command.family)).resolves.toEqual(
+    f.read,
+  );
   expect(f.prisma.lms_governance_versions.findFirst).toHaveBeenLastCalledWith({
     where: {
       tenant_id: actor.tenantId,
@@ -47,7 +53,7 @@ it('reads latest and intent with both tenant and school predicates', async () =>
     },
     orderBy: { version_no: 'desc' },
   });
-  await expect(f.store.findIntent(actor, 'intent-1')).resolves.toBe(f.row);
+  await expect(f.store.findIntent(actor, 'intent-1')).resolves.toEqual(f.read);
   expect(f.prisma.lms_governance_versions.findFirst).toHaveBeenLastCalledWith({
     where: {
       tenant_id: actor.tenantId,
@@ -65,10 +71,11 @@ it.each([null, { version_no: 1 }])(
     const command = { ...f.command, baseVersion: prior?.version_no ?? 0 };
     await expect(
       f.store.append(actor, command, f.data, f.revalidate),
-    ).resolves.toBe(f.row);
+    ).resolves.toEqual(f.read);
     expect(f.revalidate).toHaveBeenCalledWith(f.tx);
+    const { values: _values, ...columns } = f.data;
     expect(f.tx.lms_governance_versions.create).toHaveBeenCalledWith({
-      data: f.data,
+      data: { ...columns, entry_count: 0 },
     });
     expect(writeAuditWithFact).toHaveBeenCalledWith(f.tx, {
       data: expect.objectContaining({
@@ -130,13 +137,13 @@ it.each(['replay', 'conflict', 'stale'])(
       result === 'stale'
         ? null
         : result === 'conflict'
-          ? { ...f.row, reason: 'different' }
-          : f.row,
+          ? { ...f.stored, reason: 'different' }
+          : f.stored,
     );
     if (result === 'replay')
       await expect(
         f.store.append(actor, f.command, f.data, f.revalidate),
-      ).resolves.toBe(f.row);
+      ).resolves.toEqual(f.read);
     else
       await expect(
         f.store.append(actor, f.command, f.data, f.revalidate),

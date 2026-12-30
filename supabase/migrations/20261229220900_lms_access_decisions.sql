@@ -33,7 +33,7 @@ CREATE TABLE public.lms_access_policy_versions (
   family text NOT NULL CHECK (family IN ('lms_guardian_material', 'lms_accommodation')),
   purposes text[] NOT NULL,
   projections text[] NOT NULL,
-  accommodation_rules text[] NOT NULL,
+  allowed_rules text[] NOT NULL,
   CONSTRAINT lms_access_policy_version_key UNIQUE (tenant_id, organization_id, family, version_no),
   CONSTRAINT lms_access_policy_intent_key UNIQUE (tenant_id, organization_id, intent_id),
   CONSTRAINT lms_access_policy_scope_key UNIQUE (tenant_id, organization_id, id),

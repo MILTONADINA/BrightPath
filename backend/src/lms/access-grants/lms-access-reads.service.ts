@@ -29,7 +29,7 @@ interface PolicyRow {
   family: string;
   purposes: string[];
   projections: string[];
-  accommodation_rules: string[];
+  allowed_rules: string[];
   effective_from: Date;
   effective_until: Date;
 }
@@ -49,7 +49,7 @@ const policyView = (row: PolicyRow) => ({
   values: {
     purposes: row.purposes,
     projections: row.projections,
-    accommodationRules: row.accommodation_rules,
+    accommodationRules: row.allowed_rules,
   },
   effectiveFrom: row.effective_from,
   effectiveUntil: row.effective_until,

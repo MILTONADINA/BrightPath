@@ -26,7 +26,7 @@ function world() {
       version_no: 1,
       purposes: [LMS_GUARDIAN_PURPOSE],
       projections: ['summary'],
-      accommodation_rules: ['rule'],
+      allowed_rules: ['rule'],
       effective_from: new Date('2020-01-01T00:00:00Z'),
       effective_until: new Date('2999-01-01T00:00:00Z'),
     },

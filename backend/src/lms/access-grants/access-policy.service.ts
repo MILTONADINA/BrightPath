@@ -109,7 +109,7 @@ export class LmsAccessPolicyService {
             family: input.family,
             purposes: input.values.purposes,
             projections: input.values.projections,
-            accommodation_rules: input.values.accommodationRules,
+            allowed_rules: input.values.accommodationRules,
           },
         });
         await auditAccess(tx, actor, policyOperation, row.id);

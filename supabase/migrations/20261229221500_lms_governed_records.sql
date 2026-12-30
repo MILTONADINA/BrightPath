@@ -93,6 +93,8 @@ CREATE TABLE public.lms_governed_record_items (
   position integer NOT NULL CHECK (position >= 0),
   item_kind text NOT NULL CHECK (item_kind IN ('contribution', 'safeguarding_evidence')),
   contribution_id uuid NOT NULL,
+  version_no integer NOT NULL CHECK (version_no > 0),
+  operation_id text NOT NULL CHECK (btrim(operation_id) <> ''),
   CONSTRAINT lms_governed_record_items_pkey PRIMARY KEY (tenant_id, organization_id, record_id, position),
   CONSTRAINT lms_governed_record_items_identity_key
     UNIQUE (tenant_id, organization_id, record_id, item_kind, contribution_id),
@@ -121,6 +123,7 @@ BEGIN
     SELECT 1 FROM public.lms_governed_records r
     WHERE r.tenant_id = NEW.tenant_id AND r.organization_id = NEW.organization_id
       AND r.id = NEW.record_id AND NEW.position < r.item_count
+      AND r.version_no = NEW.version_no AND r.operation_id = NEW.operation_id
   ) THEN
     RAISE EXCEPTION 'lms.append_only' USING ERRCODE = '23514';
   END IF;

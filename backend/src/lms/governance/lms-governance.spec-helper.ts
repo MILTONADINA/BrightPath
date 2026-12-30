@@ -7,7 +7,10 @@ import type {
   AdmittedLmsProfile,
 } from './lms-governance.contract';
 import { governanceOperation } from './lms-governance.contract';
-import type { GovernanceVersion } from './lms-governance-store.port';
+import type {
+  GovernanceAppend,
+  GovernanceVersion,
+} from './lms-governance-store.port';
 import { LmsGovernanceService } from './lms-governance.service';
 
 export const NOW = new Date('2026-12-22T12:00:00Z');
@@ -117,7 +120,7 @@ export function fixture(family: GovernanceFamily) {
         [
           GovernanceActor,
           GovernanceCommand,
-          Prisma.lms_governance_versionsUncheckedCreateInput,
+          GovernanceAppend,
           (transaction: Prisma.TransactionClient) => Promise<void>,
         ]
       >()

@@ -22,6 +22,11 @@ export function nonempty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+/** An optional entry field is stored in a text column. */
+function textOrAbsent(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
 function safeHttps(value: unknown): boolean {
   if (typeof value !== 'string') return false;
   try {
@@ -122,6 +127,7 @@ export async function validateGovernanceValues(
           !nonempty(entry.operation_id) ||
           !profile.operationIds.has(entry.operation_id) ||
           typeof entry.guardian_reads_enabled !== 'boolean' ||
+          !textOrAbsent(entry.guardian_operation_id) ||
           (entry.guardian_reads_enabled &&
             (!nonempty(entry.guardian_operation_id) ||
               !profile.operationIds.has(entry.guardian_operation_id)))
@@ -141,6 +147,7 @@ export async function validateGovernanceValues(
           entry.limit_bytes <= 0 ||
           typeof entry.resumable_approved !== 'boolean' ||
           !nonempty(entry.evidence_ref) ||
+          !textOrAbsent(entry.resumable_evidence_ref) ||
           (entry.resumable_approved && !nonempty(entry.resumable_evidence_ref))
         )
           unavailable('TRANSFER_EVIDENCE_INVALID');

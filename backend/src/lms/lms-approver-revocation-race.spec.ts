@@ -42,6 +42,7 @@ function race(family: string, revokeInFlight: boolean) {
   const tables = {
     schools: memoryTable([{ tenant_id: TENANT, organization_id: SCHOOL }]),
     lms_governance_versions: memoryTable(),
+    lms_governance_resource_entries: memoryTable(),
     lms_access_policy_versions: memoryTable(),
     lms_guardian_grant_decisions: memoryTable(),
     lms_accommodation_decisions: memoryTable(),

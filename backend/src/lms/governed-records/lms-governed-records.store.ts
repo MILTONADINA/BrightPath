@@ -127,7 +127,7 @@ export async function appendRecord(
       operation_id: operation,
     },
   });
-  await storeItems(tx, actor, row.id, payload);
+  await storeItems(tx, actor, { ...row, operation_id: operation }, payload);
   await writeAuditWithFact(tx, {
     data: {
       tenant_id: actor.tenantId,

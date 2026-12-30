@@ -78,7 +78,7 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
 // merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
 // 2026-12-30 wave b: +4 PLATFORM_CONTROL_PLANE security_profile_version_{drafts,publications} and
-// redirect_allowlist_version_{drafts,publications} (20261229215600, 20261229215700; feature 33 FR-031, FR-032);
+// redirect_allowlist_version_{drafts,publications} (20261229223600, 20261229223700; feature 33 FR-031, FR-032);
 // review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
 export const ALLOWLIST_SIZE = 132;
 export const ALLOWLIST_SHA256 = '9c1f92efc77829c08f880dcf9cc5c9964a01c362e7169b7ef4d15cdee6562367';

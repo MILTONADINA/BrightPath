@@ -74,6 +74,8 @@ function store() {
     organizations: {
       findFirst: () => Promise.resolve({ id: SCHOOL }),
     },
+    // Invitation setup asks whether an operator grant names the account.
+    access_grants: { findFirst: () => Promise.resolve(null) },
     public_users: { create: () => Promise.resolve({}) },
     security_audit_events: { findMany: () => Promise.resolve([]) },
     $executeRaw: () => Promise.resolve(1),

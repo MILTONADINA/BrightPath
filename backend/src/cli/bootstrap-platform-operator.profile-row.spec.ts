@@ -5,6 +5,10 @@
  */
 import { runBootstrapCli } from './bootstrap-platform-operator';
 import {
+  LocalOperatorProfileRefused,
+  writeLocalOperatorProfile,
+} from '../auth/role-grants/local-operator-profile.helper';
+import {
   ADMIN_2,
   grantStoreFake,
   OPERATOR,
@@ -69,6 +73,16 @@ describe('OP-3: the local first-operator ceremony writes the missing row', () =>
     expect(h.db.access_grants.rows).toHaveLength(0);
   });
 
+  it('refuses the ceremony for an account that arrives with a grant and no row', async () => {
+    const h = harness(LIVE);
+    seedOperator(h.db, { granted_by: ADMIN_2 });
+    h.db.profiles.rows.splice(0);
+    expect(await h.run()).toBe(1);
+    expect(h.err.join('\n')).toMatch(/bootstrap is one-time/);
+    expect(h.own()).toEqual([]);
+    expect(h.db.access_grants.rows).toHaveLength(1);
+  });
+
   it('writes no row when the ceremony is refused for another reason', async () => {
     const h = harness(LIVE);
     seedOperator(h.db, { principal_id: ADMIN_2, granted_by: OPERATOR });
@@ -76,4 +90,30 @@ describe('OP-3: the local first-operator ceremony writes the missing row', () =>
     expect(h.err.join('\n')).toMatch(/live platform operator already exists/);
     expect(h.own()).toEqual([]);
   });
+});
+
+/** INV-AUTHZ-355: the writer holds the rule itself, whatever its caller checked. */
+describe('INV-AUTHZ-355: the local operator profile writer', () => {
+  it('writes the row for a live subject that no operator grant names', async () => {
+    const h = harness(LIVE);
+    expect(await writeLocalOperatorProfile(h.db as never, OPERATOR)).toBe(true);
+    expect(h.own()).toHaveLength(1);
+  });
+
+  it.each([
+    ['a live', {}],
+    ['an ended', { status: 'REVOKED' }],
+  ])(
+    'refuses an account that arrives holding %s operator grant',
+    async (_name, over) => {
+      const h = harness(LIVE);
+      seedOperator(h.db, { granted_by: ADMIN_2, ...over });
+      h.db.profiles.rows.splice(0);
+      await expect(
+        writeLocalOperatorProfile(h.db as never, OPERATOR),
+      ).rejects.toThrow(LocalOperatorProfileRefused);
+      expect(h.own()).toEqual([]);
+      expect(h.db.access_grants.rows).toHaveLength(1);
+    },
+  );
 });

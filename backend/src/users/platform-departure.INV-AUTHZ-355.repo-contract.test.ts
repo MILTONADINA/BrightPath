@@ -13,6 +13,10 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
+import {
+  LocalOperatorProfileRefused,
+  writeLocalOperatorProfile,
+} from '../auth/role-grants/local-operator-profile.helper';
 import { endInertPlatformGrants } from '../auth/role-grants/platform-grant-ending.helper';
 import { ensureInvitationSetupProfile } from '../auth/web-ceremonies/invitation-setup.helper';
 import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
@@ -443,16 +447,42 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
     expect((await profileOf(ordinary)).tenant_id).toBeNull();
   });
 
-  it('ends the grant when a profile is made again for an account that lost it', async () => {
+  it('gives no authority and no row to an account that lost its profile', async () => {
     const p = await holder('lost-profile', false);
     // A tenant deletion cascades its profiles; the auth account stays.
     await sql(`SET session_replication_role = replica`);
     await sql(`DELETE FROM public.profiles WHERE id = '${p.id}'`);
     await sql(`SET session_replication_role = origin`);
 
-    expect((await send(p, 'get', '/api/v1/users/me/profile')).status).toBe(200);
-
-    expect(await revocations(p)).toEqual(['profile_recreated']);
+    const read = await send(p, 'get', '/api/v1/users/me/profile');
+    expect(read.status).toBe(404);
+    expect(await profileOf(p)).toBeUndefined();
+    expect(await revocations(p)).toEqual([]);
+    expect(await operatorRead(operator)).toBe(ADMITTED);
     expect(await operatorRead(p)).toBe(403);
+
+    await ensureInvitationSetupProfile(prisma, p.id, p.email);
+    await expect(writeLocalOperatorProfile(prisma, p.id)).rejects.toThrow(
+      LocalOperatorProfileRefused,
+    );
+    expect(await profileOf(p)).toBeUndefined();
+    expect(await operatorRead(p)).toBe(403);
+  });
+
+  it('lets no product role run a SQL function that writes a profile row', async () => {
+    const writers = await rows<{ name: string; open: boolean }>(
+      `SELECT p.proname::text AS name,
+              (has_function_privilege('anon', p.oid, 'EXECUTE')
+               OR has_function_privilege('authenticated', p.oid, 'EXECUTE')) AS open
+         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public'
+          AND p.prosrc ~* 'insert\\s+into\\s+(public\\.)?profiles'
+        ORDER BY 1`,
+    );
+    expect(writers).toEqual([
+      { name: 'create_profile_for_signup', open: false },
+      { name: 'initialize_tenant_for_group_signup', open: false },
+      { name: 'initialize_tenant_for_signup', open: false },
+    ]);
   });
 });

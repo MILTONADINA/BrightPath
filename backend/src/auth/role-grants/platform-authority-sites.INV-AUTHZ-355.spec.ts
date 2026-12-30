@@ -52,6 +52,8 @@ import {
 
 /** A school account holding the same live PLATFORM grant as the operator. */
 const BOUND = '3b000000-0000-4000-8000-00000000003b';
+/** An account with the same grants and no profile row at all. */
+const ROWLESS = '3d000000-0000-4000-8000-00000000003d';
 
 function world() {
   const store = grantStoreFake();
@@ -75,6 +77,8 @@ function world() {
   platform(BOUND, 'platform_operator');
   platform(OPERATOR, 'platform_release_owner');
   platform(BOUND, 'platform_release_owner');
+  platform(ROWLESS, 'platform_operator');
+  platform(ROWLESS, 'platform_release_owner');
   return store;
 }
 
@@ -296,10 +300,11 @@ function sources(dir: string): string[] {
 
 describe('INV-AUTHZ-355 every site of platform authority', () => {
   it.each(DECISIONS)(
-    '%s: a tenant-less holder passes, a school account does not',
+    '%s: a tenant-less holder passes, a school or row-less account does not',
     async (_name, decide) => {
       expect(await decide(OPERATOR, world())).toBe(true);
       expect(await decide(BOUND, world())).toBe(false);
+      expect(await decide(ROWLESS, world())).toBe(false);
     },
   );
 
@@ -355,5 +360,55 @@ describe('INV-AUTHZ-355 every site of platform authority', () => {
       (file) => !listed.has(file) && code(file).match(OWN),
     );
     expect(unlisted).toEqual([]);
+  });
+});
+
+/**
+ * INV-AUTHZ-355: every writer of a profile row, with the property that keeps it
+ * from bringing a platform grant alive. A new writer turns this red until its
+ * property is decided. The SQL writers are pinned in
+ * users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts; the edge
+ * function bulk-create-users is outside backend/ and writes the row of the
+ * account it has just created, under the caller's tenant.
+ */
+const PROFILE_WRITE =
+  /\bprofiles\s*\??\.\s*(create|createMany|createManyAndReturn|upsert)\b|INSERT INTO (public\.)?"?profiles\b/gi;
+
+/** [file, writes, why no grant comes alive]. */
+const PROFILE_WRITERS: Array<[string, number, string]> = [
+  [
+    'auth/role-grants/local-operator-profile.helper.ts',
+    1,
+    'tenant-less: refuses an account an operator grant names',
+  ],
+  [
+    'auth/web-ceremonies/invitation-setup.helper.ts',
+    1,
+    'tenant-less: makes no row for an account an operator grant names',
+  ],
+  ['guardians/guardian-import.helper.ts', 1, 'tenant-bound'],
+  ['misc/misc-staff-import-identity.helper.ts', 1, 'tenant-bound'],
+  ['onboarding/onboarding-invitation-profile.helper.ts', 1, 'tenant-bound'],
+  ['organization/organization-init.steps.ts', 1, 'tenant-bound'],
+  ['staff/staff-identity-attachment.helper.ts', 1, 'tenant-bound'],
+  ['users/users-create-school.helper.ts', 1, 'tenant-bound'],
+];
+
+describe('INV-AUTHZ-355 every writer of a profile row', () => {
+  it('is in the closed list, the stated number of times', () => {
+    const found = sources(SOURCE)
+      .map((file) => [file, code(file).match(PROFILE_WRITE)?.length ?? 0])
+      .filter(([, writes]) => writes !== 0);
+    expect(found.sort()).toEqual(
+      PROFILE_WRITERS.map(([file, writes]) => [file, writes]).sort(),
+    );
+  });
+
+  it('has no product caller of the SQL helper that can write a tenant-less row', () => {
+    expect(
+      sources(SOURCE).filter((file) =>
+        code(file).includes('create_profile_for_signup'),
+      ),
+    ).toEqual([]);
   });
 });

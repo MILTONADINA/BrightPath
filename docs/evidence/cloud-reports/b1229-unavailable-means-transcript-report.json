@@ -1,7 +1,7 @@
 {
   "verdict": "PARTIAL",
   "head": "8b5380730de3032fd65bc15bbd63b57db3dcb386",
-  "head_note": "Code head; this report is the one commit after it.",
+  "head_note": "Code head; only report commits follow it.",
   "built": [
     "J066: department mean score (FR-023) on the existing assessment-mean-scores report projection, published grades only; shown on /hod/mean-scores. No new route, no migration.",
     "J044: GET /attendance/commits (operation attendance.commit.list, disabled, pending requirement BP-ATTENDANCE-REGISTERLIST-001) and the portal screen /attendance/corrections with menu entry 'Correct Attendance' gated on BP-ATTENDANCE-CORRECT-001. Admitting case uses the real capability guard and a grant-only teacher; only SupabaseGuard is stubbed. The list is off every release list, so a release build does not offer the screen."
@@ -25,10 +25,39 @@
     "GET /reports/:projection has no release catalogue row (as on the base); a release-restricted runtime refuses it."
   ],
   "spec_map": [
-    {"criterion": "FR-023-AC-001..003", "test": "backend/src/grades/FR-020.mean-score-report.spec.ts", "red": "3 failed, 5 passed", "green": "8 passed", "code": "backend/src/grades/mean-score-report.projection.ts"},
-    {"criterion": "FR-023 portal", "test": "apps/portal/src/tests/pages/hod/MeanScoresDashboard.test.tsx", "red": "2 failed", "green": "passed", "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx"},
-    {"criterion": "FR-044-AC-001..003", "test": "backend/src/attendance/attendance-committed-sessions.FR-044.spec.ts", "red": "4 failed with a stub", "green": "4 passed", "code": "backend/src/attendance/attendance-commit-list.service.ts, attendance-commit-list.controller.ts"},
-    {"criterion": "FR-044-AC-004", "test": "apps/portal/src/tests/portal-navigation/J044.attendance-corrections.route.test.tsx", "red": "3 failed", "green": "3 passed", "code": "apps/portal/src/pages/attendance/AttendanceCorrections.tsx"}
+    {
+      "criterion": "FR-023-AC-001..003",
+      "test": "backend/src/grades/FR-020.mean-score-report.spec.ts",
+      "red": "3 failed, 5 passed",
+      "green": "8 passed",
+      "code": "backend/src/grades/mean-score-report.projection.ts",
+      "clause": "features/feature-01 FR-023",
+      "note": "Drives the real route metadata through the real SchoolCapabilityGuard with a grant written by the role grant operation (controller called directly, not over HTTP), on in-memory PostgreSQL; the same spec refuses a person with no grant."
+    },
+    {
+      "criterion": "FR-023 portal",
+      "test": "apps/portal/src/tests/pages/hod/MeanScoresDashboard.test.tsx",
+      "red": "2 failed",
+      "green": "passed",
+      "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx",
+      "clause": "features/feature-01 FR-023"
+    },
+    {
+      "criterion": "FR-044-AC-001..003",
+      "test": "backend/src/attendance/attendance-committed-sessions.FR-044.spec.ts",
+      "red": "4 failed with a stub",
+      "green": "4 passed",
+      "code": "backend/src/attendance/attendance-commit-list.service.ts, attendance-commit-list.controller.ts",
+      "clause": "features/feature-31 FR-044"
+    },
+    {
+      "criterion": "FR-044-AC-004",
+      "test": "apps/portal/src/tests/portal-navigation/J044.attendance-corrections.route.test.tsx",
+      "red": "3 failed",
+      "green": "3 passed",
+      "code": "apps/portal/src/pages/attendance/AttendanceCorrections.tsx",
+      "clause": "features/feature-31 FR-044"
+    }
   ],
   "changed_assertions": [
     "FR-020 spec: the exact detail object gained three null department fields.",
@@ -48,31 +77,55 @@
     "G3.4 preflight pins set to the values measured at the merge: tables=387, operations=251."
   ],
   "checks": {
-    "backend_grades_reports_attendance": "3341 passed, 4 failed (BM-079 x3, StudentGradesDetailedResponseDto x1; red on the merged base too)",
-    "backend_release_catalogue_tenancy_release_authority": "3660 passed, 2 failed (rows 15-22 contiguity, ADR-007 TCB import closure; both on the merged base)",
-    "backend_common_validation": "5 failed, the same five as on the merged base",
     "backend_tsc": "exit 0",
     "portal_typecheck_ratchet": "PASS, 0 diagnostics",
-    "portal_vitest": "full run before the final edits: 30665 passed, 47 failed; affected folders rerun after them: 1908 passed, 35 failed, each also failing on the merged base",
+    "portal_vitest": "full run on the code head: 30672 passed, 36 failed (11 files). 10 files also fail on the merged base; portal-csv-guard was SIGKILLed for memory in the full run and passes alone (2/2).",
     "gate_36": "PASS: 10 marketing suites — 0 orphans (portal: 3484 files, 0 orphans)",
     "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied)",
     "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
     "unbounded_queries": "PASS: 8811 backend files, 1846 findMany calls, zero unbounded",
     "god_files": "PASS: 8428 source files scanned with four per-tree floors",
-    "domain_persistence_and_migration_rls": "findings only on platform_* pricing tables that are on origin/dev; this branch adds no migration",
-    "origin_dev": "merged once at the start; dev has moved since and was not merged again (verdict-first rule)"
+    "domain_persistence_and_migration_rls": "both exit 1 with output identical to the merged base; findings are on platform_* tables from origin/dev; this branch adds no migration",
+    "origin_dev": "merged once at the start; dev has moved since and was not merged again (verdict-first rule)",
+    "backend_jest": "src/attendance grades reports common auth release-catalogue release-authority tenancy: head 23736 passed, 47 failed (22 suites); merged base 23725 passed, 49 failed (24 suites). No head failure is absent from the base.",
+    "shared_vitest": "25 passed"
   },
   "failing_and_left_for_the_join": [
     "check-wire-contract-roundtrip: this branch maps attendance_sessions.session_date, so its baseline line is now stale (needs --update; the baseline was not edited). The floor and platform_school_offers.amount_minor failures are on the merged base.",
     "G3.4 preflight pin operations=251 is now 252 with attendance.commit.list. The preflight was not run (needs Docker).",
     "check-openapi-freshness fails on the merged base: guardian-routes.census.ts imports a jest helper into the build. openapi.json was exported from the in-repo build instead.",
     "check-release-catalogue: 17 unmapped_new, none under attendance.",
-    "Rows 15-22 contiguity is broken by the two dev entries."
+    "Rows 15-22 contiguity is broken by the two dev entries.",
+    "StudentGradesDetailedResponseDto shape and BM-079 (3) fail on the merged base."
   ],
-  "owner_must_add": ["register BP-ATTENDANCE-REGISTERLIST-001 before attendance.commit.list can be released"],
-  "not_done": ["J065", "Dart client not regenerated (join step)", "no real database or Docker verification"],
+  "owner_must_add": [
+    "register BP-ATTENDANCE-REGISTERLIST-001 before attendance.commit.list can be released"
+  ],
+  "not_done": [
+    "J065",
+    "Dart client not regenerated (join step)",
+    "no real database or Docker verification"
+  ],
   "tool_refusals": [
     "guard-dangerous-bash refused one 'git checkout HEAD -- <file>' meant to revert my own uncommitted declaration block. It was not retried in another git form; the block was removed with an ordinary file edit."
   ],
-  "commits": ["141f6cd964", "e04b651336", "e73c4f499d", "b002a5bac6", "38e203d03e", "8b5380730d"]
+  "commits": [
+    "141f6cd964",
+    "e04b651336",
+    "e73c4f499d",
+    "b002a5bac6",
+    "38e203d03e",
+    "8b5380730d"
+  ],
+  "design_choices": [
+    "PROVISIONAL J044: neither markable-classes (lists classes to mark) nor the committed-register read (needs a configured session id) lists committed sessions, so a list operation was added.",
+    "PROVISIONAL J044: the screen is at /attendance/corrections, not under /teacher/, so it has no teacher-entry declaration and the teacher-only release entry checks do not cover it. A release build withholds it because the address is on no release list.",
+    "PROVISIONAL J044: the list controller carries no @ReleaseJourney tag.",
+    "J066: /hod/mean-scores is a role-label route. The grant-gated way in is the existing Mean Scores menu entry (BP-REPORT-VIEW-001), which renders the same table with the new columns."
+  ],
+  "migration_numbers_needed": 0,
+  "still_not_available": [
+    "fetchDepartmentMeanScores in lib/api/hod/analytics.ts still throws",
+    "the unmounted DepartmentAnalytics and HODDashboard components still say not available"
+  ]
 }

@@ -20,7 +20,7 @@
 --   20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers,
 --   20261223232200_platform_school_offer_repairs,
 --   20261223232400_platform_school_offer_school_scope,
---   20261229210000_platform_pricing_typed_columns, 20261229210000_platform_pricing_typed_columns).
+--   20261229210000_platform_pricing_typed_columns).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

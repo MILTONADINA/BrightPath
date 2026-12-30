@@ -68,6 +68,8 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         email: profileData.email || undefined,
         phone: profileData.phone || undefined,
         roles,
+        // Without it the server cannot tell a tick the person made from one only shown back.
+        shown_roles: canonicalRoleNames(user.user_roles),
         organization_id: user.organization_id || undefined,
       }, { ownOutcomeNotice: true }));
     },
@@ -285,7 +287,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending}>
+            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending || outcome.unconfirmed}>
               {updateUserMutation.isPending ? 'Saving...' : 'Save Changes'}
             </Button></OfflineFormBoundary>
           </DialogFooter>

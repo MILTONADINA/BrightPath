@@ -3,10 +3,10 @@
   "head": "56b4b67ce2",
   "base": "origin/dev 111eac2725, merge base 598cb9de0c; read with git diff origin/dev...HEAD",
   "answers": {
-    "1": "No path found to act or read without a stored grant or outside the tenant or school. Operator routes: backend/src/integrations/provider-contract-sources.controller.ts (SupabaseGuard, PlatformOperatorGrantGuard), and stage, read and decide ask the live grant again inside the transaction (backend/src/platform/catalogue-named-review.helper.ts, catalogue-publication-source.helper.ts). School routes: backend/src/integrations/video-evidence-sources.controller.ts asks the named approver inside the transaction; tenant comes from the session, school from the path, author from the principal; reads and writes predicate tenant and school. The HTTP spec stubs only SupabaseGuard and Prisma, clears user_roles, and keeps the operator guard and named-approver service real. The app's global guards are not in that chain.",
-    "2": "No money is written or held. Commercial families are refused (catalogue-publication-source.helper.ts, no route and no bound price-list source). New integers are versions, windows and byte limits. Publication history is append-only and unique (supabase/migrations/20261222192000_governed_catalogue_publications.sql).",
-    "3": "The second person and the state checks are present: author cannot decide their own source, revoked is terminal, publish needs a current reviewed version, author equals publisher, database CHECKs repeat the separation. School publish re-checks both people inside the transaction. Platform publish re-checks only the reviewer there (finding L1).",
-    "4": "No secret or real credential found (the only pattern hits are dummy localhost database URLs in evidence files). No authorization guard is overridden. Census and pin changes are additions for the eight new operations; the admission census records the four contract routes as GAP (finding L5)."
+    "1": "No path found to act or read without a stored grant or outside the tenant or school. Operator routes: backend/src/integrations/provider-contract-sources.controller.ts (SupabaseGuard, PlatformOperatorGrantGuard), and stage, read and decide ask the live grant again inside the transaction (backend/src/platform/catalogue-named-review.helper.ts, catalogue-publication-source.helper.ts). School routes: backend/src/integrations/video-evidence-sources.controller.ts asks the named approver inside the transaction; tenant comes from the session, school from the path, author from the principal; reads and writes predicate tenant and school. The HTTP spec stubs only SupabaseGuard and Prisma, clears user_roles, and keeps the operator guard and named-approver service real. The app's global guards are not in that chain. Lines: provider-contract-sources.controller.ts:46; video-evidence-sources.controller.ts:50; catalogue-publication-source.helper.ts:99-105 and :270; catalogue-named-review.helper.ts:43-60.",
+    "2": "No money is written or held. Commercial families are refused (catalogue-publication-source.helper.ts, no route and no bound price-list source). New integers are versions, windows and byte limits. Publication history is append-only and unique (supabase/migrations/20261222192000_governed_catalogue_publications.sql). Lines: catalogue-publication-source.helper.ts nonCommercial (refuses both commercial families); migration 20261222192000 lines 34 and 56.",
+    "3": "The second person and the state checks are present: author cannot decide their own source, revoked is terminal, publish needs a current reviewed version, author equals publisher, database CHECKs repeat the separation. School publish re-checks both people inside the transaction. Platform publish re-checks only the reviewer there (finding L1). A revocation recorded after publication does not remove or mark the published row (contract rows stay disabled; video rows are evidence only, see L2). Lines: catalogue-publication-source.helper.ts:196, :207, :274; catalogue-publication.helper.ts:41-53; catalogue-publication-validation.helper.ts:125; migration 20261222192001 line 44.",
+    "4": "No secret or real credential found (the only pattern hits are dummy localhost database URLs in evidence files). Added specs override only PrismaService and SupabaseGuard; no authorization guard is overridden and no skip, only, todo, as any or eslint-disable was added under backend/src. Pins and censuses grow by the eight new operations. The four contract routes were added to the admission census GAP_OPERATIONS set (production-mode-admission-census.spec.ts:533, used at :630-636): without it the census would fail them as unclassified. Their observed behaviour is refusal, so nothing is admitted (finding L5). The registered-rows contract test passed and no release-root selected-ids file or product register is in the diff."
   },
   "findings": [
     {
@@ -18,7 +18,7 @@
     {
       "id": "L2",
       "severity": "LOW",
-      "title": "A published video profile cannot be superseded and its kill switch cannot be changed by any product route (insert-only, one row per school and operation). No effect today: the release list of video operations is empty. Needs an owner answer before any video operation is listed",
+      "title": "A published video profile cannot be superseded and its kill switch cannot be changed by any product route (insert-only, one row per school and operation). No effect today: the release list of video operations is empty. Needs an owner answer before any video operation is listed. Revoking the source after publication does not change the stored row",
       "where": "backend/src/platform/catalogue-publication-write.helper.ts:61-77; backend/src/common/capabilities/lms-video-provider.capabilities.ts:84"
     },
     {
@@ -36,8 +36,8 @@
     {
       "id": "L5",
       "severity": "LOW",
-      "title": "The four provider contract routes are listed in the admission census GAP set: no platform execution adapter names them, so a release profile listing them would resolve no identity. Disabled today and declared by the builder",
-      "where": "backend/src/release-authority/production-mode-admission-census.spec.ts:516-533"
+      "title": "The four provider contract routes were added to the admission census GAP set, an exemption from its unclassified-refusal failure: no platform execution adapter names them, so a release profile listing them would refuse with EXECUTION_IDENTITY_UNRESOLVED. Fail-closed, disabled today and declared by the builder; remove the entries when an adapter is bound",
+      "where": "backend/src/release-authority/production-mode-admission-census.spec.ts:516-533, 630-636"
     }
   ],
   "operation_ids": "All eight new catalogue operation ids have four segments (platform.provider_contract.source.{stage,read,decide,publish}, lms.video_evidence.source.{stage,read,decide,publish}). The new approver operation is school.named_approver.lms.video_provider_evidence.",
@@ -52,6 +52,7 @@
     "Not run: type check, gate sections, the builder's reported reds ([72] on governed_catalogue_*, restore notes for the two migrations, wire-contract inventory, dart tree digest). These stay join steps",
     "Publication SQL not proven on PostgreSQL (no Docker)",
     "Grant-only school admission through the whole app waits for staff admission on dev (builder's own statement, not re-proven here)",
-    "Join: migrations 20261222192000 and 20261222192001 carry provisional versions; dev has moved past the merge base"
+    "Join: migrations 20261222192000 and 20261222192001 carry provisional versions; dev has moved past the merge base",
+    "Join step: PENDING_REGISTRATION for the eight rows says 'no verifier report yet'; the catalogue-row ruling wants docs/evidence/cloud-verify-b1229-q-integrations-56b4b6-report.json named there"
   ]
 }

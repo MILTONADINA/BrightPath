@@ -25,6 +25,7 @@ vi.mock("@/components/shared/PageHeader", () => ({
   ),
 }));
 
+import { MemoryRouter } from "react-router-dom";
 import CompetencyUnits from "../CompetencyUnits";
 import { ProgrammeUnitReferenceDialog } from "./ProgrammeUnitReferenceDialog";
 import type { TvetCompetencyUnitVersion } from "@/hooks/useTvet/competencyUnitVersions";
@@ -50,7 +51,11 @@ const version: TvetCompetencyUnitVersion = {
 
 function wrap(ui: ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 describe("FR-015 units before programmes, exact programme references", () => {

@@ -218,6 +218,17 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the publication-policy draft read before the second
+  // signature (feature 01 PPS-4). Ledger BM-242. Reason: no registered id fits:
+  // BP-ASSESSMENT-POLICY-001 is on list A and would join the first release.
+  // Review: docs/evidence/cloud-verify-auto-publication-policy-signer-fix2-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'publication.policy.pending_draft.read',
+    requirement: 'BP-PUBLICATION-POLICY-REVIEW-001',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/pending',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

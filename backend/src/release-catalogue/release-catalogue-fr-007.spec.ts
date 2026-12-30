@@ -18,6 +18,8 @@ import { catalogueDigest } from './release-catalogue.tokens';
 const PINNED: Record<string, string> = {
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
+  'publication.policy.pending_draft.read':
+    'GET /api/v1/academic-publication/policy/drafts/pending',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
   'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
   'platform.tenant.restrict':

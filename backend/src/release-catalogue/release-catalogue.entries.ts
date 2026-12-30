@@ -4150,6 +4150,44 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:publication.policy.current.read',
   },
+  // PENDING REGISTRATION (ledger BM-242), DISABLED: the second holder's read of
+  // the draft awaiting a signature (PPS-4). Its own id, on no release list, not
+  // BP-ASSESSMENT-POLICY-001. No boot rule or profile names it.
+  {
+    catalogue_operation_id: 'publication.policy.pending_draft.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic-publication/policy/drafts/pending',
+    client_versions: [],
+    requirement_id: 'BP-PUBLICATION-POLICY-REVIEW-001',
+    acceptance_ids: ['BP-PUBLICATION-POLICY-REVIEW-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      "read the caller school's publication policy draft awaiting a second signature",
+    resource_scope:
+      'one leaf school inside the session tenant, derived from the server-owned profile and live policy capability grants; no caller-selected school',
+    duty_separation:
+      'read-only by one school policy capability holder; signing is a separate operation refused to the drafter',
+    projection:
+      'the unsigned, non-superseded draft and whether the reader drafted it, or explicit null',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.policy.pending_draft.read',
+  },
   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
   //
   // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,

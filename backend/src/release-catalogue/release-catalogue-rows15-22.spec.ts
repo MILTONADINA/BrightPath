@@ -30,6 +30,10 @@ import {
   handlerBindings,
   type DiscoveredController,
 } from './release-catalogue-binding.helper';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from './release-catalogue-gate.helper';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 rows 15-22 (P2 piece P1, CTO decisions OPEN-1 and
@@ -449,6 +453,29 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
         authentication: 'USER',
       },
     );
+  });
+
+  it('the pending-draft read is catalogued disabled under its own pending id (BM-242)', () => {
+    const binding = 'GET /api/v1/academic-publication/policy/drafts/pending';
+    const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+      (entry) => entry.binding === binding,
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      catalogue_operation_id: 'publication.policy.pending_draft.read',
+      requirement_id: 'BP-PUBLICATION-POLICY-REVIEW-001',
+      acceptance_ids: ['BP-PUBLICATION-POLICY-REVIEW-AC-001'],
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+    });
+    expect(validateCatalogueEntry(entries[0])).toEqual([]);
+    expect(
+      decideCatalogueGate({
+        binding,
+        index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+        admitted: new Set<string>(),
+      }),
+    ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
   });
 
   it('OPEN-2: no two entries share a route, and sibling and legacy writes stay undeclared', () => {

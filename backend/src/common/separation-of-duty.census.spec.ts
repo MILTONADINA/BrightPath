@@ -371,6 +371,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // publication from grade effects, not from a second read actor. This current
   // signed-policy read has no approval/signing effect or distinct-principal duty.
   'publication.policy.current.read',
+  // PPS-4: an effect-free read; the second-person rule sits on the signing write.
+  'publication.policy.pending_draft.read',
   'enrolment.batch.options.read',
   'identity.invitation.issue',
   'identity.invitation.revoke',

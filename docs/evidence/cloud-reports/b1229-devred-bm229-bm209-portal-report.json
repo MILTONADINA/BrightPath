@@ -5,7 +5,7 @@
   "causes": [
     {
       "id": "BM-229",
-      "cause": "ConfiguredSessionMark took class names from GET /classes, swallowed its failure and showed the first 8 characters of the id. GET /classes is role-label gated (backend/src/classes/classes.controller.ts:46) and, unlike markable-classes, carries no @ReleaseJourney and no catalogue row. That a release build refuses it is read from the code, not run against a release runtime.",
+      "cause": "ConfiguredSessionMark took class names from GET /classes, swallowed its failure and showed the first 8 characters of the id. GET /classes is role-label gated (backend/src/classes/classes.controller.ts:46) and has no catalogue row. markable-classes has none either (backend/release-catalogue-unmapped.baseline:327; its @ReleaseJourney grants nothing), so a release build serves neither; read from the code, not run against a release runtime.",
       "introduced": "1e0f9fafa9 (feature 31), merged by d39051affd (feature/p5-s31-20261110)"
     },
     {
@@ -47,7 +47,10 @@
     "FR-017, G5.4, g52, g58, g56 a11y specs: mock listMarkableCohorts returning {id,name}; the fetchClasses mock removed",
     "g56-configured-session-mark.a11y.test.tsx error state: /could not be loaded/i -> 'Could not load. Try again.'"
   ],
-  "commits": ["0f8f407526 backend", "8667c0392c portal"],
+  "commits": [
+    "0f8f407526 backend",
+    "8667c0392c portal"
+  ],
   "commands": {
     "jest src/attendance + cross-domain-query-dto-contracts + FR-004 journey (base)": "Tests: 1352 passed, 1352 total",
     "jest, same (head)": "Tests: 1352 passed, 1352 total",
@@ -70,11 +73,12 @@
     "Regenerate with the CLAUDE.md generators: backend/openapi.json (MarkableAttendanceClassDto gains name), then the shared projection and both Dart SDK projections; then run the freshness gates."
   ],
   "owner_questions": [
-    "QUESTION (BM-209): /students and /academic/assessment-definitions can open in a release build only if their reads are catalogued against a list-A requirement. A BM-242 row (pending id, on no list) is refused there, so it would not open them. Not done, no row added, entries not hidden, no FR-010 exception. May these rows be added? (1) GET /api/v1/students, BP-LEARNER-ONBOARD-BATCH-001; (2) GET /api/v1/students/stats, BP-LEARNER-ONBOARD-BATCH-001; (3) GET /api/v1/academic/assessment-policies, BP-ASSESSMENT-POLICY-001 (the handler admits BP-ASSESSMENT-POLICY-001 or BP-GRADE-DRAFT-001); (4) GET /api/v1/academic/assessment-assignments/school, BP-ASSESSMENT-DEFINE-001. GET /api/v1/academic/assessments, read by the definition list after a period is chosen, is left to BM-182. Default taken: admit nobody."
+    "QUESTION (BM-209): /students and /academic/assessment-definitions can open in a release build only if their reads are catalogued against a list-A requirement. A BM-242 row (pending id, on no list) is refused there, so it would not open them. Not done, no row added, entries not hidden, no FR-010 exception. May these rows be added? (1) GET /api/v1/students, BP-LEARNER-ONBOARD-BATCH-001; (2) GET /api/v1/students/stats, BP-LEARNER-ONBOARD-BATCH-001; (3) GET /api/v1/academic/assessment-policies, BP-ASSESSMENT-POLICY-001 (the handler admits BP-ASSESSMENT-POLICY-001 or BP-GRADE-DRAFT-001); (4) GET /api/v1/academic/assessment-assignments/school, BP-ASSESSMENT-DEFINE-001. GET /api/v1/academic/assessments, read by the definition list after a period is chosen, is left to BM-182. Default taken: admit nobody.",
+    "QUESTION (BM-229): GET /api/v1/attendance/markable-classes has no release catalogue row, so a release build lists no class on the marking screen (pre-existing on dev). May it get a row, and which requirement may it cite? A pending-id row stays refused in a release build. Default taken: no row, admit nobody."
   ],
   "owner_must_add": [],
   "design_choices": [
-    "Names travel on the markable-classes row: it is the only release-admitted read with the same id space and the same holder.",
+    "Names travel on the markable-classes row: the screen already reads it, with the same id space and the same holder, so no second class list is needed. It is NOT release-admitted (no catalogue row).",
     "No disabled BM-242 rows for BM-209: they change no screen and would add catalogue drift."
   ],
   "observations": [
@@ -85,5 +89,41 @@
     "BM-229 grant-only admitting case: waits for staff admission on dev",
     "Ratchet sections [36] [43] [44] and required-check scripts not run (owner order: no gate sections)",
     "No browser or release-runtime run"
-  ]
+  ],
+  "repair_20261230": {
+    "verdict_repaired": "feature/cloud-verify-b1229-devred-portal-fcbd7d at head fcbd7d1236 (F1, F2; no HIGH)",
+    "F1": "Corrected causes[0].cause, design_choices[0] and the header of BM-229.class-names.test.tsx. No test: the finding is a false statement, not behaviour.",
+    "F2": {
+      "spec": "features/feature-31-record-boundaries.md, row under FR-006 (BM-229, 2026-12-30); no new id",
+      "test": "apps/portal/src/tests/pages/attendance/BM-229.release-refusal.test.tsx: both routed paths, both opening reads, both codes, grant-only portal principal (roles: []), plus one other coded failure",
+      "red": "Tests  4 failed | 5 passed (9): the four RELEASE.OPERATION.DISABLED cases showed 'Could not load'. The RELEASE_AUTHORITY_UNAVAILABLE cases and the other-failure case passed before the code; they are pins.",
+      "green": "included in: Test Files  22 passed (22), Tests  114 passed (114)",
+      "code": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx NOT_IN_RELEASE",
+      "limit": "Portal route with a stubbed transport and session; this is not the backend guard chain and no release runtime was run."
+    },
+    "changed_assertions": [],
+    "commands": {
+      "vitest src/tests/pages/attendance + g56 a11y (before, fcbd7d1236 code)": "Test Files  21 passed (21), Tests  105 passed (105)",
+      "vitest src/tests/pages/attendance + g56 a11y (after)": "Test Files  22 passed (22), Tests  114 passed (114)",
+      "jest src/sync/sync-online-only-entities.FR-006.spec.ts (reads the feature-31 spec)": "Tests:       12 passed, 12 total",
+      "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+      "code-quality-subgates.py unbounded-queries": "PASS: 8516 backend files, 1754 findMany calls, zero unbounded",
+      "code-quality-subgates.py god-files": "PASS: 8329 source files scanned with four per-tree floors",
+      "vitest src/tests/a11y": "Test Files  14 passed (14), Tests  109 passed (109)",
+      "vitest src/pages/attendance + FR-010.prototypeModulesAbsent": "Test Files  6 passed (6), Tests  30 passed (30)"
+    },
+    "observations": [
+      "RELEASE.AUTHORITY.UNAVAILABLE still shows 'Could not load. Try again.' with a retry: feature 31 (O-53-4) calls it retryable."
+    ],
+    "not_done": [
+      "Grant-only admitting case over the real backend route: waits for staff admission on dev.",
+      "origin/dev not merged (verdict first).",
+      "Red-before lines of the earlier build not reproduced."
+    ],
+    "commits": [
+      "3a1c151cc9 spec",
+      "646c559e5b test (red)",
+      "4053c5128c fix"
+    ]
+  }
 }

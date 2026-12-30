@@ -1,12 +1,13 @@
 {
   "verdict": "DONE",
-  "head": "78380e0731 (code head every check below ran on; this report is committed after it)",
+  "head": "4b639086ef (head every check below ran on; this report update is committed after it)",
   "brief": "docs/evidence/cloud-tasks/lead-b1229-join-billing.md",
   "branch": "feature/cloud-b1229-billing",
   "merged": [
     "origin/dev at 9139bb620b (a486fee100)",
     "origin/dev at 484bfc1aa3 (1f2088bd39)",
-    "origin/dev at 388c79bab4 (78380e0731)"
+    "origin/dev at 388c79bab4 (78380e0731)",
+    "origin/dev at 551def0f0a (4b639086ef, no conflicts)"
   ],
   "product_files_that_conflicted": ["backend/prisma/schema.prisma"],
   "conflict_notes": [
@@ -52,9 +53,9 @@
     "[36]": "PASS: 673 Flutter test files — 0 orphans",
     "[43]": "PASS",
     "[44]": "PASS (both commands)",
-    "unbounded_queries": "PASS: 8538 backend files, 1756 findMany calls, zero unbounded",
+    "unbounded_queries": "PASS: 8540 backend files, 1756 findMany calls, zero unbounded",
     "god_files": "PASS: 8334 source files scanned with four per-tree floors",
-    "openapi_freshness": "PASS at 78380e0731's source (run just before that merge commit)"
+    "openapi_freshness": "PASS; operation catalogue --check also current"
   },
   "changed_assertions": [],
   "environment_notes": [

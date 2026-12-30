@@ -24,7 +24,7 @@
       "criterion": "GET /institution/pre-primary/stats",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/pre-primary/stats (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.pre_primary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-stats.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -32,7 +32,7 @@
       "criterion": "GET /institution/primary/stats",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/primary/stats (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.primary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-stats.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -40,7 +40,7 @@
       "criterion": "GET /institution/primary/homework",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/primary/homework (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.primary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-primary-homework.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -48,7 +48,7 @@
       "criterion": "GET /institution/junior-secondary/stats",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/junior-secondary/stats (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.junior_secondary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-stats.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -56,7 +56,7 @@
       "criterion": "GET /institution/secondary/stats",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/secondary/stats (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.secondary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-stats.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -64,7 +64,7 @@
       "criterion": "GET /institution/secondary/form-streams",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/secondary/form-streams (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.secondary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-secondary.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -72,7 +72,7 @@
       "criterion": "GET /institution/secondary/form-rankings",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/secondary/form-rankings (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.secondary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-secondary.controller.ts; backend/src/institution/institution-level-grant.ts"
     },
@@ -80,7 +80,7 @@
       "criterion": "GET /institution/secondary/subject-combinations",
       "clause": "feature-62 ITEM44-LEVEL-GRANTS",
       "test": "backend/src/institution/institution-level-named-grants.route.spec.ts: ITEM44-LEVEL-GRANTS GET /institution/secondary/subject-combinations (admits a holder; sibling-school holder; refusals; impersonation; level admission); capability institution.secondary.read",
-      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held)",
+      "red": "admits a holder of the named grant who has no role row: Expected: 200 / Received: 403 (run before the code: 16 failed, 67 passed of 83; the refusals already held); the sibling-school case gained a sibling staff grant in the test after the red commit",
       "green": "Tests: 83 passed, 83 total",
       "code": "backend/src/institution/institution-secondary.controller.ts; backend/src/institution/institution-level-grant.ts"
     }
@@ -92,17 +92,16 @@
     "The door's school set reaches a service only when the grant door admitted; a role holder's scope is derived from their rows as before.",
     "One read capability per level (four ids), second factor NONE. Reads only: a grant admits no write.",
     "'Another school's holder is refused': these are list reads, so a sibling-school holder is answered with none of this school's records, and naming this school in organization_id answers 404.",
-    "Requirement ids: institution-model rows use the ids of feature 62 FR-001, FR-002 and FR-012; the four level rows use BP-BLUEPRINT-0766-001 (feature 61 FR-003), as no register row names a single level read.",
     "PENDING_APPLICATION_STATUSES and the four stats interfaces moved to services/institution-stats.types.ts to keep the service under 200 lines."
   ],
-  "low_finding": "The LOW finding's own text was not found (the 77a407 verdict lists F1 HIGH only). Taken to mean the catalogue rows' `requirement` field (read by releaseRequirementOf) and the feature-62 table, both now named. Effect: a release profile that lists one of these requirement ids makes GET /me/capabilities answer the matching grant.",
+  "low_finding": "The LOW finding's own text was not found (the 77a407 verdict lists F1 HIGH only). Taken to mean the seven institution-model catalogue rows' `requirement` field (read by releaseRequirementOf) and the feature-62 table. Effect: a release profile that lists one of those ids makes GET /me/capabilities answer the matching grant. The four new level rows name none.",
   "outside_lane": [
     "backend/src/auth/role-grants/school-grant-door.helper.ts: isAdmittedBySchoolGrant",
     "backend/src/auth/role-grants/school-capability.catalogue.ts: 4 rows, 7 requirement ids, the requirement field"
   ],
   "join_steps": [
     "Add the four institution.<level>.read ids (and the seven institution_model ids) to the OWNER-GRANT-001 provisional table (the file the catalogue header names is not on this base).",
-    "Portal way-in, in one change: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts add '/secondary/streaming': 'institution.secondary.read' (FormStreaming calls only form-streams, subject-combinations and form-rankings on load; its dialog's subject list was not checked); hooks/useRoleNavigation/nav-bound-screens.ts add its entry; release/enabled-screens.ts list the screen; regenerate apps/portal/src/tests/support/capability-ids.generated.json only after its generator learns named ids. Without the last two, FR-010.everyBoundScreenEntry fails for a new binding (by reading the test; not run).",
+    "Portal way-in: missing is an id the portal's generated list (apps/portal/src/tests/support/capability-ids.generated.json) can emit for the level reads, which needs a requirement id or a generator change, and the release's decision to enable the screen. The candidate screen is /secondary/streaming (FormStreaming; its three loads are granted reads; its dialog's subject list was not checked), bound in navOperationBindings.ts and listed in nav-bound-screens.ts in the same change. By reading FR-010.everyBoundScreenEntry, a binding added without both fails it (not run).",
     "A release still needs level admission (feature 61 FR-003) and operation-catalogue rows."
   ],
   "owner_questions": [
@@ -113,9 +112,19 @@
     {
       "question": "Should role labels stop admitting these routes, as on /institution-model?",
       "default_taken": "Left as they are."
+    },
+    {
+      "question": "requirement id needed for institution.<level>.read (backend/src/auth/role-grants/school-capability.catalogue.ts)",
+      "default_taken": "None named: naming the level fence's id (BP-BLUEPRINT-0766-001) would let a profile listing it publish all four."
+    },
+    {
+      "question": "Confirm the requirement ids on the seven institution_model rows.",
+      "default_taken": "Feature 62 FR-001 (0493-001), FR-002 (0494-001), FR-012 (0501-COMMUNICATION-COMPOSE-001)."
     }
   ],
   "commits": [
+    "8ee53930a1 fix(grants): the level read rows name no requirement id, so no profile lists them (item 44)",
+    "1ace74ba7e docs(evidence): b1229 institution-levels report",
     "3d6ba4da8a Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-institution-levels",
     "12a04980d6 feat(institution): admit a stored named school grant on the school-wide level reads (item 44)",
     "73140253a2 feat(grants): list the institution level reads, name requirement ids on institution grant rows, tell which door admitted (item 44)",
@@ -129,12 +138,16 @@
     "also_run_before_merge": "src/institution, school-capability.catalogue.spec.ts, institution-model named-grants: Suites 72 passed, Tests: 1402 passed; named-capability.release.spec.ts: 31 passed; generate-portal-capability-ids --check: fresh",
     "tsc": "backend tsc --noEmit --incremental false: exit 0",
     "unbounded-queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
-    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+    "repo_contract": "institution-school-scope.repo-contract.test.ts (jest.repo-contract.config.js): Tests: 7 passed, 7 total",
+    "after_requirement_fix": "level named-grants route spec and school-capability.catalogue.spec.ts: Tests: 92 passed, 92 total; tsc exit 0",
+    "gate_36": "PASS: 7372 backend suites \u2014 0 orphans; PASS: 673 Flutter test files \u2014 0 orphans",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8812 files; PASS",
+    "gate_44": "check-behavioural-proofs.mjs: PASS; check-cross-surface-source-proofs.mjs: PASS"
   },
   "not_done": [
     "Level writes, and every read that also admits a learner or guardian (the ParentChildGuard routes and STUDENT lists).",
     "Staff-only reads still role-only: pre-primary activity-assessments, its stats, active-students, activity-reports/stats, milestones; primary kcpe-stats, reading-levels; secondary career-assessments and its stats. Other routes with a STUDENT or PARENT role (clubs, pathways, prefect board and roster, KCPE, university applications, course registrations) and the portal-compat writes are also unchanged.",
-    "Portal way-in (see join_steps).",
-    "Gate sections 36, 43, 44 not run (owner order: spec tests only)."
+    "Portal way-in (see join_steps)."
   ]
 }

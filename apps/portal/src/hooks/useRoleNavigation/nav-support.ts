@@ -119,6 +119,15 @@ export function addSupportNavItems(addItem: AddItemFn, canAccessRoute: CanAccess
     });
   }
 
+  // Alumni records: the page that holds consent, restricted funds and evidence.
+  if (canAccessRoute("/alumni")) {
+    addItem({
+      label: "Alumni records",
+      href: "/alumni",
+      icon: SchoolIcon,
+    });
+  }
+
   // Sports Coach
   if (canAccessRoute("/sports/dashboard")) {
     addItem({

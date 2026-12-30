@@ -64,11 +64,6 @@ it('pages unpublished, unexpired submissions of the caller school only', async (
   expect(sql).toMatch(/s\.expires_at > \?/);
   expect(sql).toContain('LIMIT ?');
   expect(values).toEqual(
-    expect.arrayContaining([
-      ctx.tenantId,
-      ctx.organizationId,
-      'GEOGRAPHY',
-      3,
-    ]),
+    expect.arrayContaining([ctx.tenantId, ctx.organizationId, 'GEOGRAPHY', 3]),
   );
 });

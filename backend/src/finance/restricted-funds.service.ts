@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Prisma, type restricted_funds } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   ALUMNI_POLICY_AUDIT,
   type PolicyAuditWriter,

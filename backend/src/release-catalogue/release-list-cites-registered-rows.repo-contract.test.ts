@@ -479,19 +479,22 @@ const PENDING_REGISTRATION = [
   {
     operation: 'alumni.metric_values_evidence.pending_list',
     requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
-    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/pending/submissions',
+    binding:
+      'GET /api/v1/alumni/outcomes/evidence/metric-values/pending/submissions',
     ledger: 'BM-242',
   },
   {
     operation: 'alumni.geography_evidence.pending_list',
     requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
-    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/pending/submissions',
+    binding:
+      'GET /api/v1/alumni/outcomes/evidence/geography/pending/submissions',
     ledger: 'BM-242',
   },
   {
     operation: 'alumni.journey_evidence.pending_list',
     requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
-    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/pending/submissions',
+    binding:
+      'GET /api/v1/alumni/outcomes/evidence/journeys/pending/submissions',
     ledger: 'BM-242',
   },
   {

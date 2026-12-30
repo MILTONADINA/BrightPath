@@ -1,5 +1,7 @@
 /** J175 acceptance (features/feature-48 "Restricted fund catalogue lifecycle"). */
 import { Prisma } from '@prisma/client';
+import { StoredAlumniOecGrantResolver } from '../alumni/alumni-stored-grant.sources';
+import { capabilitiesHeldAt } from '../auth/role-grants/school-capability-holding.helper';
 import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { PolicyAuditWriter } from '../alumni/governed-policies/governed-policy-audit';
@@ -9,6 +11,9 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
 import { fundActor } from './restricted-fund-actor.helper';
 import { RestrictedFundsService } from './restricted-funds.service';
 
+jest.mock('../auth/role-grants/school-capability-holding.helper', () => ({
+  capabilitiesHeldAt: jest.fn(async () => []),
+}));
 jest.mock('../auth/request-authorization-snapshot.helper', () => ({
   requireRequestSnapshot: jest.fn(),
 }));
@@ -74,6 +79,24 @@ describe('J175-a the session second factor reaches the grant reader', () => {
       expect.objectContaining({ secondFactorVerified: expected }),
     );
   });
+});
+
+it('J175-a the stored-grant resolver hands the factor to the grant reader', async () => {
+  const prisma = prismaClientDouble({});
+  await new StoredAlumniOecGrantResolver(prisma).capabilitiesFor({
+    tenantId: T,
+    organizationId: ORG,
+    userId: ME,
+    secondFactorVerified: true,
+  });
+  expect(capabilitiesHeldAt).toHaveBeenCalledWith(
+    T,
+    ORG,
+    ME,
+    expect.any(Date),
+    prisma,
+    true,
+  );
 });
 
 describe('J175-b own draft approval', () => {

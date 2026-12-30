@@ -136,7 +136,9 @@ describe('feature 48 restricted-fund allocation', () => {
     );
     expect(statements).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/restricted_funds[\s\S]*organization_id[\s\S]*FOR SHARE/),
+        expect.stringMatching(
+          /restricted_funds[\s\S]*organization_id[\s\S]*FOR SHARE/,
+        ),
       ]),
     );
   });

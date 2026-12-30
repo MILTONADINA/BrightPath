@@ -1179,7 +1179,8 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
   },
   {
     id: 'alumni.metric_values_evidence.pending_list',
-    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/pending/submissions',
+    binding:
+      'GET /api/v1/alumni/outcomes/evidence/metric-values/pending/submissions',
     requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
     scope: 'TENANT_SCHOOL',
     write: false,
@@ -1187,7 +1188,8 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
   },
   {
     id: 'alumni.geography_evidence.pending_list',
-    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/pending/submissions',
+    binding:
+      'GET /api/v1/alumni/outcomes/evidence/geography/pending/submissions',
     requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
     scope: 'TENANT_SCHOOL',
     write: false,
@@ -1195,7 +1197,8 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
   },
   {
     id: 'alumni.journey_evidence.pending_list',
-    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/pending/submissions',
+    binding:
+      'GET /api/v1/alumni/outcomes/evidence/journeys/pending/submissions',
     requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
     scope: 'TENANT_SCHOOL',
     write: false,
@@ -1267,8 +1270,8 @@ const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
     effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
     idempotency: op.write ? 'INTENT_ID' : 'NONE',
     gates: op.write
-        ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
-        : ['supabase-session', 'manifest-admission'],
+      ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
+      : ['supabase-session', 'manifest-admission'],
     audit_policy: op.write
       ? 'mutation-and-denial-audited'
       : 'denial-audited-no-payload',

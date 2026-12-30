@@ -6,7 +6,9 @@ import { ErrorCode } from '../../common/errors/error-codes';
 export class SubjectKeyPipe implements PipeTransform<string, string> {
   transform(value: string): string {
     if (!value.trim() || value.length > 200)
-      throw new BadRequestException({ code: ErrorCode.VALIDATION_FIELD_INVALID });
+      throw new BadRequestException({
+        code: ErrorCode.VALIDATION_FIELD_INVALID,
+      });
     return value;
   }
 }

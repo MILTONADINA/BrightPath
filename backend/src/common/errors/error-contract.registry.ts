@@ -26,6 +26,7 @@
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
+import { TERTIARY_POLICY_LEGACY_ALIASES } from './error-contract-tertiary-policy-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
@@ -379,6 +380,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     ...WAVE_A2_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
+    ...TERTIARY_POLICY_LEGACY_ALIASES,
     ...WAVE_A1_LEGACY_ALIASES,
     // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
     // bound to the registered conflict class without renaming the emitted code.

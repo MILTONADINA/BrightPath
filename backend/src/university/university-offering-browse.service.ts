@@ -19,6 +19,7 @@ import {
   membershipActive,
   resolveLearnerAccess,
 } from './university-learner-access.helper';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 
 export interface OfferingBrowseResult {
   state: 'rows' | 'empty';
@@ -85,18 +86,20 @@ export class UniversityOfferingBrowseService {
       organization_id: query.organization_id,
     };
     const today = await startOfTenantLocalDay(tx, context.tenantId);
+    const version = await publishedVersion(
+      tx,
+      leaf,
+      'browse',
+      today,
+      query.programme_key,
+    );
     const [period, policy, active] = await Promise.all([
       tx.tertiary_academic_period_versions.findFirst({
         where: { ...leaf, period_key: query.period_key },
         select: { version: true },
       }),
       tx.tertiary_browse_policies.findFirst({
-        where: {
-          ...leaf,
-          programme_key: query.programme_key,
-          effective_from: { lte: today },
-        },
-        orderBy: { version: 'desc' },
+        where: { ...leaf, programme_key: query.programme_key, version },
       }),
       membershipActive(tx, leaf, access.learnerId, query.programme_key),
     ]);

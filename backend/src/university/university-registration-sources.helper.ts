@@ -4,6 +4,7 @@ import {
   UNIVERSITY_COMPLETE_READ,
   idCursorArgs,
 } from './university-complete-reads.helper';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 import type { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
 
 type Leaf = { tenant_id: string; organization_id: string };
@@ -97,6 +98,7 @@ export async function loadRegistrationSources(
   }));
   const ids = [...requested, ...held].map((o) => o.offeringId);
   const codes = [...new Set([...requested, ...held].map((o) => o.code))];
+  const version = await publishedVersion(tx, leaf, 'registration', today);
   const [
     policy,
     catalogue,
@@ -106,8 +108,7 @@ export async function loadRegistrationSources(
     timetableCount,
   ] = await Promise.all([
     tx.tertiary_registration_policies.findFirst({
-      where: { ...leaf, effective_from: { lte: today } },
-      orderBy: { version: 'desc' },
+      where: { ...leaf, version },
     }),
     tx.tertiary_catalogue_publications.findFirst({
       where: leaf,

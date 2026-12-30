@@ -269,6 +269,59 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // Reason: no register row names the registration policy lifecycle acts
+  // (J152-J154, J157-J159). Ledger BM-242. Review file:
+  // docs/evidence/cloud-reports/b1229-b3-a2-registration-progression-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.registration_policy.draft',
+    requirement: 'BP-TERTIARY-REGPOLICY-DRAFT-001',
+    binding:
+      'POST /api/v1/university/governance/registration-policies/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_policy.publish',
+    requirement: 'BP-TERTIARY-REGPOLICY-PUBLISH-001',
+    binding:
+      'POST /api/v1/university/governance/registration-policies/:family/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_policy.withdraw',
+    requirement: 'BP-TERTIARY-REGPOLICY-WITHDRAW-001',
+    binding:
+      'POST /api/v1/university/governance/registration-policies/:family/withdrawals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_policy.drafts.list',
+    requirement: 'BP-TERTIARY-REGPOLICY-DRAFTLIST-001',
+    binding:
+      'GET /api/v1/university/governance/registration-policies/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_policy.current.read',
+    requirement: 'BP-TERTIARY-REGPOLICY-CURRENT-001',
+    binding:
+      'GET /api/v1/university/governance/registration-policies/:family/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_policy.version.read',
+    requirement: 'BP-TERTIARY-REGPOLICY-VERSION-001',
+    binding:
+      'GET /api/v1/university/governance/registration-policies/:family/versions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_policy.programme_keys.list',
+    requirement: 'BP-TERTIARY-REGPOLICY-PROGRAMMES-001',
+    binding:
+      'GET /api/v1/university/governance/registration-policies/programme-keys',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

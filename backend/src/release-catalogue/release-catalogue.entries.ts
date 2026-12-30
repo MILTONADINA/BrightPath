@@ -6561,6 +6561,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
   ...progressionPolicyEntries(),
+  ...registrationPolicyEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,
   ...WAVE_A2_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
@@ -7182,6 +7183,112 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+/**
+ * Feature 88 registration policy lifecycles (J152-J154, J157-J159), all
+ * DISABLED: listing is not enabling. Each operation cites its own requirement
+ * id PENDING REGISTRATION (ledger BM-242); the register is the owner's.
+ * Literal data only.
+ */
+function registrationPolicyEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    method: 'GET' | 'POST',
+    path: string,
+    requirement: string,
+    purpose: string,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: `${method} /api/v1/university/governance/registration-policies/${path}`,
+    client_versions: [],
+    requirement_id: `BP-TERTIARY-REGPOLICY-${requirement}-001`,
+    acceptance_ids: [`BP-TERTIARY-REGPOLICY-${requirement}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: method === 'POST' ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: method === 'POST' ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'school-named-approver',
+      method === 'POST' ? 'intent-idempotency' : 'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy:
+      method === 'POST'
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      method === 'POST'
+        ? 'intent replay returns the first answer'
+        : 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'the registration policies of the session leaf school',
+    duty_separation:
+      method === 'POST'
+        ? 'nobody publishes their own draft or withdraws their own publication'
+        : 'a read; no second actor',
+    projection: 'the declared registration policy fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    row(
+      'tertiary.registration_policy.draft',
+      'POST',
+      ':family/drafts',
+      'DRAFT',
+      'draft one school registration policy',
+    ),
+    row(
+      'tertiary.registration_policy.publish',
+      'POST',
+      ':family/publications',
+      'PUBLISH',
+      "publish another person's drafted registration policy",
+    ),
+    row(
+      'tertiary.registration_policy.withdraw',
+      'POST',
+      ':family/withdrawals',
+      'WITHDRAW',
+      'withdraw one published registration policy',
+    ),
+    row(
+      'tertiary.registration_policy.drafts.list',
+      'GET',
+      ':family/drafts',
+      'DRAFTLIST',
+      'list the publishable registration policy drafts of the school',
+    ),
+    row(
+      'tertiary.registration_policy.current.read',
+      'GET',
+      ':family/current',
+      'CURRENT',
+      'read the registration policy in force',
+    ),
+    row(
+      'tertiary.registration_policy.version.read',
+      'GET',
+      ':family/versions/:id',
+      'VERSION',
+      'read one exact registration policy publication',
+    ),
+    row(
+      'tertiary.registration_policy.programme_keys.list',
+      'GET',
+      'programme-keys',
+      'PROGRAMMES',
+      'list the programme keys a registration policy can name',
     ),
   ];
 }

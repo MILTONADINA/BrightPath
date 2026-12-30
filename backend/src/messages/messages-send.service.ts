@@ -45,7 +45,7 @@ export class MessagesSendService {
       tenantId,
     };
 
-    // Before the membership check, so a stored intent is answered after leaving.
+    // R70-02: before the membership check, so a stored intent is still answered.
     if (dto.clientMessageId) {
       const existing = await findStoredSend(this.prisma, scope, {
         attachments: {

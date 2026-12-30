@@ -13,6 +13,7 @@ the repository names, not what is installed in any account, host or store.
 | Backend core keys | `backend/src/common/secret-inventory.ts` | `secret-inventory.spec.ts` |
 | Every other secret-shaped name the backend templates declare or its source reads | `backend/src/common/provider-key-census.ts` | `provider-key-census.spec.ts` fails on a missing, stale or wrongly read row |
 | Edge, CI, self-host and backup, and local or legacy template names (outside `backend/`) | this file | `scripts/check-provider-key-custody.mjs` (FR-024) fails on an unrecorded or stale name in its own section, and on a missing section or empty scan |
+| Deploy and operator scripts, other Compose files and container entrypoints | this file | the same check (INV-SEC-290) |
 | Native release signing names (`key.properties`) | this file | **Nothing checks it** |
 
 Custodian for every production row is the platform owner and the delegated
@@ -92,7 +93,24 @@ credentials `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Operator scripts also
 read `SUPABASE_PUBLISHABLE_KEY`, public by provider contract. `GOTRUE_*`, `PGRST_JWT_SECRET` and the `SUPABASE_*` names in
 the Compose file are other names for the values above.
 
+## Deploy scripts, other Compose files and entrypoints
+
+Root and `monitoring/` Compose files, `monitoring/deploy.sh`, operator scripts
+and `apps/portal/docker-entrypoint.sh`. Custodian and rotation as stated above.
+
+| Names | Issuer | Store | Use |
+|-------|--------|-------|-----|
+| `GRAFANA_ADMIN_PASSWORD` | Operator | Shell or mode-600 `.env` beside the Compose file | Grafana administrator sign-in |
+| `REDIS_PASSWORD`, `MEILISEARCH_MASTER_KEY` | Operator | Shell or mode-600 `.env` beside the Compose file | Redis and Meilisearch in the root Compose stack |
+| `SMTP_PASSWORD` | Mail provider | `monitoring/.env`, mode 600 | Grafana alert mail |
+| `UPTIMEROBOT_API_KEY` | UptimeRobot | Operator shell for the run | `setup-monitoring.sh` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase | Operator shell for the run | `backend/scripts/fix_role_curl.sh` |
+| `SUPABASE_ANON_KEY` (public), `SENTRY_DSN` | Supabase, Sentry | Operator shell for the run | `build-android-release.sh` |
+| `KEY_ALIAS` | Owner | `key.properties` | An alias name set by `generate-android-keystore.sh` |
+
 ## Local, test and legacy templates
+
+Store: an uncommitted `.env` file or shell on the developer machine.
 
 `supabase/config.toml` reads, for the local Supabase CLI only,
 `OPENAI_API_KEY`, `SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN`,

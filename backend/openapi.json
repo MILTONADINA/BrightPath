@@ -10343,6 +10343,401 @@
         ]
       }
     },
+    "/api/v1/learner-records/student-achievement/versions": {
+      "post": {
+        "operationId": "LearnerRecordController_draftAchievement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AchievementDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerRecordVersionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LEARNER_RECORD.AUTHORITY.NOT_GRANTED, APPROVER.NOT_NAMED or PUBLISH.SELF"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a version of a student achievement",
+        "tags": [
+          "Learner records"
+        ]
+      }
+    },
+    "/api/v1/learner-records/student-certificate/versions": {
+      "post": {
+        "operationId": "LearnerRecordController_draftCertificate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificateDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerRecordVersionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LEARNER_RECORD.AUTHORITY.NOT_GRANTED, APPROVER.NOT_NAMED or PUBLISH.SELF"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a version of a school certificate",
+        "tags": [
+          "Learner records"
+        ]
+      }
+    },
+    "/api/v1/learner-records/sports-team-membership/versions": {
+      "post": {
+        "operationId": "LearnerRecordController_draftMembership",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerRecordVersionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LEARNER_RECORD.AUTHORITY.NOT_GRANTED, APPROVER.NOT_NAMED or PUBLISH.SELF"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a version of a sports team membership",
+        "tags": [
+          "Learner records"
+        ]
+      }
+    },
+    "/api/v1/learner-records/{family}/versions/{versionId}/publication": {
+      "post": {
+        "operationId": "LearnerRecordController_publish",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "student-achievement",
+                "student-certificate",
+                "sports-team-membership"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishLearnerRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerRecordPublicationViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LEARNER_RECORD.AUTHORITY.NOT_GRANTED, APPROVER.NOT_NAMED or PUBLISH.SELF"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted version as a second person",
+        "tags": [
+          "Learner records"
+        ]
+      }
+    },
+    "/api/v1/learner-records/{family}/versions": {
+      "get": {
+        "operationId": "LearnerRecordController_list",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "student-achievement",
+                "student-certificate",
+                "sports-team-membership"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "student_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerRecordListDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LEARNER_RECORD.AUTHORITY.NOT_GRANTED, APPROVER.NOT_NAMED or PUBLISH.SELF"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the versions held by one school",
+        "tags": [
+          "Learner records"
+        ]
+      }
+    },
     "/api/v1/staff/employment-complaints": {
       "post": {
         "operationId": "EmploymentComplaintController_submit",
@@ -21417,6 +21812,9 @@
           },
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
           },
           "429": {
             "description": "Rate limit or verification budget exceeded (generic, no account hint)."
@@ -47409,7 +47807,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Notification list"
+            "description": "Notification list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommNotificationListDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -51882,7 +52309,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Pending-approval counts returned"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalApprovalCountsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -52243,16 +52699,68 @@
     "/api/v1/principal/approvals/leave-requests": {
       "get": {
         "operationId": "PrincipalApprovalsListController_pendingLeaveRequests",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Id of the last leave record of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One page of pending leave requests"
+          },
+          "400": {
+            "description": "Invalid query or PAGE.CURSOR.INVALID"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "WORK_LEAVE.CAPABILITY.NOT_GRANTED: no named leave reader"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
@@ -206845,7 +207353,7 @@
             "description": "Forbidden"
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE: refused until the owner approves the content scope and rights"
           }
         },
         "security": [
@@ -206887,7 +207395,7 @@
             "description": "Student not found for tenant"
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE: refused until the owner approves the content scope and rights"
           }
         },
         "security": [
@@ -212805,6 +213313,747 @@
         ]
       }
     },
+    "/api/v1/staffing/schools/{organizationId}/department-memberships/versions": {
+      "post": {
+        "operationId": "DepartmentMembershipController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentMembershipDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a department membership version",
+        "tags": [
+          "Departments"
+        ]
+      },
+      "get": {
+        "operationId": "DepartmentMembershipController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List department membership versions of a school",
+        "tags": [
+          "Departments"
+        ]
+      }
+    },
+    "/api/v1/staffing/schools/{organizationId}/department-memberships/versions/{versionId}/publication": {
+      "post": {
+        "operationId": "DepartmentMembershipController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolRecordPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a department membership version",
+        "tags": [
+          "Departments"
+        ]
+      }
+    },
+    "/api/v1/staffing/schools/{organizationId}/subject-assignments/versions": {
+      "post": {
+        "operationId": "SubjectAssignmentController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectAssignmentDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a staff subject assignment version",
+        "tags": [
+          "HOD"
+        ]
+      },
+      "get": {
+        "operationId": "SubjectAssignmentController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List subject assignment versions of a school",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication": {
+      "post": {
+        "operationId": "SubjectAssignmentController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolRecordPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a staff subject assignment version",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions": {
+      "post": {
+        "operationId": "MilestoneDefinitionController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestoneDefinitionDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a developmental milestone version",
+        "tags": [
+          "Institution"
+        ]
+      },
+      "get": {
+        "operationId": "MilestoneDefinitionController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List milestone versions of a school",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication": {
+      "post": {
+        "operationId": "MilestoneDefinitionController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolRecordPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolRecordVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SCHOOL_RECORD.* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a developmental milestone version",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
     "/api/v1/admin/test-data/cleanup": {
       "delete": {
         "operationId": "AdminController_cleanupTestData",
@@ -218102,6 +219351,14 @@
             "type": "string",
             "format": "date-time"
           },
+          "source_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Version a governed record in force was read from"
+          },
+          "source_version": {
+            "type": "integer"
+          },
           "students": {
             "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
           }
@@ -218245,6 +219502,14 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "source_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Version a governed record in force was read from"
+          },
+          "source_version": {
+            "type": "integer"
           },
           "students": {
             "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
@@ -220801,6 +222066,472 @@
         "required": [
           "intent_id",
           "principal_id"
+        ]
+      },
+      "AchievementContentDto": {
+        "type": "object",
+        "properties": {
+          "achievement_type": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "achievement_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "award_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "competition_level": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "position": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "achievement_type",
+          "title",
+          "achievement_date"
+        ]
+      },
+      "AchievementDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Applies the write once"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Set to supersede an existing record"
+          },
+          "base_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "REVOKE"
+            ],
+            "default": "SET"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "achievement": {
+            "$ref": "#/components/schemas/AchievementContentDto"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id"
+        ]
+      },
+      "LearnerRecordVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "REVOKE"
+            ]
+          }
+        },
+        "required": [
+          "version_id",
+          "record_id",
+          "school_id",
+          "student_id",
+          "version",
+          "action"
+        ]
+      },
+      "CertificateContentDto": {
+        "type": "object",
+        "properties": {
+          "certificate_type": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date"
+          },
+          "certificate_number": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The number the school gives; none is generated"
+          }
+        },
+        "required": [
+          "certificate_type",
+          "title"
+        ]
+      },
+      "CertificateDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Applies the write once"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Set to supersede an existing record"
+          },
+          "base_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "REVOKE"
+            ],
+            "default": "SET"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "certificate": {
+            "$ref": "#/components/schemas/CertificateContentDto"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id"
+        ]
+      },
+      "MembershipContentDto": {
+        "type": "object",
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "jersey_number": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "joined_date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "team_id"
+        ]
+      },
+      "MembershipDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Applies the write once"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Set to supersede an existing record"
+          },
+          "base_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "REVOKE"
+            ],
+            "default": "SET"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "membership": {
+            "$ref": "#/components/schemas/MembershipContentDto"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id"
+        ]
+      },
+      "PublishLearnerRecordDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "LearnerRecordPublicationViewDto": {
+        "type": "object",
+        "properties": {
+          "publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publication_id",
+          "version_id",
+          "published_by",
+          "published_at"
+        ]
+      },
+      "LearnerRecordContentDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "achievement_type": {
+            "type": "string",
+            "description": "Achievement only"
+          },
+          "achievement_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Achievement only"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "award_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "competition_level": {
+            "type": "string",
+            "nullable": true
+          },
+          "finishing_position": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificate_type": {
+            "type": "string",
+            "description": "Certificate only"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "certificate_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Membership only"
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          },
+          "jersey_number": {
+            "type": "integer",
+            "nullable": true
+          },
+          "joined_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "LearnerRecordListItemDto": {
+        "type": "object",
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "REVOKE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "drafted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "content": {
+            "$ref": "#/components/schemas/LearnerRecordContentDto"
+          }
+        },
+        "required": [
+          "version_id",
+          "record_id",
+          "school_id",
+          "student_id",
+          "version",
+          "action",
+          "reason",
+          "drafted_by",
+          "drafted_at",
+          "published_at"
+        ]
+      },
+      "LearnerRecordListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerRecordListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentRecordPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
         ]
       },
       "CreateEmploymentComplaintDto": {
@@ -231641,6 +233372,16 @@
               "type": "string"
             }
           },
+          "shown_roles": {
+            "description": "Roles the screen showed before the edit; only changes from it are written",
+            "example": [
+              "teacher"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "organization_id": {
             "type": "string",
             "description": "Organization whose profile role set is being replaced",
@@ -231648,7 +233389,8 @@
           }
         },
         "required": [
-          "roles"
+          "roles",
+          "shown_roles"
         ]
       },
       "SetUserRolesDto": {
@@ -244832,6 +246574,84 @@
           "meta"
         ]
       },
+      "CommNotificationItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "message",
+          "type",
+          "read",
+          "createdAt"
+        ]
+      },
+      "CommNotificationPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "CommNotificationListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommNotificationItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CommNotificationPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "MarkNotificationsReadDto": {
         "type": "object",
         "properties": {
@@ -247376,6 +249196,29 @@
           "replayed",
           "audience",
           "operation_refs"
+        ]
+      },
+      "PrincipalApprovalCountsDto": {
+        "type": "object",
+        "properties": {
+          "assessments": {
+            "type": "integer"
+          },
+          "expenses": {
+            "type": "integer",
+            "nullable": true,
+            "description": "null unless the approval scope is tenant-wide"
+          },
+          "leaveRequests": {
+            "type": "integer",
+            "nullable": true,
+            "description": "null when the caller holds no employment.leave.read grant"
+          }
+        },
+        "required": [
+          "assessments",
+          "expenses",
+          "leaveRequests"
         ]
       },
       "PrincipalAssignHodDto": {
@@ -360793,6 +362636,281 @@
           "missingFields",
           "health",
           "slo"
+        ]
+      },
+      "DepartmentMembershipDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key of this write"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "ends": {
+            "type": "boolean",
+            "description": "This version ends the record"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_primary": {
+            "type": "boolean"
+          },
+          "role_in_dept": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "intent_id",
+          "effective_from",
+          "reason",
+          "staff_id",
+          "department_id"
+        ]
+      },
+      "SchoolRecordVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_key": {
+            "type": "string"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ends": {
+            "type": "boolean"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "school_id",
+          "record_key",
+          "version_no",
+          "payload",
+          "ends",
+          "effective_from",
+          "reason",
+          "drafted_by",
+          "published_by",
+          "published_at"
+        ]
+      },
+      "SchoolRecordPublishDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key of this write"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "SchoolRecordPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "nextCursor"
+        ]
+      },
+      "SchoolRecordPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolRecordVersionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SchoolRecordPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "SubjectAssignmentDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key of this write"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "ends": {
+            "type": "boolean",
+            "description": "This version ends the record"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_primary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "intent_id",
+          "effective_from",
+          "reason",
+          "staff_id",
+          "subject_id"
+        ]
+      },
+      "MilestoneDefinitionDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key of this write"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "ends": {
+            "type": "boolean",
+            "description": "This version ends the record"
+          },
+          "milestone_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Omit for a new definition; its record key is returned"
+          },
+          "domain": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "milestone_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "age_range_months_min": {
+            "type": "number",
+            "minimum": 0
+          },
+          "age_range_months_max": {
+            "type": "number",
+            "minimum": 0
+          },
+          "indicators": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sort_order": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "intent_id",
+          "effective_from",
+          "reason",
+          "domain",
+          "milestone_name",
+          "age_range_months_min",
+          "age_range_months_max",
+          "indicators"
         ]
       },
       "BrightPathResponseMeta": {

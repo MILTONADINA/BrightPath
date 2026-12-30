@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import {
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   liveOperatorGrants,
   type RoleGrantClient,
   type RoleGrantRow,
@@ -91,11 +91,12 @@ export async function revokePlatformGrant(
   }
   // Early refusal only (reveals nothing to a non-operator); the authority that
   // decides is re-read under the lock below.
-  const early = await livePlatformRoleGrants(prisma, {
-    principalId: actor.principalId,
-    now: clock ?? new Date(),
-  });
-  if (early.length === 0) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+  const early = await holdsLivePlatformOperator(
+    prisma,
+    actor.principalId,
+    clock ?? new Date(),
+  );
+  if (!early) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   const grant: RoleGrantRow | null = await prisma.access_grants.findFirst({
     where: {
       id: grantId,
@@ -124,11 +125,7 @@ export async function revokePlatformGrant(
       const prior = await replay(tx, grant, dto.intent_id, digest);
       if (prior) return prior;
       const now = clock ?? new Date();
-      const operator = await livePlatformRoleGrants(tx, {
-        principalId: actor.principalId,
-        now,
-      });
-      if (operator.length === 0)
+      if (!(await holdsLivePlatformOperator(tx, actor.principalId, now)))
         refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
       const already = await tx.platform_grant_revocations.findFirst({
         where: { grant_id: grant.id },

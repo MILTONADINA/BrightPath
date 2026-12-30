@@ -12,7 +12,7 @@ import {
 import {
   liveSchoolRoleGrantRead,
   liveSchoolRoleGrants,
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantClient,
   type RoleGrantRow,
 } from './role-grant.resolver';
@@ -81,11 +81,8 @@ export async function grantorAuthorized(
 ): Promise<RoleGrantGrantor | null> {
   for (const grantor of ROLE_GRANTORS[input.role]) {
     if (grantor === 'platform_operator') {
-      const rows = await livePlatformRoleGrants(client, {
-        principalId: input.actorId,
-        now: input.now,
-      });
-      if (rows.length > 0) return 'platform_operator';
+      if (await holdsLivePlatformOperator(client, input.actorId, input.now))
+        return 'platform_operator';
       continue;
     }
     // A school administrator acts only inside their own session tenant.

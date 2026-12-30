@@ -3,7 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import {
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 
@@ -27,11 +27,7 @@ export async function assertProvisioningOperator(
   now: Date,
 ): Promise<void> {
   if (rolesHolding(PROVISION_OPERATION_ID).includes('platform_operator')) {
-    const live = await livePlatformRoleGrants(client, {
-      principalId: operatorId,
-      now,
-    });
-    if (live.length > 0) return;
+    if (await holdsLivePlatformOperator(client, operatorId, now)) return;
   }
   logger.warn(`tenant.provision denied: ${ErrorCode.ACCESS_AUTHORITY_DENIED}`);
   throw new DomainException(ErrorCode.ACCESS_AUTHORITY_DENIED, 'Not permitted');

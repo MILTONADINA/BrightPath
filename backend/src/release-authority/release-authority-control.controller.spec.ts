@@ -52,6 +52,7 @@ import {
   TEST_CATALOGUE_IDS,
   TEST_TARGET,
 } from './testing/release-authority.fixtures';
+import { stubDelegateMethod } from '../common/testing/stub-delegate-method.spec-helper';
 
 /**
  * T3: the control-plane transport must never add authority. The store's real
@@ -215,9 +216,10 @@ function harness(options: {
       sequence: 2n,
       manifest_bytes: JSON.stringify({ body: { predecessor_digest: null } }),
     });
-  jest
-    .spyOn(prisma.release_authority_key_revocations, 'findMany')
-    .mockResolvedValue([]);
+  stubDelegateMethod(
+    prisma.release_authority_key_revocations,
+    'findMany',
+  ).mockResolvedValue([]);
   const write = jest
     .spyOn(prisma.release_authority_audit, 'create')
     .mockResolvedValue({ id: 'audit-2' });

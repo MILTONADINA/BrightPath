@@ -147,6 +147,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // J137/J174: AlumniPoliciesPage (alumni/directory-disclosure-policies and
   // alumni/cost-owner-approvals). Hidden until the server emits the preparer id.
   '/admin/alumni-policies': 'alumni.directory_disclosure.propose',
+  // J085/J161: TvetGovernedPage (tvet/placement-record-requests and
+  // tvet/assessor-qualification-requests). Hidden until the server emits the id.
+  '/tvet/governed-records': 'tvet.placement_record_request.list',
 });
 
 /**
@@ -158,6 +161,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   '/admin/alumni-policies': 'alumni.cost_owner.request',
+  '/tvet/governed-records': 'tvet.assessor_qualification_request.list',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

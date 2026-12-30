@@ -59,6 +59,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   { label: "Alumni Policies", href: "/admin/alumni-policies", icon: RuleIcon },
+  { label: "Placement Records and Assessors", href: "/tvet/governed-records", icon: FactCheckIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

@@ -8,6 +8,12 @@ const AlumniPoliciesPage = lazyWithRetry(
   "AlumniPoliciesPage",
 );
 
+const TvetGovernedPage = lazyWithRetry(
+  () => import("@/pages/tvet/governed/TvetGovernedPage"),
+  "TvetGovernedPage",
+);
+
 export const governedRoutes: RouteObject[] = [
   rbacRoute("/admin/alumni-policies", AlumniPoliciesPage),
+  rbacRoute("/tvet/governed-records", TvetGovernedPage),
 ];

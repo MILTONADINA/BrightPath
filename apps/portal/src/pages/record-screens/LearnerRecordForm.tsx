@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import { ChoiceField, Failure, useChoices } from './RecordStates';
 import { callOperation, studentChoices, teamChoices } from './recordApi';
 import { useRecordAction } from './useRecordAction';
-import { contentOf, FAMILIES, formValuesOf, type LearnerFamily, type LearnerRecordRow } from './learnerRecordsModel';
+import { contentOf, FAMILIES, formValuesOf, keptOf, type LearnerFamily, type LearnerRecordRow } from './learnerRecordsModel';
 
 export function LearnerRecordForm({
   family,
@@ -48,7 +48,8 @@ export function LearnerRecordForm({
       student_id: studentId,
       ...(base ? { record_id: base.record_id, base_version: base.version } : {}),
       ...(reason.trim() ? { reason: reason.trim() } : {}),
-      [spec.contentKey]: contentOf(family, values),
+      // The year and term have no field here; a change keeps the row's own.
+      [spec.contentKey]: { ...keptOf(base), ...contentOf(family, values) },
     });
   };
 

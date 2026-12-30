@@ -30,8 +30,9 @@ export function useCustodyDashboard(dormitoryId: string | undefined) {
   });
 }
 
-export function useCustodyDormitories() {
+export function useCustodyDormitories(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['boarding-custody', 'dormitories'],
     queryFn: fetchCustodyDormitories,
     networkMode: 'always',

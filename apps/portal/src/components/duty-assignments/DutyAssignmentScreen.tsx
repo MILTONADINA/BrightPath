@@ -35,7 +35,7 @@ export function DutyAssignmentScreen({ area }: { area: AssignmentArea }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const attempt = useAttemptIntent();
-  const dormitories = useCustodyDormitories();
+  const dormitories = useCustodyDormitories(area !== 'hr');
   const people = useOptions(
     [area === 'hr' ? 'employment' : 'staff', schoolId],
     () => (area === 'hr' ? fetchEmploymentOptions(schoolId) : fetchStaffOptions(schoolId)),

@@ -32,10 +32,14 @@ export function DecisionForm({
   onSubmit: () => void;
   onCancel: () => void;
 }) {
-  const dormitories = useCustodyDormitories();
+  const dormitories = useCustodyDormitories(area !== 'hr');
   const targets = useOptions(['target', draft.kind], () => fetchTargetOptions(draft.kind), area === 'hr');
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
-  const locked = draft.action === 'REVOKE';
+  // A correction or an end must name the same subject as the row it replaces:
+  // the dormitory, person and duty, or the employment. Only an end also fixes
+  // a staff assignment's target (the server matches the prior row on these).
+  const locked = draft.action !== 'ISSUE';
+  const targetLocked = draft.action === 'REVOKE';
   const dormitoryOptions = {
     ...dormitories,
     data: dormitories.data?.map((d) => ({ id: d.id, label: d.name })),
@@ -69,7 +73,7 @@ export function DecisionForm({
           </Alert>
           <OptionSelect label="Employment" value={draft.employmentId} query={people} disabled={locked}
             onChange={(employmentId) => set({ employmentId })} />
-          <TextField select label="Assign to" value={draft.kind} disabled={locked}
+          <TextField select label="Assign to" value={draft.kind} disabled={targetLocked}
             onChange={(event) => set({ kind: event.target.value, targetId: '' })}>
             {['department', 'class', 'subject'].map((kind) => (
               <MenuItem key={kind} value={kind} sx={{ minHeight: 48 }}>
@@ -77,7 +81,7 @@ export function DecisionForm({
               </MenuItem>
             ))}
           </TextField>
-          <OptionSelect label="Name" value={draft.targetId} query={targets} disabled={locked}
+          <OptionSelect label="Name" value={draft.targetId} query={targets} disabled={targetLocked}
             onChange={(targetId) => set({ targetId })} />
         </>
       ) : (

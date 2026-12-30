@@ -62,6 +62,7 @@ import {
 import { RecognitionDefinitionPrismaStore } from './recognition-definition-prisma.store';
 import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
 import { SupportCuesController } from './support-cues.controller';
+import { SupportCuesLearnersController } from './support-cues-learners.controller';
 import { SupportCuesReviewController } from './support-cues-review.controller';
 import { SupportCuesService, SUPPORT_CUE_STORE } from './support-cues.service';
 import { SupportCueGenerationService } from './support-cue-generation.service';
@@ -119,6 +120,7 @@ import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnos
     RecognitionDefinitionsController,
     SupportCuesController,
     SupportCuesReviewController,
+    SupportCuesLearnersController,
     AnalyticsCollectionPolicyController,
     ParticipationIndicatorsController,
     ParticipationContestsController,

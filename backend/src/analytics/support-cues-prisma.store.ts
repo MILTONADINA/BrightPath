@@ -40,7 +40,7 @@ function stringList(value: Prisma.JsonValue): string[] {
     : [];
 }
 
-function toCueRow(record: CueRecord): SupportCueRow {
+export function toCueRow(record: CueRecord): SupportCueRow {
   return {
     id: record.id,
     studentId: record.student_id,

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:bb804a9100442146bc043ad179bb974ecf48b202f57a77f23af1192519ffaf51",
-  "count": 3406,
+  "digest": "sha256:3c85e1d89276693b16b9ce4f5d356945c853ac80a61292db5963b4eee48db104",
+  "count": 3407,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3961,6 +3961,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/analytics/support-cues-review.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/analytics/support-cues/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/support-cues/learners",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AnalyticsCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/support-cues-learners.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/analytics/support-cues/review-queue",

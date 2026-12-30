@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SupportCuesTab } from "./SupportCuesTab";
+import { LearnerCuesTab } from "./LearnerCuesTab";
 import { AlertCuesBanner, RiskAlertCuesList } from "./RiskAlertCuesList";
 import { useRiskAlerts } from "@/hooks/usePredictiveAnalytics";
 
@@ -63,6 +64,7 @@ export default function PredictiveAnalytics() {
             )}
           </TabsTrigger>
           <TabsTrigger value="students">Support Cues</TabsTrigger>
+          <TabsTrigger value="learner">By learner</TabsTrigger>
         </TabsList>
 
         {/* Overview: recent alert cues (FR-007: review-required, never a risk finding) */}
@@ -102,6 +104,11 @@ export default function PredictiveAnalytics() {
 
         <TabsContent value="students">
           <SupportCuesTab />
+        </TabsContent>
+
+        <TabsContent value="learner">
+          {/* Learner names are read only once this tab is opened. */}
+          {activeTab === "learner" && <LearnerCuesTab />}
         </TabsContent>
       </Tabs>
     </Box>

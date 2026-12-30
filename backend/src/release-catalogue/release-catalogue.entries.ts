@@ -7020,6 +7020,41 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
+  // Feature 63 J062: the open support cues by learner, each with its reasons.
+  // PENDING REGISTRATION (ledger BM-242): its own id, on no release list, so no
+  // root selects the read. Not BP-BLUEPRINT-0670-001. Listing is not enabling.
+  {
+    catalogue_operation_id: 'analytics.support_cue.learner_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/analytics/support-cues/learners',
+    client_versions: [],
+    requirement_id: 'BP-SUPPORT-CUE-LEARNER-LIST-001',
+    acceptance_ids: ['BP-SUPPORT-CUE-LEARNER-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'show a reviewer one learner and why each open cue was suggested',
+    resource_scope:
+      'learners of one granted school; without an administrator role grant only those in a class taught now',
+    duty_separation: 'read-only; no cue is decided and no score is produced',
+    projection:
+      'at most 100 learners with name, admission number and their open cues with reasons, sources and limits',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:analytics.support_cue.learner_list',
+  },
   ...progressionPolicyEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.

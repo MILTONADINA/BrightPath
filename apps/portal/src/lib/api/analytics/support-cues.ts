@@ -52,3 +52,35 @@ export async function reviewSupportCue(
     { headers: { 'Idempotency-Key': intentId } },
   );
 }
+
+/** One learner with the open cues waiting for a person (J062). No score exists. */
+export interface SupportCueLearner {
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  admissionNumber: string;
+  cues: SupportCueQueueRow[];
+}
+
+export interface SupportCueLearnerPage {
+  rows: SupportCueLearner[];
+  nextCursor: string | null;
+  pagination: 'LIVE_KEYSET';
+}
+
+export async function fetchSupportCueLearners(
+  organizationId: string,
+  cursor?: string,
+): Promise<SupportCueLearnerPage> {
+  const { data } = await backendApi.get<SupportCueLearnerPage>(
+    '/analytics/support-cues/learners',
+    {
+      params: {
+        organization_id: organizationId,
+        limit: 50,
+        ...(cursor ? { cursor } : {}),
+      },
+    },
+  );
+  return data;
+}

@@ -338,6 +338,16 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // Feature 63 J062: no registered id fits a read of cues by learner. Ledger
+  // BM-242; verifier report
+  // docs/evidence/cloud-reports/b1229-unavailable-risk-cues-report.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    operation: 'analytics.support_cue.learner_list',
+    requirement: 'BP-SUPPORT-CUE-LEARNER-LIST-001',
+    binding: 'GET /api/v1/analytics/support-cues/learners',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

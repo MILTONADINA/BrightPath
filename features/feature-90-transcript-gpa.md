@@ -400,6 +400,10 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
 
+### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
+
+- **OQ-SCREENS-90-1** (PROVISIONAL default: nobody new is admitted). May the transcript routes, gated today by role labels only, be bound to named school grants, and which route creates a transcript request? The provisional OWNER-GRANT-001 table (branch `docs/owner-grant-001-provisional-20261223`, `a43d35e025`) lists `transcript.issue` (second factor required, not held with `transcript.prepare`), `transcript.prepare` and `transcript.request.read`, each a named grant. The school-capability catalogue in `backend/src/auth/role-grants` lists none of the three, and no product route creates a `transcript_requests` row. The portal also calls `GET /university/transcripts/{enrollmentId}`, which this spec does not name and the API does not publish. Until answered, no route or screen is added.
+
 ---
 
 ## Testing Strategy & Quality Gates

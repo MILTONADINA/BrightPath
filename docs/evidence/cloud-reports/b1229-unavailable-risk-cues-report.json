@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "4cca37030aece146fc935df2d570d7a041ba67d1",
+  "head": "8fc322d4de8836b2cd2ef77f1fcf2b73721dcf96",
   "item": "J062 individual risk",
   "base": {
     "branch": "feature/q-integration-8c2-20261230 at 0453032663",
@@ -15,7 +15,7 @@
     "Feature 63 open question 6 amended as PROVISIONAL."
   ],
   "missing": [
-    "WAY IN (blocks DONE): no menu entry, and a holder of only the stored grant cannot open /analytics/predictive. Exact change: scripts/generate-portal-capability-ids.mjs adds the SCHOOL_CAPABILITIES keys to capability_ids and is re-run; apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts binds '/analytics/predictive': 'analytics.support_cue.review'; apps/portal/src/hooks/useRoleNavigation gets a candidate entry for that address. The id is dotted, not BP-*, so the CTO may instead prefer a published screen-entry id (the pattern on feature/cloud-b1229-b3-alumni-tvet-screen-access, not on dev; not checked here against the portal id census).",
+    "WAY IN (blocks DONE): no menu entry or link leads to /analytics/predictive. The route is gated by the role route lists (useCapabilities.canAccessRoute), not by the stored grant; which grant holders can open it by address was not tested, and teacher roles list /teacher/analytics rather than /analytics. Exact change: scripts/generate-portal-capability-ids.mjs adds the SCHOOL_CAPABILITIES keys to capability_ids and is re-run; navOperationBindings.ts binds '/analytics/predictive': 'analytics.support_cue.review'; useRoleNavigation gets a candidate entry, and the route admits by the same id. The id is dotted, not BP-*, so the CTO may prefer a published screen-entry id (pattern on feature/cloud-b1229-b3-alumni-tvet-screen-access, not on dev; not checked against the portal id census).",
     "WAY IN, second half: GET /me/capabilities answers the named capability only at the acting school; no product chain was run that issues the grant, produces a cue and opens the screen."
   ],
   "join_steps": [
@@ -28,6 +28,8 @@
     "Preflight G3.4 census.operations.length 251 -> 252 (not measured after the new row) in scripts/run-preflight-g3-4-postgres.mjs and supabase/migrations/tests/preflight-g3-4.helper.mjs."
   ],
   "questions": [
+    "QUESTION: generated files and pins. The common rules say no change to pins, generated files or inventories. This branch changes some (list in generated_and_pinned_changes) so that the portal could call a published operation and the merge of dev was coherent. PROVISIONAL default: keep them; confirm or revert at the join.",
+    "QUESTION: the audience rule is inherited from the cue queue: a grant holder with no current class (and no administrator grant) gets 403. Is that right for J062?",
     "QUESTION: which id gates the menu entry for J062 (and J061)? Default taken: no menu or binding change; nobody new is admitted.",
     "QUESTION: the learner list shows name and admission number to a cue reviewer. Feature 63 does not say whether a reviewer sees identity; the earlier queue shows none. PROVISIONAL default: yes, to the same audience only, because a learner cannot otherwise be chosen.",
     "QUESTION: the base and dev both define feature 31 FR-039 (attendance classes; enrolment portal screen). Both were kept in the merge; one needs a new number."
@@ -38,7 +40,7 @@
       "clause": "feature 63 FR-002, FR-005, FR-007, Data Ownership, open question 6 (PROVISIONAL)",
       "test": "backend/src/analytics/fr-005-cue-learner-list.http.spec.ts",
       "red": "Tests: 14 failed, 1 passed, 15 total",
-      "green": "Tests: 16 passed, 16 total (the cross-tenant case was added after the code)",
+      "green": "Tests: 17 passed, 17 total (the cross-tenant and over-bound cases were added after the code)",
       "code": "backend/src/analytics/support-cues-learners.helper.ts; support-cues-learners.controller.ts"
     },
     {
@@ -63,7 +65,8 @@
     "One read grouped by learner instead of a learner picker plus a per-learner route: no typed id and one new operation.",
     "AnalyticsCapabilityGuard, not SchoolCapabilityGuard: the capability is a named one and the latter's decorator takes role-catalogue ids only.",
     "fetchStudentRiskScore still refuses: there is no score to return.",
-    "backend/openapi.json and backend/operation-catalogue.json were regenerated, although the common rules name them as generated files: the portal may call only published operations."
+    "backend/openapi.json and backend/operation-catalogue.json were regenerated, although the common rules name them as generated files: the portal may call only published operations.",
+    "More than 2000 flagged learners, or 2000 open cues on one page, is refused (403), never cut. The learner bound is counted after the audience predicate, so a class teacher is not refused for the school's size; a school-wide reviewer is. Pinned by a test for the learner bound only."
   ],
   "merge_resolution": [
     "release-catalogue.entries.ts: both sides' blocks kept.",
@@ -74,8 +77,8 @@
   ],
   "changed_assertions": [],
   "checks": {
-    "backend_folders": "jest src/analytics, src/release-catalogue, production-mode-admission-census, G5.5, src/common/tenancy/G3.3, src/common/validation, src/auth/role-grants, graph-lms-analytics. Merged base ae211ab942: 19 failed, 3747 passed, 3766. Head before the last test case: 24 failed, 3759 passed, 3783; the 5 new failing names are the G5.5 pins (3) and the G3.3 pin and decider (2) in join_steps.",
-    "portal_folders": "analytics pages, bindings-1, analytics components and api specs: base 5 failed, 371 passed, 376; head before this report 5 failed, 379 passed, 384. Same five on both (PB-10, PB-15, J075).",
+    "backend_folders": "jest src/analytics, src/release-catalogue, production-mode-admission-census, G5.5, src/common/tenancy/G3.3, src/common/validation, src/auth/role-grants, graph-lms-analytics. Baseline is this branch's own merge commit ae211ab942, so its failures include anything the join itself broke: 19 failed, 3747 passed, 3766 total (10 failed suites of 291). Head: 24 failed, 3761 passed, 3785 total (12 failed suites of 293); the 5 new failing names are the G5.5 pins (3) and the G3.3 pin and decider (2) in join_steps.",
+    "portal_folders": "analytics pages, bindings-1, analytics components and api specs: base 5 failed, 371 passed, 376; head 5 failed, 379 passed, 384. Same five on both (PB-10, PB-15, J075).",
     "typecheck": "backend tsc --noEmit: exit 0. portal typecheck: 0 errors.",
     "lint": "eslint on the changed backend files: no errors. Whole-backend lint:ci reports 41 problems, none in a file of this piece. Portal lint:ci: 3 warnings in fee-version-identity.tsx.",
     "unbounded-queries": "PASS: 8811 backend files, 1846 findMany calls, zero unbounded",
@@ -89,6 +92,11 @@
     "Docker or Postgres suites."
   ],
   "session_notes": [
-    "The bash guard refused one command that began with 'git checkout' (merge conflict step). It was not retried; conflicts were resolved by editing and by the writers."
+    "The bash guard refused one compound command containing a git checkout: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. Nothing in it ran and no checkout was retried; conflicts were resolved by editing and by the writers."
+  ],
+  "head_note": "Last code commit; the branch tip is the report commit on top of it.",
+  "generated_and_pinned_changes": [
+    "Own work: backend/openapi.json and backend/operation-catalogue.json (new operation), docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md (writer). Reverse: revert commit cae744022a, or re-run the writers without the operation.",
+    "Merge ae211ab942, files where the committed result differs from git's automatic merge (git show --remerge-diff --name-only): backend/operation-catalogue.json, G5.5 and G3.3 census pins, release-catalogue.entries.ts, PROFILE-R2-PER-ID-TRACEABILITY.md, portal-release-calls.json and .md, feature-31, run-preflight-g3-4-postgres.mjs, wire-contract-inventory.json, preflight-g3-4.helper.mjs. Source and clause files keep both sides; the others are writer output or re-measured counts. Reverse: redo the merge of b067e4d1d7 onto 0453032663 and re-run the writers."
   ]
 }

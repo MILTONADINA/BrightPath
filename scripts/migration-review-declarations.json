@@ -1931,7 +1931,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261126235000_scoped_access_path_indexes, 20261110124354_timetable_versions_functions).",
+        "Revert first the later migrations that mention these objects (20261229203000_retire_derived_terms, 20261126235000_scoped_access_path_indexes, 20261110124354_timetable_versions_functions).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index idx_facilities_organization, remove column facilities.organization_id (its values are lost).",
         "Then it removes the tables timetable_deliveries, timetable_clash_exceptions, timetable_reservations, timetable_withdrawals, timetable_publication_pointer, timetable_version_slots, timetable_versions, timetable_policy_versions, then the functions timetable_append_only_guard(), timetable_versions_guard(), timetable_version_slots_guard(), timetable_reservations_guard().",

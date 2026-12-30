@@ -12,6 +12,7 @@ import { runOfferIntent } from './recruitment-offer-intent.helper';
 import { writeIssuedOffer } from './recruitment-offer-issue.helper';
 import type { OfferRow } from './recruitment-offer-model.helper';
 import {
+  assertApplicationNotWithdrawn,
   auditOfferRow,
   reloadOffer,
   transitionOffer,
@@ -157,6 +158,9 @@ export class RecruitmentOffersService {
             ErrorCode.RECRUITMENT_OFFER_TERMS_MISMATCH,
             'The accepted terms are not the current offer version',
           );
+        }
+        if (nextState === OFFER_STATE.ACCEPTED) {
+          await assertApplicationNotWithdrawn(tx, actor, offer.application_id);
         }
         const moved = await transitionOffer(
           tx,

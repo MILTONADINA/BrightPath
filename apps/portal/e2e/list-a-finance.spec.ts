@@ -392,7 +392,7 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
         `/finance/collection/reversals?settlement=${id}`,
         /reverse a payment/i
       );
-      await expect(page.getByLabel('Settlement ID')).toHaveValue(id);
+      await expect(page.getByLabel('Payment to reverse')).toHaveValue(id);
       await page.getByLabel('Amount to reverse').fill(REVERSAL_AMOUNT);
       await page.getByLabel('Currency').fill(CURRENCY);
       await page.getByLabel('Reason').fill(`E2E ${RUN} reversal`);

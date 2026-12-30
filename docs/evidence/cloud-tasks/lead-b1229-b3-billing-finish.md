@@ -32,3 +32,13 @@ to a money rule or to existing stored rows: do not make it, write `QUESTION:`. T
 
 Report `docs/evidence/cloud-reports/b1229-b3-billing-finish-report.json`: `verdict` (DONE or PARTIAL), `head`, `built`, `already_on_branch`, `missing`,
 `questions`. Your final message is one line starting with DONE or PARTIAL.
+
+
+CTO 12-30, TABLE REVIEW of billing_term_calendars (PROVISIONAL; this governs over anything above about that table). No allowlist entry by you.
+(1) Migration 20261223231300 (edit in place): `GRANT SELECT ON public.billing_term_calendars TO service_role;` with no INSERT; publication is by reviewed migration only.
+(2) Readers in billing-period.store.ts (both queries, about lines 134-175) pick the current version first and then the date:
+`AND version = (SELECT version FROM public.billing_term_calendars WHERE country=$1 AND published_at <= $now ORDER BY published_at DESC, version DESC LIMIT 1)`;
+the spec says each version carries the country's whole calendar, and published_at comes from the database (or the spec says why not).
+(3) `EXCLUDE USING gist (country WITH =, version WITH =, tstzrange(starts_at, ends_at) WITH &&)`, with `CREATE EXTENSION IF NOT EXISTS btree_gist` moved into 231300.
+(4) The country comes from the school's own stored record (bind BillingScopePort to it); a school without one is refused, never guessed.
+(5) Write the spec section for this table's persistence contract (platform table, no tenant_id because a calendar belongs to a country). Spec rows and failing tests first.

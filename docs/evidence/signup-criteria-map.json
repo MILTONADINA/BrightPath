@@ -22,8 +22,8 @@
       "clause": "INV-AUTHZ-554; school offer read: clause id needed",
       "criterion": "Trial terms of a new school are read on the server from the approved, published price list version (ApprovedPriceReader.require()); nothing comes from the request; with none published sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE and creates nothing. The school's owner of record reads that school's offer: its stored trial terms and the approved price of its country's region; no identifier is accepted and another school's offer is never returned. PROVISIONAL: the price shown is the version in force at read time, verbatim, with no computed amount",
       "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'F1 AC1 with no approved published version the route refuses before the provider', 'F1 AC2 a new school gets the terms of the published version', 'F1 AC3 the owner of record reads only their own school offer', 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
-      "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts, signup-school-offer.service.ts, signup-school-offer.controller.ts",
-      "missing": "A mounted operator route to publish the price list in a running application (the pricing module is not registered); a portal screen for the offer; admission in a release runtime"
+      "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts, signup-school-offer.service.ts, signup-school-offer.controller.ts, apps/portal/src/pages/signup/SchoolOfferPage.tsx",
+      "missing": "Admission in a release runtime. The operator price list routes are mounted (a408fcc537) and the founder has a School Plan screen; no operator portal screen publishes the price list; no test of the screen"
     },
     {
       "item": "P8-62",
@@ -46,7 +46,7 @@
       "clause": "INV-AUTHZ-553",
       "criterion": "Rate limits, duplicate schools and abandoned sign-ups are bounded",
       "test": "backend/src/signup-safeguards/signup-budgets-progress.spec.ts :: 'interleaves independent instances without overspending a global reservation'; backend/src/school-signup/school-signup.spec.ts :: 'refuses the same school submitted again by the same founder or owner email with its own code'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'bounded dry-run previews every action, live reaper audits both expiry kinds exactly once and never deletes'",
-      "code": "backend/src/signup-safeguards/",
+      "code": "backend/src/signup-safeguards/, backend/src/signup-integration/signup-person-bff-http.helper.ts (expiry on each new sign-up); no test of that call",
       "missing": "A scheduled job that runs the reaper; an automated-client challenge beyond the budgets"
     },
     {

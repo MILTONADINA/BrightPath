@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e1108fe3c9",
+  "scope": "git show 7c5845f347 ae1a0c4913, plus the grant and withdraw write path on dev as far as question 1 and 3 needed",
+  "answers": {
+    "1": "No. The three reads require a live school_administrator grant at the path school in the session tenant, staff membership and no impersonation (backend/src/school-capability-grants/school-capability-reads.helper.ts:43-64; backend/src/school-capability-grants/school-capability-reads.controller.ts:33). Queries carry tenant and school (backend/src/school-capability-grants/school-capability-reads.helper.ts:151-152,169-170,183,242,249). Grant and withdraw also require step-up and re-decide the issuer under the school lock (backend/src/school-capability-grants/school-capability-grants.authority.helper.ts:41-70), refuse self (authority.helper.ts:82; lifecycle.helper.ts:255) and require the grantee to be staff of that school. No way found to grant to oneself or to act in another school or tenant. Role grants are not issued by these routes.",
+    "2": "No money is read, written or computed in the two commits. Some catalogued capabilities are financial; the screen only grants the permission, and duty pairs are applied by the existing write path.",
+    "3": "No. Feature 30 FR-082 asks for one administrator, never acting for themselves; no second person is specified. State checks are present: already held (backend/src/school-capability-grants/school-capability-grants.lifecycle.helper.ts:162), already withdrawn (lifecycle.helper.ts:273), no backdating (lifecycle.helper.ts:144). The portal retries an unconfirmed request with the same intent id.",
+    "4": "No secret, stand-in or relaxed check found. The edits to existing specs add rows (release-catalogue-fr-007.spec.ts, G3.3.first-half-operations.spec.ts, separation-of-duty.census.spec.ts) and raise the G3.3 catalogue-scope census count from 122 to 127 with a new decider for the three reads. The three new catalogue rows cite BP-BLUEPRINT-0420-001, which release-catalogue.entries.ts:3440-3441 states is on no release list. The admitted administrator in the reads test is seeded through access_grants only; the role-label seed is a refusal case. The SupabaseGuard override is the already known point and is not counted again."
+  },
+  "later_commit_e1108fe3c9": "Outside scope. It changes the portal-side end of the window only and changes no answer.",
+  "findings": [
+    {
+      "severity": "LOW",
+      "id": "F1",
+      "title": "The one-year and own-appointment limits on a grant window are enforced only in the portal; the server applies no upper end. No feature 30 clause or addendum stating these limits was found on this head or origin/dev (FR-081 asks only for an end after the start and no backdating). Owner question: is this a rule? If it is, it needs a clause and a server check.",
+      "location": "apps/portal/src/pages/admin/role-grants/named-permissions/permission-window.ts:1; backend/src/school-capability-grants/school-capability-grants.authority.helper.ts:116; backend/src/school-capability-grants/school-capability-grants.lifecycle.helper.ts:70"
+    },
+    {
+      "severity": "LOW",
+      "id": "F2",
+      "title": "Switching tabs unmounts the named permissions tab, so a typed draft and an unconfirmed request with its intent id are dropped. The server still refuses a duplicate grant or second withdrawal.",
+      "location": "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:49-57"
+    }
+  ],
+  "tests": {
+    "backend school-capability-reads.repo-contract.test.ts (jest.repo-contract.config.js)": "Tests: 10 passed, 10 total",
+    "backend school-capability-reads.entries.spec.ts and school-capability.labels.spec.ts": "Tests: 353 passed, 353 total",
+    "portal FR-095.named-permissions-route.test.tsx (at head, includes e1108fe3c9)": "Tests 5 passed (5)"
+  },
+  "not_done": [
+    "Grant-only staff admission case waits for staff admission on dev.",
+    "Label wording in school-capability.labels.ts was not checked entry by entry against the cited spec lines.",
+    "The portal route test was run but its body was not reviewed.",
+    "Diff outside 7c5845f347 and ae1a0c4913 was not reviewed (brief scope).",
+    "Edited G3.3 and census specs and G3.3.school-capability-read-rows.spec-helper.ts were not run; the helper body was not read."
+  ]
+}

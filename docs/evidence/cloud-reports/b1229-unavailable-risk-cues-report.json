@@ -1,0 +1,94 @@
+{
+  "verdict": "PARTIAL",
+  "head": "4cca37030aece146fc935df2d570d7a041ba67d1",
+  "item": "J062 individual risk",
+  "base": {
+    "branch": "feature/q-integration-8c2-20261230 at 0453032663",
+    "dev_merged": "b067e4d1d7",
+    "merge_commit": "ae211ab942"
+  },
+  "built": [
+    "GET /api/v1/analytics/support-cues/learners (analytics.support_cue.learner_list): learners with open cues, each cue with reasons, sources, missing sources and limits. No score, level or rank. At most 100 learners a page, ordered by id.",
+    "Same stored grant (analytics.support_cue.review), school check and class audience as the existing cue queue. Tenant and school predicates on every read. Validated query DTO.",
+    "Catalogue row on pending requirement BP-SUPPORT-CUE-LEARNER-LIST-001, on no release list, refused in a release-restricted runtime (pinned by a test), listed in PENDING_REGISTRATION (BM-242).",
+    "Portal: 'By learner' tab on /analytics/predictive. The learner is chosen from a list; no id is typed. Names are read only once the tab is opened.",
+    "Feature 63 open question 6 amended as PROVISIONAL."
+  ],
+  "missing": [
+    "WAY IN (blocks DONE): no menu entry, and a holder of only the stored grant cannot open /analytics/predictive. Exact change: scripts/generate-portal-capability-ids.mjs adds the SCHOOL_CAPABILITIES keys to capability_ids and is re-run; apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts binds '/analytics/predictive': 'analytics.support_cue.review'; apps/portal/src/hooks/useRoleNavigation gets a candidate entry for that address. The id is dotted, not BP-*, so the CTO may instead prefer a published screen-entry id (the pattern on feature/cloud-b1229-b3-alumni-tvet-screen-access, not on dev; not checked here against the portal id census).",
+    "WAY IN, second half: GET /me/capabilities answers the named capability only at the acting school; no product chain was run that issues the grant, produces a cue and opens the screen."
+  ],
+  "join_steps": [
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts: add decider 'AnalyticsCapabilityGuard' to type Decider and to deciderOf; pins deciderCounts.AnalyticsCapabilityGuard 1. Then: node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings cataloguedTenantRoutes (3316, 245, 171). Tried in a scratch worktree: G5.5 and the G3.3 census partition then pass.",
+    "G3.3 per-operation row for analytics.support_cue.learner_list (G3.3.first-half-operations enumeration names it, beside two rows already missing on the merged base).",
+    "node scripts/shared-ts-projection.mjs --write (1 new operation; packages/** not edited).",
+    "node scripts/check-wire-contract-roundtrip.mjs --write (handlersWithResponseDto +1).",
+    "node scripts/check-portal-release-calls.mjs --write (one new portal call).",
+    "Production-mode admission census inventory (INV-AUTHZ-167, already red on the merged base).",
+    "Preflight G3.4 census.operations.length 251 -> 252 (not measured after the new row) in scripts/run-preflight-g3-4-postgres.mjs and supabase/migrations/tests/preflight-g3-4.helper.mjs."
+  ],
+  "questions": [
+    "QUESTION: which id gates the menu entry for J062 (and J061)? Default taken: no menu or binding change; nobody new is admitted.",
+    "QUESTION: the learner list shows name and admission number to a cue reviewer. Feature 63 does not say whether a reviewer sees identity; the earlier queue shows none. PROVISIONAL default: yes, to the same audience only, because a learner cannot otherwise be chosen.",
+    "QUESTION: the base and dev both define feature 31 FR-039 (attendance classes; enrolment portal screen). Both were kept in the merge; one needs a new number."
+  ],
+  "spec_map": [
+    {
+      "criterion": "a stored grant-only class teacher gets each taught learner with reasons and no score; refused without the grant",
+      "clause": "feature 63 FR-002, FR-005, FR-007, Data Ownership, open question 6 (PROVISIONAL)",
+      "test": "backend/src/analytics/fr-005-cue-learner-list.http.spec.ts",
+      "red": "Tests: 14 failed, 1 passed, 15 total",
+      "green": "Tests: 16 passed, 16 total (the cross-tenant case was added after the code)",
+      "code": "backend/src/analytics/support-cues-learners.helper.ts; support-cues-learners.controller.ts"
+    },
+    {
+      "criterion": "listed once on a pending requirement and refused in a release-restricted runtime",
+      "clause": "ledger BM-242",
+      "test": "backend/src/analytics/support-cue-learners-release.http.spec.ts",
+      "red": "listing case: Expected analytics.support_cue.learner_list, Received [] (the refusal case passes before the row: closed by default)",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+    },
+    {
+      "criterion": "screen: choose a learner, see reasons; a failed read is not shown as empty",
+      "clause": "feature 63 FR-007; INV-TRUTH-001",
+      "test": "apps/portal/src/pages/analytics/FR-005.learner-cues.test.tsx",
+      "red": "Tests 8 failed (8)",
+      "green": "src/pages/analytics and src/tests/pages/analytics: Tests 82 passed (82)",
+      "code": "apps/portal/src/pages/analytics/LearnerCuesTab.tsx"
+    }
+  ],
+  "admitting_case": "Real route and real capability guard, access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden; AnalyticsModule scope, so no global APP_GUARD ran. Staff, class, enrolment, learner and cue rows are seeded directly.",
+  "design_choices": [
+    "One read grouped by learner instead of a learner picker plus a per-learner route: no typed id and one new operation.",
+    "AnalyticsCapabilityGuard, not SchoolCapabilityGuard: the capability is a named one and the latter's decorator takes role-catalogue ids only.",
+    "fetchStudentRiskScore still refuses: there is no score to return.",
+    "backend/openapi.json and backend/operation-catalogue.json were regenerated, although the common rules name them as generated files: the portal may call only published operations."
+  ],
+  "merge_resolution": [
+    "release-catalogue.entries.ts: both sides' blocks kept.",
+    "feature-31: both sides' clauses kept (FR-039 number collision, see questions).",
+    "census pins measured with census-pins.mjs: compiledBindings 3315, typedCatalogueBindings 244, cataloguedTenantRoutes 170, SchoolCapabilityGuard 49.",
+    "Preflight G3.4 pins 251 operations and 387 tables, measured with censusSources(); the Postgres run itself was not executed.",
+    "operation-catalogue, traceability, portal-release-calls and wire-contract inventory: regenerated with their writers."
+  ],
+  "changed_assertions": [],
+  "checks": {
+    "backend_folders": "jest src/analytics, src/release-catalogue, production-mode-admission-census, G5.5, src/common/tenancy/G3.3, src/common/validation, src/auth/role-grants, graph-lms-analytics. Merged base ae211ab942: 19 failed, 3747 passed, 3766. Head before the last test case: 24 failed, 3759 passed, 3783; the 5 new failing names are the G5.5 pins (3) and the G3.3 pin and decider (2) in join_steps.",
+    "portal_folders": "analytics pages, bindings-1, analytics components and api specs: base 5 failed, 371 passed, 376; head before this report 5 failed, 379 passed, 384. Same five on both (PB-10, PB-15, J075).",
+    "typecheck": "backend tsc --noEmit: exit 0. portal typecheck: 0 errors.",
+    "lint": "eslint on the changed backend files: no errors. Whole-backend lint:ci reports 41 problems, none in a file of this piece. Portal lint:ci: 3 warnings in fee-version-identity.tsx.",
+    "unbounded-queries": "PASS: 8811 backend files, 1846 findMany calls, zero unbounded",
+    "god-files": "PASS: 8427 source files scanned with four per-tree floors",
+    "persistence_and_rls": "check-domain-persistence-contract and check-migration-rls fail the same way on the merged base (platform_pricing tables). No migration added. check-restore-note-dependencies: 20 problems on base.",
+    "openapi_freshness": "PASS with TMPDIR inside backend/node_modules. With the default /tmp the export build stops on 'Cannot find name jest' (guardian-routes.census.ts imports a spec helper and is not excluded from the build)."
+  },
+  "not_done": [
+    "Menu way in.",
+    "Ratchet sections [36], [43], [44] and the required-check scripts.",
+    "Docker or Postgres suites."
+  ],
+  "session_notes": [
+    "The bash guard refused one command that began with 'git checkout' (merge conflict step). It was not retried; conflicts were resolved by editing and by the writers."
+  ]
+}

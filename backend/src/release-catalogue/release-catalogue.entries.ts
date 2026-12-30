@@ -6713,6 +6713,72 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
   ...progressionPolicyEntries(),
+  // Feature 30 FR-096 and FR-097: the school set-up doors, DISABLED (pending
+  // requirement ids of their own, ledger BM-242; on no release list).
+  // INTENT_ID is the only value an effectful row may declare: neither route
+  // replays an intent id yet, so that must be built before either is admitted.
+  {
+    catalogue_operation_id: 'academic.institution_level.set',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'PUT /api/v1/organization/institution-level',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-LEVEL-SET-001',
+    acceptance_ids: ['BP-SCHOOL-LEVEL-SET-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the same value replays; a different value is refused as a conflict',
+    purpose: 'set the unset institution level of one school',
+    resource_scope:
+      'the school profile at the body organization_id inside the session tenant',
+    duty_separation: 'a set level is never rewritten by this operation',
+    projection: 'the school id and level only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.institution_level.set',
+  },
+  {
+    catalogue_operation_id: 'academic.grade_level.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/classes/grade-levels',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-GRADE-CREATE-001',
+    acceptance_ids: ['BP-SCHOOL-GRADE-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the school code is unique, so a repeat is refused and the first row stays',
+    purpose: 'create one grade level of one school',
+    resource_scope:
+      'one grade level at the named school inside the session tenant',
+    duty_separation: 'updating and archiving are separate operations',
+    projection: 'the stored grade level only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.grade_level.create',
+  },
   ...WAVE_A1_CATALOGUE_ENTRIES,
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {

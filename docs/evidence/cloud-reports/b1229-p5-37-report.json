@@ -1,0 +1,78 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: the FR-023 piece is merged onto dev 663dc5a435 and its five unit spec files, type check, [36] [43] [44] and both required checks pass; P5 37 holds none of the six points.",
+  "branch": "feature/cloud-b1229-p5-37",
+  "base": "feature/cloud-build-p5-37-fix1-20261222 @ 96793f40f9",
+  "dev_merged": "663dc5a435 (origin/dev had not moved past it)",
+  "items": {
+    "P5#37": {
+      "state": "NOT finished by the six-point bar",
+      "points": {
+        "1_real_route_test": "no: no test drives POST /api/v1/communication/dispatches over the real route; the FR-023 proofs are service, worker and route-shape level",
+        "2_stored_holder_admitted": "no: every communication grant source on this head is DenyAllCommCapabilityGrants; the stored binding belongs to b1229-join-comm-dept",
+        "3_bp_capability_ids": "no: the piece has no mounted screen that asks for one",
+        "4_designed_grant_chain": "no: nothing on this head admits a stored grant for communication.dispatch",
+        "5_way_in": "no: the portal component is unmounted (ROUTE_CLASSIFICATION APP composition families; O-09-1 keeps the operation out of release 1)",
+        "6_record_producible": "no: comm_dispatch_audiences has no public definition writer (stated in feature 09, FR-023 bounded implementation evidence)"
+      },
+      "rows": {
+        "method": "static read of describe and it titles in tracked TS specs for the row label plus a requirement or acceptance id; not a test run and not the roadmap row counter",
+        "feature_09": "every row with an id has a title without NOT_PROVEN; FR-022 and FR-024 have no id",
+        "feature_13": "FR-001 to FR-004 have a title without NOT_PROVEN",
+        "feature_14": "FR-005, FR-007 and FR-009 have no such title; FR-014, FR-015 and FR-016 have no id. Feature 14 is in the P5#47 lane (lead-build-p5-47), so it was not edited here"
+      }
+    }
+  },
+  "findings": [
+    { "id": "F1", "state": "closed by repair round 1; its test passes on this head" },
+    { "id": "F2", "state": "closed by repair round 1; its test passes on this head" },
+    { "id": "F3", "state": "closed by repair round 1; its test passes on this head" },
+    { "id": "reclaimed-indeterminate double count", "state": "open: fails closed (a row that fits can be suppressed); repair round 1 reports no link between an acceptance record and its outbox row, so closing it needs a migration" }
+  ],
+  "spec_map": [
+    { "criterion": "AC1 / F1", "clause": "feature 09 FR-023 effect-time gate meaning", "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts", "red": "Received number of calls: 2 (repair round 1)", "green": "Tests:       12 passed, 12 total", "code": "backend/src/communication/outbox/comm-outbox-reserve.helper.ts" },
+    { "criterion": "AC1 / F2", "clause": "feature 09 FR-023 effect-time gate meaning", "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts", "red": "received [\"suppressed\", \"BUDGET_NOT_CURRENT\"] (repair round 1)", "green": "Tests:       12 passed, 12 total", "code": "backend/src/communication/outbox/comm-outbox-recheck.helper.ts" },
+    { "criterion": "AC1 / F3", "clause": "tenant and school predicates held by a test", "test": "backend/src/communication/outbox/comm-dispatch-effect-budget.fr-023.spec.ts", "red": "Expected: false / Received: true with the guard removed (repair round 1)", "green": "Tests:       12 passed, 12 total", "code": "backend/src/communication/sms/sms-budget.helper.ts" },
+    { "criterion": "AC1 gates", "clause": "feature 09 FR-023 restriction and budget gates", "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts", "red": "Expected number of calls: 0 / Received number of calls: 2 (first build)", "green": "Tests:       6 passed, 6 total", "code": "backend/src/communication/outbox/comm-outbox-recheck.helper.ts" }
+  ],
+  "spec_tests_on_this_head": {
+    "comm-dispatch-effect-budget.fr-023.spec.ts": "Tests: 12 passed, 12 total",
+    "comm-dispatch-effect-gates.fr-023.spec.ts": "Tests: 6 passed, 6 total",
+    "comm-dispatch-reference.fr-023.spec.ts": "Tests: 25 passed, 25 total",
+    "comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts": "Tests: 13 passed, 13 total",
+    "fr-023-gate-recheck.spec.ts": "Tests: 2 passed, 2 total"
+  },
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "36": "PASS: 7266 backend suites, 0 orphans; PASS: 671 Flutter test files, 0 orphans",
+    "43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8651 files; PASS",
+    "44": "PASS (both checkers and selftests)",
+    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors",
+    "feature_spec_check": "features/check_specs.py . BPA-COMMUNICATION-MODERATION: problems 0"
+  },
+  "migrations": [],
+  "changed_assertions": [],
+  "join_steps": [
+    "b1229-join-comm-dept: bind COMM_CAPABILITY_GRANTS to the stored reader. On this head DenyAll is at communication.module.ts:144, sms/sms.module.ts:45, notifications/notification.module.ts:53, messages/messages.module.ts:59 and hod/hod.module.ts:33; feature/school-capability-bindings-2-20261223 changes the first two only.",
+    "After that join: add a real-route admitting case for POST /communication/dispatches with an access_grants-only holder (communication.dispatch is MFA REQUIRED in the capability catalogue)."
+  ],
+  "owner_questions": [
+    "FR-023 dispatch-time budget (PROVISIONAL in feature 09): count unsettled rows from earlier periods (default: yes); requeue or suppress when only in-flight sends stand in the way (default: requeue); lock or order concurrent recounts (default: no, both may suppress).",
+    "Should a reservation in a new period also count unsettled rows queued before it? Default: unchanged, not counted, so a carried-over row and a new batch can together exceed the period allowance.",
+    "The FR-023 budget rule suppresses accepted messages for good when the allowance is lowered: confirm it.",
+    "Should a restricted sender see COMMUNICATION_MODERATION_SEND_RESTRICTED instead of the generic dispatch refusal? Default: generic.",
+    "Register requirement ids for feature 09 FR-022 and FR-024 and feature 14 FR-014 to FR-016, or decide those rows are not creditable."
+  ],
+  "commits": [
+    "dac8069657 merge of origin/dev 663dc5a435 (no conflicts)",
+    "docs(comms): mark the FR-023 dispatch-time budget defaults PROVISIONAL",
+    "plus the commit that carries this report"
+  ],
+  "not_done": [
+    "No independent re-verify of repair round 1 exists on origin; it touches the send budget and should have one.",
+    "comm-outbox-worker-death.postgres.integration.spec.ts was not run: it needs a PostgreSQL carrying the whole migration chain. Repair round 1 reports 3/3 on PostgreSQL 16 before this dev merge.",
+    "No product code was added in this session; the six-point gaps wait on the stored binding (another session) and on screen and audience-writer work that feature 09 keeps outside this piece.",
+    "Canonical Docker backend verification, coverage and the other gate sections were not run."
+  ]
+}

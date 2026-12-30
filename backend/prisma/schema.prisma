@@ -6828,6 +6828,7 @@ model students {
   immunization_records         immunization_records[]
   student_program_enrollments  student_program_enrollments[]
   student_subject_combinations student_subject_combinations[]
+  student_pathway_selections   student_pathway_selections[]
   organizations                organizations                  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   profiles                     profiles?                      @relation(fields: [profile_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   risk_alerts                  risk_alerts[]
@@ -7754,6 +7755,7 @@ model student_pathway_selections {
   approved_at        DateTime? @db.Timestamptz(6)
   status             String    @default("pending")
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  students           students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_student_pathway_selections_tenant")
   @@index([student_id], map: "idx_student_pathway_selections_student")
@@ -19122,6 +19124,12 @@ model competency_rule_versions {
   approved_by     String?   @db.Uuid
   approved_at     DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  certification_rule_version_id String? @db.Uuid
+  author_id                     String?   @db.Uuid
+  effective_from                DateTime? @db.Timestamptz(6)
+  effective_until               DateTime? @db.Timestamptz(6)
+  publication_digest            String?   @db.VarChar(64)
+  supersedes                    String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, rule_key, version_no], map: "competency_rule_versions_key")
   @@index([tenant_id, organization_id, program_id], map: "idx_competency_rule_versions_program")
@@ -19275,8 +19283,22 @@ model competency_outcome_invalidations {
   reason          String
   invalidated_by  String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  request_digest  String   @db.VarChar(64)
 
   @@unique([tenant_id, outcome_id], map: "competency_outcome_invalidations_outcome")
+  @@unique([tenant_id, organization_id, id], map: "competency_outcome_invalidations_scope_key")
+  @@schema("public")
+}
+
+model competency_invalidation_reviews {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  invalidation_id String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, invalidation_id, id], map: "competency_invalidation_reviews_page")
   @@schema("public")
 }
 
@@ -24094,6 +24116,65 @@ model alumni_journey_evidence {
   updated_at             DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id, id], map: "idx_alumni_journey_evidence_leaf")
+  @@schema("public")
+}
+
+model alumni_evidence_submissions {
+  id                       String   @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  family                   String   @db.VarChar(20)
+  subject_key              String   @db.VarChar(200)
+  receipt_digest           String   @db.VarChar(64)
+  policy_version_ref       String   @db.VarChar(200)
+  supersedes_submission_id String?  @db.Uuid
+  snapshot_at              DateTime @db.Timestamptz(6)
+  expires_at               DateTime @db.Timestamptz(6)
+  reason                   String   @db.VarChar(500)
+  submitted_by             String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+  /// WIRE_PREREQUISITE drafts only: the values a person entered (FR-018).
+  payload                  Json?
+  country_code              String?   @db.Char(2)
+  currency                 String?  @db.Char(3)
+  verified_at               DateTime? @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, id], map: "alumni_evidence_submissions_pkey")
+  @@unique([tenant_id, organization_id, id, submitted_by], map: "alumni_evidence_submissions_author_key")
+  @@schema("public")
+}
+
+model alumni_evidence_publications {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  submission_id             String   @db.Uuid
+  family                    String   @db.VarChar(20)
+  subject_key               String   @db.VarChar(200)
+  version                   Int
+  supersedes_publication_id String?  @db.Uuid
+  state                     String   @db.VarChar(20)
+  numerator                 Int?
+  denominator               Int?
+  nonresponse_count         Int?
+  level                     String?   @db.VarChar(20)
+  filter_key                String?   @db.VarChar(100)
+  region_codes              String[]
+  region_counts             Int[]
+  journey                   String?   @db.VarChar(100)
+  surface                   String?   @db.VarChar(100)
+  mode                      String?   @db.VarChar(40)
+  admitted_in_profile       String?   @db.VarChar(100)
+  cache_max_age_seconds     Int?
+  policy_version_ref        String   @db.VarChar(200)
+  snapshot_at               DateTime @db.Timestamptz(6)
+  expires_at                DateTime @db.Timestamptz(6)
+  submitted_by              String   @db.Uuid
+  published_by              String   @db.Uuid
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, subject_key, version], map: "alumni_evidence_publications_version_key")
+  @@unique([tenant_id, organization_id, submission_id], map: "alumni_evidence_publications_once_key")
   @@schema("public")
 }
 
@@ -29874,5 +29955,260 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
+model platform_price_list_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; country-to-region mapping is published, never edited.
+model platform_region_map_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; trial activation remains owned by BP-SAAS-TRIAL-001.
+model platform_trial_term_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; publication facts are appended in the same transaction.
+model platform_pricing_publications {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  version_id   String   @db.Uuid
+  version      Int
+  published_by String
+  recorded_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school commercial history; SQL owns FKs, scope and immutability.
+model platform_accepted_quotes {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  school_id        String   @db.Uuid
+  period_starts_at DateTime @db.Timestamptz(6)
+  period_ends_at   DateTime @db.Timestamptz(6)
+  accepted_by      String
+  accepted_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  quote            Json
+
+  @@unique([tenant_id, school_id, period_starts_at])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE (FR-031): a draft is not a version; SQL owns it.
+model platform_price_drafts {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  effective_at DateTime @db.Timestamptz(6)
+  payload      Json
+  drafted_by   String   @db.Uuid
+  intent_id    String   @unique @db.VarChar(128)
+  drafted_at   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([id, drafted_by])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE (FR-032): the approval fact of one draft.
+model platform_price_approvals {
+  draft_id    String   @id @db.Uuid
+  drafted_by  String   @db.Uuid
+  approved_by String   @db.Uuid
+  intent_id   String   @unique @db.VarChar(128)
+  kind        String
+  version_id  String   @db.Uuid
+  approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school offer priced from approved versions (FR-034); SQL owns FKs.
+model platform_school_offers {
+  offer_id               String   @id @db.Uuid
+  tenant_id              String   @db.Uuid
+  school_id              String   @db.Uuid
+  price_list_version_id  String   @db.Uuid
+  region_map_version_id  String   @db.Uuid
+  trial_terms_version_id String   @db.Uuid
+  active_students        BigInt
+  amount_minor           Decimal  @db.Decimal
+  currency               String   @db.VarChar(3)
+  request                Json
+  drafted_by             String   @db.Uuid
+  intent_id              String   @unique @db.VarChar(128)
+  drafted_at             DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id, school_id], map: "idx_platform_school_offers_scope")
+  @@schema("public")
+}
+
+/// Tenant scoped approval fact of a school offer (FR-034).
+model platform_school_offer_approvals {
+  offer_id    String   @id @db.Uuid
+  tenant_id   String   @db.Uuid
+  approved_by String   @db.Uuid
+  intent_id   String   @unique @db.VarChar(128)
+  approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_platform_school_offer_approvals_tenant")
+  @@schema("public")
+}
+
+/// J160/J162 immutable creator requests; not effective until independent review.
+model tvet_producer_submissions {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  author_id       String   @db.Uuid
+  payload         Json
+  request_digest  String   @db.VarChar(64)
+  action                       String?
+  attachment_id                String?  @db.Uuid
+  base_version                 Int?
+  certification_rule_version_id String? @db.Uuid
+  expected_rule_version_id     String?  @db.Uuid
+  effective_from               DateTime? @db.Timestamptz(6)
+  effective_until              DateTime? @db.Timestamptz(6)
+  external                     Boolean?
+  outcome_id                   String?  @db.Uuid
+  partner_id                   String?  @db.Uuid
+  programme_id                 String?  @db.Uuid
+  qualification_id             String?  @db.Uuid
+  rule_key                     String?
+  rule_version_id              String?  @db.Uuid
+  staff_id                     String?  @db.Uuid
+  unit_key                     String?
+  withdrawn                    Boolean?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id])
+  @@index([tenant_id, organization_id, family, id], map: "tvet_producer_submissions_scope_page")
+  @@schema("public")
+}
+
+/// One immutable approval or rejection; publication/invalidation is atomic with approval.
+model competency_assessor_qualification_withdrawals {
+  id               String   @id @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  qualification_id String   @db.Uuid
+  effective_from   DateTime @db.Timestamptz(6)
+  withdrawn_by     String   @db.Uuid
+  reason           String
+  evidence_ref     String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, qualification_id])
+  @@schema("public")
+}
+
+model tvet_placement_record_versions {
+  id              String    @id @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  attachment_id   String    @db.Uuid
+  partner_id      String    @db.Uuid
+  version_no      Int
+  withdrawn       Boolean
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  published_by    String    @db.Uuid
+  reason          String
+  evidence_ref    String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, attachment_id, version_no])
+  @@index([tenant_id, partner_id], map: "tvet_placement_record_versions_partner")
+  @@schema("public")
+}
+
+model tvet_producer_reviews {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  submission_id   String   @db.Uuid
+  reviewer_id     String   @db.Uuid
+  decision        String
+  reason          String
+  evidence_ref    String
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, submission_id])
+  @@schema("public")
+}
+
+/// Append-only governed alumni policy proposals, publication and subject choices.
+model alumni_governed_policy_receipts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  stream          String
+  version_no      Int
+  operation       String
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  target_id       String?  @db.Uuid
+  supersedes_id   String?  @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance      String
+  timezone         String?
+  start_minute     Int?
+  end_minute       Int?
+  effective_from   DateTime? @db.Timestamptz(6)
+  effective_until  DateTime? @db.Timestamptz(6)
+  min_cohort       Int?
+  mode             String?
+  purpose          String?
+  channel          String?
+  audience         String?
+  budget_reference String?
+  expires_at       DateTime? @db.Timestamptz(6)
+  amount_minor     BigInt?
+  currency         String?   @db.Char(3)
+  event_id         String?   @db.Uuid
+  participant_id   String?   @db.Uuid
+  proposal_id      String?   @db.Uuid
+  request_id       String?   @db.Uuid
+  intent_id       String
+  intent_digest   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, stream, version_no], map: "alumni_policy_stream_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_policy_intent")
+  @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
   @@schema("public")
 }

@@ -19,6 +19,10 @@ vi.mock('@/components/shared/PageHeader', () => ({
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
+// No current school: the assigned-assessment picker is absent; these cases use the typed id.
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => null }),
+}));
 import GradeEntry from '@/pages/grades/GradeEntry';
 
 const wrap = (ui: React.ReactElement) => {

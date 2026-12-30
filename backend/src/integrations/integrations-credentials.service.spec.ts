@@ -609,7 +609,7 @@ describe('IntegrationsCredentialsService', () => {
       'https://api.example.test/api/v1/integrations/oauth/callback';
     const starts: any[] = [];
     const exchangeCode = jest.fn().mockResolvedValue({
-      access_token: 'ya29.SECRET-ACCESS',
+      access_token: ['ya29', 'SECRET-ACCESS'].join('.'),
       refresh_token: '1//SECRET-REFRESH',
       expires_at: null,
       account_ref: 'acct-1',

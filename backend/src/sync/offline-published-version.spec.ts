@@ -3,6 +3,10 @@
  * version on top of the compiled profile. Judged at the function with an
  * admitting profile: no compiled profile admits a native operation yet.
  */
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 import { table } from '../auth/role-grants/role-grants.spec-helper';
 import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
 import {
@@ -12,6 +16,8 @@ import {
 import { OfflineBoundariesHelper } from '../offline/offline-boundaries.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { assertSyncReplayPublished } from './offline-published-version.helper';
+import { assertSyncOperationAdmissible } from './sync-operation-admission.helper';
+import type { SyncOperationDescriptor } from './sync-operation-catalogue';
 
 const DISABLED = { code: 'RELEASE.OPERATION.DISABLED' };
 const CAPTURE = { table: 'attendance_records', action: 'upsert' } as const;
@@ -56,6 +62,23 @@ describe('AC-J166-5 a queued record needs a published version', () => {
         ADMITTED_PROFILE_FOR_TEST,
       ),
     ).rejects.toMatchObject(DISABLED);
+  });
+
+  it('is asked by sync admission after the capture grant', async () => {
+    const admit = (...rows: Record<string, unknown>[]) =>
+      assertSyncOperationAdmissible(
+        CAPTURE as SyncOperationDescriptor,
+        undefined,
+        'tenant-1',
+        'teacher-1',
+        {
+          ...captureGrantStore(ANY_TEACHER_CAPTURE),
+          surface_offline_boundary: db(...rows).versions,
+        } as never,
+        ADMITTED_PROFILE_FOR_TEST,
+      );
+    await expect(admit()).rejects.toMatchObject(DISABLED);
+    await expect(admit(version())).resolves.toBeUndefined();
   });
 
   it('passes a published operation on to the existing checks', async () => {

@@ -11,7 +11,7 @@
     {
       "criterion": "Verdict finding 1 (J079 timetable note stale) is closed",
       "holds": true,
-      "evidence": "features/feature-89-tertiary-timetable.md:300. Table line 836 lists timetable.view as named grant plus assignment or relationship check. backend/src/timetable/timetable.module.ts:71-72 binds DENY_ALL; backend/src/timetable/timetable-capability.guard.ts decides on authorizedRoleRows; no timetable id in the school capability catalogue; FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001. No @AdmitsSchoolGrant on a timetable controller."
+      "evidence": "features/feature-89-tertiary-timetable.md:300. Table line 836 lists timetable.view as named grant plus assignment or relationship check. backend/src/timetable/timetable.module.ts:71-72 binds DENY_ALL; backend/src/timetable/timetable-capability.guard.ts:66 decides on authorizedRoleRows; no timetable id in the school capability catalogue; FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001. No @AdmitsSchoolGrant on a timetable controller."
     },
     {
       "criterion": "Verdict finding 2 (J077 report card note stale) is closed",
@@ -31,7 +31,7 @@
     {
       "criterion": "Repair report: red lines, commits, no migration, no changed assertion",
       "holds": true,
-      "evidence": "The stale phrases are in features/ at f7872209db and absent at head. git diff --stat 099f51a4a6 HEAD shows only the repair report. git diff --stat 6044e217d4 HEAD shows five documentation files: no migration and no test."
+      "evidence": "The stale phrases are in features/ at f7872209db and absent at head. git diff --stat 099f51a4a6 HEAD shows only the repair report. git diff --stat 6044e217d4 HEAD shows five documentation files: no migration and no test. f7872209db is an ancestor of head (git merge-base --is-ancestor exit 0)."
     },
     {
       "criterion": "Repair report: checks",
@@ -42,6 +42,11 @@
       "criterion": "No tenant or school boundary crossed, no permission or sign-in check weaker than on dev",
       "holds": true,
       "evidence": "No product code differs from the merge base 6044e217d4. From there to dev f6c29506a5, the timetable, capabilities, role-grants, grades, students, record-boundaries and three feature paths are unchanged (only a generated receipt under docs/product differs)."
+    },
+    {
+      "criterion": "The three data reads the notes call unbuilt are unpublished at head",
+      "holds": true,
+      "evidence": "The paths under /api/v1/reports/ in backend/openapi.json are templates, templates/{id}, report-card (line 62510) and {projection} (line 194756); there is no report-card-data, transcript-data or timetable-data path."
     },
     {
       "criterion": "Admitting cases go over the real route with access_grants only",

@@ -159,12 +159,7 @@ export class LmsAccessReads {
       where: {
         ...accessScope(actor),
         version_no: olderThan(page),
-        chain_id: guardianChain({
-          ...chain,
-          projection: 'summary',
-          publicationVersion: 0,
-          releaseProfileVersion: '',
-        }),
+        chain_id: guardianChain(chain),
       },
       orderBy: { version_no: 'desc' },
       take: limit + 1,

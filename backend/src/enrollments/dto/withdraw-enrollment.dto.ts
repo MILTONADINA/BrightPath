@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   IsIn,
   IsISO8601,
@@ -49,6 +50,7 @@ export class WithdrawEnrollmentDto {
     format: 'uuid',
     description: 'Client intent id; a replay returns the same result',
   })
+  @CanonicalUuid()
   @IsUUID()
   intent_id!: string;
 }

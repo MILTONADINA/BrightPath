@@ -71,8 +71,13 @@ function makeTx() {
   return {
     ...openPeriodReads(),
     $executeRaw: jest.fn().mockResolvedValue(0),
+    enrolment_membership_ends: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    student_enrollments: { count: jest.fn().mockResolvedValue(0) },
     enrolment_memberships: {
       findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn(async ({ data }: { data: MembershipCreateData }) =>
         membershipRow(
           {
@@ -141,6 +146,8 @@ function makeService(
         .mockResolvedValue([{ role: UserRole.ADMIN, organization_id: null }]),
     },
     $transaction: jest.fn((fn: (client: Tx) => Promise<unknown>) => fn(tx)),
+    // A refused create re-reads its intent outside the transaction (FR-023).
+    enrolment_memberships: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const service = new EnrolmentCreateService(prisma as never);
   return { service, prisma, tx };

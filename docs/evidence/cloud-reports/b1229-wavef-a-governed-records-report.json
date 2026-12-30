@@ -1,7 +1,173 @@
 {
   "verdict": "PARTIAL",
-  "head": "work in progress",
-  "tables": {},
-  "missing": ["report still being written"],
-  "questions": []
+  "head": "616ad5a63a (last code commit; this report is the commit after it)",
+  "base": "origin/feature/q-integration-8p3-20261230 (4740fdd737) merged with origin/dev 111eac2725 as 30b8cb8acd",
+  "tables": {
+    "platform_record_drafts.content (operation_catalogue_entry)": "governed_catalogue_entry_fields; header platform_record_drafts keeps no content",
+    "platform_record_drafts.content (webhook_retention)": "governed_webhook_retention_fields",
+    "platform_record_drafts.content (job_retention)": "governed_job_retention_fields",
+    "platform_record_drafts / platform_record_publications (provider_callback_account)": "governed_callback_account_drafts / governed_callback_account_publications (tenant_id NOT NULL) / governed_callback_account_schools (tenant_id, organization_id NOT NULL; a row only for a school route)",
+    "school_record_drafts.content (evidence_hold)": "governed_evidence_hold_fields",
+    "school_record_drafts.content (national_exam_result)": "governed_exam_result_fields",
+    "school_governed_record_publications": "unchanged"
+  },
+  "rule_moves": [
+    {
+      "rule": "content jsonb NOT NULL",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:35",
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:67"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:289",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:292",
+        "NOT NULL typed columns at supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:70-138 and :214-250"
+      ],
+      "note": "deferred constraint trigger refuses a draft with no typed row"
+    },
+    {
+      "rule": "family pattern CHECK",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:32",
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:64"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:42",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:175"
+      ],
+      "note": "now a closed list: narrower, admits no new family"
+    },
+    {
+      "rule": "UNIQUE(family, record_key, version)",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:40"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:49",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:134"
+      ],
+      "note": "callback series is UNIQUE(record_key, version), with no tenant prefix, so the route key stays global"
+    },
+    {
+      "rule": "UNIQUE(intent_id) on platform drafts and publications",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:41",
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:57"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:50",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:67",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:135",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:155",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:325-336"
+      ],
+      "note": "one intent across the two table families is kept by trigger bp_governed_record_intent_once with an advisory lock"
+    },
+    {
+      "rule": "two-person CHECK",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:53"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:63",
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:148"
+      ]
+    },
+    {
+      "rule": "school constraints",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:72-96"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql:182-209"
+      ],
+      "note": "kept; school_record_drafts gains UNIQUE(id, tenant_id, organization_id, family) for the field-table FK"
+    },
+    {
+      "rule": "append-only, no-truncate, RLS deny, revoke, SELECT/INSERT grant",
+      "old": [
+        "30b8cb8acd:supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql (4 tables)"
+      ],
+      "new": [
+        "supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql (all 12 tables)"
+      ]
+    }
+  ],
+  "tenant_reads": {
+    "callback publication guard": "backend/src/integrations/governed-callback-scope.helper.ts:48 reads current.tenant_id (column)",
+    "callback accounts service and routes": "content is assembled from typed columns at backend/src/release-control/governed/governed.callback-store.ts:29; the existing storedContent check now runs over that object",
+    "catalogue entry publication": "content assembled at backend/src/release-control/governed/governed.platform-store.ts:35; compiled() picks the same fields so the digests compare",
+    "national exam rows": "backend/src/analytics/governed-kcse-rows.helper.ts:88 reads the typed row directly"
+  },
+  "spec_map": [
+    {
+      "criterion": "no governed record table holds JSON",
+      "test": "backend/src/release-control/governed/governed-records.repo-contract.test.ts",
+      "red": "b1229 ... no governed record table holds JSON (failed)",
+      "green": "Tests: 17 passed, 17 total"
+    },
+    {
+      "criterion": "callback route carries a required tenant_id",
+      "test": "same file",
+      "red": "a callback route carries its tenant as a required column (failed)",
+      "green": "same run"
+    },
+    {
+      "criterion": "a draft cannot exist without its typed record",
+      "test": "same file",
+      "red": "refuses a platform draft / a school draft that has no typed record (failed)",
+      "green": "same run"
+    },
+    {
+      "criterion": "append-only and one-intent rules on the new tables (preservation)",
+      "test": "same file",
+      "red": "not captured: added after the code",
+      "green": "same run"
+    }
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "eslint (changed files)": "no errors",
+    "specs, same command on base and head": "base: Tests: 3 failed, 3525 passed, 3528 total; head: Tests: 3 failed, 3525 passed, 3528 total; same three names (rows 15-22 contiguous block, FR-007 one id per binding, INV-AUTHZ-167 census)",
+    "the 18 suites red under src/common and the catalogue": "base and head: 25 failed, 446 passed, 471 total; identical names",
+    "repo-contract, folders touched": "head: 4 failed, 403 passed, 407 total (3 BM-147 pinned ids, 1 owner show); the same 4 fail on base",
+    "whole repo-contract config": "not completed: stopped",
+    "[72]": "node --test pass 3 fail 0; selftest OK; main script exits 1 (lines below, and other sessions' tables)",
+    "check-migration-rls": "exit 1 (lines below, and other sessions' tables)",
+    "check-restore-note-dependencies": "FAIL 292 notes, 44 problems; same summary on base; no line names 20261229221600",
+    "check-migration-order": "PASS (809 migrations at HEAD, 16 added vs merge base, base newest 20261229220100)",
+    "release catalogue": "entries=318 failures=32, same summary on base",
+    "wire contract": "4 FAIL lines, identical on base",
+    "ratchets": "[36] PASS 0 orphans; [43] 0 unapplied; [44] PASS",
+    "unbounded-queries": "PASS: 8963 backend files, 1872 findMany calls, zero unbounded",
+    "god-files": "PASS: 8435 source files scanned with four per-tree floors"
+  },
+  "missing": [
+    "Persistence bar not met for five platform-wide tables (no class or baseline entry added, per the brief): FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS and RLS unclassified-no-tenant-id for platform_record_drafts, platform_record_publications, governed_catalogue_entry_fields, governed_webhook_retention_fields, governed_job_retention_fields",
+    "Join step: the three red specs above (catalogue order, FR-007 pin, admission census) are red on the merged base before this work",
+    "Join step: the other reds on base (src/common censuses and inventories, BM-147, owner show)"
+  ],
+  "questions": [
+    "Are the five tables above truly platform-wide and to be given a reviewed closed class at the join? Default taken: left unclassified for review.",
+    "Alternative that keeps the tenant-less count at 2 instead of 5: nullable typed columns on platform_record_drafts with a CHECK per family, as school_record_versions does. Not taken, because the brief asks for typed tables per record family."
+  ],
+  "design_choices": [
+    "Version headers (intent, version, two-person) stay as they were; values moved to a typed table per family. The callback family has its own drafts and publications because it belongs to a tenant.",
+    "content on the wire is assembled from columns; openapi.json and the Dart client are untouched.",
+    "Stored values are normalised: effectiveAt and expiresAt come back as UTC with milliseconds, UUIDs in lower case. The callback service lower-cases tenantId and organizationId before comparing. A date that IsISO8601 accepts but JavaScript cannot parse now fails at draft, not at publication.",
+    "mean_score is numeric and is returned as a JSON number."
+  ],
+  "changed_assertions": [
+    "governed-records.repo-contract.test.ts: RLS test counted 4 tables, now 12; raw school draft insert used family 'f' and content '{}', now 'evidence_hold' with no content; J139 append-only, truncate and two_people refusals moved to the callback tables, and platform-table refusals are asserted again in the new append-only block",
+    "governed-records.service.spec.ts: family 'f' with content {a,b} becomes 'webhook_retention' with its typed fields; lock name 'platform|f|k' becomes 'platform|webhook_retention|k'",
+    "governed.stores.spec.ts: family 'f' with content {} becomes 'evidence_hold' with a hold; createPublication takes the draft first",
+    "school-record-authority.module.spec.ts and governed-evidence-hold-isolation.spec.ts: seeded content becomes the typed row (same values)",
+    "governed-callback-accounts.spec.ts: row counts read from the callback tables",
+    "testing/governed-memory.spec-helper.ts: nested create and the callback tables"
+  ],
+  "not_done": [
+    "Whole backend repo-contract config",
+    "Regenerated backend/operation-catalogue.json only to resolve the dev merge conflict; in release-catalogue.entries.ts and the pending-registration test both sides of the conflict were kept"
+  ],
+  "owner_must_add": []
 }

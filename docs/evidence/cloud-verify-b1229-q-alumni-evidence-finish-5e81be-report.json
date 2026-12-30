@@ -11,8 +11,8 @@
     {
       "severity": "HIGH",
       "title": "Nine new write rows declare idempotency NONE (INCOMPLETE_METADATA): the release catalogue startup check refuses a release-restricted runtime with no build allow-list, so the backend does not start there",
-      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:1212 (noIntent rows from 1020 to 1180); refusal in backend/src/release-catalogue/release-catalogue-startup.service.ts",
-      "evidence": "release-catalogue-startup.spec.ts (5 cases), release-catalogue-supporting-reads.spec.ts and two release-catalogue-fr-007.spec.ts cases fail on the head and pass on the base. Ids: alumni.{metric_values,geography,journey}_evidence.{submit,publish}; finance.restricted_fund.{update,approve,close}"
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:1212 (noIntent rows from 1020 to 1180); refusal in backend/src/release-catalogue/release-catalogue-startup.service.ts:114",
+      "evidence": "release-catalogue-startup.spec.ts (5 cases), release-catalogue-supporting-reads.spec.ts and two release-catalogue-fr-007.spec.ts cases fail on the head and pass on the base. Ids: alumni.{metric_values,geography,journey}_evidence.{submit,publish}; finance.restricted_fund.{update,approve,close}. The branch spec backend/src/finance/restricted-funds.lifecycle.spec.ts pins NONE for four of these write operations, so a repair must update it too"
     },
     {
       "severity": "MEDIUM",
@@ -21,7 +21,7 @@
     },
     {
       "severity": "LOW",
-      "title": "Committed production-mode admission census matrix has no rows for the new operations, so the census spec is red (generated inventory: a join step)",
+      "title": "Committed production-mode admission census matrix has no rows for the new operations, so the census spec is red (generated inventory: a join step); its observed result for the new operations matches how other pending operations are already recorded",
       "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:1150; docs/security/inventories/production-mode-admission-census.json"
     },
     {
@@ -39,13 +39,15 @@
     "release_catalogue_folder_and_admission_census": "head 5e81be172c: 6 suites failed, 46 passed; 12 tests failed, 592 passed of 604. Base 2fd083dc0f (merge base with origin/dev): 2 suites failed, 50 passed; 2 tests failed (rows15-22 block order, fr-007 id immutability), 602 passed of 604",
     "branch_backend_specs": "5 files: Test Suites 5 passed; Tests 31 passed",
     "branch_portal_test": "pending-submissions.test.tsx: Tests 3 passed",
-    "operation_id_segments": "every new catalogue_operation_id in the diff has three segments"
+    "operation_id_segments": "every new catalogue_operation_id in the diff has three segments",
+    "release_catalogue_repo_contract_tests": "head 5e81be172c, jest.repo-contract.config.js on src/release-catalogue: 5 suites passed, 107 tests passed (includes release-list-cites-registered-rows)"
   },
   "not_done": [
     "backend/openapi.json, backend/operation-catalogue.json and packages/shared operations.ts not read line by line",
     "Portal ConsentWindowFields.tsx and consent-window.helpers.ts not reviewed in full",
     "No type check, gate section or other check run (brief); the backend was not booted, finding 1 rests on the startup spec and service code",
     "No test found or run for the new routes' refusal in a release-restricted runtime",
-    "Admission of a holder of only a stored grant waits for staff admission on dev"
+    "Admission of a holder of only a stored grant waits for staff admission on dev",
+    "The branch specs call services, a controller or a mocked client directly; none runs the fund or evidence routes through the real guard chain. None overrides a guard or seeds a role label"
   ]
 }

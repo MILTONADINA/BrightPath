@@ -10,6 +10,7 @@ Merge these pieces, in this order, ONE merge commit per piece:
 - one open membership per year: `404e3353e9`
 
 RULES (SIMPLE AND FAST):
+0. FIRST merge `origin/dev` (1fafd7060c or later: staff admission is on it) into the new branch.
 1. Per piece: `git merge`; the generators and pin writers (never by hand); tsc; commit; push. NOTHING ELSE runs: no tests, sections or checks.
 2. Lists and the prisma schema keep both sides' entries; a product line changed on both sides is kept together when both effects fit; list each as
    file:line. No guard, predicate or test is dropped. No conflict marker staged.

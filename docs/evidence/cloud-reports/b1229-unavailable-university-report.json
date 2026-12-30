@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "the commit that adds this report; its parent holds all other work",
+  "head": "5976efc234 (last work commit; the commit after it only updates this report)",
   "built": [
     "No J071, J072 or J073 operation, route, screen, catalogue row, capability or test.",
     "origin/dev (b067e4d1d7) merged into the base (0453032663), conflicts resolved, backend type check clean (no output).",
@@ -8,10 +8,10 @@
     "features/feature-87: open question OQ-SCREENS-87-1."
   ],
   "missing": [
-    "J071 course registration create. The fitting operation is POST /tertiary/registrations/submit, gated by role labels. No registration capability is in school-capability.catalogue.ts. The provisional owner table (a43d35e025, line 897, not on this tree) requires a named grant PLUS a module assignment or relationship check with a second factor; no store that answers that check was found. apps/portal/src/pages/tertiary/CourseRegistration.tsx is a learner-self page (learner submit is excluded, LB-08), so a staff screen with learner and offering pickers is also needed.",
+    "J071 course registration create. The fitting operation is POST /tertiary/registrations/submit, gated by role labels. No registration capability is in school-capability.catalogue.ts (builder commits 73140253a2 and 6bfbe64cd5 did add rows of other modules). The provisional owner table (a43d35e025, line 897, not on this tree) requires a named grant PLUS a module assignment or relationship check, second factor required. features/feature-88-tertiary-registration.md:205 says an advisor or registrar acts only within their assigned programme and school leaf; a search of backend/prisma/schema.prisma for advisor, programme, registrar assignment and delegation models found none that records an assigned programme, so a grant alone would admit more than the row allows. apps/portal/src/pages/tertiary/CourseRegistration.tsx is a learner-self page (learner submit is excluded, LB-08), so a staff screen with learner and offering pickers is also needed.",
     "J072 course grade write. The nearest operation is POST /university/exams/results/marks (EXAM_RESULT_RECORD, already a listed capability). university-exams.module.ts:105 binds DenyAllExamCapabilityGrants, the port names no school (university-exam-capability.guard.ts) and university-exam-result-marks.service.ts:29 requires tenant-wide scope. A screen also needs a list of markable registrations so that no id is typed. A direct write to course_enrollments.grade would bypass moderation and publication (feature 90 FR-005).",
-    "J073 university transcript read. GET /grades/transcript/:studentId is a school assessment projection keyed by learner, not the university enrolment transcript the portal asks for (feature 90 PG-90-3), and no listed capability covers a learner transcript read. FR-029 keeps the portal's 'not available' behaviour until an operation is published.",
-    "Persistence bar: check-domain-persistence-contract and check-migration-rls both report findings on platform_* tables (the lines read: platform_pricing_publications, platform_region_map_versions, platform_trial_term_versions). origin/dev reports them too; this branch adds no table."
+    "J073 university transcript read. GET /grades/transcript/:studentId is a school assessment projection keyed by learner, not the university enrolment transcript the portal asks for (feature 90 PG-90-3), and no listed capability covers a learner transcript read. FR-029 keeps the portal's 'not available' behaviour until an operation is published. /students/{id}/transcript-info and /transcript-history were not examined.",
+    "Persistence bar: both scripts exit 1. The tables named by their findings (platform_accepted_quotes, platform_price_approvals, platform_price_drafts, platform_price_list_versions, platform_pricing_publications, platform_region_map_versions, platform_school_offers, platform_trial_term_versions) all appear in origin/dev migrations; this branch adds no table."
   ],
   "questions": [
     "OQ-SCREENS-88-1: which capability rows are added for registration create, and which store answers the assignment or relationship check? Default taken: nobody new admitted.",
@@ -20,12 +20,20 @@
     "Join step: features/feature-31-record-boundaries.md now holds two FR-039 lines (attendance from the base, enrolment from dev). One needs a new number; neither was renumbered here.",
     "Join step: the preflight pin census.tables.length = 387 in scripts/run-preflight-g3-4-postgres.mjs and supabase/migrations/tests/preflight-g3-4.helper.mjs is computed (385 + 384 - 382), not measured: no Postgres run.",
     "Inherited and also red on origin/dev: release-catalogue-fr-007.spec.ts (two enrolment read ids missing from its pinned map) and release-catalogue-rows15-22.spec.ts (block no longer contiguous). check-wire-contract-roundtrip.mjs fails on floors and on platform_school_offers.amount_minor.",
-    "Not run: gate [72] beyond the two scripts above, ratchet sections [36] [43] [44], required-check scripts other than the two subgates, portal type check."
+    "Not run: portal type check, the Postgres preflight. The university and role-grants jest folders were not run (no product code changed there).",
+    "Join review, moved values (old -> new): typedCatalogueBindings 235 -> 244 (no merge conflict on this one; it was stale on the merged tree); admission census catalogue_entries 242 -> 251, ADMITTED/OK 207 -> 216, REFUSED/EXECUTION_IDENTITY_UNRESOLVED 207 -> 216. Also measured by census-pins: compiledBindings 3315, cataloguedTenantRoutes 170, SchoolCapabilityGuard 49.",
+    "Join step: scripts/wire-contract-inventory.json handlersWithResponseDto 928 is computed (918 + 925 - 915), not measured.",
+    "Deploy risk, also present on the base and on origin/dev by source: nest build fails in check-openapi-freshness.mjs (TS2304 'jest' in common/testing/app-module-routes.spec-helper.ts:64 and :69), because auth/role-grants/guardian-routes.census.ts is not excluded from the build and imports it. backend/openapi.json freshness is therefore unverified."
   ],
   "checks": {
     "release_catalogue_and_admission_census": "2 failed, 615 passed, 617 total (the two inherited failures)",
     "merge_commit_before_refresh": "3 failed, 614 passed, 617 total",
     "unbounded_queries": "PASS: 8808 backend files, 1843 findMany calls, zero unbounded",
-    "god_files": "PASS: 8425 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8425 source files scanned with four per-tree floors",
+    "vendored_jest_inputs": "PASS: 24 backend Jest inputs match their canonical sources",
+    "section_36": "PASS: classifier selftest — 45 shapes classified correctly",
+    "section_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied; PASS",
+    "section_44": "PASS (both scripts)",
+    "openapi_freshness": "FAIL: nest build failed with exit 1 (2 errors)"
   }
 }

@@ -1,0 +1,37 @@
+{
+  "verdict": "ACCEPT",
+  "head": "1077b3ef6e",
+  "answers": {
+    "1": "No new way found to act or read without a stored grant (or the pre-existing role door), or outside tenant or school. The grant door is declared only on eight GET handlers (institution-stats.controller.ts:28,39,50,58; institution-primary-homework.controller.ts:32; institution-secondary.controller.ts:36,52,77). It decides on the snapshot tenant (auth/roles.guard.ts:153-158) and hands the services exactly the held schools (auth/role-grants/school-grant-door.helper.ts; institution/institution-level-grant.ts). The seven handlers that read data pass that scope on; form-rankings returns an empty list (secondary-prefect.service.ts:60). The one aggregate that is not school-bounded is finding L2.",
+    "2": "No. The diff has no money path; the added reads are counts and lists.",
+    "3": "No. No end, approve or revoke act is added or changed; the new door is on GET handlers only.",
+    "4": "None found. The route spec replaces the session guard, database, Supabase client and release profile with test doubles; the real RolesGuard, grant reader, level admission and services run, and the admitted holder has access_grants rows and no user_roles row. The double applies the filters it is sent. Test note L4."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "L1: requirement ids added to seven institution_model capability rows, outside the level reads. A selected profile listing one of those ids would now publish the matching grant in the capability projection (display only; no guard found that admits on it). Owner to confirm the ids.",
+      "file": "backend/src/auth/role-grants/school-capability.catalogue.ts:257-287; backend/src/ux-journeys/verified-release-catalogue.adapter.ts:108,230"
+    },
+    {
+      "severity": "LOW",
+      "title": "L2: student_count on a subject combination that names no school is not limited to the holder's schools. Role holders already see the same count; a grant holder now does too.",
+      "file": "backend/src/institution/services/subject-combination-school.helper.ts:41-53"
+    },
+    {
+      "severity": "LOW",
+      "title": "L3: form-rankings admits the grant holder but takes no school scope. Harmless while the service returns an empty list; it needs the scope when rankings are built.",
+      "file": "backend/src/institution/institution-secondary.controller.ts:50-73; backend/src/institution/services/secondary-prefect.service.ts:60"
+    },
+    {
+      "severity": "LOW",
+      "title": "L4: in the sibling-school case the 'no mine record' assertion proves nothing for the count and form-rankings answers, which carry no record ids. School scoping of the counts is still shown by the admitting case (one of two rows counted).",
+      "file": "backend/src/institution/institution-level-named-grants.route.spec.ts:208"
+    }
+  ],
+  "not_done": [
+    "Run: only institution-level-named-grants.route.spec.ts, Tests: 83 passed, 83 total. No type check, gate, whole folder or other suite was run.",
+    "The builder's report is PARTIAL (bar points 3 to 6 open: no screen ids, no grant issued through the product route, no way in). This ACCEPT covers the four questions only.",
+    "The builder's report and the added spec were read; the pre-existing grant reader (schoolCapability holding helpers) was relied on and only partly read."
+  ]
+}

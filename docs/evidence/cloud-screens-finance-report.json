@@ -244,7 +244,7 @@
     ]
   },
   "repair_b1229_cda2b9": {
-    "verdict": "DONE (the one medium finding, and one red this branch had caused in the finance folder)",
+    "verdict": "DONE",
     "input": "origin/feature/cloud-verify-b1229-screens-finance-cda2b9:docs/evidence/cloud-verify-b1229-screens-finance-cda2b9-report.json (verdict FIX at cda2b979f2)",
     "medium_findings": [
       {
@@ -264,9 +264,15 @@
       "cause": "this branch moved GET /finance/payments/:id to SchoolCapabilityGuard; the harness store had no grant tables",
       "red": "Expected: 404 / Received: 500 (passes on 484bfc1aa3)",
       "fix": "backend/src/finance/finance-invoice-findings.spec-helper.ts stores one finance_preparer grant of the school; no guard is overridden and no assertion changed",
-      "green": "the file passes in the finance folder run below"
+      "green": "Tests:       5 passed, 5 total (the opacity file run alone)"
     },
-    "changed_assertions": [],
+    "changed_assertions": [
+      {
+        "test": "backend/src/finance/finance-invoice-findings.spec-helper.ts (harness of finance-invoice-opacity.R3-money-02.http.spec.ts)",
+        "old": "the fake store has no grant tables",
+        "new": "one stored finance_preparer grant of the school; no assertion changed"
+      }
+    ],
     "folder_runs": {
       "backend src/finance (integration specs excluded)": {
         "base_484bfc1aa3": "Tests:       7 failed, 6788 passed, 6795 total",
@@ -293,12 +299,18 @@
       "The LOW follow-ups of the verdict (403 code, operation-catalogue guard lists, no runner for SCREENS_POSTGRES_URL, label-only refusals, payment link names without status, the stale J076 limit text in items).",
       "J100 (see missing_bindings).",
       "BAR point 6 for J076 and J080.",
-      "origin/dev not merged; sections [36] [43] [44] not run (verdict first, the join comes later)."
+      "origin/dev not merged; sections [36] [43] [44] not run (verdict first, the join comes later).",
+      "The other *.integration.spec.ts files in src/finance were left out of the folder run."
     ],
     "commits": [
       "3cda84c831 J076/J080: give the test release catalogue its operator argument so the backend type check passes",
       "1a60e5e206 R3-money-02: hold the stored finance grant in the harness, so the payment read runs the real capability guard",
       "the commit after these: this report"
-    ]
+    ],
+    "verdict_scope": "the one medium finding, and one red this branch had caused in the finance folder",
+    "head": {
+      "code": "1a60e5e206",
+      "merged_dev": "484bfc1aa3"
+    }
   }
 }

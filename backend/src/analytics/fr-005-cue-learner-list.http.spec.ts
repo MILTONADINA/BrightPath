@@ -219,6 +219,22 @@ describe('FR-005 support cues by learner (J062)', () => {
     expect(res.status).toBe(403);
   });
 
+  it('refuses more than 2000 flagged learners, counted after the audience', async () => {
+    const flagged = Array.from({ length: 2001 }, (_, n) => {
+      const id = `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      return cue(3, id, { id });
+    });
+    const tables = { support_cues: [cue(1, TAUGHT), ...flagged] };
+    const whole = await over(asAdministrator(world(tables)));
+    expect((await whole.get(PATH)).status).toBe(403);
+    await app.close();
+    const teacher = world(tables);
+    teacher.named(CAPABILITY);
+    const res = await (await over(teacher)).get(PATH);
+    expect(res.status).toBe(200);
+    expect(learners(res.body)).toEqual([TAUGHT]);
+  });
+
   it('refuses a holder who teaches no class now', async () => {
     const w = world({ class_sections: [] });
     w.named(CAPABILITY);

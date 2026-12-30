@@ -1,10 +1,14 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
+import { ROLES_KEY } from '../../auth/roles.decorator';
+import { RolesGuard } from '../../auth/roles.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
+import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
@@ -43,6 +47,8 @@ export interface CatalogueScopeCensus {
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
   | 'SchoolCapabilityGuard'
+  // RolesGuard with no role declared: only its school-grant door admits.
+  | 'SchoolGrantDoor'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -70,6 +76,7 @@ type Decider =
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'HiringAdministratorGuard'
+  | 'SectionLinkServiceAuthority'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -121,6 +128,13 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (
+    guards.includes(RolesGuard) &&
+    Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&
+    !Reflect.getMetadata(ROLES_KEY, r.handler) &&
+    !Reflect.getMetadata(ROLES_KEY, r.controller)
+  )
+    return 'SchoolGrantDoor';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))
@@ -137,6 +151,13 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  // FR-013: the service asks the named approver (publish) or the current
+  // grant (list) for the path school.
+  if (
+    r.controller === CohortSectionLinkController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'SectionLinkServiceAuthority';
   if (
     r.controller === SchoolCapabilityGrantsController &&
     guards.includes(ApproverPathSchoolGuard)

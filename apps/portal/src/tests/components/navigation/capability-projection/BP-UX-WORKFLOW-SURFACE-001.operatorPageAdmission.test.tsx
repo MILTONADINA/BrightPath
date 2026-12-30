@@ -84,7 +84,7 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
   });
 
   it('binds the invitation page to the operation the backend publishes for it', () => {
-    expect(routeOperations()).toEqual([INVITE_OPERATION]);
+    expect(routeOperations()).toEqual([INVITE_OPERATION, 'platform.plan.catalogue.entry.list']);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });
 

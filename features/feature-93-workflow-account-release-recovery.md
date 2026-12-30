@@ -136,6 +136,7 @@ The orders quoted here were given by the supervising session on 2026-12-22 and a
 - **PLC-4** (J108). A plan instance is created only as `draft`, for an existing tenant and an active plan definition, with the same `id` replay rule. It confers no entitlement, has no billing date and MUST NOT be invoiced. The only change is `draft` to `cancelled`, and a cancelled instance MUST NOT be invoiced. No route activates an instance. **Open:** the backend invoice generator refuses them; the `generate-subscription-invoice` edge function does not yet.
 - **PLC-5**. Operator lists are keyset-paginated by `id`: 25 by default, at most 100.
 - **PLC-6** (ledger BM-242). Each operator route of these rows and of the billing period read has one release catalogue row citing its own pending requirement id (`BP-PLAN-*-001`, `BP-BILLING-PERIOD-READ-001`, each with `-AC-001`), on no release list; a release-restricted runtime refuses it. Listing enables nothing.
+- **PLC-7** (J111 to J114 screen). The portal page `/platform-admin/plan-catalogue` lists, creates, activates and retires the four entry kinds with no typed identifier. Its menu entry and route open only where the capability projection admits `platform.plan.catalogue.entry.list`. A failed list read is shown as a failure with a retry, never as an empty list, and a creation the server did not confirm is retried with the same `id` and content.
 
 Acceptance criteria:
 
@@ -149,6 +150,7 @@ Acceptance criteria:
 | PLC-AC6 | neither a draft nor a cancelled instance can be invoiced | PLC-4 | same |
 | PLC-AC7 | every operator route has one valid catalogue row with its own pending id | PLC-6 | `backend/src/plan-catalogue/plan-catalogue.release.spec.ts` |
 | PLC-AC8 | a release-restricted runtime refuses every one of those routes | PLC-6 | same |
+| PLC-AC9 | the operator's screen creates, lists, activates and retires each entry kind; a failed read is not an empty list; a person without the admitted operation is not offered it | PLC-7 | `apps/portal/src/tests/pages/platform/plan-catalogue.test.tsx` |
 
 ### Billing storage, term calendars and price reading
 

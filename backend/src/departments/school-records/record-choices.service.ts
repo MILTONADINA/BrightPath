@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -70,8 +70,13 @@ export class RecordChoicesService {
       actor.tenantId,
       actor.userId,
     );
-    if (!schoolId || !(await this.admits(actor, schoolId, query.kind)))
+    if (!schoolId || !(await this.admits(actor, schoolId, query.kind))) {
+      // Closed words only: no person, tenant or school.
+      new Logger('RecordChoices').warn(
+        `record_choices_denied_total{kind=${query.kind}}`,
+      );
       throw new ForbiddenException({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+    }
     const limit = Math.min(query.limit ?? 100, 100);
     const rows = await RECORD_CHOICE_READS[query.kind](this.prisma, {
       tenantId: actor.tenantId,

@@ -438,5 +438,97 @@
       "result": "pass",
       "last_line": "security inventories: current"
     }
-  ]
+  ],
+  "b1229_cloud_repair": {
+    "verdict": "PARTIAL",
+    "base_head": "dd62919bcd",
+    "merged": "origin/dev 0359a2d4a9. Required: the pending-registration list that the BM-242 ruling names exists only on dev. One conflict, in the generated backend/operation-catalogue.json, resolved by the generator.",
+    "commits": [
+      "f534ca66be merge: origin/dev for the pending-registration catalogue mechanism (b1229 signer repair)",
+      "fbdee0af29 fix(publication-policy): catalogue the pending-draft read disabled under a pending id, move the census pins (F1, BM-242)",
+      "dbd4fb49cd test(publication-policy): the grade-history fixture records its drafter",
+      "dee0af78a7 fix(portal): only a second holder is offered the publication policy signature",
+      "be4ebed952 fix(seed): the grade approver signs the synthetic policy the step-up principal drafts",
+      "39f66ae845 docs(receipts): regenerate the traceability receipt digest",
+      "d66f2e234b test(tenancy): the pending-draft read is a school row of the G3.3 enumeration"
+    ],
+    "spec_map": [
+      {
+        "finding": "F1 (medium) and the catalogue follow-up (high)",
+        "spec": "features/feature-01-academic-publication.md PPS-6 (BP-PUBLICATION-POLICY-REVIEW-001, ledger BM-242)",
+        "test": "release-operation-disabled.census.G5.5.spec.ts; release-catalogue-rows15-22.spec.ts \"pending-draft read is catalogued disabled\"; release-list-cites-registered-rows.repo-contract.test.ts",
+        "red": "census: Tests: 3 failed, 3 passed, 6 total; row test: Expected length: 1, Received length: 0",
+        "green": "Tests: 79 passed, 79 total (census, rows15-22, fr-007); Tests: 38 passed, 38 total (pending list, selected-ids pin)",
+        "code": "backend/src/release-catalogue/release-catalogue.entries.ts publication.policy.pending_draft.read. The row is on no release list."
+      },
+      {
+        "finding": "grade-history fixture (high)",
+        "test": "grade-history-guard.postgres.integration.spec.ts",
+        "red": "not run",
+        "green": "not run (needs the whole migration chain on PostgreSQL); the fixture now sets drafted_by"
+      },
+      {
+        "finding": "portal drafts and signs in one session (medium)",
+        "test": "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.test.tsx",
+        "red": "16 tests | 11 failed",
+        "green": "Tests 16 passed (16)",
+        "code": "PendingPolicyDraft.tsx; PublicationPolicySection.tsx; lib/api/academic-publication/policy.ts",
+        "note": "Two of the new failed-read cases first stubbed the transport after the screen had mounted; the harness was corrected after the code was written."
+      },
+      {
+        "finding": "seed drafts and signs with one session and no Idempotency-Key (medium)",
+        "test": "deploy/selfhost/tests/seed-bound-invitation.test.mjs, seventh case",
+        "red": "# pass 6 # fail 1",
+        "green": "# pass 7 # fail 0",
+        "code": "deploy/selfhost/seed/e2e-principals.mjs: the existing grade approver signs; no new holder."
+      }
+    ],
+    "changed_assertions": [
+      "G5.5 pins, written by scripts/census-pins.mjs: compiledBindings 3284 -> 3285, typedCatalogueBindings 212 -> 213.",
+      "release-catalogue-fr-007.spec.ts pinned map, separation-of-duty.census.spec.ts single-actor list and G3.3 SCHOOL rows: each gains publication.policy.pending_draft.read.",
+      "PublicationPolicySection.test.tsx: \"draft then sign ... in one session\" replaced by \"the drafter is never offered its signature\" and \"a second holder reviews and signs\"; the other sign cases start from a draft another holder wrote, so their post counts drop by one.",
+      "grade-history fixture: signed policy insert now records drafted_by."
+    ],
+    "design_choices": [
+      "The pending-draft read has its own pending requirement id and is disabled (BM-242), not listed under list-A BP-ASSESSMENT-POLICY-001. A release-restricted runtime therefore refuses it, so no one can sign there until the owner registers and admits it.",
+      "The census pins were moved with their one writer. The older 12-23 rule says pins are a join step; this brief asked for the medium finding to be repaired and does not list pins in its stop list. The commit can be reverted alone if that reading is wrong.",
+      "The owner wiring patch was not applied; only its fixture hunk was taken. Its catalogue, row-20 and admission hunks cite the list-A id and are superseded. Do not apply it."
+    ],
+    "folder_runs": {
+      "backend jest src/common src/release-catalogue src/academic-publication (head also admission census)": "head: 6 failed, 11255 passed, 11261 total; dev: 5 failed, 11210 passed, 11215 total (admission census on dev alone: 3 passed). The sixth head failure is the admission census.",
+      "repo-contract, same folders and release-root-selected-ids": "head: 1 failed, 188 passed, 189 total; dev: 1 failed, 152 passed, 153 total (same test: reviewed dart digest)",
+      "deploy/selfhost/tests": "head: 235 passed, 25 failed; dev: 234 passed, 25 failed (same names)",
+      "portal specs that render the changed component, and the receipt census": "16, 3, 6, 6 and 11 passed"
+    },
+    "checks": {
+      "unbounded-queries": "PASS: 8605 backend files, 1776 findMany calls, zero unbounded",
+      "god-files": "PASS: 8341 source files scanned with four per-tree floors",
+      "type checks": "backend tsc exit 0; portal typecheck: 0 errors (baseline 0)",
+      "operation catalogue and openapi": "both fresh",
+      "[36] [43] [44]": "PASS",
+      "[72]": "red on platform_* pricing tables, same last line on dev",
+      "check-migration-rls": "red on platform_* pricing tables, as on dev",
+      "wire contract": "red as on dev (platform_school_offers.amount_minor); also reports the committed inventory stale",
+      "release catalogue check": "failures=6 unmapped_new=6, same as dev",
+      "release artifact HTTP census": "red on dev (201 !== 187); head 202 !== 187"
+    },
+    "red_from_this_piece_left_as_join_steps": [
+      "INV-AUTHZ-167 admission census: the committed matrix (docs/security/inventories/production-mode-admission-census.json, .md and the canonical-mount copy) lacks the two rows of the new operation. Regenerate with the spec writer.",
+      "scripts/check-portal-release-calls.test.mjs case 21: run node scripts/check-portal-release-calls.mjs --write.",
+      "check-restore-note-dependencies: 2 R1 problems (dev: 0). After renumbering, run it with --write --check, then scripts/add-migration-review-declarations.mjs.",
+      "Reviewed dart tree digest (surface-repo-conformance.baseline.json) after review of the regenerated client; node scripts/check-wire-contract-roundtrip.mjs --write."
+    ],
+    "migration_numbers_needed": 2,
+    "migration_note": "check-migration-order: 20261223013000 and 20261223013001 do not sort after dev 20261229203500. policy-signer-db-guard.verifier.mjs names the first file.",
+    "owner_questions": [
+      "Register BP-PUBLICATION-POLICY-REVIEW-001 or name another requirement for the pending-draft read, and decide its release. The draft and sign writers have no catalogue row, so a release runtime refuses them too (PPS-6). Default taken: disabled."
+    ],
+    "not_done": [
+      "F2 (low): the two error codes are still unregistered.",
+      "Grant-only admitting case waits for staff admission on dev.",
+      "PostgreSQL fixture run, two concurrent sessions, hosted or staging proof, the seed against a live stack.",
+      "Low follow-ups: replay returns current row state; drafter comparison is case-sensitive.",
+      "Full portal suite and gate sections other than those listed."
+    ]
+  }
 }

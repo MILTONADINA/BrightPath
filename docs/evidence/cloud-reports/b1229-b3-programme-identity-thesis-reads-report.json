@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "a5ea2c7b25d517310898a503d2fa1244e14c299c (last code commit; this report is committed after it)",
+  "head": "40960c772696f085203a857534eaa5f66c5d94f5 (last code commit; this report is updated after it)",
   "built": [
     "0f7c0dbd80 programme identity writer, plain-merged"
   ],

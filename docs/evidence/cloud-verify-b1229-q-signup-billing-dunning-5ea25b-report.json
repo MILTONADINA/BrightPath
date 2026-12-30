@@ -1,0 +1,64 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: at 5ea25b8dda no HIGH or MEDIUM finding on the four questions; six LOW findings are listed, and the join steps the builder reports as red are still open.",
+  "head": "5ea25b8dda",
+  "compared_with": "git diff origin/dev...HEAD (origin/dev at 111eac2725, merge base 598cb9de0c)",
+  "answers": {
+    "1_stored_grant_and_scope": "No bypass found. The 11 new routes each sit behind SupabaseGuard and PlatformOperatorGrantGuard, which reads a live stored grant (backend/src/plan-catalogue/plan-catalogue.controller.ts, plan-catalogue-state.controller.ts, plan-instance.controller.ts, backend/src/platform-billing/platform-billing-periods.controller.ts:35). Plan instances predicate the tenant (backend/src/plan-catalogue/plan-instance.service.ts); the billing read predicates tenant and school and refuses a school outside the tenant (backend/src/platform-billing/billing-period-read.service.ts). The four plan catalogues are global tables behind the same operator grant. No school-side route or capability is added. The routes have no release catalogue row; a release-restricted runtime refuses unmarked operations (backend/src/common/guards/release-admission.guard.ts).",
+    "2_money": "No lost, doubled or float-handled money found in mounted paths. The mounted billing route only reads, and sends amounts as stored minor-unit strings (backend/src/platform-billing/billing-period-view.helper.ts). Catalogue prices are decimal strings stored as Decimal. The writing billing service is not mounted (backend/src/platform-billing/platform-billing.module.ts); its amounts use BigInt and it keeps a second charge as excess. Changes to live behaviour: a late older settlement no longer moves the paid-until date back (backend/src/subscriptions/lifecycle/saas-collection.service.ts:159-172) and a cancellation no longer shortens it (saas-cancellation.service.ts:119-123); both are PBR-4, marked provisional. The renewal digest is unchanged for callers that pass no school, because the digest helper drops undefined keys.",
+    "3_state_and_second_person": "No existing approval or second-person step is removed. Plan instance cancel changes only a draft, conditionally in the write (backend/src/plan-catalogue/plan-instance.service.ts). The backend invoice generator refuses draft and cancelled instances (backend/src/owner/owner-invoice.helper.ts:218-220). The feature rows PLC-1 to PLC-5 ask for no second person on activate or retire. One other invoicing path lacks the state check: finding F1.",
+    "4_secret_standin_weakened_check": "No secret found in what was read. No non-test source imports a billing runner. The five edited specs change assertions to match the new status select and PBR-4; none is weakened. One gate allowlist grows by one reviewed table (126 to 127): finding F3."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "LOW",
+      "title": "PLC-4 says a draft or cancelled plan instance is never invoiced; the edge-function invoice generator does not read the instance status. The missing read predates this branch, but this branch adds a route that creates such instances. The feature text itself records it as open. It needs a caller who is already allowed to invoice that tenant.",
+      "file": "supabase/functions/generate-subscription-invoice/index.ts:465; features/feature-93-workflow-account-release-recovery.md (PLC-4)"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Catalogue create, activate and retire of global prices are recorded only in the service log, not in a durable audit record. Stated in the service's own comment.",
+      "file": "backend/src/plan-catalogue/plan-catalogue.service.ts:146 and :172"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "The new migration-RLS allowlist entry cites merge-receipts/verifier-billing-term-calendars.json, which is not in the tree. The review it rests on is on branch feature/cloud-verify-b1229-calendar-table (verdict FIX at an older head, classification SAFE).",
+      "file": "scripts/migration-rls-control-plane-allowlist.json:94; scripts/check-migration-rls.mjs:75-78"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "The 11 new routes have no release catalogue row. The rules ask for a disabled row under a pending requirement. They are not admitted in a restricted runtime either way.",
+      "file": "backend/src/plan-catalogue/plan-catalogue.module.ts; backend/src/platform-billing/platform-billing.module.ts"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Pricing rule percentages and multipliers are accepted as JSON numbers. They are factors, not amounts; PLC-3 covers prices.",
+      "file": "backend/src/plan-catalogue/plan-catalogue.rules.helper.ts:24-47"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "Builder-reported, not re-run here: gate [72], migration-RLS, restore-note, wire-contract and release-catalogue unmapped checks, G5.5 census counts, the response projection ceiling and one feature-14 contract row are red or grew on this branch. Some are also red on dev. They must be settled before a join.",
+      "file": "docs/evidence/cloud-reports/b1229-item-signup-billing-dunning-report.json (checks_last_lines, tests)"
+    }
+  ],
+  "runs": {
+    "release_catalogue_folder_and_production_mode_census": "pnpm exec jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts: Test Suites: 43 passed, 43 total; Tests: 555 passed, 555 total",
+    "release_catalogue_repo_contract": "pnpm exec jest -c jest.repo-contract.config.js src/release-catalogue: Test Suites: 4 passed, 4 total; Tests: 59 passed, 59 total",
+    "branch_specs": "platform-billing, plan-catalogue and the edited subscriptions and owner specs: Test Suites: 17 passed, 17 total; Tests: 213 passed, 213 total",
+    "branch_repo_contract": "pnpm exec jest -c jest.repo-contract.config.js src/platform-billing: Test Suites: 5 passed, 5 total; Tests: 32 passed, 32 total",
+    "operation_id_segments": "The diff changes nothing under backend/src/release-catalogue or backend/src/release-authority, so it adds no new release operation id and none with fewer than three segments. The new entries in backend/operation-catalogue.json are generated method-and-path inventory ids.",
+    "unbounded_queries": "PASS: 8641 backend files, 1783 findMany calls, zero unbounded",
+    "god_files": "PASS: 8353 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Not read line by line: the branch's spec and runner files, billing-period.types.ts, the regenerated Dart SDK, backend/openapi.json, the shared operations file, schema.prisma and the earlier evidence reports.",
+    "Type check, the three ratchet sections and the checks named in F6 were not run (quick read-only brief).",
+    "The signup read-only enforcement branch is not merged here, so it was not judged. On this head nothing connects the billing standing to any guard."
+  ]
+}

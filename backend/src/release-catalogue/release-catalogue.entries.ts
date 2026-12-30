@@ -7016,18 +7016,24 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
       gates: [
         'supabase-session',
         'recorded-tenant-owner',
-        'tenant-lifecycle-step-up',
+        // Only the cancel and delete routes assert step-up; the rest check the grant.
+        ...(id === 'tenant.cancel' || id === 'tenant.delete'
+          ? ['tenant-lifecycle-step-up']
+          : []),
         read ? 'read-only' : 'intent-idempotency',
         'manifest-admission',
       ],
-      audit_policy: read ? 'denial-audited-no-payload' : 'mutation-and-denial-audited',
+      audit_policy: read
+        ? 'denial-audited-no-payload'
+        : 'mutation-and-denial-audited',
       signals: ['operation_gate_denied_total'],
       recovery_path: read
         ? 'repeat the read with the last returned cursor'
         : 'retry the same intent and payload for the verified tenant',
       purpose,
       resource_scope: 'path tenant must equal the verified session tenant',
-      duty_separation: 'live recorded owner only; no role label confers authority',
+      duty_separation:
+        'live recorded owner only; no role label confers authority',
       projection,
       effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
       deny_only: true,

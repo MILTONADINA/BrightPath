@@ -1,0 +1,50 @@
+{
+  "verdict": "PARTIAL",
+  "base": "714f011b3f (feature/q-integration-7-20261229; not merged into dev at the start)",
+  "head": "81b7590edd6e342b85804458143a3571a4c37115 (last merge; only this report follows it)",
+  "in": [
+    "wave b 86a1d20a41 (merge 972b3b5d0c)",
+    "j101 BM-050 d787a6c71f (merge 81b7590edd)"
+  ],
+  "out": [
+    "accommodation reader 3228a92707: 13 catalogued tenant routes have no authority decider in the G3.3 census and the piece carries none; census-pins.mjs REFUSED deciderCounts.NONE (13). Naming a decider is new authority classification, so it is a repair and waits."
+  ],
+  "migrations": {
+    "added": 9,
+    "order_names_unchanged": [
+      "20261223222900_security_audit_append_only_lifecycles",
+      "20261223223000_security_lifecycle_history_append_only",
+      "20261223223100_published_evidence_links_append_only",
+      "20261223223200_report_card_delivery_policy_versions",
+      "20261223223300_report_card_delivery_policy_drafts",
+      "20261223223400_security_entry_procedure_lifecycle",
+      "20261223223500_security_retention_policy_lifecycle",
+      "20261223223600_security_profile_version_lifecycle",
+      "20261223223700_redirect_allowlist_version_lifecycle"
+    ],
+    "note": "all sort before the base's 202612292* migrations; no duplicate version prefix"
+  },
+  "hand_lines": [
+    "features/feature-57-api-sync.md:125-126 two different FR-032 clauses kept (base: BP-OFFLINE-CONFLICT-001; wave b: BP-OFFLINE-DOCUMENT-CUSTODY-001). Duplicate id for the CTO; not renumbered.",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:31-35,81-95,177-185 wave b's three deciders ported here from its old inline copy in the census spec (this file did not conflict)",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts kept the base's pins.json form; wave b's inline Decider table, deciderOf and CATALOGUED_TENANT_ROUTES constant are replaced by the helper and pins",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts kept the base's pins.json form; wave b's COMPILED_BINDINGS / TYPED_CATALOGUE_BINDINGS constants and their comments dropped, counts now written by census-pins.mjs",
+    "backend/src/release-catalogue/release-catalogue.entries.ts both kept: authority-source rows plus ...waveBEntries() (:6988), then progressionPolicyEntries and waveBEntries() (:7122)",
+    "backend/src/app.module.ts:208,425 WaveA1, WaveA2 and WaveB wiring modules all kept",
+    "backend/src/common/domain-persistence-contract/scope-class.helper.ts both contract blocks and both spreads kept; a comment opener added between the two blocks",
+    "backend/prisma/schema.prisma both model blocks kept; the base's last model closed by hand before wave b's",
+    "backend/src/common/errors/error-codes.ts, error-contract.registry.ts, release-authority/production-boot-probe.helper.ts, common/separation-of-duty.census.spec.ts, common/tenancy/G3.3.first-half-operations.spec.ts, release-catalogue/release-catalogue-fr-007.spec.ts: both sides' entries kept"
+  ],
+  "writers_run": [
+    "openapi export (same build as check-openapi-freshness.mjs)",
+    "generate-operation-catalogue, shared-ts-projection, regenerate_contract_apis.sh, mobile-dart-sdk.sh",
+    "census-pins (now compiledBindings 3320, typedCatalogueBindings 251, cataloguedTenantRoutes 166; new deciders 4, 4, 6)",
+    "production-mode admission census (jest --updateSnapshot), vendor-backend-jest-inputs, security-inventories, profile-r2-per-id-traceability, generate-portal-capability-ids"
+  ],
+  "type_checks": "backend tsc exit 0 after each merge; portal typecheck 0 errors after the wave b merge",
+  "environment": "Dart 3.14.0 (the pinned version) and rsync were installed in the container for the SDK generators",
+  "not_done": [
+    "No spec tests, gate sections or checks were run, as the brief orders.",
+    "No pull request and no merge into dev."
+  ]
+}

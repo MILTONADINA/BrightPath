@@ -1,0 +1,55 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: no defect found in the product change and finding 1 is closed; the admitting case with access_grants only is not met (finding 2 only partly closed) and finding 3 is still open. Neither can be closed by more code without a CTO or owner decision.",
+  "head": "d0597b0b25",
+  "repaired_verdict": "origin/feature/cloud-verify-auto-item-j103-20261222 docs/evidence/cloud-verify-auto-item-j103-report.json (FIX at c7e4466838)",
+  "compared_with_origin_dev": "f6c29506a50207ad3f4351242e0b71ad6f08a44f (git merge-tree --write-tree: clean; not merged; dev changed nothing under backend/src/university since 484bfc1aa3)",
+  "criteria": [
+    { "criterion": "Finding 1 (high) closed: merges with dev, dev's school predicates kept, only the course count replaced", "result": "MET", "at": "backend/src/university/university-dashboard.service.ts:56 (diff 484bfc1aa3..head changes only the course read)" },
+    { "criterion": "Finding 2 (medium) closed: real route and RolesGuard, no override, no Reflect.apply", "result": "PARTLY MET: only SupabaseGuard is replaced; institution-wide and school-bound callers pass the real RolesGuard with stored rows; the admitted rows are seeded user_roles labels", "at": "backend/src/university/university-vc-course-figure.repo-contract.test.ts:334-346,375,391-403" },
+    { "criterion": "Admitting case over the real route with access_grants only", "result": "NOT MET: a grant-only holder is refused 403 'No roles assigned to this user'", "at": "backend/src/university/university-vc-course-figure.repo-contract.test.ts:405-427; backend/src/university/university.controller.ts:30-40" },
+    { "criterion": "Finding 3 (medium) closed: 100-item publication against a whole-catalogue count", "result": "OPEN, as the repair states: marked PROVISIONAL, counting unchanged", "at": "features/feature-88-tertiary-registration.md:136; backend/src/university/dto/tertiary-catalogue-publication.dto.ts:76" },
+    { "criterion": "No tenant or school boundary can be crossed", "result": "MET by reading and tests: tenant_id predicate plus the school list in one statement; an empty list counts nothing; a foreign school counts nothing", "at": "backend/src/university/university-dashboard.service.ts:71-89; backend/src/university/university.controller.ts:49" },
+    { "criterion": "No permission or sign-in check weaker than on dev", "result": "MET: no controller, guard, role, module, catalogue or migration file differs from 484bfc1aa3", "at": "backend/src/university/university.controller.ts:30-40" },
+    { "criterion": "Repair claims: spec and test counts, tsc, [36] [43] [44], both subgates", "result": "MET: re-run here with the same figures", "at": "docs/evidence/cloud-reports/b1229-fix-item-j103-report.json (checks)" },
+    { "criterion": "Repair claims: changed assertions keep their meaning", "result": "MET by reading: same expected figures, course source moved to the publication; no hash pin or gate reference to the edited specs found in scripts or .github", "at": "backend/src/university/university-vc-stats-school-scope.spec.ts:24; backend/src/university/university.service.spec.ts:973" },
+    { "criterion": "Repair claims: remaining statements", "result": "MET where checked: dev's spec still overrides RolesGuard (university-vc-stats-school-scope.spec.ts:37); wire-contract inventory has no entry naming university-dashboard.service.ts; module binds StoredTertiaryCapabilityGrants (university.module.ts:270-271); no writer of tertiary_registration_policies found in backend/src or supabase/functions. The 'red' lines are UNPROVEN (no revert run)", "at": "backend/src/university/university.module.ts:270" }
+  ],
+  "findings": [
+    { "severity": "medium", "title": "Admitting case not met: GET /university/vc/stats has no school-grant door, and the route test admits its callers by seeded user_roles rows (RULES: THE ADMITTING CASE, a FIX in a verdict). Pre-existing gate, honestly reported by the repair; adding a door widens admission, so it needs a CTO decision, not a builder retry.", "file": "backend/src/university/university.controller.ts", "line": 35 },
+    { "severity": "medium", "title": "Finding 3 still open: one publication is read as the whole catalogue, so a school's course figure cannot exceed 100 and a second batch replaces the first. Needs the owner answer (FR-024 PROVISIONAL).", "file": "features/feature-88-tertiary-registration.md", "line": 136 }
+  ],
+  "six_point_bar": {
+    "1": "holds for the read (real route)",
+    "2": "does not hold (no grant-only holder is admitted)",
+    "3": "not applicable (no capability id added)",
+    "4": "does not hold (labels seeded directly)",
+    "5": "not rechecked (pre-existing menu entry, portal unchanged)",
+    "6": "does not hold (no product writer of the load policy that course drafting requires)"
+  },
+  "tests": {
+    "university-vc-course-figure.spec.ts": "Tests: 3 passed, 3 total",
+    "university-vc-course-figure.repo-contract.test.ts": "Tests: 9 passed, 9 total",
+    "university-vc-stats-school-scope.spec.ts": "Tests: 8 passed, 8 total",
+    "university-vc-stats-school-scope.repo-contract.test.ts": "Tests: 8 passed, 8 total (one 'Postgres idle client error' log line during the run)",
+    "university.controller.spec.ts": "Tests: 215 passed, 215 total",
+    "university.service.spec.ts": "Tests: 88 passed, 88 total",
+    "university-request-identity.controllers.spec.ts": "Tests: 38 passed, 38 total",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "[36]": "PASS: 673 Flutter test files — 0 orphans",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8806 files; PASS",
+    "[44]": "both checkers: PASS",
+    "unbounded-queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "CTO decision: does the six-point admitting case apply to this pre-existing @Roles-only read? If it is exempt, nothing else found here blocks accepting the PARTIAL repair with finding 3 open.",
+    "Before the owner answers finding 3, a school that publishes in batches would see only its latest batch counted.",
+    "Department-scoped course figures (dean, chair) still read university_courses, so they can disagree with the institution figure (stated as outside FR-024)."
+  ],
+  "not_done": [
+    "No mutant or revert proof.",
+    "No Docker, real PostgreSQL, staging or browser run; database proof is PGlite over the migration chain.",
+    "Gates [84] and [93] and other gate sections not run."
+  ]
+}

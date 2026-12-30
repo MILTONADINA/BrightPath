@@ -359,6 +359,48 @@ export function evaluateResponseHeaders(
     : { outcome: 'fail', violations: v };
 }
 
+export const REQUIRED_KINDS: readonly ResponseKind[] = [
+  'success',
+  'client_error',
+  'server_error',
+  'static_asset',
+  'service_worker',
+];
+
+/** The kinds a surface must evidence: the JSON API serves no assets or worker. */
+export function requiredKinds(
+  surface: HeaderPolicy['surface'],
+): readonly ResponseKind[] {
+  return surface === 'api'
+    ? REQUIRED_KINDS.filter(
+        (k) => k !== 'static_asset' && k !== 'service_worker',
+      )
+    : REQUIRED_KINDS;
+}
+
+function statusMatchesKind(kind: ResponseKind, status: number): boolean {
+  if (kind === 'client_error') return status >= 400 && status < 500;
+  if (kind === 'server_error') return status >= 500;
+  return status >= 200 && status < 300;
+}
+
+/** The verdict on a captured response: its headers and its expected status. */
+export function evaluateCapturedResponse(
+  response: ObservedResponse,
+  policy: HeaderPolicy,
+): SecurityHeadersDecision {
+  const decision = evaluateResponseHeaders(response, policy);
+  if (statusMatchesKind(response.kind, response.status)) return decision;
+  const violations = decision.outcome === 'fail' ? decision.violations : [];
+  return {
+    outcome: 'fail',
+    violations: [
+      ...violations,
+      { header: ':status', reason: `unexpected_status_${response.status}` },
+    ],
+  };
+}
+
 /** Per-request nonces differ by design; drift compares their presence only. */
 function normalizeSource(source: string): string {
   return /^'nonce-/.test(source) ? "'nonce'" : source;

@@ -1,0 +1,86 @@
+{
+  "verdict": "FIX",
+  "head": "d88ecd0b527ee4d5160b99d4affccf7c62f947bc",
+  "diff_judged": "origin/dev...HEAD (merge-base 484bfc1aa3). origin/dev at verification: 9552fc3fe6, not merged.",
+  "criteria": [
+    "Tenant and school boundaries: HOLDS as read. Procurement draft read, lock, version and in-force reads predicate tenant and school or caller scope (backend/src/finance/procurement-governance-store.helper.ts:23-45, procurement-governance-read.helper.ts:40-49). Governance school, draft, version and grant reads predicate tenant and school (finance-governance-store.helper.ts:30-60 and lockGovernanceSchool). Caller scope is checked before a named school is used (finance-governance.controller.ts actor; procurement-governance.service.ts draft). No scope means an empty scope (common/request-identity.ts requestRoleScope). The one cross-tenant read, plan in use, returns a yes or no only (finance-platform-writes-plan.helper.ts:38-52).",
+    "Permission and sign-in not weaker than dev: HOLDS as read. The six new routes carry SupabaseGuard, RolesGuard and admin/finance/bursar; governance also needs a current school grant; procurement publish also needs a named approver other than the drafter (procurement-governance-publish.helper.ts assertNamedApprover); impersonation is refused (requestGrantPrincipalId). All six are refused in a release-restricted runtime. No existing controller guard is changed.",
+    "Money exact, never charged or recorded twice: HOLDS in the backend. Order totals are computed by the database from exact decimal text (supabase/migrations/20261223205000_finance_procurement_governance.sql, finance_procurement_draft_total); intents replay once; a fund cannot be published twice live (finance-governance-store.helper.ts assertFundNotLive); a retired or superseded fund or decision admits no new allocation or operation. DOES NOT HOLD on one portal screen that shows a missing annual price as 0.00 (finding 2).",
+    "Admitting cases over the real route with access_grants only: DOES NOT HOLD. No grant-only draft or publish can succeed while the routes keep the role gate. Procurement AC-5 is a named role-label case over the real guard chain (procurement-approver-binding.repo-contract.test.ts). Fund and provider routes have no admitting case on the real chain (finding 3).",
+    "J100 (price list, FR-034): point 1 not shown (finance-legacy-plan-table.repo-contract.test.ts calls the services, not the route); 2, 4 platform-administrator path unchanged, not re-proved; 3 no new capability id; 5 the screen /platform/subscription-plans exists and now shows wrong values (finding 2); 6 plan rows come from POST /platform/subscription-plans.",
+    "J106: no product change in this diff; its repo-contract test passed in the folder run. Six points not applicable.",
+    "J109 (purchase orders) and J110 (suppliers): 1 holds; 2 holds only for a role-row holder; 3 not applicable (no screen); 4 does not hold for an operator-provisioned school; 5 does not hold (no screen or way in); 6 does not hold for an operator-provisioned school.",
+    "J175 (funds) and J196 (provider decisions): 1 and 2 not shown (finding 3); 3 not applicable (no screen); 4 by reading only: POST /access/schools/:organizationId/capabilities can issue finance.governance.* in the shape requireGovernanceGrant accepts, but the route also needs a role row; 5 does not hold; 6 not shown."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "Branch-added red in backend/src/common: api-dto-errors-fr-002.spec.ts finds a local ValidationPipe in the piece's own test.",
+      "detail": "Received: finance/procurement-approver-binding.repo-contract.test.ts::(module):new-validation-pipe. Passes on 484bfc1aa3 and on 9552fc3fe6, fails on this head alone and in the folder run. The test builds its own pipe (the app.useGlobalPipes call), so it also does not prove the production pipe. Fix: build the test pipe from the production options (common/validation/brightpath-validation.pipe.ts) in a form the scan accepts."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "The platform Subscription Plans screen now shows every price-list plan as Inactive and a missing annual price as 0.00 (FR-034).",
+      "detail": "GET /finance/subscription-plans now returns price-list rows with no is_active and with price_annually null when there is no definition (backend/src/finance/finance-subscription-catalog-plans.helper.ts:14-58). apps/portal/src/pages/platform/SubscriptionPlansManager.tsx, unchanged, filters on p.is_active (Active 0, every row badge Inactive) and formats p.price_annually ?? '0.00'. On dev the list came from a table with no writer, so the screen was empty. Found by reading; the screen was not rendered."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Fund and provider governance routes have no admitting case on the real guard chain; the only route test overrides RolesGuard and mocks the services.",
+      "detail": "backend/src/finance/finance-governed-routes.spec.ts:79-82 overrides SupabaseGuard and RolesGuard, with both services mocked. It proves body validation and release refusal, not that a stored holder is admitted. The rules make an overridden RolesGuard in an admitting case a FIX."
+    }
+  ],
+  "tests": {
+    "note": "Base runs used a separate worktree at merge-base 484bfc1aa3 (and 9552fc3fe6 where said); only the suites red on the head were rerun there, so there are no whole-folder base counts.",
+    "head_finance_and_release_catalogue": "Test Suites: 4 failed, 416 passed, 420 total; Tests: 7 failed, 5585 passed, 5592 total (one of the 4 was a worker out of memory; it passed on rerun)",
+    "head_common_and_release_authority": "Test Suites: 8 failed, 794 passed, 802 total; Tests: 57 failed, 12694 passed, 12751 total",
+    "head_repo_contract_tests_of_those_folders": "Test Suites: 3 failed, 52 passed, 55 total; Tests: 3 failed, 354 passed, 357 total",
+    "reds_branch_added": [
+      "common/validation/api-dto-errors-fr-002.spec.ts (finding 1)",
+      "common/surface-repo-conformance.repo-contract.test.ts: FR-011, dart tree digest drift (reviewed a58d77e0..., observed f3c21ba2...). Green on 484bfc1aa3 and 9552fc3fe6. A reviewed baseline pin: join step, not reported by the builder."
+    ],
+    "reds_on_merge_base_and_still_on_dev_9552fc3fe6": [
+      "payments.service.spec.ts",
+      "graph-alumni-outcomes-international-acceptance.spec.ts",
+      "fr-020-no-direct-secret-env.spec.ts",
+      "SEC-F18.run-anchored-pattern.spec.ts (timing)",
+      "openapi-projected-response.spec.ts",
+      "boot-baseline-v2.repo-contract.test.ts"
+    ],
+    "reds_on_merge_base_and_fixed_on_dev_9552fc3fe6": [
+      "adr007-cohort-change.spec.ts",
+      "adr007-key-revocation.spec.ts",
+      "release-authority-control.controller.spec.ts",
+      "finance-defensive-branches-d.coverage-r124.spec.ts",
+      "finance-platform-invoice-actions.service.spec.ts",
+      "canonical-mount-inputs.repo-contract.test.ts"
+    ],
+    "typecheck": "backend tsc --noEmit --incremental false with 8192 MB: exit 0 (a first run at 4096 MB was killed); packages/shared tsc --noEmit: exit 0",
+    "gate_36": "PASS (selftest and apps/portal/src): 673 Flutter test files, 0 orphans",
+    "gate_43": "PASS: applied-schema deps 0 RPC / 0 table / 0 column unapplied",
+    "gate_44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 8528 backend files, 1751 findMany calls, zero unbounded",
+    "god_files": "PASS: 8330 source files scanned with four per-tree floors",
+    "gate_72_checker": "FAIL: branch adds four UNREGISTERED_JSON_EXTENSION rows (the four finance content columns); the rest is on dev",
+    "migration_rls": "FAIL: same output as dev",
+    "restore_note_dependencies": "FAIL: 5 problems, as on dev",
+    "release_catalogue": "FAIL: unmapped_new=6, as on dev",
+    "wire_contract": "FAIL: branch adds finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount and raises the inventory above its floor; platform_school_offers.amount_minor and the floor line are on dev"
+  },
+  "follow_ups": [
+    "Owner decision: which stored grant admits procurement drafting and publishing, and governance holders without a role row; then redo the admitting cases with access_grants-only holders.",
+    "Join steps: persistence-contract registration (4 columns), wire-contract mapping or baseline (2 columns), dart tree digest review, regeneration of generated files.",
+    "Join step: origin/dev 9552fc3fe6 conflicts with this head in operation-catalogue.json, the G5.5 and G3.3 catalogue-scope censuses, release-artifact-http-census.test.mjs and wire-contract-inventory.json.",
+    "Join step: migrations 20261223204000 and 20261223205000 need numbers from main.",
+    "The six new catalogue rows cite the registered BP-RELEASE-OPERATIONS-001, not a new pending id on PENDING_REGISTRATION as ruling BM-242 asks. They are on no release list and refused today, so no admission risk.",
+    "Low: a governance publisher can publish the same draft again, so a retired provider decision, or an older policy, can be brought back by one person with no new draft (finance-governance-publish.helper.ts has no draft-already-published check).",
+    "Low: a plan written without an annual price is stored with yearly_price 0 and lists as 0.00, not as absent (platform-plan-catalog-write.helper.ts:88).",
+    "Low: loadExactDecisions and gateway status filter current publications after the bounded take and query once per row (provider-operation-store.helper.ts, gateway-operation-admission-status.helper.ts). Fails closed.",
+    "Low: the comment in finance-governance-store.helper.ts says these operations cannot be issued yet; on dev they are catalogued grantable capabilities."
+  ],
+  "not_done": [
+    "No mutants, probes or race test (owner order). No Docker, browser or real PostgreSQL run.",
+    "Dart and Flutter toolchains are absent: the Dart SDK was not analyzed. Generator freshness checks were not rerun.",
+    "Portal, marketing and Flutter tests were not run: the diff touches no file there.",
+    "Gate 72's own test-floor step was not run, only the checker."
+  ]
+}

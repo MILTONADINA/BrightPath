@@ -1,20 +1,34 @@
 {
   "verdict": "PARTIAL",
-  "head": "53d62e6609 (last code commit; this report is the commit after it)",
+  "head": "the commit 'docs(feature-08): PC-1 names the requirement the cells rows cite' is the last non-report commit",
   "base": "feature/cloud-b1229-b3-admissions-screens b725b4f307, merged with feature/q-integration-8g2-20261229 97b5699cf8 and origin/dev a562202298",
   "built": [
     "Merged 8g2 and dev. Dropped this branch's profile_cell_drafts and profile_cell_publications tables, migration 20261229213800, its Prisma models, controller, DTO and platform/profile-cells routes; 8g2's service, tables and profile/cells routes stand. 8g2's controller already carries the operator-grant guard and the MFA marker.",
     "J124 screen calls POST/GET profile/cells/drafts, POST profile/cells/drafts/{draftId}/publication and GET profile/cells/publications. A draft takes a reason and one cell per dimension and subject; refusals show by name, never as an empty list.",
     "Verifier F1 (MEDIUM): the legal hold and jurisdiction operations cite BP-RIGHTS-ERASE-001 and BP-RIGHTS-INTAKE-001 again, whose register cells are PENDING.",
-    "J124, J127 and J128 admit nobody yet: 8g2 binds denying authorities for profile cells; FR-008 PENDING cells refuse holds and jurisdiction profiles (screens show 'This is not available in your school's release.').",
+    "J124, J127 and J128 admit nobody yet: 8g2 binds denying authorities for profile cells; FR-008 PENDING cells refuse holds and jurisdiction profiles. By reading the guard and PagedSection (not by a run), those two screens show 'This is not available in your school's release.'",
     "F4 (LOW) is gone with the dropped service."
   ],
   "design_choices": [
     "F1: the registered requirement ids, not PENDING cells on the two new ids. The unchanged FR-008.spec pins exactly five register keys, so new keys would have needed a spec edit."
   ],
   "spec_map": [
-    { "criterion": "F1", "clause": "feature 24 FR-008, ADM-1", "test": "feature-24-fr-008-applicability.repo-contract.test.ts (jest.repo-contract.config.js), unchanged", "red": "1 failed, 62 passed", "green": "63 passed; src/locale-policy jest 279 passed", "code": "backend/src/locale-policy/locale-policy-operations.catalogue.ts" },
-    { "criterion": "J124 rewire", "clause": "feature 08 PC-1, INV-TRUTH-001", "test": "apps/portal/src/pages/governed-policies/ProfileCellsPage.test.tsx", "red": "6 failed, 1 passed (the malformed-answer case already failed closed)", "green": "7 passed", "code": "apps/portal/src/lib/api/profile-cells-api.ts, apps/portal/src/pages/governed-policies/" }
+    {
+      "criterion": "F1",
+      "clause": "feature 24 FR-008, ADM-1",
+      "test": "feature-24-fr-008-applicability.repo-contract.test.ts (jest.repo-contract.config.js), unchanged",
+      "red": "1 failed, 62 passed",
+      "green": "63 passed; src/locale-policy jest 279 passed",
+      "code": "backend/src/locale-policy/locale-policy-operations.catalogue.ts"
+    },
+    {
+      "criterion": "J124 rewire",
+      "clause": "feature 08 PC-1, INV-TRUTH-001",
+      "test": "apps/portal/src/pages/governed-policies/ProfileCellsPage.test.tsx",
+      "red": "6 failed, 1 passed (the malformed-answer case already failed closed)",
+      "green": "7 passed",
+      "code": "apps/portal/src/lib/api/profile-cells-api.ts, apps/portal/src/pages/governed-policies/"
+    }
   ],
   "changed_assertions": [
     "No assertion changed. Three database doubles now answer the duty-rule reads with no published version: admissions-named-publication.spec-helper.ts, admissions-policy-publication.spec-helper.ts, disciplinary/conduct/conduct-authority-db.spec-helper.ts (outside the lane)."
@@ -23,25 +37,27 @@
     "backend_jest_first": "src/release-catalogue, census spec, cohort-profiles, locale-policy, admissions, security-ops, wiring: 270 failed, 2224 passed (before the three double fixes)",
     "backend_jest_after_fixes": "src/admissions, admissions-publication-http, wiring, disciplinary: Suites 10 failed, 198 passed; Tests 54 failed, 2368 passed. Every remaining failing name also fails on a base run.",
     "repo_contract": "release-catalogue, cohort-profiles, locale-policy, release-authority: Suites 3 failed, 30 passed; Tests 25 failed, 361 passed (before the fixes; none of them uses the edited doubles)",
-    "base_runs": "failing spec files only, using this tree's node_modules and Prisma client: dev 5 failed (+4 repo-contract), 8g2 167 (+25), screens base b725b4f307 32 (+1)",
+    "base_runs": "failing spec files only (not whole folders), using this tree's node_modules and Prisma client: dev 5 failed (+4 repo-contract), 8g2 167 (+25), screens base b725b4f307 32 (+1). Gate sections [36], [43] and [44] were not run.",
     "portal": "governed-policies, platform/cohort-profiles, admin/role-grants: Test Files 4 passed, Tests 27 passed",
     "backend_tsc": "tsc 0",
     "portal_typecheck": "portal diagnostic identities: 0 occurrences, 0 identities / PASS",
     "unbounded_queries": "PASS: 8928 backend files, 1872 findMany calls, zero unbounded",
     "god_files": "PASS: 8455 source files scanned with four per-tree floors",
-    "generators": "operation catalogue --check: count=3468 unclassified=67 (dev also 67); shared projection --check: PASS",
+    "generators": "operation catalogue --check: count=3468 unclassified=67 (dev also 67); shared projection --check: PASS; regeneration commit 673a2df17c (revertable); a second OpenAPI export left git status clean",
     "new_operation_ids": "26 ids new to the census matrix, all with at least three segments"
   },
   "missing": [
+    "Paging census (INV-VERIFY-202, 8g2) lists 13 new failures, including GET profile/cells/drafts and profile/cells/publications as NO_MODE, the two routes the J124 screen now reads.",
     "RED, lead intake: 6 spec files (us-04-7, us-04-8, fr-012, fr-013, fr-020 x2) fail because their doubles lack admission_lead_policy_ends, read since 41ba859863 (J121, this lineage). They fail on b725b4f307. feature/cloud-b1229-b3-admissions-finish (d19204157a) carries the lead double fix; not edited here.",
-    "RED, from 8g2: wave-m-authority.http and conduct-authority lifecycle, named-approver and recipient specs still fail (8g2 adds a duty lock and checks). Fail on 8g2.",
+    "RED, from 8g2: wave-m-authority.http (dev and 8g2) and the conduct-authority lifecycle, named-approver and recipient specs (8g2; it adds a duty lock and checks) still fail.",
     "RED, repo-contract: BM-147 release-root-selected-ids fails identically on dev (+enrolment.membership.list, +enrolment.prerequisite-policy.read). The other release-authority failures (P2 gap 2, boot-baseline owner show) also fail on a base.",
-    "RED, release-catalogue folder: fr-007, rows15-22, list-paging census and progression-policy entries fail on a base run too.",
-    "RED, census spec: the committed matrix is dev's side of the merge conflict and lacks 52 rows. An update run redirected to a scratch file passes 3/3: 52 rows added, 0 removed, 0 changed. Gaps line: auth.oauth.provider_callback, finance.provider.callback, meta.version_policy.check, public.lead.contact_submit, sync.reconciliation.conflict_read.",
+    "RED, release-catalogue folder: fr-007 and rows15-22 fail on dev and on 8g2; the list-paging census and progression-policy entries fail on 8g2 (not on dev). Release authority: release-root-selected-ids and boot-baseline fail on dev and 8g2; P2 gap 2 on 8g2.",
+    "RED, census spec: the committed matrix is dev's side of the merge conflict and lacks 52 rows, all 8g2's operations, none this piece's: 13 ADMITTED/CONFORMANT (access.duty_rules.school.*, communication.audience.*, communication.quiet_hours.*) and 39 REFUSED/DESIGNED. An update run redirected to a scratch file passes 3/3, 0 removed, 0 changed. Gaps line: auth.oauth.provider_callback, finance.provider.callback, meta.version_policy.check, public.lead.contact_submit, sync.reconciliation.conflict_read.",
     "Persistence contract and check-migration-rls exit 1. Against dev the only new findings are 4 tables from 8g2: profile_cell_drafts, profile_cell_draft_cells, access_duty_platform_rule_drafts, access_duty_platform_rule_draft_pairs (no reviewed control-plane class). Findings identical to 8g2's head for persistence; none on lead-policy or retention tables. The platform_* price findings are dev's.",
     "check-restore-note-dependencies: 28 problems (dev 20, 8g2 26). Two are this branch's: 20261110124341_admission_leads.sql needs 'revert first 20261229213600', 20261110124437_33_security_operations.sql needs 'revert first 20261229213700'. Old migration files were not edited.",
     "Verifier F2 (no PENDING_REGISTRATION or catalogue rows for the lead, retention, policy set-up, legal hold and jurisdiction routes) and F3 (end is a one-person act; comments say otherwise) are LOW and not on the F1 lines.",
-    "No screen was run against a backend or a browser. Grant-only admitting case waits for staff admission on dev."
+    "No screen was run against a backend or a browser. Grant-only admitting case waits for staff admission on dev.",
+    "The screens report's items still stand (no menu entry of their own; an MFA redirect loses typed input). J124 now fails bar points 2 and 6."
   ],
   "join_steps": [
     "Regenerate the production-mode admission census (spec update mode), then vendor-backend-jest-inputs.mjs --write.",
@@ -53,7 +69,16 @@
     "Overlap with feature/cloud-b1229-b3-admissions-finish: it also touches the applicability cells and counts the dropped profile-cell lifecycle controller in the cohort-profiles module spec.",
     "OpenAPI was exported with a scratch copy of check-openapi-freshness.mjs that also excludes auth/role-grants/guardian-routes.census.ts (it imports a jest spec helper and breaks the export build)."
   ],
-  "commits": ["f6595f4d35", "15f8d9f30a", "20770e6116", "673a2df17c", "9724863ffe", "bd429b198e", "a82414b5ec", "53d62e6609"],
+  "commits": [
+    "f6595f4d35",
+    "15f8d9f30a",
+    "20770e6116",
+    "673a2df17c",
+    "9724863ffe",
+    "bd429b198e",
+    "a82414b5ec",
+    "53d62e6609"
+  ],
   "questions": [
     "QUESTION: who is named to draft and publish profile cells, and which platform-standing and step-up source binds PROFILE_CELL_OPERATOR_AUTHORITY? Default taken: both stay refusing.",
     "QUESTION: who records the reviewed control-plane class for the two profile-cell and two duty-rule platform tables? Default taken: no registration.",

@@ -61,37 +61,14 @@ export class MPesaProvider implements PaymentProvider {
     }
   }
 
-  async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    try {
-      const { data: payment } = await backendApi.get<{
-        status: string;
-        amount?: string;
-        paid_at?: string;
-        metadata?: Record<string, unknown>;
-      }>(`/payments/status/${transactionId}`);
-
-      if (!payment) {
-        throw new VerificationError("Payment not found", this.name);
-      }
-
-      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
-        pending: "pending",
-        completed: "success",
-        failed: "failed",
-        cancelled: "cancelled",
-      };
-
-      return {
-        status: statusMap[payment.status] || "pending",
-        transactionId,
-        amount: payment.amount || undefined,
-        paidAt: payment.paid_at || undefined,
-      };
-    } catch (error) {
-      prodConsole.error("M-Pesa status check exception:", error);
-      const message = error instanceof Error ? error.message : "Unknown error";
-      return { status: "failed", transactionId, error: message };
-    }
+  async getStatus(_transactionId: string): Promise<PaymentStatusResponse> {
+    // The adapter reads CheckoutRequestID, but Nest returns checkoutRequestId.
+    // Its fabricated fallback must not be sent to the real scoped status route.
+    throw new VerificationError(
+      "Payment status is not available. The payment outcome is unknown; do not initiate another charge.",
+      this.name,
+      "PAYMENT_STATUS_NOT_AVAILABLE",
+    );
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {

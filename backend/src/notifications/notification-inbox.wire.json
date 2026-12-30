@@ -1,0 +1,43 @@
+{
+  "list": {
+    "success": true,
+    "data": {
+      "data": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "title": "Subject 3",
+          "message": "Body 3",
+          "type": "info",
+          "channels": ["in_app"],
+          "read": false,
+          "createdAt": "2026-01-01T00:00:03.000Z",
+          "data": { "route": "/messages/abc", "type": "message", "id": "abc" }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "title": "Subject 2",
+          "message": "Body 2",
+          "type": "info",
+          "channels": ["in_app"],
+          "read": true,
+          "createdAt": "2026-01-01T00:00:02.000Z",
+          "data": {}
+        }
+      ],
+      "meta": {
+        "total": 3,
+        "limit": 2,
+        "hasMore": true,
+        "nextCursor": "eyJ2ZXJzaW9uIjozLCJpZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsInBvc2l0aW9uIjoiYXQifQ"
+      },
+      "pagination": "LIVE_KEYSET"
+    },
+    "meta": { "timestamp": "2026-01-01T00:00:00.000Z" }
+  },
+  "unreadCount": {
+    "success": true,
+    "data": { "count": 2 },
+    "meta": { "timestamp": "2026-01-01T00:00:00.000Z" }
+  },
+  "markRead": { "success": true, "read": true }
+}

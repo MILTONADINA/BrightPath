@@ -1,95 +1,75 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ComponentProps } from 'react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+const analytics = vi.hoisted(() => ({
+  useMeanScores: vi.fn(() => ({ data: [], isLoading: false })),
+  useAssessmentCoverage: vi.fn(() => ({ data: [], isLoading: false })),
+  useComputeMeanScores: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+}));
+vi.mock('@/hooks/useMeanScores', () => analytics);
+// The real PageHeader, wrapped so the page's use of it can be asserted.
+vi.mock('@/components/shared/PageHeader', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/components/shared/PageHeader')>();
+  return {
+    PageHeader: (props: ComponentProps<typeof real.PageHeader>) => (
+      <div data-testid="pageheader"><real.PageHeader {...props} /></div>
+    ),
+  };
 });
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'hod' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
-
-vi.mock('@/hooks/useMeanScores', () => ({
-  useMeanScores: () => ({ data: [], isLoading: false, error: null }),
-  useAssessmentCoverage: () => ({ data: [], isLoading: false, error: null }),
-  useComputeMeanScores: () => ({ mutate: vi.fn(), isPending: false }),
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ title, description }: any) => <div data-testid="pageheader"><h1>{title}</h1><p>{description}</p></div>,
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input data-testid="input" {...props} />,
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
-}));
 
 import MeanScoresDashboard from '@/pages/hod/MeanScoresDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const mount = () => render(<MemoryRouter><MeanScoresDashboard /></MemoryRouter>);
 
 describe('MeanScoresDashboard', () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it('renders page header', () => {
-    const { getByTestId } = wrap(<MeanScoresDashboard />);
-    expect(getByTestId('pageheader')).toBeTruthy();
+    mount();
+    expect(screen.getByTestId('pageheader')).toBeTruthy();
   });
 
-  it('renders parameter inputs', () => {
-    const { getAllByTestId } = wrap(<MeanScoresDashboard />);
-    expect(getAllByTestId('input').length).toBeGreaterThanOrEqual(2);
+  it('renders the real page heading', () => {
+    mount();
+    expect(screen.getByRole('heading', { name: 'Mean Scores Dashboard', level: 1 })).toBeInTheDocument();
   });
 
-  it('renders metric summary cards', () => {
-    const { getAllByTestId } = wrap(<MeanScoresDashboard />);
-    expect(getAllByTestId('card').length).toBeGreaterThan(0);
+  it('removes unusable parameter inputs rather than asking for arbitrary resource IDs', () => {
+    mount();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('renders Recompute button', () => {
-    const { getAllByTestId } = wrap(<MeanScoresDashboard />);
-    expect(getAllByTestId('button').length).toBeGreaterThan(0);
+  // PG-90-2: no promise of a later release and no disabled form.
+  it('says mean scores are not available and offers no input or action', () => {
+    mount();
+    expect(screen.getByRole('alert')).toHaveTextContent('Mean scores are not available');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
-  // R85 dead-UI guard: the mean-scores backend is not built, so the page is
-  // gated behind a Coming-soon alert with the Recompute action disabled — it
-  // must never POST /grades/mean-scores/compute (404).
-  it('shows the Coming-soon guard and disables Recompute', () => {
-    const { getByText, getByRole } = wrap(<MeanScoresDashboard />);
-    expect(getByText('Coming soon')).toBeTruthy();
-    expect(
-      getByRole('button', { name: /Recompute/i }).hasAttribute('disabled'),
-    ).toBe(true);
+  it('replaces fabricated metric summary cards with an explicit unavailable answer', () => {
+    mount();
+    expect(screen.getByRole('alert')).toHaveTextContent('Not available');
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('Avg Mean')).not.toBeInTheDocument();
+    expect(screen.queryByText('No mean scores')).not.toBeInTheDocument();
+  });
+
+  it('replaces the unavailable Recompute action with a way back to the department dashboard', () => {
+    mount();
+    expect(screen.queryByRole('button', { name: /Recompute/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to department dashboard' })).toHaveAttribute('href', '/hod/dashboard');
+  });
+
+  it('does not instantiate unavailable read or mutation hooks', () => {
+    mount();
+    expect(screen.getByRole('alert')).toHaveTextContent('No scores or coverage have been loaded.');
+    expect(analytics.useMeanScores).not.toHaveBeenCalled();
+    expect(analytics.useAssessmentCoverage).not.toHaveBeenCalled();
+    expect(analytics.useComputeMeanScores).not.toHaveBeenCalled();
   });
 });

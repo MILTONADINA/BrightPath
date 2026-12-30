@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   fetchDepartment: vi.fn(),
@@ -22,10 +23,14 @@ import { DepartmentAnalytics } from '@/components/department-head/DepartmentAnal
 
 const wrap = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><DepartmentAnalytics /></QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter><DepartmentAnalytics /></MemoryRouter>
+    </QueryClientProvider>,
+  );
 };
 
-const metric = (label: string) => screen.getAllByText(label)[0].parentElement?.parentElement?.textContent;
+const expectNoMetric = (label: string) => expect(screen.queryByText(label)).not.toBeInTheDocument();
 
 describe('DepartmentAnalytics', () => {
   beforeEach(() => {
@@ -35,15 +40,17 @@ describe('DepartmentAnalytics', () => {
     h.fetchCourses.mockReset();
   });
 
-  it('says "No department assigned" and requests no department data when the HOD has no department', async () => {
+  it('says no department is assigned from the real read, without requesting coverage or courses', async () => {
     h.fetchDepartment.mockResolvedValue(null);
     wrap();
-    expect(await screen.findByText('No department assigned')).toBeInTheDocument();
+    expect(await screen.findByText('No department assigned.')).toBeInTheDocument();
+    expect(h.fetchDepartment).toHaveBeenCalledTimes(1);
     expect(h.fetchMeans).not.toHaveBeenCalled();
+    expect(h.fetchCoverage).not.toHaveBeenCalled();
     expect(h.fetchCourses).not.toHaveBeenCalled();
   });
 
-  it('loads scores, coverage and courses for the HOD department and summarises them', async () => {
+  it('shows real coverage and course count but no mean score, even when a mean producer would answer', async () => {
     h.fetchDepartment.mockResolvedValue({ id: 'dept-9', name: 'Sciences' });
     h.fetchMeans.mockResolvedValue([
       { subject_code: 'BIO', mean_value: '62.5', term_name: 'Term 1' },
@@ -55,15 +62,17 @@ describe('DepartmentAnalytics', () => {
     ]);
     h.fetchCourses.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }]);
     wrap();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Sciences Department' })).toBeInTheDocument();
-    expect(await screen.findByText('55.0%')).toBeInTheDocument();
-    expect(metric('Department Mean')).toBe('Department Mean55.0%Good');
-    expect(await screen.findByText('63%')).toBeInTheDocument();
-    expect(metric('Assessment Coverage')).toBe('Assessment Coverage63%Behind Schedule');
-    expect(metric('Courses')).toBe('Courses3In department');
-    expect(metric('Subjects Tracked')).toBe('Subjects Tracked2With performance data');
-    expect(h.fetchMeans).toHaveBeenCalledWith('dept-9');
+    expect(await screen.findByRole('heading', { name: 'Sciences Department' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Assessment coverage by subject' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Courses' })).toHaveTextContent('3'));
     expect(h.fetchCoverage).toHaveBeenCalledWith('dept-9');
     expect(h.fetchCourses).toHaveBeenCalledWith('dept-9');
+    expect(screen.queryByText('55.0%')).not.toBeInTheDocument();
+    expectNoMetric('Department Mean');
+    expect(screen.queryByText('63%')).not.toBeInTheDocument();
+    expectNoMetric('Subjects Tracked');
+    expect(h.fetchMeans).not.toHaveBeenCalled();
+    expect(screen.getByRole('region', { name: 'Mean score' })).toHaveTextContent('Not available');
+    expect(screen.getByRole('region', { name: 'Mean score' })).toHaveTextContent('not a measured zero or an empty cohort');
   });
 });

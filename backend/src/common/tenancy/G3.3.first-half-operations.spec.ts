@@ -144,6 +144,7 @@ import {
   proveSelfPasswordStatus,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
 import {
@@ -181,6 +182,7 @@ const PROVERS = {
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
+  NOTIFICATION_INBOX: proveNotificationInbox,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
@@ -327,6 +329,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'attendance.policy.list',
     'attendance.policy.current',
     'attendance.commit.read',
+    // School-scoped read behind the capability guard (feature 31 FR-039).
+    // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+    // supervisor ruling 2026-12-23, owner confirms before main.
+    'attendance.class.markable_list',
     'attendance.session.list',
     'attendance.session.read',
     'attendance.session.roster',
@@ -347,6 +353,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   LOCALE: [
     'academic.level_structure.in_force',
     'academic.subject.in_force',
+    'academic.level_structure.list',
+    'academic.level_structure.read',
+    'academic.subject.list',
+    'academic.subject.read',
+    'academic.locale_policy.read',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',
@@ -432,6 +443,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
+  NOTIFICATION_INBOX: [
+    'notification.inbox.list',
+    'notification.inbox.unread-count',
+    'notification.inbox.mark-read',
+  ],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],

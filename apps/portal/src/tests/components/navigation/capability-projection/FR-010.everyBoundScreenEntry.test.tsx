@@ -50,6 +50,7 @@ import { __resetProjectionStoreForTests } from '@/components/navigation/capabili
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 
+import { ROUTE_DECLARATIONS } from '@/components/navigation/capability-projection/teacherEntries';
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
 /** Bound screens that deliberately have no menu entry of their own. */
@@ -123,7 +124,13 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
   });
 
   it('keeps every entry in a production build', () => {
-    const admitted = emittable(SCREENS.map(({ id }) => id));
+    // An address may demand its opener's requirement besides the screen's own (the route gate), so
+    // the holder has both. Computed from the declarations. Ledger BM-207; supervisor ruling
+    // 2026-12-23, owner confirms before main.
+    const openers = Object.values(ROUTE_DECLARATIONS)
+      .flatMap(({ opens, operations }) => opens.map((name) => operations[name]))
+      .filter((requirement): requirement is string => typeof requirement === 'string');
+    const admitted = emittable([...new Set([...SCREENS.map(({ id }) => id), ...openers])]);
     const { items } = filterNavigation(
       buildNavigationItems(() => true, 'production'),
       { status: 'ready', admitted, fetchedAtMs: Date.now() },

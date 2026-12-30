@@ -18,12 +18,12 @@ import 'payment_routes.dart';
 import 'tvet_placement_routes.dart';
 import 'asset_routes.dart';
 import '../../features/sync_repair/sync_routes.dart';
-import '../../features/clinic/screens/clinic_visits_screen.dart';
-import '../../features/clinic/screens/clinic_visit_form_screen.dart';
+import 'clinic_routes.dart';
 import '../../features/security/screens/round_form_screen.dart';
 import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'transport_routes.dart';
+import '../../features/notifications/notification_routes.dart';
 import '../../features/offline_attention/offline_attention_routes.dart';
 import '../../features/security/security_routes.dart';
 import 'auth_compliance_routes.dart';
@@ -65,8 +65,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (auth != null || state.matchedLocation == '/login') return auth;
       // Only the capability projection admits a gated route or deep link.
       final cap = readCapabilitySnapshot(ref);
-      return capabilityRedirect(state.uri, cap.projection, cap.context,
-          rules: ref.read(nativeCapabilityRulesProvider),
+      return capabilityRedirect(
+        state.uri,
+        cap.projection,
+        cap.context,
+        rules: ref.read(nativeCapabilityRulesProvider),
       );
     },
     // FR-003 / US-28.2: an unknown deep link renders the same typed
@@ -152,15 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...offlineRoutes,
           ...assetRoutes,
           ...syncRoutes, // f57: sync status, conflicts, repair, preload
-          // Nurse clinic (offline-capable logging via the sync queue)
-          GoRoute(
-            path: '/clinic/visits',
-            builder: (context, _) => const ClinicVisitsScreen(),
-          ),
-          GoRoute(
-            path: '/clinic/visit/new',
-            builder: (context, _) => const ClinicVisitFormScreen(),
-          ),
+          ...clinicRoutes,
           // Campus security (rounds offline-capable; incidents online)
           GoRoute(
             path: '/security/round/new',
@@ -175,6 +170,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, _) => const SecurityLogScreen(),
           ),
           ...transportRoutes,
+          ...notificationRoutes, // f09 NI-10: inbox
           // Feature 25: "Needs attention", side states and their support route
           ...offlineAttentionRoutes,
           // Feature 33: assigned rounds, observations, visitor entry

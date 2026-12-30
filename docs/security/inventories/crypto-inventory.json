@@ -8495,22 +8495,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/components/communication/useMessageSend.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            126
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/components/corrections/correctionClient.ts",
       "surface": "portal",
       "uses": [
@@ -9403,7 +9387,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            28
+            27
           ]
         }
       ],
@@ -12265,6 +12249,22 @@
           "count": 1,
           "lines": [
             10
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "uuid-v4",
+          "algorithm": "UUIDV4",
+          "count": 1,
+          "lines": [
+            65
           ]
         }
       ],

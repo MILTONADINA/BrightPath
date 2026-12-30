@@ -113,6 +113,20 @@ export function withSchoolAndVariant(
   });
 }
 
+/** The provisional neutral variant (feature 24 VR-1), for a `school` leaf. */
+export const neutralVariantRow = (over: Record<string, unknown> = {}) => ({
+  id: VARIANT,
+  kind: 'curriculum',
+  code: 'SCHOOL-DEFINED',
+  name: 'School-defined structure',
+  version: '1',
+  institution_types: ['school'],
+  status: 'admitted',
+  admitted_by_decision:
+    'CTO provisional decision 2026-12-23, ledger BM-092, owner confirms before main',
+  ...over,
+});
+
 export const structureRow = (over: Record<string, unknown> = {}) => ({
   id: STRUCTURE,
   tenant_id: TENANT,

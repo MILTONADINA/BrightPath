@@ -69,24 +69,13 @@ export class MTNMoMoProvider implements PaymentProvider {
     return { success: true };
   }
 
-  async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    try {
-      const { data: payment } = await backendApi.get<{
-        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
-      }>(`/payments/status/${transactionId}`);
-
-      if (!payment) throw new VerificationError("Payment not found", this.name);
-
-      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
-        pending: "pending", completed: "success", failed: "failed", cancelled: "cancelled",
-      };
-
-      return { status: statusMap[payment.status] || "pending", transactionId, amount: payment.amount || undefined, paidAt: payment.paid_at || undefined };
-    } catch (error) {
-      prodConsole.error("MTN MoMo status check exception:", error);
-      const message = error instanceof Error ? error.message : "Unknown error";
-      return { status: "failed", transactionId, error: message };
-    }
+  async getStatus(_transactionId: string): Promise<PaymentStatusResponse> {
+    // referenceId from this legacy adapter is not the backend transaction_id.
+    throw new VerificationError(
+      "Payment status is not available. The payment outcome is unknown; do not initiate another charge.",
+      this.name,
+      "PAYMENT_STATUS_NOT_AVAILABLE",
+    );
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {

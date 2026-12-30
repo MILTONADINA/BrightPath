@@ -875,6 +875,84 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// Literal copy of fragments/notification-inbox.entries.ts (the build check
+// refuses a runtime import here); its spec holds the two equal.
+/** Feature 09 inbox. Listing is not admission: nothing below is enabled. */
+const NOTIFICATION_INBOX_ACCEPTANCE: readonly string[] = [
+  'BP-COMMS-READ-ACK-AC-001',
+  'BP-BLUEPRINT-0060-R01-AC-001',
+  'BP-BLUEPRINT-0287-R02-AC-001',
+  'BP-BLUEPRINT-0478-R05-AC-001',
+];
+
+function notificationInboxEntry(
+  id: string,
+  binding: string,
+  effect: 'NONE' | 'ZERO_OR_ONE',
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  const writes = effect !== 'NONE';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-COMMS-READ-ACK-001',
+    acceptance_ids: NOTIFICATION_INBOX_ACCEPTANCE,
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_COMMUNICATION_RECORD',
+    effect_class: effect,
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'recipient-predicate',
+      'tenant-predicate',
+      writes ? 'intent-idempotency' : 'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the mark: a row already read stays read'
+      : 'stateless read; no effect to replay',
+    purpose,
+    resource_scope:
+      'only rows whose recipient is the session subject inside the session tenant; no school predicate and no client-supplied scope',
+    duty_separation: 'own rows only; no other person is read or changed',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  notificationInboxEntry(
+    'notification.inbox.list',
+    'GET /api/v1/notifications',
+    'NONE',
+    'list the caller own in-app notifications',
+    'a keyset page of at most 100 items without tenant id, recipient id or stored metadata',
+  ),
+  notificationInboxEntry(
+    'notification.inbox.unread-count',
+    'GET /api/v1/notifications/unread-count',
+    'NONE',
+    'count the caller own unread notifications',
+    'one integer',
+  ),
+  notificationInboxEntry(
+    'notification.inbox.mark-read',
+    'POST /api/v1/notifications/:id/read',
+    'ZERO_OR_ONE',
+    'record that the caller has read one of their own notifications',
+    'success and whether the row is now read',
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -4078,6 +4156,196 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.subject.in_force',
   },
+  // Rows 16 and 17 lists and by-id reads (feature 24 LG-6, PROVISIONAL): the
+  // forms that write a version need them. Read only, tenant and school bound.
+  {
+    catalogue_operation_id: 'academic.level_structure.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/level-structures',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "list the school's level structure versions",
+    resource_scope:
+      'the level structure versions of one leaf school inside the caller tenant, keyset and at most 100 per page',
+    duty_separation:
+      'read-only; the write operations change what this read returns and this read changes nothing',
+    projection:
+      'level structure version views (id, version, effective dates, levels) and the cursor',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.list',
+  },
+  {
+    catalogue_operation_id: 'academic.level_structure.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/level-structures/:id',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'read one level structure version with its levels',
+    resource_scope:
+      'one level structure version of one leaf school inside the caller tenant',
+    duty_separation:
+      'read-only; the write operations change what this read returns and this read changes nothing',
+    projection:
+      'one level structure version view (id, version, effective dates, levels) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.read',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/subject-versions',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "list the school's subject versions",
+    resource_scope:
+      'the subject versions of one leaf school inside the caller tenant, keyset and at most 100 per page',
+    duty_separation:
+      'read-only; the write operations change what this read returns and this read changes nothing',
+    projection: 'subject version views and the cursor',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.list',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/subject-versions/:id',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'read one subject version',
+    resource_scope:
+      'one subject version of one leaf school inside the caller tenant',
+    duty_separation:
+      'read-only; the write operations change what this read returns and this read changes nothing',
+    projection: 'one subject version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.read',
+  },
+  {
+    catalogue_operation_id: 'academic.locale_policy.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/settings/locale-policy',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "read the school's locale settings view",
+    resource_scope:
+      'the institution type, jurisdiction and curriculum variants that apply to one leaf school inside the caller tenant',
+    duty_separation:
+      'read-only; the write operations change what this read returns and this read changes nothing',
+    projection:
+      'the locale settings view (variants bounded and marked when truncated)',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.locale_policy.read',
+  },
   // PRODUCT_SPEC §7.2.1 / feature 22 O-22-5, CTO 2026-12-15:
   // mapping grants no profile authority; PROFILE-R2 remains an owner decision.
   {
@@ -5302,6 +5570,46 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'commit id and a cursor page of mark versions only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:attendance.commit.read',
+  },
+  {
+    catalogue_operation_id: 'attendance.class.markable_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/markable-classes',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-COMMIT-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-COMMIT-AC-001',
+      'BP-BLUEPRINT-0054-R01-AC-001',
+      'BP-BLUEPRINT-0316-R03-AC-001',
+      'BP-BLUEPRINT-0366-R03-AC-001',
+      'BP-BLUEPRINT-0473-R04-AC-001',
+      'BP-BLUEPRINT-0518-R05-AC-001',
+      'BP-BLUEPRINT-0524-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the classes the caller may mark, before a session is opened',
+    resource_scope:
+      'classes of the current year inside the caller tenant, in the schools of the caller marking grants, narrowed to assigned classes for a teacher grant',
+    duty_separation: 'read-only; marking is a separate operation',
+    projection: 'class ids and a cursor only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.class.markable_list',
   },
   {
     catalogue_operation_id: 'attendance.session.list',
@@ -6926,6 +7234,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
+  ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
 ];
 
 /**

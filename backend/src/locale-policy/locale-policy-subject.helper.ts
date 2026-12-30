@@ -162,5 +162,9 @@ export async function listSubjects(
     take: take + 1,
   });
   const page = toPage(rows, take);
-  return { data: page.data.map(toSubjectDto), meta: page.meta };
+  return {
+    pagination: 'LIVE_KEYSET',
+    data: page.data.map(toSubjectDto),
+    meta: page.meta,
+  };
 }

@@ -128,8 +128,6 @@ GET /api/v1/academic/enrollment/history/class/:classId
 GET /api/v1/academic/enrollment/history/student/:studentId
 GET /api/v1/academic/grade-levels
 GET /api/v1/academic/grade-levels/:id
-GET /api/v1/academic/level-structures
-GET /api/v1/academic/level-structures/:id
 GET /api/v1/academic/materials
 GET /api/v1/academic/materials/by-courses
 GET /api/v1/academic/program-enrollments
@@ -140,8 +138,6 @@ GET /api/v1/academic/programs/enrollment-counts
 GET /api/v1/academic/research-projects
 GET /api/v1/academic/resources
 GET /api/v1/academic/resources/:resourceKey/versions
-GET /api/v1/academic/subject-versions
-GET /api/v1/academic/subject-versions/:id
 GET /api/v1/academic/subjects
 GET /api/v1/academic/subjects/:id
 GET /api/v1/academic/subjects/enrollments/student/:studentId
@@ -323,7 +319,6 @@ GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
 GET /api/v1/attendance/exports/:id
-GET /api/v1/attendance/markable-classes
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records
@@ -928,12 +923,10 @@ GET /api/v1/messages/conversations/unread-count
 GET /api/v1/messages/opt-ins/:userId
 GET /api/v1/messages/search
 GET /api/v1/messages/unread-count
-GET /api/v1/notifications
 GET /api/v1/notifications/preferences
 GET /api/v1/notifications/sent
 GET /api/v1/notifications/system
 GET /api/v1/notifications/templates
-GET /api/v1/notifications/unread-count
 GET /api/v1/offline/boundaries/:surface
 GET /api/v1/offline/preload
 GET /api/v1/offline/preload/datasets/:datasetId
@@ -1197,7 +1190,6 @@ GET /api/v1/settings/integrations/email
 GET /api/v1/settings/integrations/sms
 GET /api/v1/settings/integrations/sso
 GET /api/v1/settings/integrations/whatsapp
-GET /api/v1/settings/locale-policy
 GET /api/v1/settings/role-descriptions
 GET /api/v1/settings/security-logs
 GET /api/v1/settings/system/:key
@@ -2462,7 +2454,6 @@ POST /api/v1/messages/direct
 POST /api/v1/messages/group
 POST /api/v1/messages/opt-ins/:userId
 POST /api/v1/notifications
-POST /api/v1/notifications/:id/read
 POST /api/v1/notifications/bulk
 POST /api/v1/notifications/device-token
 POST /api/v1/notifications/grade-release

@@ -18560,7 +18560,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Unread count",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -18577,11 +18577,7 @@
                       ]
                     },
                     "data": {
-                      "properties": {
-                        "count": {
-                          "type": "number"
-                        }
-                      }
+                      "$ref": "#/components/schemas/NotificationUnreadCountDto"
                     },
                     "message": {
                       "type": "string"
@@ -18636,7 +18632,7 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Cursor for forward pagination",
             "schema": {
               "maxLength": 2048,
               "type": "string"
@@ -18650,17 +18646,6 @@
             "schema": {
               "maxLength": 2048,
               "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
             }
           },
           {
@@ -18687,7 +18672,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Notification list"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NotificationInboxPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -18763,7 +18777,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Notification marked as read"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationReadReceiptDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -54674,21 +54695,6 @@
         "operationId": "AttendanceMarkableClassesController_findMarkableClasses",
         "parameters": [
           {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "default": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -54707,9 +54713,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "format": "uuid",
+              "maxLength": 220,
               "type": "string"
             }
           }
@@ -54720,7 +54726,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarkableAttendanceClassesResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MarkableAttendanceClassesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -229702,6 +229730,152 @@
           "token"
         ]
       },
+      "NotificationUnreadCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "NotificationRouteDto": {
+        "type": "object",
+        "properties": {
+          "route": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "In-app path"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "NotificationInboxItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Severity or content type"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "$ref": "#/components/schemas/NotificationRouteDto"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "message",
+          "type",
+          "channels",
+          "read",
+          "createdAt",
+          "data"
+        ]
+      },
+      "NotificationInboxMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "NotificationInboxPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationInboxItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/NotificationInboxMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "NotificationReadReceiptDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "The request was handled"
+          },
+          "read": {
+            "type": "boolean",
+            "description": "True only when the caller's own notification is now read"
+          }
+        },
+        "required": [
+          "success",
+          "read"
+        ]
+      },
       "UpdateNotificationPreferencesDto": {
         "type": "object",
         "properties": {
@@ -250309,10 +250483,6 @@
       "MarkableAttendanceClassesMetaDto": {
         "type": "object",
         "properties": {
-          "page": {
-            "type": "number",
-            "minimum": 1
-          },
           "limit": {
             "type": "number",
             "minimum": 1,
@@ -250324,11 +250494,10 @@
           "nextCursor": {
             "type": "string",
             "nullable": true,
-            "description": "Cursor of the next page; null when no more pages exist."
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           }
         },
         "required": [
-          "page",
           "limit",
           "hasMore",
           "nextCursor"
@@ -250337,11 +250506,20 @@
       "MarkableAttendanceClassesResponseDto": {
         "type": "object",
         "properties": {
-          "success": {
-            "type": "boolean",
-            "example": true
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MarkableAttendanceClassDto"
@@ -250352,7 +250530,8 @@
           }
         },
         "required": [
-          "success",
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]
@@ -332796,6 +332975,13 @@
       "LocalePolicyLevelStructurePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -332807,6 +332993,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -333064,6 +333251,13 @@
       "LocalePolicySubjectPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -333075,6 +333269,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]

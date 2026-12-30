@@ -169,17 +169,13 @@ export async function withdrawStudentFromSubject(
  * Validate option group selections for a student
  */
 export async function validateOptionGroupSelections(
-  studentId: string,
-  groupId: string
+  _studentId: string,
+  _groupId: string
 ): Promise<{
   valid: boolean;
   errors?: Array<{ field: string; message: string }>;
 }> {
-  const { data } = await backendApi.post<{ valid: boolean; errors?: Array<{ field: string; message: string }> }>(
-    `/students/${studentId}/validate-option-group`,
-    { groupId }
-  );
-  return data || { valid: false };
+  throw new Error('Learner option-group validation is not available. The learner selection rule and authority have not been specified.');
 }
 
 /**

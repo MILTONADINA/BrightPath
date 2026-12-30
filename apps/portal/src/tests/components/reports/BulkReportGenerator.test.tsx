@@ -1,19 +1,20 @@
+/**
+ * Feature 52 FR-020: the bulk generator offers no export. It reads no selector,
+ * shows no form and calls no generation.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-interface Row { id: string; name: string }
-interface QueryState { data: Row[] | undefined; isLoading: boolean; isSuccess: boolean; error: Error | null; refetch: () => void }
-
 const state = vi.hoisted(() => ({
-  classes: undefined as unknown,
-  terms: undefined as unknown,
+  useClassSections: vi.fn(),
+  useTerms: vi.fn(),
   generate: vi.fn(),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  useClassSections: () => state.classes,
-  useTerms: () => state.terms,
+  useClassSections: state.useClassSections,
+  useTerms: state.useTerms,
 }));
 
 vi.mock('@/hooks/usePDFGeneration', () => ({
@@ -28,58 +29,33 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { BulkReportGenerator } from '@/components/reports/BulkReportGenerator';
 
-const q = (over: Partial<QueryState>): QueryState => ({
-  data: undefined, isLoading: false, isSuccess: false, error: null, refetch: vi.fn(), ...over,
-});
-
 describe('BulkReportGenerator', () => {
-  beforeEach(() => {
-    state.generate.mockReset();
-    state.generate.mockResolvedValue(undefined);
-    state.classes = q({ data: [{ id: 'c1', name: 'Grade 4 East' }], isSuccess: true });
-    state.terms = q({ data: [{ id: 't1', name: 'Term 1' }], isSuccess: true });
-  });
+  beforeEach(() => vi.clearAllMocks());
 
-  it('shows the selector loading status while classes or terms load', () => {
-    state.classes = q({ isLoading: true });
-    render(<BulkReportGenerator />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading bulk report selectors…');
-  });
-
-  it('shows the class-section outage and keeps generation disabled when classes fail', () => {
-    state.classes = q({ error: new Error('down') });
-    render(<BulkReportGenerator />);
-    expect(screen.getByText('Class sections unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Classes could not be loaded for bulk reports.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Generate All Report Cards/ })).toBeDisabled();
-  });
-
-  it('shows the verified-empty message when no class sections exist', () => {
-    state.classes = q({ data: [], isSuccess: true });
-    render(<BulkReportGenerator />);
-    expect(screen.getByRole('status')).toHaveTextContent('No class sections are available for bulk reports.');
-  });
-
-  it('keeps generation disabled until both a class and a term are chosen', () => {
+  it('says bulk report card export is not available', () => {
     render(<BulkReportGenerator />);
     expect(screen.getByText('Bulk Report Card Generator')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Generate All Report Cards/ })).toBeDisabled();
-    expect(state.generate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Bulk report card export is not available here.');
   });
 
-  it('generates for the chosen class and term with the selected sections', async () => {
+  it('reads no class or term selector, so shows no loading or outage state', () => {
     render(<BulkReportGenerator />);
-    const [classSelect, termSelect] = screen.getAllByRole('combobox');
-    fireEvent.mouseDown(classSelect);
-    fireEvent.click(await screen.findByRole('option', { name: 'Grade 4 East' }));
-    fireEvent.mouseDown(termSelect);
-    fireEvent.click(await screen.findByRole('option', { name: 'Term 1' }));
-    fireEvent.click(screen.getByLabelText('Attendance Records'));
-    const button = screen.getByRole('button', { name: /Generate All Report Cards/ });
-    await waitFor(() => expect(button).toBeEnabled());
-    fireEvent.click(button);
-    await waitFor(() =>
-      expect(state.generate).toHaveBeenCalledWith('c1', 't1', { grades: true, attendance: false, comments: true }),
-    );
+    expect(state.useClassSections).not.toHaveBeenCalled();
+    expect(state.useTerms).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Class sections unavailable')).toBeNull();
+  });
+
+  it('claims no verified-empty class list', () => {
+    render(<BulkReportGenerator />);
+    expect(screen.queryByText('No class sections are available for bulk reports.')).toBeNull();
+  });
+
+  it('offers no class, term or section choice and no generate action', () => {
+    render(<BulkReportGenerator />);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Generate All Report Cards/ })).toBeNull();
+    expect(state.generate).not.toHaveBeenCalled();
   });
 });

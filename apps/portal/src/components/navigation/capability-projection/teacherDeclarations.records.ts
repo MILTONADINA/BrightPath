@@ -1,0 +1,90 @@
+/** P1-56: The shared communication and learner screens.
+ * Each name is an operation the screen can call, with the requirement the release
+ * catalogue gives it (null: uncatalogued); opens lists the ones the screen cannot
+ * show anything without. Checked against source and catalogue by
+ * src/tests/portal-navigation/teacherEntries.declarations.test.ts and
+ * src/tests/wave-e/opening-operations.test.ts.
+ */
+import type { EntryDeclarations } from './teacherEntries.types';
+
+export const RECORDS_DECLARATIONS: EntryDeclarations = {
+  '/communication': {
+    screen: 'pages/Communication.tsx',
+    opens: [
+      'CommunicationsPagesController_findPage',
+    ],
+    operations: {
+      AuthController_checkPermission: null,
+      BillingPlansController_getPlanTier: null,
+      ClassesController_findAll: null,
+      CommunicationApprovalsController_list: null,
+      CommunicationApprovalsController_review: null,
+      CommunicationSettingsController_getInstitutionLevel: null,
+      CommunicationSettingsController_getSettings: null,
+      CommunicationSettingsController_listPermissions: null,
+      CommunicationSettingsController_saveSettings: null,
+      CommunicationSettingsController_upsertPermission: null,
+      CommunicationsController_attach: null,
+      CommunicationsController_createDraft: null,
+      CommunicationsController_remove: null,
+      CommunicationsController_send: null,
+      CommunicationsPagesController_findPage: null,
+      DepartmentsController_findAll: null,
+      EntitlementsController_getEntitlementsForTenant: null,
+      EntitlementsQuotaController_logDenial: null,
+      EntitlementsSubscriptionController_getActivePlans: null,
+      EntitlementsSubscriptionController_getPlanFeatures: null,
+      EntitlementsSubscriptionController_getTenantSubscription: null,
+      FinanceMessageTemplatesController_create: null,
+      FinanceMessageTemplatesController_list: null,
+      FinanceMessageTemplatesController_remove: null,
+      FinanceMessageTemplatesController_update: null,
+      HodController_capabilities: null,
+      OrganizationBillingController_upgradePlan: null,
+      SecurityEventsController_logEvent: null,
+      'UNPUBLISHED GET /communications/recipients/parents': null,
+      'UNPUBLISHED GET /communications/recipients/staff': null,
+      'UNPUBLISHED GET /communications/recipients/students': null,
+      UxJourneysCapabilitiesController_project: null,
+    },
+  },
+  '/students': {
+    screen: 'pages/Students.tsx',
+    opens: [
+      'StudentsController_findAll',
+      'StudentsController_getStats',
+    ],
+    operations: {
+      AcademicController_findAllYears: null,
+      AuthController_checkPermission: null,
+      BillingPlansController_getPlanTier: null,
+      ClassesController_findAll: null,
+      ClassesController_findOne: null,
+      EnrollmentsClassQueriesController_getActiveCount: null,
+      EnrollmentsController_checkExisting: null,
+      EnrollmentsMutationsController_create: null,
+      EntitlementsController_getEntitlementsForTenant: null,
+      EntitlementsQuotaController_logDenial: null,
+      EntitlementsSubscriptionController_getActivePlans: null,
+      EntitlementsSubscriptionController_getPlanFeatures: null,
+      EntitlementsSubscriptionController_getTenantSubscription: null,
+      FeatureFlagsController_getAllFlags: null,
+      FeatureFlagsController_updateFlag: null,
+      HodController_capabilities: null,
+      OrganizationBillingController_upgradePlan: null,
+      OrganizationDetailController_getDetailedConfig: null,
+      SecurityEventsController_logEvent: null,
+      StudentsController_create: null,
+      StudentsController_findAll: null,
+      StudentsController_getStats: null,
+      StudentsController_updateStatus: null,
+      'UNPUBLISHED GET /export/grades/csv?{*}': null,
+      'UNPUBLISHED GET /export/grades/excel?{*}': null,
+      'UNPUBLISHED GET /export/grades/pdf?{*}': null,
+      'UNPUBLISHED GET /export/students/csv?tenantId={*}': null,
+      'UNPUBLISHED GET /export/students/excel?tenantId={*}': null,
+      'UNPUBLISHED GET /export/students/pdf?tenantId={*}': null,
+      UxJourneysCapabilitiesController_project: null,
+    },
+  },
+};

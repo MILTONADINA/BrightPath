@@ -4,7 +4,7 @@
  * Extends PaymentProvider.test.ts with tests for previously uncovered branches:
  * - AirtelMoneyProvider (all methods)
  * - All webhook verification branches across providers
- * - All getStatus branches (null, error, status mapping)
+ * - Unavailable getStatus (no invented status mapping, null, or outage result)
  * - PaymentManager.getStatus and verifyWebhook
  * - no bank/card provider export (FR-028 R6)
  */
@@ -20,6 +20,17 @@ import * as providerModule from '@/lib/payments/PaymentProvider';
 
 const mockPost = vi.fn();
 const mockGet = vi.fn();
+
+async function expectStatusUnavailable(result: Promise<unknown>, provider: string) {
+  await expect(result).rejects.toMatchObject({
+    name: 'VerificationError',
+    provider,
+    code: 'PAYMENT_STATUS_NOT_AVAILABLE',
+    message: 'Payment status is not available. The payment outcome is unknown; do not initiate another charge.',
+  });
+  expect(mockGet).not.toHaveBeenCalled();
+  expect(mockPost).not.toHaveBeenCalled();
+}
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
@@ -71,48 +82,39 @@ describe('Payment Providers - Additional Coverage', () => {
     });
 
     describe('getStatus - all branches', () => {
-      it('should return pending status', async () => {
+      it('does not manufacture pending from an unbound identity', async () => {
         mockGet.mockResolvedValue({ data: { status: 'pending' } });
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('pending');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
 
-      it('should return failed status', async () => {
+      it('does not manufacture failure from an unbound identity', async () => {
         mockGet.mockResolvedValue({ data: { status: 'failed' } });
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('failed');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
 
-      it('should return cancelled status', async () => {
+      it('does not manufacture cancellation from an unbound identity', async () => {
         mockGet.mockResolvedValue({ data: { status: 'cancelled' } });
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('cancelled');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
 
-      it('should return pending for unknown status', async () => {
+      it('does not recast unknown processing as pending', async () => {
         mockGet.mockResolvedValue({ data: { status: 'processing' } });
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('pending');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
 
-      it('should handle null payment (VerificationError)', async () => {
+      it('refuses without converting a missing payment to failure', async () => {
         mockGet.mockResolvedValue({ data: null });
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('failed');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
 
-      it('should handle network error with Error instance', async () => {
+      it('refuses without converting a network Error to payment failure', async () => {
         mockGet.mockRejectedValue(new Error('Timeout'));
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('failed');
-        expect(result.error).toBe('Timeout');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
 
-      it('should handle non-Error exception', async () => {
+      it('refuses without converting a non-Error outage to payment failure', async () => {
         mockGet.mockRejectedValue('string error');
-        const result = await provider.getStatus('txn-1');
-        expect(result.status).toBe('failed');
-        expect(result.error).toBe('Unknown error');
+        await expectStatusUnavailable(provider.getStatus('txn-1'), 'mpesa');
       });
     });
 
@@ -263,29 +265,24 @@ describe('Payment Providers - Additional Coverage', () => {
     });
 
     describe('getStatus', () => {
-      it('should return success for completed', async () => {
+      it('does not claim completion from an unbound Airtel identity', async () => {
         mockGet.mockResolvedValue({ data: { status: 'completed' } });
-        const result = await provider.getStatus('txn-3');
-        expect(result.status).toBe('success');
+        await expectStatusUnavailable(provider.getStatus('txn-3'), 'airtel_money');
       });
 
-      it('should handle null payment', async () => {
+      it('does not turn a missing Airtel payment into failure', async () => {
         mockGet.mockResolvedValue({ data: null });
-        const result = await provider.getStatus('txn-3');
-        expect(result.status).toBe('failed');
+        await expectStatusUnavailable(provider.getStatus('txn-3'), 'airtel_money');
       });
 
-      it('should handle Error exception', async () => {
+      it('does not turn an Airtel network Error into payment failure', async () => {
         mockGet.mockRejectedValue(new Error('Error'));
-        const result = await provider.getStatus('txn-3');
-        expect(result.status).toBe('failed');
-        expect(result.error).toBe('Error');
+        await expectStatusUnavailable(provider.getStatus('txn-3'), 'airtel_money');
       });
 
-      it('should handle non-Error exception', async () => {
+      it('does not turn an Airtel non-Error outage into payment failure', async () => {
         mockGet.mockRejectedValue('plain error');
-        const result = await provider.getStatus('txn-3');
-        expect(result.error).toBe('Unknown error');
+        await expectStatusUnavailable(provider.getStatus('txn-3'), 'airtel_money');
       });
     });
 
@@ -403,16 +400,14 @@ describe('Payment Providers - Additional Coverage', () => {
     });
 
     describe('getStatus', () => {
-      it('should handle null payment', async () => {
+      it('does not turn a missing MTN payment into failure', async () => {
         mockGet.mockResolvedValue({ data: null });
-        const result = await provider.getStatus('txn-2');
-        expect(result.status).toBe('failed');
+        await expectStatusUnavailable(provider.getStatus('txn-2'), 'mtn_momo');
       });
 
-      it('should handle errors', async () => {
+      it('does not turn an MTN timeout into payment failure', async () => {
         mockGet.mockRejectedValue(new Error('Timeout'));
-        const result = await provider.getStatus('txn-2');
-        expect(result.status).toBe('failed');
+        await expectStatusUnavailable(provider.getStatus('txn-2'), 'mtn_momo');
       });
     });
 
@@ -463,7 +458,7 @@ describe('Payment Providers - Additional Coverage', () => {
     });
 
     describe('getStatus', () => {
-      it('should route to correct provider', async () => {
+      it('propagates the registered provider refusal rather than claiming success', async () => {
         const mpesa = new MPesaProvider({
           consumerKey: 'k',
           consumerSecret: 's',
@@ -473,8 +468,7 @@ describe('Payment Providers - Additional Coverage', () => {
         manager.registerProvider(mpesa);
         mockGet.mockResolvedValue({ data: { status: 'completed' } });
 
-        const result = await manager.getStatus('mpesa', 'txn-1');
-        expect(result.status).toBe('success');
+        await expectStatusUnavailable(manager.getStatus('mpesa', 'txn-1'), 'mpesa');
       });
 
       it('should return error for unregistered provider', async () => {

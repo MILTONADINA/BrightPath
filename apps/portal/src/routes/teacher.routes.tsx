@@ -45,30 +45,31 @@ const LiveLessonRecordingPage = lazyWithRetry(
 );
 
 export const teacherRoutes: RouteObject[] = [
-  rbacRoute("/teacher/home", TeacherHome),
-  rbacRoute("/teacher/dashboard", TeacherHome),
-  rbacRoute("/teacher/my-classes", MyClasses),
-  rbacRoute("/teacher/attendance", TeacherAttendance),
-  rbacRoute("/teacher/assessments", TeacherAssessments),
+  // The third argument names the teacher navigation entry (P1-56 release gate).
+  rbacRoute("/teacher/home", TeacherHome, "/teacher/home"),
+  rbacRoute("/teacher/dashboard", TeacherHome, "/teacher/home"),
+  rbacRoute("/teacher/my-classes", MyClasses, "/teacher/my-classes"),
+  rbacRoute("/teacher/attendance", TeacherAttendance, "/teacher/attendance"),
+  rbacRoute("/teacher/assessments", TeacherAssessments, "/teacher/assessments"),
   {
     path: "/teacher/grade-entry",
     element: <RoleBasedLayout />,
     children: [
       {
         index: true,
-        element: createRBACRoute("/teacher/grade-entry", GradeEntry),
+        element: createRBACRoute("/teacher/grade-entry", GradeEntry, "/teacher/grade-entry"),
       },
       {
         path: ":assessmentId",
-        element: createRBACRoute("/teacher/grade-entry/:assessmentId", GradeEntryDetail),
+        element: createRBACRoute("/teacher/grade-entry/:assessmentId", GradeEntryDetail, "/teacher/grade-entry/:assessmentId"),
       },
     ],
   },
-  rbacRoute("/teacher/materials", Materials),
+  rbacRoute("/teacher/materials", Materials, "/teacher/materials"),
   rbacRoute("/teacher/courses", CoursesManagement),
-  rbacRoute("/teacher/timetable", TeacherTimetable),
-  rbacRoute("/teacher/messages", TeacherMessages),
-  rbacRoute("/teacher/analytics", TeacherAnalytics),
+  rbacRoute("/teacher/timetable", TeacherTimetable, "/teacher/timetable"),
+  rbacRoute("/teacher/messages", TeacherMessages, "/teacher/messages"),
+  rbacRoute("/teacher/analytics", TeacherAnalytics, "/teacher/analytics"),
   rbacRoute("/teacher/course-materials", CourseMaterials),
   rbacRoute("/teacher/assignment-reminders", AssignmentReminderConfig),
   rbacRoute("/teacher/lms", LMSDashboard),

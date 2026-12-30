@@ -18,6 +18,7 @@ import UploadIcon from "@mui/icons-material/Upload";
 import type { SvgIconComponent } from '@mui/icons-material';
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { declaredEntryInRelease, teacherOnlyMenu } from "@/components/navigation/capability-projection/teacherEntries";
 import {
   Sidebar,
   SidebarContent,
@@ -132,7 +133,7 @@ const getMenuItems = (): Array<{
 export function AppSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
-  const { signOut } = useAuth();
+  const { signOut, roles } = useAuth();
   const { canAccessRoute } = useCapabilities();
   const collapsed = state === "collapsed";
 
@@ -147,7 +148,7 @@ export function AppSidebar() {
 
     // Check route access capability
     if (item.url !== "#") {
-      return canAccessRoute(item.url);
+      return canAccessRoute(item.url) && declaredEntryInRelease(item.url, { teacherOnly: teacherOnlyMenu(roles) });
     }
 
     return false;

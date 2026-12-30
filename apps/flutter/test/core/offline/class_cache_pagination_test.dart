@@ -25,12 +25,16 @@ class _PagedClassesApiClient extends ApiClient {
       return Response<T>(
         requestOptions: RequestOptions(path: path),
         statusCode: 200,
-        data: {
-          'data': [
-            {'id': 'class-1'},
-            {'id': 'class-2'},
-          ],
-          'meta': {'hasMore': false},
+        data: <String, dynamic>{
+          'success': true,
+          'data': <String, dynamic>{
+            'pagination': 'LIVE_KEYSET',
+            'data': [
+              {'id': 'class-1'},
+              {'id': 'class-2'},
+            ],
+            'meta': {'hasMore': false, 'nextCursor': null},
+          },
         } as T,
       );
     }
@@ -87,11 +91,15 @@ class _DelayedClassesApiClient extends ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: {
-        'data': [
-          {'id': 'class-late'},
-        ],
-        'meta': {'hasMore': false},
+      data: <String, dynamic>{
+        'success': true,
+        'data': <String, dynamic>{
+          'pagination': 'LIVE_KEYSET',
+          'data': [
+            {'id': 'class-late'},
+          ],
+          'meta': {'hasMore': false, 'nextCursor': null},
+        },
       } as T,
     );
   }

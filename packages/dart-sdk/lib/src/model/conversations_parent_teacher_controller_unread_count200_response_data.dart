@@ -6,55 +6,58 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'notification_controller_get_unread_count200_response_data.g.dart';
+part 'conversations_parent_teacher_controller_unread_count200_response_data.g.dart';
 
-/// NotificationControllerGetUnreadCount200ResponseData
+/// ConversationsParentTeacherControllerUnreadCount200ResponseData
 ///
 /// Properties:
 /// * [count]
 @BuiltValue()
-abstract class NotificationControllerGetUnreadCount200ResponseData
+abstract class ConversationsParentTeacherControllerUnreadCount200ResponseData
     implements
-        Built<NotificationControllerGetUnreadCount200ResponseData,
-            NotificationControllerGetUnreadCount200ResponseDataBuilder> {
+        Built<ConversationsParentTeacherControllerUnreadCount200ResponseData,
+            ConversationsParentTeacherControllerUnreadCount200ResponseDataBuilder> {
   @BuiltValueField(wireName: r'count')
   num? get count;
 
-  NotificationControllerGetUnreadCount200ResponseData._();
+  ConversationsParentTeacherControllerUnreadCount200ResponseData._();
 
-  factory NotificationControllerGetUnreadCount200ResponseData(
+  factory ConversationsParentTeacherControllerUnreadCount200ResponseData(
           [void updates(
-              NotificationControllerGetUnreadCount200ResponseDataBuilder b)]) =
-      _$NotificationControllerGetUnreadCount200ResponseData;
+              ConversationsParentTeacherControllerUnreadCount200ResponseDataBuilder
+                  b)]) =
+      _$ConversationsParentTeacherControllerUnreadCount200ResponseData;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-          NotificationControllerGetUnreadCount200ResponseDataBuilder b) =>
+          ConversationsParentTeacherControllerUnreadCount200ResponseDataBuilder
+              b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<NotificationControllerGetUnreadCount200ResponseData>
+  static Serializer<
+          ConversationsParentTeacherControllerUnreadCount200ResponseData>
       get serializer =>
-          _$NotificationControllerGetUnreadCount200ResponseDataSerializer();
+          _$ConversationsParentTeacherControllerUnreadCount200ResponseDataSerializer();
 }
 
-class _$NotificationControllerGetUnreadCount200ResponseDataSerializer
+class _$ConversationsParentTeacherControllerUnreadCount200ResponseDataSerializer
     implements
         PrimitiveSerializer<
-            NotificationControllerGetUnreadCount200ResponseData> {
+            ConversationsParentTeacherControllerUnreadCount200ResponseData> {
   @override
   final Iterable<Type> types = const [
-    NotificationControllerGetUnreadCount200ResponseData,
-    _$NotificationControllerGetUnreadCount200ResponseData
+    ConversationsParentTeacherControllerUnreadCount200ResponseData,
+    _$ConversationsParentTeacherControllerUnreadCount200ResponseData
   ];
 
   @override
   final String wireName =
-      r'NotificationControllerGetUnreadCount200ResponseData';
+      r'ConversationsParentTeacherControllerUnreadCount200ResponseData';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    NotificationControllerGetUnreadCount200ResponseData object, {
+    ConversationsParentTeacherControllerUnreadCount200ResponseData object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     if (object.count != null) {
@@ -69,7 +72,7 @@ class _$NotificationControllerGetUnreadCount200ResponseDataSerializer
   @override
   Object serialize(
     Serializers serializers,
-    NotificationControllerGetUnreadCount200ResponseData object, {
+    ConversationsParentTeacherControllerUnreadCount200ResponseData object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -82,7 +85,8 @@ class _$NotificationControllerGetUnreadCount200ResponseDataSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required NotificationControllerGetUnreadCount200ResponseDataBuilder result,
+    required ConversationsParentTeacherControllerUnreadCount200ResponseDataBuilder
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -105,12 +109,13 @@ class _$NotificationControllerGetUnreadCount200ResponseDataSerializer
   }
 
   @override
-  NotificationControllerGetUnreadCount200ResponseData deserialize(
+  ConversationsParentTeacherControllerUnreadCount200ResponseData deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = NotificationControllerGetUnreadCount200ResponseDataBuilder();
+    final result =
+        ConversationsParentTeacherControllerUnreadCount200ResponseDataBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

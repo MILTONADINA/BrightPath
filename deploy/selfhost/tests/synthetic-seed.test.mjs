@@ -179,7 +179,7 @@ printf '%s\\n' "$*" >> "$STUB_LOG"
 n="$STUB_NODE_ENV"; [ -n "$n" ] || n=development
 case " $* " in
   *" compose ps -q db "*) echo stub-db; exit 0 ;;
-  *" printenv NODE_ENV "*) echo "$n"; exit 0 ;;
+  *" printenv NODE_ENV "*) [ "$n" = __down__ ] && exit 1; [ "$n" = __empty__ ] && n=; echo "$n"; exit 0 ;;
   *" -c "*scope_kind*) g="$STUB_PLATFORM_GRANTS"; [ -n "$g" ] || g=0; echo "$g"; exit 0 ;;
   *" -c "*synthetic.operator@example.org*) o="$STUB_OPERATOR_ID"; [ -n "$o" ] || o=5e1f000d-0000-4000-8000-000000000001; echo "$o"; exit 0 ;;
   *" -c "*) echo t; exit 0 ;;
@@ -338,6 +338,43 @@ test('a refused bootstrap fails the run but keeps the rotated credentials', () =
   assert.equal(existsSync(run.creds), true, 'rotated passwords were lost when the bootstrap failed');
   assert.equal(statSync(run.creds).mode & 0o777, 0o600);
   assert.match(run.output, /credentials were saved to/);
+});
+
+// ---- provisional schema variant (feature 24 VR-2, ledger BM-092) -----------
+
+const VARIANT_FLAG = '\\set seed_provisional_variant 1';
+
+test('VR-2 the variant flag reaches psql only for a backend that answers development or test', () => {
+  for (const runtime of ['development', 'test']) {
+    const run = runSeed({ dir: workDir(), env: { STUB_NODE_ENV: runtime } });
+    assert.equal(run.status, 0, run.output);
+    assert.ok(run.stdin.split('\n').includes(VARIANT_FLAG), `${runtime}: flag not sent`);
+    assert.ok(run.stdin.indexOf(VARIANT_FLAG) < run.stdin.indexOf('BEGIN;'));
+    assert.doesNotMatch(run.output, /provisional schema variant not seeded/);
+  }
+});
+
+test('VR-2 an absent, unknown or unreachable backend runtime sends no variant flag', () => {
+  for (const runtime of ['production', 'staging', 'Development', 'test ', '__empty__', '__down__']) {
+    const run = runSeed({ dir: workDir(), env: { STUB_NODE_ENV: runtime } });
+    assert.match(run.stdin, /^BEGIN;/m, `${runtime}: the seed did not run`);
+    assert.ok(!run.stdin.split('\n').includes(VARIANT_FLAG), `${runtime}: flag sent`);
+    assert.match(run.output, /provisional schema variant not seeded/);
+  }
+});
+
+test('VR-2 the only write of the variant is the guarded insert, and no migration writes it', () => {
+  const sql = seedSql();
+  const guarded = sql.split('\\if :{?seed_provisional_variant}')[1].split('\\endif')[0];
+  assert.equal(sql.match(/INSERT INTO public\.institution_schema_variants/g).length, 1);
+  assert.match(guarded, /INSERT INTO public\.institution_schema_variants/);
+  assert.match(guarded, /'curriculum', 'SCHOOL-DEFINED', 'School-defined structure', '1', ARRAY\['school'\]/);
+  assert.match(guarded, /ledger BM-092, owner confirms before main/);
+  assert.match(guarded, /ON CONFLICT \(kind, code, version\) DO NOTHING/);
+  const migrations = join(SELFHOST, '..', '..', 'supabase', 'migrations');
+  for (const file of readdirSync(migrations).filter((name) => name.endsWith('.sql'))) {
+    assert.doesNotMatch(readFileSync(join(migrations, file), 'utf8'), /SCHOOL-DEFINED/, file);
+  }
 });
 
 // ---- staging env generators ----------------------------------------------

@@ -108,7 +108,12 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
     ),
     staff: table(
       [
-        { id: STAFF, tenant_id: TENANT, user_id: TEACHER, deleted_at: null },
+        {
+          id: STAFF,
+          tenant_id: TENANT,
+          user_id: TEACHER,
+          deleted_at: null,
+        },
         {
           id: OTHER_STAFF,
           tenant_id: TENANT,
@@ -160,6 +165,11 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
     },
     // What sign-in reads about an ordinary live account.
     profiles: {
+      // The school-membership rule reads the live profile behind a grant.
+      findFirst: jest.fn(async () => ({
+        status: 'active',
+        archived_at: null,
+      })),
       findUnique: jest.fn(async () => ({
         id: TEACHER,
         tenant_id: TENANT,

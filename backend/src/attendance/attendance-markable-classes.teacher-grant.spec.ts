@@ -96,6 +96,18 @@ const ids = (result: { data: { id: string }[] }) =>
   result.data.map((row) => row.id);
 
 describe('FR-002 markable classes for a grant-only teacher', () => {
+  it('FR-002 lists exactly their homeroom, section homeroom and subject classes', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    const result = await list(w);
+    expect(ids(result)).toEqual(OWN);
+    expect(result.meta).toEqual({
+      limit: 100,
+      hasMore: false,
+      nextCursor: null,
+    });
+  });
+
   it('FR-002 lists exactly what the configured session open accepts', async () => {
     const w = world();
     seedTeacherGrant(w);

@@ -4,8 +4,10 @@ import type { AcademicActor } from './academic-publication-actor.helper';
 import {
   assertLiveAssignment,
   loadScopedAssessment,
+  membershipGradeRoster,
   rosterWhere,
 } from './grade-target.helper';
+import { excludingSuperseded } from '../enrolment-read/superseded.helper';
 import { versionScope } from './grade-version-store.helper';
 import {
   toGradeVersionView,
@@ -45,6 +47,29 @@ type RosterRow = Prisma.student_enrollmentsGetPayload<{
   select: typeof LEARNER_LABEL_SELECT;
 }>;
 
+/** Labels of the members placed in the roster, inside the actor's school. */
+async function memberRows(
+  prisma: PrismaService,
+  actor: AcademicActor,
+  learnerIds: string[],
+): Promise<RosterRow[]> {
+  const ids = [...new Set(learnerIds)];
+  const students = await prisma.students.findMany({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+      deleted_at: null,
+      id: { in: ids },
+    },
+    select: { id: true, ...LEARNER_LABEL_SELECT.students.select },
+    take: ids.length,
+  });
+  return students.map(({ id, ...student }) => ({
+    student_id: id,
+    students: student,
+  }));
+}
+
 function learnerLabel(row: RosterRow): string {
   const name = row.students?.profiles?.full_name?.trim();
   return name || row.students?.admission_number || 'Unnamed learner';
@@ -66,13 +91,27 @@ export async function readGradeDraftCohort(
 ): Promise<GradeDraftCohortView> {
   const assessment = await loadScopedAssessment(prisma, actor, assessmentId);
   await assertLiveAssignment(prisma, actor, assessment);
-  const rows = await prisma.student_enrollments.findMany({
-    where: rosterWhere(actor, assessment),
+  const members = await membershipGradeRoster(prisma, actor, assessment);
+  const legacy = await prisma.student_enrollments.findMany({
+    where: excludingSuperseded(
+      rosterWhere(actor, assessment),
+      members.superseded,
+    ),
     select: LEARNER_LABEL_SELECT,
     distinct: ['student_id'],
     orderBy: { student_id: 'asc' },
     take: GRADE_DRAFT_COHORT_MAX + 1,
   });
+  const rows = members.placed.length
+    ? [
+        ...legacy,
+        ...(await memberRows(
+          prisma,
+          actor,
+          members.placed.map((m) => m.learnerId),
+        )),
+      ].sort((a, b) => a.student_id.localeCompare(b.student_id))
+    : legacy;
   const truncated = rows.length > GRADE_DRAFT_COHORT_MAX;
   const listed = rows.slice(0, GRADE_DRAFT_COHORT_MAX);
   const learnerIds = listed.map((row) => row.student_id);

@@ -120,6 +120,7 @@ import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -173,6 +174,7 @@ const PROVERS = {
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
+  SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
@@ -327,6 +329,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    'enrolment.cohort_section_link.draft',
+    'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',
@@ -387,6 +391,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.version.approve',
     'progression.policy.versions.list',
     'progression.policy.version.read',
+  ],
+  SECTION_LINK: [
+    'enrolment.cohort_section_link.publish',
+    'enrolment.cohort_section_link.list',
   ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',

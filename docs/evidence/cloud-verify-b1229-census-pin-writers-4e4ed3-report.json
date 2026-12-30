@@ -1,0 +1,62 @@
+{
+  "verdict": "ACCEPT",
+  "head": "4e4ed31a5350915fa2932de96b6beab3bf36df8d",
+  "base": "origin/dev f6c29506a5 (already merged into the head; still current when checked)",
+  "criteria": {
+    "writer_cannot_hide_a_regression": {
+      "answer": "HOLDS for every case dev's typed constants caught",
+      "route_removed": "Real mutation in a scratch copy: an @Delete removed from backend/src/assets/assets.controller.ts; --write refused compiledBindings 3270->3269 (exit 1, both pin files byte-identical), --expect compiledBindings=3268 refused (measured 3269), G5.5 spec 3 failed of 6. Removing a catalogued route made the measurement itself fail and wrote nothing",
+      "moved_between_guards": "Real mutation: SchoolCapabilityGuard replaced by TimetableCapabilityGuard on attendance-policy.controller.ts (42->38, 13->17). Refused unnamed, and refused when only one of the two pins was named; G3.3 spec red (scripts/census-pins.mjs:108-109)",
+      "no_decider": "Real mutation: the capability guard stripped (4 routes NONE). Refused even with deciderCounts.NONE named (scripts/census-pins.mjs:106-107); G3.3 spec red (G3.3.catalogue-scope-census.spec.ts:275-277)",
+      "partial_or_failed_measurement": "Real CLI with a stand-in pnpm: non-zero exit, exit 0 with no output, truncated JSON, exit 1 after writing a full output, and a missing g33 set all threw with both pin files unchanged (scripts/census-pins.mjs:128-129, :153-156)",
+      "hand_edited_pin": "A value that differs from the measured one fails the specs and --check. A hand edit that equals the measured value passes; the clause says so (PLATFORM_INVARIANTS_SPEC.md:20876-20878). Same exposure as editing dev's constants"
+    },
+    "no_assertion_weaker_than_dev": {
+      "answer": "HOLDS",
+      "G5.5": "Line by line: the only changes are constant -> pin. spec:196 is stronger (compares compiled AND typed measured values to the pin file)",
+      "G3.3": "Route total and whole decider partition still compared with equality (spec:257, :278-280); NONE list still asserted empty (:275-277). Numbers 3270, 198, 137 and the decider counts are unchanged; deciderOf is textually identical to dev's apart from 'export'"
+    },
+    "writer_uses_the_specs_measuring_code": "HOLDS: census-pins.measure.spec-helper.ts:16-24 calls loadAppModule({fullSurface: true}), compiledRoutesOf, measureReleaseDisabledCensus, cataloguedTenantRoutesOf and measureCatalogueScopeCensus, the calls the specs make",
+    "direction_rules_no_override": "HOLDS: every pin is named-only in both directions; unknown names throw (census-pins.mjs:115-116); --expect only tightens and must accompany the name (:74, :117-119); no flag or environment variable relaxes a refusal",
+    "node_test_and_both_specs": {
+      "node --test scripts/census-pins.test.mjs": "# pass 14, # fail 0",
+      "census-pins.mjs --check": "PASS: census pins compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137 mode=--check",
+      "G5.5 spec": "Tests: 6 passed, 6 total",
+      "G3.3 spec": "Tests: 10 passed, 10 total"
+    },
+    "gate_100_and_clause": {
+      "additive": "HOLDS: scripts/ci-local-gates.sh gains 7 lines (:3386-3392); no existing gate, floor or baseline changed; UNENFORCED baseline untouched and 0",
+      "floor": "14 equals the measured count. The extracted section run alone: PASS (14/14, floor 14), census PASS, gate_fail=0",
+      "ci": "The required job 'Local gates' runs ci-local-gates.sh after installing backend dependencies with npm ci; --check passed in a scratch copy with that npm-installed backend layout (npm 11.6.0)",
+      "clause": "Falsifiable, and gate [100] enforces pin equality, the named-only rule (mutant with the rule removed: 3 tests fail) and --expect in runCensusPins. Two limits are follow-ups below",
+      "traceability": "HEAD 570 clauses, 110 gates, 0 UNENFORCED; dev f6c29506a5 569, 109, 0. Both fail on the same single line (check-provider-key-custody.test.mjs cited by no clause)",
+      "no_masked_status": "PASS: 108 gates on HEAD, 107 on dev (the new gate is seen)",
+      "gate_floors": "Same failure on HEAD and dev, naming only the provider-key-custody files"
+    },
+    "other_checks": {
+      "[36]": "PASS: 673 Flutter test files — 0 orphans (selftest exit 0)",
+      "[43]": "PASS (selftest exit 0)",
+      "[44]": "PASS; PASS (both selftests exit 0)",
+      "gate-integrity detector self-tests": "all PASS; masterpiece lifecycle 34/0; ratchet-maintenance policy PASS: 31 paths",
+      "unbounded-queries": "PASS: 8515 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "earlier_verification_0664d5": "Its two material follow-ups are closed at this head: a gate now runs the node test and --check, and the 'keep the larger counts' merge advice is gone (census-pins.mjs:95-96). The dropped compile-time decider-name type and the NONE message remain",
+    "six_point_bar": "Does not apply: gate tooling, no route, screen or capability change"
+  },
+  "findings": [],
+  "follow_ups": [
+    "LOW: the gate's node test does not cover the CLI entry (census-pins.mjs:163-171). A mutant that drops 'expected' from the call at :168 still passes 14/14, so losing --expect in the CLI would not be caught. Current behaviour is correct (run for real)",
+    "LOW: INV-VERIFY-240 says the files MUST be written only by the writer, which gate [100] cannot check; the clause's Why admits this and Falsified-by leaves it out. Reword as a review rule or keep as is",
+    "LOW: a removal offset by an addition under the same decider is invisible to a count, as on dev. A move offset by an added route needs both pins named, so review the pin diff",
+    "LOW: deciderCounts is now Record<string, number>; dev type-checked decider names (G3.3.catalogue-scope-census.spec-helper.ts:32-35)",
+    "LOW: a NONE key left in a pin file is refused even when 0 routes are measured (census-pins.mjs:106-107); cosmetic",
+    "LOW: the writer is not in the ratchet-maintenance inventory (builder's open question)",
+    "LOW: branch fix/census-pin-writers-20261229 uses a prefix CLAUDE.md rejects for pull requests; it needs a feature/* name to reach dev"
+  ],
+  "not_done": [
+    "The full scripts/ci-local-gates.sh run, the whole backend suite and the Docker backend verification",
+    "No GitHub check run exists for this head",
+    "npm 10 (this container) rejects backend/package-lock.json in npm ci (chokidar@4.0.3 missing); the lockfile is not changed by this work, so the CI layout was reproduced with npm 11.6.0"
+  ]
+}

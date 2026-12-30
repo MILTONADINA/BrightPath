@@ -1,0 +1,86 @@
+{
+  "verdict": "PARTIAL",
+  "head": "1f97232ec5e21f0875a9cfb2f0f74dc596879e9d",
+  "base": "origin/feature/cloud-platform-payments-egress-fix-fix1-20261222 (52c167e78f) merged with origin/dev 78531b332b. dev moved to 111eac2725 during the run and was not merged again.",
+  "built": {
+    "retype": [
+      "platform_payment_journal.entry (jsonb) is removed. Every queried or decided value is a typed column with its constraints and indexes: supabase/migrations/20261222191000_platform_payment_journal.sql:26-48; later columns in 20261222203000, 20261222215100, 20261222231200 and 20261223012100.",
+      "Amount and currency are read from platform_payment_quotes only; the reserved row carries no copy (backend/src/platform-payments/platform-payment-postgres.ts:73 HISTORY join, backend/src/platform-payments/platform-payment-journal-row.ts).",
+      "Callback receipts are split: platform_payment_callback_receipts (tenant, school, payment NOT NULL, MATCH FULL foreign key and correlation guard kept) and platform_payment_callback_unmatched (no scope columns, append-only, RLS with the same three policies).",
+      "Migrations rewritten in place; no file added, renamed or removed. Prisma schema updated; prisma validate passes."
+    ],
+    "taken_from_r11_fix2": [
+      "backend/src/finance/stripe-settlement.queries.ts:186 and :918 (card key mode is a server argument, not the school finance key); commit aed9f73774, cherry-picked",
+      "backend/src/platform-payment-settlement/platform-payment-settlement.apply.ts:20 and :58 (PLATFORM_CARD_LIVEMODE)",
+      "features/feature-93-workflow-account-release-recovery.md:120 (S-9); commit 7a492d8368",
+      "backend/src/platform-payments/platform-payment-separation.spec.ts:1 (INV-VERIFY-024 class marker); commit 8244a63294",
+      "Not taken: the sibling's injectable provider clients and transport fetch. This base removed them on purpose (62158c95b9, 029bb5d9af)."
+    ],
+    "old_to_new": [
+      "kind list: CHECK on entry->>'kind' (191000:32, 012100:8-9) -> platform_payment_journal_kind (191000:26-27, 012100:9-11)",
+      "actor, at: CHECK entry ?& and entry->>'actor' (191000:31,33) -> actor NOT NULL + platform_payment_journal_actor, occurred_at NOT NULL (191000:28-29)",
+      "one reservation/claim/dispatch/binding/release: partial unique indexes on entry->>'kind' -> same names on kind (191000:50-57, 012100:16)",
+      "platform_payment_provider_reference: entry->'binding'->>'providerRef' (191000:43) -> provider_ref (191000:58)",
+      "platform_payment_event and one_settlement_per_event: entry->'observation' (191000:46, 215000:8) -> event_id, observation_status (191000:61, 215000:8)",
+      "platform_payment_callback_correlation and digest_shape: entry->>'callbackDigest' (203000:7-11) -> callback_digest (203000:11-13)",
+      "platform_payment_mpesa_review_shape: entry->'observation'->'mpesa' (215100:5) -> mpesa_reason, mpesa_receipt, mpesa_provenance (215100:7-8); the unknown-key rule is now structural",
+      "platform_payment_mismatch_shape: (231200:6, 212100:9) -> mismatch (231200:7-8, 212100:9-10)",
+      "platform_payment_release_shape: (012100:10, 012300:8, 223212000:9) -> release_reason (012100:12, 012300:8, 223212000:9)",
+      "binding and observation presence rules: trigger only -> trigger plus platform_payment_binding_shape and platform_payment_observation_shape (stricter)",
+      "trigger reads of entry in journal, reservation, release, reconciliation, mismatch, outstanding and covered guards -> the same predicates on columns",
+      "backend/src/platform-payments/platform-payment-postgres.ts old :82, :170, :191-192 -> :73, :208, :229-230",
+      "backend/src/platform-payments/mpesa-platform-callback-postgres.ts old :14-15 -> :14-15",
+      "backend/src/platform-payments/platform-payment-quotes.ts old :116 -> :116",
+      "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts old :34, :42, :51, :55, :92-93 -> same lines"
+    ],
+    "moved_rule": "The journal trigger's 'reserved record equals the quote' comparison has no column to compare, because item 2 removes the second copy. The refusal of a caller whose reservation differs from the quote is now application code (backend/src/platform-payments/platform-payment-postgres.ts:85, called at :140), tested in platform-payment-postgres.spec.ts for amount, currency, quote id, invoice and country.",
+    "design_choices": [
+      "Split the receipts table rather than drop its scope columns: dropping would lose the foreign key and the correlation trigger.",
+      "Matched receipts no longer accept disposition 'uncorrelated'; unmatched accepts only 'received' and 'uncorrelated' (stricter)."
+    ]
+  },
+  "checks": {
+    "platform spec files (15)": "Tests: 376 passed, 376 total (same folders before the change: 371 passed; 5 new cases)",
+    "platform repo-contract files (4)": "Tests: 92 passed, 92 total",
+    "src/finance spec folder": "Tests: 6878 passed, 6878 total",
+    "src/finance repo-contract": "Tests: 6 passed, 6 total",
+    "src/common/domain-persistence-contract": "Tests: 90 passed, 90 total",
+    "backend tsc --noEmit": "exit 0",
+    "eslint on the two folders' .ts files": "exit 0",
+    "unbounded-queries": "PASS: 8787 backend files, 1812 findMany calls, zero unbounded",
+    "god-files": "PASS: 8368 source files scanned with four per-tree floors",
+    "gate [72] persistence contract": "FAIL. Of this piece's tables one line is left: FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED platform_payment_callback_unmatched. The two earlier lines (journal.entry unregistered JSON; receipts nullable tenant_id) are gone. Other NEW lines are platform_price_*, platform_accepted_quotes and platform_school_offers, not this piece's.",
+    "check-migration-rls": "FAIL, 7 violations; 6 also on the merged head before the change, the 7th is platform_payment_callback_unmatched unclassified-no-tenant-id",
+    "check-restore-note-dependencies": "FAIL, 19 problems, no platform_payment line, same count before the change",
+    "check-migration-order": "FAIL, 17 violations: the branch's platform payment versions sort before dev's newest (needs numbers at the join)",
+    "check-release-catalogue": "FAIL (16 failures); no line names a platform payment route; this piece adds no route",
+    "check-wire-contract-roundtrip": "FAIL: stale inventory, raised floors, and unmapped platform_payment_quotes.amount_minor and platform_school_offers.amount_minor; neither is a column this piece added",
+    "check-migration-only-ddl": "FAIL on backend/src/locale-policy/locale-policy-pglite.spec-helper.ts, outside this piece",
+    "not_run_on_base": "release catalogue, wire contract, migration order and migration-only DDL were not run before the change"
+  },
+  "changed_assertions": [
+    "mpesa-platform-callback.spec.ts: \"entry->>'callbackDigest'=$2\" -> \"callback_digest=$2\"; record() with no scope: one table with three null scope values -> platform_payment_callback_unmatched with five values",
+    "platform-payment-postgres.spec.ts: \"entry->>'kind'='released'\" -> \"AND kind='released'\"; \"entry->'binding'->>'merchantRequestId'=$4\" -> \"provider_ref=$3 AND merchant_request_id=$4\"; inserted JSON parameter -> typed parameters, plus amount and currency absent",
+    "platform-payment-rls.repo-contract.test.ts: three tables -> four; the tenant_id index case excludes the unmatched table, which has no tenant",
+    "platform-payment-settlement.pglite-runner.mjs S-4: removed the block asserting a live-mode school key leaves the attempt unsettled. S-9 (taken from r11-fix2) asserts the opposite and is kept. The two met only in this merge.",
+    "platform-payment-separation.spec.ts, release.spec.ts, the spec helper and the four runners: fixtures and row readers moved from the JSON column to typed columns; assertions unchanged"
+  ],
+  "evidence_order": "Code was written before the ported tests, so this was not test-first. The red evidence for the retype is the persistence gate's two lines before the change. The new reservation-differs-from-quote cases were not run against the old code.",
+  "commits": [
+    "55f1bb72f1 merge of origin/dev (schema conflict kept both sides; security inventories regenerated with scripts/security-inventories.mjs --write)",
+    "efdcc03c95",
+    "c12c3af04a",
+    "d1a1fa1ae8",
+    "1f97232ec5 retype"
+  ],
+  "migration_numbers_needed": 17,
+  "missing": [
+    "Join step: add platform_payment_callback_unmatched (class CONTROL_PLANE) to scripts/migration-rls-control-plane-allowlist.json.",
+    "Join step: an independent reviewer records its authorization contract in REVIEWED_CLOSED_CATALOGUE_CONTRACTS (backend/src/common/domain-persistence-contract/scope-class.helper.ts). The migration header already declares the class and owner (20261222203000). I did not record a review I cannot give.",
+    "Join step: version numbers for the 17 platform payment migrations.",
+    "Join step: regenerate scripts/wire-contract-inventory.json."
+  ],
+  "questions": [
+    "QUESTION: who reviews the authorization contract for platform_payment_callback_unmatched? An uncorrelated delivery names no school, so some tenant-less table is unavoidable while these deliveries are audited. Default taken: declared, not reviewed."
+  ]
+}

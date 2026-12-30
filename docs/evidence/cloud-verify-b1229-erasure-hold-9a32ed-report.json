@@ -1,7 +1,7 @@
 {
   "verdict": "ACCEPT",
   "head": "9a32edcb38747127b0f86552f27f9e1f90b9da57",
-  "verdict_basis": "ACCEPT of a PARTIAL repair, under the brief's sentence 'a PARTIAL repair is judged on what it claims, naming what is still open': what it claims as done holds. It is NOT ready to join as it stands: F3 (MEDIUM) is still open and the reachability check is red on this head until the join step below is run. If 'every HIGH and MEDIUM closed' is meant to apply to a PARTIAL repair too, read this as FIX for F3 alone; no product-code change is asked for either way.",
+  "verdict_basis": "ACCEPT of a PARTIAL repair, under the brief's sentence 'a PARTIAL repair is judged on what it claims, naming what is still open': what it claims as done holds. It is NOT ready to join as it stands: F3 (MEDIUM) is still open and the reachability check is red on this head until the join step below is run.",
   "criteria": [
     "Repaired verdict F1 (legal-hold codes registered): CLOSED. backend/src/common/errors/error-codes.ts:1031-1032, error-contract.registry.ts (two rows); gdpr-erasure-legal-hold.spec.ts 'the wire envelope of %s is the registered one'; 33/33.",
     "Repaired verdict F2 (LOW, decision/completion hold scope narrower than execution): STILL OPEN, as claimed. backend/src/privacy-rights/rights-case-legal-hold.helper.ts:92-110 reads the case's school and learner/profile ids only. The file is now on this head through the dev merge.",
@@ -11,10 +11,10 @@
     "Repair claim, two required scripts: CONFIRMED. unbounded-queries PASS: 8507 backend files; god-files PASS: 8326 source files.",
     "Repair claim, merges and test double: CONFIRMED. Combined diffs of c76af195c9 and 62cdf09c02 carry only both sides' additions; 663725b56b adds two lines to the test double (gdpr-erasure-legal-hold.spec.ts:144-145) and touches no expectation; a2473ce602 and 9a32edcb38 change the report only.",
     "Repair claim, ended nominations are a subset of the grants the hold check reads: CONFIRMED by reading. approver-grants-ending.helper.ts (unendedPages: ACTIVE, SCHOOL, role null, unrevoked) against gdpr-canonical-membership.helper.ts:13-17.",
-    "Tenant boundary: PASS. Every new read carries tenant_id (gdpr-erasure-case.guard.ts:136-177, privacy-register-legal-holds.ts:40-48, gdpr-canonical-membership.helper.ts:13-17).",
-    "School boundary: PASS. Holds are narrowed to the subject's schools, widened only for a tenant-wide or schoolless subject (gdpr-erasure-case.guard.ts:181-198); a school-scoped caller is refused on a grant outside scope or of tenant scope (gdpr-subject-organization.guard.ts:95-107).",
+    "Tenant boundary: PASS. Every new read carries tenant_id (gdpr-erasure-case.guard.ts:127-172, privacy-register-legal-holds.ts:40-48, gdpr-canonical-membership.helper.ts:13-17).",
+    "School boundary: PASS. Holds are narrowed to the subject's schools, widened only for a tenant-wide or schoolless subject (gdpr-erasure-case.guard.ts:174-198); a school-scoped caller is refused on a grant outside scope or of tenant scope (gdpr-subject-organization.guard.ts:95-107).",
     "Permission and sign-in checks against dev: NOT WEAKER. 'git diff origin/dev...HEAD' is empty for backend/src/auth and both gdpr controllers; the guard changes only add refusals.",
-    "Admitting case over the real route with access_grants only: NOT APPLICABLE as a new admission (no route, guard or admission added; the first verdict on this piece recorded 'Route authority is unchanged'). No HTTP-level test of POST /gdpr/data-erasure was found; the piece's tests call GdprErasureService directly.",
+    "Admitting case over the real route with access_grants only: NOT APPLICABLE as a new admission (no route, guard or admission added; the proof on this head is the empty diff of backend/src/auth and both gdpr controllers; on earlier heads the first verdict recorded 'nothing admitted or enabled: PASS' and the fix1 verdict passed gate [89]). No HTTP-level test of POST /gdpr/data-erasure was found; the piece's tests call GdprErasureService directly.",
     "Suppressions: PASS. No added line in origin/dev...HEAD under backend has 'as any', 'as unknown as', eslint-disable, @ts-ignore, skip, only or todo."
   ],
   "findings": [
@@ -25,7 +25,7 @@
   ],
   "follow_ups": [
     "F2 (LOW): align the hold scope in rights-case-legal-hold.helper.ts with the execution check (join step 1 in the builder report's owner_must_add).",
-    "LOW: the SHARE lock on privacy_legal_holds (privacy-register-legal-holds.ts) is table-wide, so hold writes in every tenant wait while an erasure is in flight.",
+    "LOW: the SHARE lock on privacy_legal_holds (privacy-register-legal-holds.ts) is table-wide, so hold writes in every tenant wait while an erasure is in flight. The register now has a product writer (backend/src/locale-policy/locale-policy-legal-hold.helper.ts:205), so this wait is live; availability only, no data crosses tenants.",
     "LOW: add a route-level test of POST /gdpr/data-erasure with the real guard chain.",
     "origin/dev is 54 commits ahead of this head and has changed error-contract.registry.ts and error-contract.redaction.ts since the branch's last merge; check the two new codes at the join."
   ],

@@ -1,0 +1,73 @@
+{
+  "verdict": "FIX",
+  "head": "a2ee155470",
+  "answers": {
+    "1": "No path found that acts or reads without authority today. Quiet-hours and feedback-grant routes refuse at admission (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:42-55 leaves admitted refusing). Restricted-fund routes need the OEC flag, a role label and a stored grant, with tenant and school predicates (backend/src/finance/restricted-funds.controller.ts:52-72, restricted-funds.service.ts:136-143). Evidence routes refuse on PENDING register rows (backend/src/alumni-outcomes/alumni-outcomes-activation.guard.ts) and their capability comes from an empty role-keyed table (backend/src/common/capabilities/alumni-outcomes.capabilities.ts), not a stored grant. One latent gap: F2.",
+    "2": "Yes, in one place (F1, latent): the cost-owner form converts and displays amounts with a minor-unit table that differs from the ledger table for MGA and SOS (apps/portal/src/components/governed/values.ts:5-6). Amounts stay decimal text, never a float. Restricted funds hold no amount; currency is editable only while DRAFT (backend/src/finance/restricted-funds.service.ts:74-86). Allocation still requires an ACTIVE fund.",
+    "3": "No skip found by reading. Fund approval excludes the author and compare-and-sets state and version (backend/src/finance/restricted-funds.service.ts:90-100). Quiet-hours publish requires a different named approver, rechecked in the writing transaction (backend/src/alumni/governed-policies/quiet-hours.service.ts:54-97). Evidence publish refuses the submitter (backend/src/alumni-outcomes/governed-evidence/evidence-steps.ts). Fund close is one finance.fund.correct holder, as the added feature-48 text specifies.",
+    "4": "No secret found in the diff read. One provisional widening of who may prepare: a quiet-hours named approver may also draft, but cannot publish their own draft (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:49-55). The only test change adds pending-registration entries."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Cost-owner amounts in MGA and SOS are recorded and shown 100 times off the ledger minor unit. The portal uses Intl fraction digits (0) while ISO_4217_MINOR_EXPONENT says 2: toMinorUnits('100','SOS') returns '100', and formatMinor('10000','SOS') returns 'SOS 10000'. Requester and approver see the same figure in the portal, so neither would notice. Checked in Node 22.24.0, not in a browser. Latent: the route refuses at admission today and no code read compares or sums the stored amount, so the owner may downgrade it. Fix: take the exponent from the ledger table.",
+      "file": "apps/portal/src/components/governed/values.ts:5-6; apps/portal/src/pages/alumni/policies/CostOwnerTab.tsx:36,66-70; backend/src/finance-adjustments/finance-adjustments-money.helper.ts:33,44"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "The participant feedback-grant controller takes the subject as the actor with no impersonation refusal, unlike resolveStaffActor. Latent: admission refuses.",
+      "file": "backend/src/alumni/alumni-event-feedback-grant.controller.ts:71-77"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "A refused self-approval of a fund answers STALE_VERSION and writes no denial audit, though the catalogue row declares denial auditing.",
+      "file": "backend/src/finance/restricted-funds.service.ts:97,156"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Allocation reads the fund without a row lock, so a concurrent close can commit between the ACTIVE check and the allocation insert.",
+      "file": "backend/src/finance/restricted-fund-allocation.helper.ts:185"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The approver is not shown every value approved: cost-owner budget reference and expiry, and quiet-hours effective dates, are absent from the card.",
+      "file": "apps/portal/src/pages/alumni/policies/CostOwnerTab.tsx:35-41; apps/portal/src/pages/alumni/policies/QuietHoursTab.tsx:50"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "backend/openapi.json was not regenerated: the portal calls the quiet-hours path, which it does not publish (join step).",
+      "file": "apps/portal/src/pages/alumni/policies/QuietHoursTab.tsx:11,36,72"
+    },
+    {
+      "id": "F7",
+      "severity": "LOW",
+      "title": "The new screen is gated on non-BP capability ids; no backend emitter was seen, so it likely has no way in.",
+      "file": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:149,160"
+    },
+    {
+      "id": "F8",
+      "severity": "LOW",
+      "title": "New catalogue rows declare INTENT_ID idempotency for every write, including fund update, approve and close, which take a version and no intent id.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:1099"
+    }
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest --config jest.repo-contract.config.js release-list-cites-registered-rows --maxWorkers=2 : Test Suites 1 passed, Tests 57 passed"
+  ],
+  "not_done": [
+    "The branch has no route-level spec for any new route: the second-person and scope answers are by reading only.",
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "The migration was not executed.",
+    "backend/operation-catalogue.json was read only in part.",
+    "code-quality-subgates, type checks and ratchets were not run: the brief allows only the branch's own test files."
+  ],
+  "outside_piece": [
+    "apps/portal/src/lib/api/saas-lifecycle/money.ts takes minor digits from Intl in the same way."
+  ]
+}

@@ -456,6 +456,28 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
     ledger: 'BM-242',
   },
+  // J177-a, J178-a, J179-a: the publication queue. Reason: a new read whose
+  // requirement has no register row. Ledger BM-242. Review file: none yet
+  // (build-first order, not verified). supervisor ruling 2026-12-23, owner
+  // confirms before main.
+  {
+    operation: 'alumni.metric_values_evidence.pending_list',
+    requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/pending/submissions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.pending_list',
+    requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/pending/submissions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.pending_list',
+    requirement: 'BP-ALUMNI-EVIDENCE-QUEUE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/pending/submissions',
+    ledger: 'BM-242',
+  },
   {
     operation: 'finance.restricted_fund.draft',
     requirement: 'BP-FINANCE-RESTRICTED-FUND-001',

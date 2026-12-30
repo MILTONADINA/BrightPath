@@ -14,6 +14,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
   AlumniOutcomesActivationGuard,
@@ -23,6 +24,8 @@ import { resolveAlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import {
   AlumniEvidenceListQueryDto,
+  AlumniEvidencePendingPageView,
+  AlumniEvidencePendingQueryDto,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubmitDto,
 } from './dto/alumni-outcomes-evidence.dto';
@@ -75,6 +78,19 @@ export class AlumniMetricValuesEvidenceController {
   ) {
     const ctx = resolveAlumniOutcomesContext(req, query.organization_id);
     return this.evidence.pageInForce(ctx, FAMILY, query);
+  }
+
+  @Get('pending/submissions')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
+  @ApiOperation({ summary: 'Submissions waiting to be published' })
+  @ProjectedResponse(AlumniEvidencePendingPageView)
+  pending(
+    @Query() query: AlumniEvidencePendingQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const ctx = resolveAlumniOutcomesContext(req, query.organization_id);
+    return this.evidence.pendingSubmissions(ctx, FAMILY, query);
   }
 
   @Get(':subjectKey')

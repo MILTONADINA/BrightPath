@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e9d358613f4b83ad759ff20e24a82bff0ce0fc5c9a8c24d2c569d1f9dbd09c7c",
-  "count": 3431,
+  "digest": "sha256:45fc394d2e157e7065dc947aea025373f044d83c8a12437a32e5b27a8bac19bd",
+  "count": 3434,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3316,6 +3316,21 @@
       "source": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/geography/pending/submissions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/geography/pending/submissions",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/alumni/outcomes/evidence/journeys",
       "surface": "backend-http",
       "method": "GET",
@@ -3346,6 +3361,21 @@
       "source": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/journeys/pending/submissions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/journeys/pending/submissions",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/alumni/outcomes/evidence/metric-values",
       "surface": "backend-http",
       "method": "GET",
@@ -3365,6 +3395,21 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/alumni/outcomes/evidence/metric-values/:subjectKey",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/metric-values/pending/submissions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/metric-values/pending/submissions",
       "owning_module": "alumni-outcomes",
       "auth_class": "supabase-session",
       "guards": [

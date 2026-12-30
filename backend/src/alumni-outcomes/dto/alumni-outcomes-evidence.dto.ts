@@ -40,3 +40,34 @@ export class AlumniEvidenceListQueryDto extends AlumniEvidenceSchoolDto {
   @MaxLength(200)
   after?: string;
 }
+
+export class AlumniEvidencePendingQueryDto extends AlumniEvidenceSchoolDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Last id seen' })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
+}
+
+export class AlumniEvidencePendingView {
+  @ApiProperty({ format: 'uuid' }) submission_id!: string;
+  @ApiProperty() subject_key!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty() policy_version_ref!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) snapshot_at!: Date;
+  @ApiProperty({ type: String, format: 'date-time' }) expires_at!: Date;
+  @ApiProperty() submitted_by_me!: boolean;
+}
+
+export class AlumniEvidencePendingPageView {
+  @ApiProperty({ type: [AlumniEvidencePendingView] })
+  data!: AlumniEvidencePendingView[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}

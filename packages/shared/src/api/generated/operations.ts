@@ -1280,6 +1280,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/outcomes/evidence/geography',
     tags: ['Alumni Outcomes'],
   },
+  AlumniGeographyEvidenceController_pending: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography/pending/submissions',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniGeographyEvidenceController_publish: {
     method: 'POST',
     path: '/api/v1/alumni/outcomes/evidence/geography/{id}/publish',
@@ -1353,6 +1358,11 @@ export const API_OPERATIONS = {
   AlumniJourneyEvidenceController_list: {
     method: 'GET',
     path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_pending: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/pending/submissions',
     tags: ['Alumni Outcomes'],
   },
   AlumniJourneyEvidenceController_publish: {
@@ -1433,6 +1443,11 @@ export const API_OPERATIONS = {
   AlumniMetricValuesEvidenceController_list: {
     method: 'GET',
     path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_pending: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/pending/submissions',
     tags: ['Alumni Outcomes'],
   },
   AlumniMetricValuesEvidenceController_publish: {

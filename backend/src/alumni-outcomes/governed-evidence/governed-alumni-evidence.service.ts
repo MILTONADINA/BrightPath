@@ -12,6 +12,7 @@ import {
   withHeldApprover,
 } from './evidence-contract';
 import { isNotInForce, unavailable } from './evidence-guard';
+import { pendingEvidence } from './evidence-pending';
 import {
   publishEvidence,
   publishedSubjects,
@@ -116,6 +117,15 @@ export class GovernedAlumniEvidenceService {
       data: versions.flatMap((version) => version ?? []),
       next_cursor: rest.length > page.length ? page[page.length - 1] : null,
     };
+  }
+
+  async pendingSubmissions(
+    ctx: AlumniOutcomesContext,
+    family: EvidenceFamily,
+    query: { limit?: number; after?: string },
+  ) {
+    await this.admit(ctx, family);
+    return pendingEvidence(this.prisma, ctx, family, query, this.clock());
   }
 
   private bindings() {

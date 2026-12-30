@@ -312,5 +312,56 @@
       "code": "1a60e5e206",
       "merged_dev": "484bfc1aa3"
     }
+  },
+  "repair_b1229_508d80": {
+    "verdict": "DONE",
+    "verdict_scope": "the two medium findings of the verdict at 508d804345",
+    "input": "origin/feature/cloud-verify-b1229-screens-finance-4-508d80:docs/evidence/cloud-verify-b1229-screens-finance-4-508d80-report.json",
+    "medium_findings": [
+      {
+        "file": "backend/src/finance/testing/staff-records.spec-helper.ts",
+        "fix": "the helper no longer imports the JWT library: the two database specs pass the signer to bearer and issueFinancePreparer",
+        "test": "backend/src/auth/supabase-token-call-sites.spec.ts",
+        "red": "+   \"finance/testing/staff-records.spec-helper.ts\",  (Tests: 1 failed, 1 passed, 2 total)",
+        "green": "Tests:       2 passed, 2 total"
+      },
+      {
+        "file": "backend/src/finance/testing/staff-records.spec-helper.ts",
+        "fix": "the harness ValidationPipe adds forbidNonWhitelisted: true",
+        "test": "backend/src/common/security-content/fr-005-endpoint-conformance.spec.ts",
+        "red": "loose_validation_pipe|finance/testing/staff-records.spec-helper.ts|286  (Tests: 1 failed, 22 passed, 23 total)",
+        "green": "Tests:       23 passed, 23 total"
+      }
+    ],
+    "database_specs": {
+      "finance-payment-status.grants": "Tests:       4 passed, 4 total",
+      "finance-invoice-report.grants": "Tests:       3 passed, 3 total",
+      "how": "local PostgreSQL 16 on loopback, the r124 bootstrap fixture then 767 migrations; Jest also warned that a worker did not exit gracefully"
+    },
+    "changed_assertions": [],
+    "folder_runs": {
+      "backend src/finance (integration specs excluded)": {
+        "base_484bfc1aa3_from_previous_section": "Tests:       7 failed, 6788 passed, 6795 total",
+        "after_repair": "Tests:       7 failed, 6788 passed, 6795 total"
+      },
+      "repo_contract FR-011.card-credential-canary and legacy-receipt-reference.SEC-121": "Tests:       3 passed, 3 total"
+    },
+    "checks": {
+      "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+      "unbounded_queries": "PASS: 8508 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8331 source files scanned with four per-tree floors"
+    },
+    "owner_questions": "unchanged from the sections above, including the release-build QUESTION",
+    "not_done": [
+      "JOIN STEP (generated, inventory and gate files, not touched): backend/operation-catalogue.json is stale; gate [48] reachable manifest misses 6 files; docs/security/inventories/portal-release-calls is stale.",
+      "Grant-only admission through the whole app with its global guards: waits for staff admission on dev.",
+      "J100 (see missing_bindings); BAR point 6 for J076 and J080.",
+      "The LOW follow-ups of the verdict.",
+      "origin/dev not merged; sections [36] [43] [44] not run (verdict first, the join comes later)."
+    ],
+    "head": {
+      "code": "24600ca7f0",
+      "merged_dev": "484bfc1aa3"
+    }
   }
 }

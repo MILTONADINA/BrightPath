@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fe92f674f6bf755cf822de01aef1b767295c664ec9033244e64aa98918824833",
-  "count": 3361,
+  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
+  "count": 3375,
   "unclassified_count": 67,
   "operations": [
     {
@@ -11935,6 +11935,19 @@
       "source": "backend/src/institution/institution-stats.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions",
+      "owning_module": "institution",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution/services/milestone-definitions/milestone-definition.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/institution/secondary/career-assessments",
       "surface": "backend-http",
       "method": "GET",
@@ -12773,6 +12786,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/admissions/admissions-lead-history.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/learner-records/:family/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/learner-records/:family/versions",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/students/learner-records/learner-record.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/learners/:learnerId/relationships",
@@ -18173,6 +18199,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/staff/work-leave/work-leave-time.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/staffing/schools/:organizationId/department-memberships/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/staffing/schools/:organizationId/department-memberships/versions",
+      "owning_module": "departments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/departments/school-records/department-membership.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/staffing/schools/:organizationId/subject-assignments/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/staffing/schools/:organizationId/subject-assignments/versions",
+      "owning_module": "hod",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/hod/subject-assignments/subject-assignment.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/storage/download",
@@ -34852,6 +34904,32 @@
       "source": "backend/src/institution/institution-primary.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions",
+      "owning_module": "institution",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution/services/milestone-definitions/milestone-definition.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions/:versionId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions/:versionId/publication",
+      "owning_module": "institution",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution/services/milestone-definitions/milestone-definition.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/institution/secondary/career-assessments",
       "surface": "backend-http",
       "method": "POST",
@@ -35500,6 +35578,62 @@
       "source": "backend/src/admissions/admissions-lead.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/learner-records/:family/versions/:versionId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/learner-records/:family/versions/:versionId/publication",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/students/learner-records/learner-record.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/learner-records/sports-team-membership/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/learner-records/sports-team-membership/versions",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/students/learner-records/learner-record.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/learner-records/student-achievement/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/learner-records/student-achievement/versions",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/students/learner-records/learner-record.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/learner-records/student-certificate/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/learner-records/student-certificate/versions",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/students/learner-records/learner-record.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/library/allocation-reservations",
       "surface": "backend-http",
       "method": "POST",
@@ -35814,6 +35948,7 @@
       "guards": [
         "LmsAssignmentModelCapabilityGuard",
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -35830,6 +35965,7 @@
       "guards": [
         "LmsAssignmentModelCapabilityGuard",
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -35893,6 +36029,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -41549,6 +41686,58 @@
       ],
       "public_marker": false,
       "source": "backend/src/staff/work-leave/work-leave-timesheet.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/staffing/schools/:organizationId/department-memberships/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/staffing/schools/:organizationId/department-memberships/versions",
+      "owning_module": "departments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/departments/school-records/department-membership.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/staffing/schools/:organizationId/department-memberships/versions/:versionId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/staffing/schools/:organizationId/department-memberships/versions/:versionId/publication",
+      "owning_module": "departments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/departments/school-records/department-membership.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/staffing/schools/:organizationId/subject-assignments/versions",
+      "owning_module": "hod",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/hod/subject-assignments/subject-assignment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions/:versionId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/staffing/schools/:organizationId/subject-assignments/versions/:versionId/publication",
+      "owning_module": "hod",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/hod/subject-assignments/subject-assignment.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/storage/signed-url",

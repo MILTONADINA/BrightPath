@@ -6,7 +6,13 @@ import {
 } from '../common/filters/error-envelope.fixture';
 import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { readConflictRowAsCaller } from './sync-conflict-content.helper';
 import { SyncConflictReadService } from './sync-conflict-read.service';
+
+jest.mock('./sync-conflict-content.helper', () => ({
+  readConflictRowAsCaller: jest.fn(),
+}));
+const normalRead = jest.mocked(readConflictRowAsCaller);
 
 describe('SyncConflictReadService', () => {
   const attendanceFindFirst = jest.fn();
@@ -25,6 +31,8 @@ describe('SyncConflictReadService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     assertCanDelete.mockResolvedValue(undefined);
+    // Default: the normal read admits the caller to the row.
+    normalRead.mockImplementation(async (_table, id) => ({ id }));
     // Default caller: a tenant-wide admin (organization_id NULL).
     userRolesFindMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
@@ -102,7 +110,7 @@ describe('SyncConflictReadService', () => {
         tenant_id: 'tenant-a',
         classes: { organization_id: { in: ['school-a'] } },
       },
-      include: expect.any(Object),
+      select: { id: true, updated_at: true },
     });
   });
 
@@ -153,6 +161,7 @@ describe('SyncConflictReadService', () => {
   it('authorizes and tenant-scopes an attendance conflict read', async () => {
     const row = { id: 'attendance-1', tenant_id: 'tenant-a' };
     attendanceFindFirst.mockResolvedValue(row);
+    normalRead.mockResolvedValue(row);
 
     await expect(
       service.read('attendance_records', row.id, 'tenant-a', 'user-a', [
@@ -168,17 +177,25 @@ describe('SyncConflictReadService', () => {
     );
     expect(attendanceFindFirst).toHaveBeenCalledWith({
       where: { id: row.id, tenant_id: 'tenant-a' },
-      include: {
-        attendance_entries: {
-          select: {
-            student_id: true,
-            status: true,
-            notes: true,
-            updated_at: true,
-          },
-        },
-      },
+      select: { id: true, updated_at: true },
     });
+    expect(normalRead).toHaveBeenCalledWith('attendance_records', row.id, {
+      prisma: expect.anything(),
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+    });
+  });
+
+  it('FR-032: a caller the normal read refuses gets id and version only', async () => {
+    const updated_at = new Date('2026-06-03T10:00:00.000Z');
+    attendanceFindFirst.mockResolvedValue({ id: 'attendance-1', updated_at });
+    normalRead.mockResolvedValue(null);
+
+    await expect(
+      service.read('attendance_records', 'attendance-1', 'tenant-a', 'user-a', [
+        'teacher',
+      ]),
+    ).resolves.toEqual({ id: 'attendance-1', updated_at });
   });
 
   it('does not turn an absent or foreign-tenant grade into no-conflict evidence', async () => {
@@ -189,6 +206,7 @@ describe('SyncConflictReadService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(gradeFindFirst).toHaveBeenCalledWith({
       where: { id: 'grade-b', tenant_id: 'tenant-a' },
+      select: { id: true, updated_at: true },
     });
   });
 });

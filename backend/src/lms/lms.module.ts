@@ -23,10 +23,7 @@ import { LmsAttemptLifecycleService } from './lms-attempt-lifecycle.service';
 import { LmsAttemptWithdrawService } from './lms-attempt-withdraw.service';
 import { LmsCapabilityGuard } from './lms-capability.guard';
 import { LmsAssignmentModelCapabilityGuard } from './lms-assignment-model-capability.guard';
-import {
-  DenyAllLmsCapabilityGrants,
-  LMS_CAPABILITY_GRANT_SOURCE,
-} from '../common/capabilities/lms-assignment-model.capabilities';
+import { LMS_CAPABILITY_GRANT_SOURCE } from '../common/capabilities/lms-assignment-model.capabilities';
 import {
   LMS_ASSIGNMENT_FILE_PROFILE,
   LMS_FILE_PROFILE_DISABLED,
@@ -89,6 +86,7 @@ import {
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssignmentsModule } from '../assignments/assignments.module';
 import { FilesStorageService } from '../files/files-storage.service';
+import { NamedLmsAssignmentGrants } from './named-lms-assignment-grants';
 
 @Module({
   imports: [PrismaModule, AssignmentsModule],
@@ -138,7 +136,7 @@ import { FilesStorageService } from '../files/files-storage.service';
     // Deny-by-default: no capability grant exists until OWNER-GRANT-001 is decided.
     {
       provide: LMS_CAPABILITY_GRANT_SOURCE,
-      useClass: DenyAllLmsCapabilityGrants,
+      useClass: NamedLmsAssignmentGrants,
     },
     // Files are disabled in the first-school profile (OWNER-FILE-001).
     {

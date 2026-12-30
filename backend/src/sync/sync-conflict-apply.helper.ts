@@ -4,6 +4,7 @@ import { StoredConflict } from './sync-conflict-store.helper';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
 import { SyncOperationDescriptor } from './sync-operation-catalogue';
+import { assertDeleteAtStoredVersion } from './sync-record-conflict.helper';
 import { SyncUpsertService } from './sync-upsert.service';
 
 /** Payload keys that would publish a grade; a resolution may never carry them. */
@@ -44,6 +45,14 @@ export async function applyAuthoredVersion(
       tenantId,
       userId,
       roles,
+    );
+    // FR-032: the version the conflict retained is the base, as for an upsert.
+    await assertDeleteAtStoredVersion(
+      tx,
+      table,
+      conflict.record_id,
+      tenantId,
+      conflict.server_updated_at?.toISOString(),
     );
     await deps.helper.softDeleteSafe(
       table,

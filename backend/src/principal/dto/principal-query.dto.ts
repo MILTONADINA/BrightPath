@@ -60,6 +60,24 @@ export class PrincipalApprovalCountQueryDto {
   status?: string;
 }
 
+export class PrincipalLeaveQueueQueryDto extends PrincipalTenantQueryDto {
+  @ApiPropertyOptional({
+    description: 'Id of the last leave record of the previous page',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+
+  @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit: number = 100;
+}
+
 export class PrincipalOrphanedHodQueryDto extends PrincipalTenantQueryDto {
   @ApiPropertyOptional({
     description: 'User id returned as nextCursor by the previous page',

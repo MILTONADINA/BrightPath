@@ -1,0 +1,71 @@
+{
+  "verdict": "FIX",
+  "head": "00ac705bce",
+  "answers": {
+    "1": "No path found to act or read without a stored grant or outside tenant or school. School routes: finance/operation-decisions/operation-decision.controller.ts:35 and the retained-report controller use the stored-grant guard (auth/role-grants/stored-school-capability.guard.ts), and the services predicate tenant and granted schools. Platform routes: subscriptions/policies/subscription-policy.controller.ts:29 and offline/offline-boundary-admin.controller.ts:29 require a live platform-operator grant and are cross-tenant by design; MFA for grant holders is applied by the global auth/mfa-policy.guard.ts:58-63 (read, not run).",
+    "2": "No amount is computed or stored as a number. LIVE operation decisions are refused (finance/operation-decisions/dto/operation-decision.dto.ts:63) and admission matches the environment exactly (common/graph-provider-money-messages-identity-policy-helper.ts). Publication conserves the drafted terms. Lesser points in findings.",
+    "3": "J196 and J201 check the second person in the service (operation-decision.service.ts:83, subscription-policy.service.ts:72), by database constraint (migration 20261229213500 lines 28, 49, 73) and with conditional state updates (operation-decision.service.ts:102,130). Revocation is single-holder, as FR-033 of feature 75 states. The J166 boundary writer is single-operator, as its FR-012 states.",
+    "4": "No secret, stand-in or weakened check found in the diff. The one changed test file only adds pending-registration entries."
+  },
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Required run is red at head: 4 tests fail in 2 suites (head 566 of 570; merge base 78531b332b 570 of 570). The catalogue id pin lacks the nine new ids, and the production-mode admission census has no build operation for them.",
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:423 (pin at :18); backend/src/release-authority/production-mode-admission-census.spec.ts:806"
+    },
+    {
+      "severity": "HIGH",
+      "title": "backend/operation-catalogue.json was not regenerated and lacks the 15 new routes. By reading the build script, the production build rejects a served route the catalogue lacks. The build was not run. The builder lists this as a join step.",
+      "file": "backend/scripts/verify-build-catalogue.js:19; backend/operation-catalogue.json"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "The persistence and migration RLS checks fail on platform_default_subscription_policy_drafts (no closed class). Taken from the builder report; not rerun here.",
+      "file": "docs/evidence/cloud-reports/b1229-b3-platform-contracts-report.json; supabase/migrations/20261229213500_policy_and_provider_decision_drafts.sql:30"
+    },
+    {
+      "severity": "LOW",
+      "title": "The J166 and J203 new routes have no disabled catalogue row under a pending requirement id.",
+      "file": "backend/src/offline/offline-boundary-admin.controller.ts:28; backend/src/sync/sync-retained-report-lifecycle.controller.ts:30"
+    },
+    {
+      "severity": "LOW",
+      "title": "Catalogue rows declare intent-id idempotency for publication and revocation routes that take no intent id (a repeat is refused by the state check).",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:924"
+    },
+    {
+      "severity": "LOW",
+      "title": "Platform writes (policy draft and publication, offline boundary create and end) write no audit record although the policy rows declare mutation audit; offline boundary rows store no actor, only a log line.",
+      "file": "backend/src/subscriptions/policies/subscription-policy.service.ts:109; backend/src/offline/offline-boundary-admin.service.ts:42,86"
+    },
+    {
+      "severity": "LOW",
+      "title": "A published subscription policy may take effect in the past: the only bound is the previous version, and the first version has none.",
+      "file": "backend/src/subscriptions/policies/subscription-policy.service.ts:83"
+    },
+    {
+      "severity": "LOW",
+      "title": "The settings admission status does not filter by environment, so a sandbox decision made by the new writer shows the operation as admitted (no effect is admitted by it).",
+      "file": "backend/src/finance/gateway-operation-admission-status.helper.ts:82"
+    },
+    {
+      "severity": "LOW",
+      "title": "A boundary row created with an end date cannot be ended earlier.",
+      "file": "backend/src/offline/offline-boundary-admin.service.ts:82"
+    },
+    {
+      "severity": "LOW",
+      "title": "The retained-report write routes are mounted although the builder says the item waits for counsel, and they do not check the compiled offline profile.",
+      "file": "backend/src/sync/sync-retained-report-lifecycle.controller.ts:30"
+    }
+  ],
+  "checks": {
+    "branch_tests_and_always_run": "jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2: head 'Tests: 4 failed, 566 passed, 570 total'; merge base 'Tests: 570 passed, 570 total'. The branch's only changed test file is inside this folder.",
+    "operation_id_segments": "All nine new catalogue operation ids have at least three segments."
+  },
+  "not_done": [
+    "No route or admitting-case test exists on the branch for any new route, so grant-only admission was judged by reading only.",
+    "Production build, type check, persistence, RLS and release catalogue scripts not run.",
+    "DTO files and feature spec text read only as far as the four questions needed."
+  ]
+}

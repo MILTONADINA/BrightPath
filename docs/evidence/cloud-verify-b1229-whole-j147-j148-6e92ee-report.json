@@ -1,0 +1,119 @@
+{
+ "verdict": "FIX",
+ "brief": "lead-b1229-verify-whole-j147-j148-6e92ee.md",
+ "head": "6e92ee96f7ad5e5818b2ab938ebef8fbe044959e",
+ "compared_with": "484bfc1aa3 (merge base of origin/dev and the head; reds were re-run there). origin/dev is now 9552fc3fe6, 285 commits further, not merged.",
+ "method": "Read-only. Three parallel reading reviews (platform operations, LMS, tertiary attendance), then spec tests, the touched jest folders, type check, ratchets and checks. No mutant, probe, product edit or test edit.",
+ "criteria": [
+  "Tenant and school boundary: HOLDS for what was read - no crossing found in the governed release-control, queues, integrations, KCSE, files, LMS and tertiary lifecycle paths; the Prisma attendance store helpers were not read in depth (unreachable: tertiary-attendance-admission.service.ts:50-68,93 refuses every flag).",
+  "Permission and sign-in not weaker than dev: HOLDS on pre-existing admitted paths as read (decide helpers only add an in-transaction recheck; G5.5 'wrong' list is empty, its failures are count pins). A latent permission defect in new code is finding H1.",
+  "Money exact, never charged or recorded twice: HOLDS as read - no money column added; callback routing changes only when a published route exists, and no one can draft one today (backend/src/integrations/governed-callback-routing.helper.ts:33-47).",
+  "Admitting cases over the real route with access_grants only: HOLDS for J147 and J148, caller and grantee (backend/src/attendance/tertiary-grant-and-rule.route.spec.ts:189-264). J149 uses a seeded role label (tertiary-engagement-compute.route.spec.ts, role-label case): waits for staff admission on dev. Draft, publish, correct, NFC and biometric capture have no admitting case on this head.",
+  "Six points, J147 and J148: 1 and 2 hold; 3 and 5 not applicable (no screen); 4 and 6 partial (role grants and nominations are seeded).",
+  "Six points, J149: 1 holds with a role-label caller; 2, 4, 6 do not hold (grant-only caller is refused by RolesGuard); 3, 5 not applicable.",
+  "Six points, J139/J198/J202, J170, J163/J116, J143/J144/J190, J145/J146/J191, J183-J189, J184/J185/J187: 2 does not hold (operator, drafter or admission ports refuse everyone: school-named-record-authority.ts:20-22, lms-access-grants.module.ts:29, lms-lifecycle-approvers.ts LmsLifecycleEvidenceAuthority.isOperationAdmitted); so 4 and 6 do not hold; 3 and 5 not applicable (no screens); 1 was not re-judged per item (route specs use faked ports or stubbed guards).",
+  "Six points, feature 85 capture (draft, publish, correct, NFC, biometric): 1, 2, 4, 6 do not hold; 3, 5 not applicable."
+ ],
+ "findings": [
+  {
+   "id": "H1",
+   "severity": "HIGH",
+   "title": "A guardian grant that is revoked, narrowed or expired still serves the material on the existing LMS reads (latent: the decide operation is bound to refuse)",
+   "file": "backend/src/lms/access-grants/guardian-grant.service.ts:110-141; backend/src/lms/lms-guardian-grant.helper.ts:48-58; backend/src/lms/lms-material-content.service.ts:44",
+   "what": "Approval writes a row in the legacy table lms_material_guardian_grants. 'revoked' only appends a ledger decision: nothing in backend/src or a migration sets revoked_at. A re-approval reuses the live row (grant?.id ?? create), so a narrower projection is never applied; effective_from/until live only on the ledger. The legacy list and content readers trust any row with revoked_at null, so after two people revoke, the guardian still reads the material. Only the new authorizeGuardian read (access-grants/guardian-read.ts) is correct, and its comment says it must replace the legacy read; docs/evidence/module-build-lms-access-20261222.md:177 lists that replacement as needed, and it was not done. Dev has the legacy readers but no writer of this table.",
+   "reachable": "Latent: REFUSE_ACCESS_ADMISSION, and guardian_reads_enabled must be on. Live as soon as both change.",
+   "fix": "Make the list, content and download reads decide from authorizeGuardian (no union with legacy rows), or set revoked_at in the revoking transaction and replace the row on any narrowing; add a route test: approve, revoke, read is denied. Read from code, not run.",
+   "dev_has_it": false
+  },
+  {
+   "id": "M1",
+   "severity": "MEDIUM",
+   "title": "76 new catalogue rows cite unregistered requirement ids that are not on the pending-registration list",
+   "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts; backend/src/release-catalogue/release-catalogue.entries.ts",
+   "what": "'INV-AUTHZ-566 ... every catalogue entry cites a register row' fails: rows cite feature-55:GR-*, feature-66:FR-* and similar. The rules (BM-242) require a new pending id on PENDING_REGISTRATION for each such row.",
+   "dev_has_it": false
+  },
+  {
+   "id": "M2",
+   "severity": "MEDIUM",
+   "title": "The head is red on jest suites and required contract checks that dev passes",
+   "what": "See reds. Not shown to open a route, but it cannot join: 66 new tenant routes have no current-grant decider in the G3.3 partition; 9 DTO fields accept a school or tenant id without a reviewed entry; the approver-family census flags the LMS call sites (the adapter translates them); 2 platform tables are unclassified; openapi.json is stale; two message specs lack $queryRaw on their doubles.",
+   "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts; backend/src/common/validation/dto-invariants.spec.ts; backend/src/approver-grants/approver-family-census.spec.ts",
+   "dev_has_it": false
+  },
+  {
+   "id": "M3",
+   "severity": "MEDIUM",
+   "title": "A published KCSE correction with an upper-case student or subject UUID does not replace the legacy row (latent)",
+   "file": "backend/src/analytics/governed-kcse-results.service.ts:71-84; backend/src/analytics/kcse-analytics-scope.helper.ts:45-52,78-84",
+   "what": "The ids are stored and keyed as sent; IsUUID accepts upper case; legacy rows come back lower case. Tenant-wide analytics then count both rows, a WITHDRAW removes nothing, school-scoped viewers keep the old row, and the two spellings are separate version chains. Published rows are append-only. Read from code, not run.",
+   "reachable": "Latent: SchoolNamedRecordAuthority.canDraft returns false. The read overlay is live.",
+   "fix": "Lower-case both ids before storing and keying.",
+   "dev_has_it": false
+  }
+ ],
+ "reds": {
+  "jest_touched_folders": "head: Test Suites: 19 failed, 1819 passed, 1838 total; Tests: 26 failed, 21855 passed, 21881 total",
+  "base_rerun_of_failing_suites": "484bfc1aa3: Test Suites: 4 failed, 17 passed, 21 total; Tests: 5 failed, 365 passed, 370 total",
+  "dev_has_it": [
+   "common/SEC-F18.run-anchored-pattern",
+   "common/fr-020-no-direct-secret-env",
+   "common/graph-alumni-outcomes-international-acceptance",
+   "common/validation/openapi-projected-response",
+   "common/canonical-mount-inputs.repo-contract",
+   "scripts/scan-unbounded-materialization (1 site > baseline 0)",
+   "check-migration-rls (platform price tables)",
+   "check-release-catalogue (6 failures on base)"
+  ],
+  "branch_only": [
+   "approver-grants/approver-family-census",
+   "common/guards/release-operation-disabled.census.G5.5 (count pins)",
+   "common/separation-of-duty.census (76 ids)",
+   "common/tenancy/G3.3.catalogue-scope-census",
+   "common/tenancy/G3.3.first-half-operations",
+   "common/validation/G3.6 (61 unresolved bindings)",
+   "common/validation/dto-invariants",
+   "communication/fr-016-report-rows (tx.$queryRaw)",
+   "messages/messages-sanitized-send (tx.$queryRaw)",
+   "communication/outbox/sec019-future-clock: attendance/tertiary-approver-binding.spec.ts:52 has a fixture that expires 2027-04-01, so it also fails on that real date",
+   "lms/evidence/lms-evidence-approver-handoff (second lock)",
+   "lms/governed-records/lms-governed-routes (families are listed since a dev merge)",
+   "lms/lms-approver-transaction (second lock)",
+   "release-catalogue/release-catalogue-fr-007",
+   "release-catalogue/release-catalogue-list-paging.census (two tertiary reads)",
+   "release-catalogue/release-list-cites-registered-rows.repo-contract (M1)",
+   "check-openapi-freshness (base PASS)",
+   "check-migration-rls adds platform_record_drafts and platform_record_publications",
+   "check-release-catalogue failures=82 against 6"
+  ]
+ },
+ "tests_and_checks": {
+  "spec_tests": "tertiary-grant-and-rule.route.spec.ts and tertiary-engagement-compute.route.spec.ts: Tests: 3 passed, 3 total",
+  "repo_contract_ts": "Test Suites: 2 failed, 42 passed, 44 total; Tests: 2 failed, 180 passed, 182 total",
+  "cross_repo_contracts": "# tests 28, # pass 28, # fail 0",
+  "typecheck_backend": "tsc --noEmit --incremental false: exit 0 (a first run beside jest was killed for memory and repeated alone)",
+  "section_36": "PASS: 673 Flutter test files - 0 orphans",
+  "section_43": "PASS (0 RPC / 0 table / 0 column unapplied)",
+  "section_44": "both checkers PASS",
+  "unbounded_queries": "PASS: 8662 backend files, 1776 findMany calls, zero unbounded",
+  "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+ },
+ "follow_ups": [
+  "The repairs on feature/cloud-wave-f-fix2 (d975ab468d) and feature/cloud-fold-wave-f (fd5bb9a436, assigned-lecturer binding and in-transaction recheck) are not in this head; join them before capture is admitted.",
+  "LOW: accommodation revoke or expiry leaves lms_accommodation_partitions usable (lms-accommodation-partition.helper.ts:31). Latent.",
+  "LOW: guardian read does not recheck the current access policy. Latent.",
+  "LOW: NOT VALID checks in 20261223200000:16-19 and 200100:15-16 still apply on UPDATE of an earlier row, so such a row could not be revoked or superseded; no writer of such rows was found on dev.",
+  "LOW: engagement compute overwrites and deletes indicators under a .read capability; the delete path writes no audit row (tertiary-engagement-compute.service.ts:31,76-83).",
+  "LOW: accommodation evidence is kept in append-only tables with no erasure or retention registration.",
+  "LOW: governed callback routes are listed first under the 100 cap and can push legacy routes out. Latent.",
+  "LOW: assignment and course-material deletes do not check evidence holds (those deletes exist on dev). Latent.",
+  "Earlier follow-ups stand: route guard admits any school role grant; grant-only person with another role row is judged by RolesGuard; capture pools roles across schools."
+ ],
+ "not_done": [
+  "origin/dev 9552fc3fe6 was not merged; nothing was run on a merged tree.",
+  "The tertiary-attendance Prisma store helpers, most of the schema.prisma additions, the persistence .mjs proofs and most specs were not reviewed line by line.",
+  "No real database, Docker, canonical backend run or other ci-local-gates sections.",
+  "Gate 72, restore-note and wire-contract checks were not run.",
+  "H1 and M3 were read from code, not reproduced."
+ ]
+}

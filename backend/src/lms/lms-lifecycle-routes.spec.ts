@@ -178,7 +178,8 @@ describe.each(READS)('$name reads', ({ path, query, table }) => {
     await get(`${path}/versions`, { ...query, page: '2' }).expect(400);
     await get(`${path}/versions`, { ...query, after: '0' }).expect(400);
     await get(`${path}/versions`, { ...query, limit: '101' }).expect(400);
-    await get(`${path}/versions`, { ...query, tenantId: SCHOOL }).expect(400);
+    // The real role guard refuses a tenant that is not the session's.
+    await get(`${path}/versions`, { ...query, tenantId: SCHOOL }).expect(403);
     await get(`${path}/current`, { ...query, schoolId: 'x' }).expect(400);
   });
 

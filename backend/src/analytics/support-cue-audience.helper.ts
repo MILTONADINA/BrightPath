@@ -3,7 +3,7 @@ import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import { assignedSectionIds } from './participation-assignment.helper';
+import { sectionsTaughtNow } from './teaching-now.helper';
 
 /** More sections or learners than these are refused, never cut short. */
 const SECTION_BOUND = 500;
@@ -12,9 +12,9 @@ const LEARNER_BOUND = 2000;
 /**
  * Whose support cues the review capability holder may see at one school leaf
  * (feature 63 Data Ownership, Scope). Null: every learner of the leaf, for a
- * live `school_administrator` role grant there. Undefined: no class
- * assignment, so nothing. Otherwise the learners enrolled this academic year
- * in an assigned section. Every other role takes the narrow branch.
+ * live `school_administrator` role grant there. Undefined: teaches no
+ * class now, so nothing. Otherwise the learners enrolled this academic year
+ * in a section taught now. Every other role takes the narrow branch.
  */
 export async function supportCueAudience(
   prisma: PrismaService,
@@ -30,7 +30,7 @@ export async function supportCueAudience(
     now: new Date(),
   });
   if (administrator.length > 0) return null;
-  const sections = await assignedSectionIds(
+  const sections = await sectionsTaughtNow(
     prisma,
     tenantId,
     actorId,

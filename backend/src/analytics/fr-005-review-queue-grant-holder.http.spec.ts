@@ -55,6 +55,7 @@ const section = (id: string, class_teacher_id: string | null): Row => ({
   id,
   tenant_id: TENANT,
   class_teacher_id,
+  is_active: true,
 });
 
 const enrolment = (
@@ -81,6 +82,35 @@ const teaching = (): Record<string, Row[]> => ({
     enrolment(TAUGHT, SECTION),
     enrolment(UNTAUGHT, OTHER_SECTION),
   ],
+});
+
+const lesson = (timetable: Row = {}, teacher_id: string = STAFF): Row => ({
+  id: `lesson-${teacher_id}`,
+  tenant_id: TENANT,
+  teacher_id,
+  class_section_id: SECTION,
+  timetables: {
+    tenant_id: TENANT,
+    is_active: true,
+    effective_from: new Date('2020-01-01'),
+    effective_to: null,
+    ...timetable,
+  },
+});
+
+const classSubject = (effective_to: Date | null = null): Row => ({
+  id: 's1',
+  tenant_id: TENANT,
+  teacher_id: PERSON,
+  class_section_id: SECTION,
+  effective_to,
+});
+
+/** No class teacher anywhere, so a case rests on the one relation it adds. */
+const teachingOnlyBy = (tables: Record<string, Row[]>) => ({
+  ...teaching(),
+  class_sections: [section(SECTION, null)],
+  ...tables,
 });
 
 const world = (tables: Record<string, Row[]> = teaching()) =>
@@ -231,40 +261,71 @@ describe('FR-005 support cue review queue: stored grant-only holder', () => {
   });
 
   it.each([
+    ['a lesson of an active timetable', { timetable_entries: [lesson()] }],
+    ['a live subject of the class', { class_subjects: [classSubject()] }],
     [
-      'a timetable lesson',
-      {
-        class_sections: [section(SECTION, null)],
-        timetable_entries: [
-          {
-            id: 't1',
-            tenant_id: TENANT,
-            teacher_id: STAFF,
-            class_section_id: SECTION,
-          },
-        ],
-      },
-    ],
-    [
-      'a subject of the class',
-      {
-        class_sections: [section(SECTION, null)],
-        class_subjects: [
-          {
-            id: 's1',
-            tenant_id: TENANT,
-            teacher_id: PERSON,
-            class_section_id: SECTION,
-          },
-        ],
-      },
+      'a subject that ends later',
+      { class_subjects: [classSubject(new Date('2099-01-01'))] },
     ],
   ])('counts %s as an assignment', async (_name, tables) => {
-    const w = twoLearners({ ...teaching(), ...tables });
+    const w = twoLearners(teachingOnlyBy(tables));
     w.named(CAPABILITY);
     const res = await (await over(w)).get(QUEUE);
     expect(res.status).toBe(200);
     expect(ids(res.body)).toEqual([CUE]);
+  });
+
+  it.each([
+    [
+      'a lesson of an inactive timetable',
+      { timetable_entries: [lesson({ is_active: false })] },
+    ],
+    [
+      'a lesson of an ended timetable',
+      {
+        timetable_entries: [lesson({ effective_to: new Date('2020-12-31') })],
+      },
+    ],
+    [
+      'a lesson of a future-dated timetable',
+      {
+        timetable_entries: [lesson({ effective_from: new Date('2099-01-01') })],
+      },
+    ],
+    [
+      'a lesson of a superseded timetable version',
+      {
+        timetable_entries: [
+          lesson({ is_active: false }),
+          lesson({}, '80000000-0000-4000-8000-000000000002'),
+        ],
+      },
+    ],
+    [
+      'an ended subject of the class',
+      { class_subjects: [classSubject(new Date('2020-12-31'))] },
+    ],
+    [
+      'the class teacher of an inactive section',
+      {
+        class_sections: [{ ...section(SECTION, STAFF), is_active: false }],
+      },
+    ],
+  ])('does not count %s', async (_name, tables) => {
+    const w = twoLearners(teachingOnlyBy(tables));
+    w.named(CAPABILITY);
+    const res = await (await over(w)).get(QUEUE);
+    expect(res.status).toBe(403);
+  });
+
+  it('does not replay a review once the timetable is deactivated', async () => {
+    const w = twoLearners(teachingOnlyBy({ timetable_entries: [lesson()] }));
+    w.named(CAPABILITY);
+    const http = await over(w);
+    const path = `/analytics/support-cues/${CUE}/review`;
+    expect((await http.post(path).send(review(4))).status).toBe(200);
+    (w.rows('timetable_entries')[0].timetables as Row).is_active = false;
+    expect((await http.post(path).send(review(4))).status).toBe(404);
   });
 
   it('gives no learner for an assignment in a closed year', async () => {

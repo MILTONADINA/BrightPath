@@ -1,0 +1,72 @@
+{
+  "verdict": "ACCEPT",
+  "head": "146735df7945bb0b802388a571feb586a1fb955f",
+  "dev_compared": "598cb9de0c (merge base 4146089a4c; git merge-tree with the head is clean; the merged tree was not built or tested)",
+  "summary": "The one MEDIUM of the repaired verdict is closed. The repair changes one test date and two reports, no product file. No tenant or school crossing and no weaker sign-in or permission check was found. J118-J120 still have no screen or way in (bar points 3 and 5), which the brief names as a later step.",
+  "criteria": [
+    "Repaired MEDIUM (fixed end date): CLOSED. backend/src/admissions/admissions-publication-provenance.spec.ts:38 uses at(30), relative to the run (backend/src/approver-grants/approver-grants.spec-helper.ts:19-20). With the clock read as 2027-01-02, 2027-02-02 and 2031-06-01, admissions and admissions-publication-http pass 698 of 698; the 7aae90013d copy of the spec at 2027-01-02 fails 4 of 10 with 'A publication must be in force when it is made.', so the shifted clock does reach the check (admissions-publication-preconditions.helper.ts:63-70; the harness database clock follows the process clock, admissions-policy-publication.spec-helper.ts:128).",
+    "Same class elsewhere: the remaining 2027 literal in the piece's changed backend files, admissions-capacity.controller.response-shape.spec.ts:29 (2027-01-31, last written by 00d527bbc1), passes under the 2031 clock. release-catalogue and wiring also pass under it (540 of 540).",
+    "Changed assertions: only the end date changed (git diff 7aae90013d..146735df79 -- backend is that import and that line); every expectation at admissions-publication-provenance.spec.ts:39-65 stands.",
+    "Claim 'no product or spec change, no dev merge': confirmed; 3 files changed since 7aae90013d and no merge commit.",
+    "Claim 'two folders 81 suites, 698 of 698': confirmed. With wiring and release-catalogue: 123 suites, 1238 of 1238.",
+    "Claim 'repo-contract 28 suites, 281 passed, 1 failed': confirmed; the one red is backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts 'owner show ...', a file the piece does not change.",
+    "Claim '4 FR-019 reds under the builder's clock setup file were caused by that file': not reproducible as written (the file is not committed). An independent clock shim at zero offset and at three future dates gave no FR-019 red.",
+    "Claim 'type check exit 0; unbounded-queries and god-files PASS; [36] [43] [44] PASS': confirmed by rerun (8449 backend files, 1744 findMany calls; 8312 source files).",
+    "Claim 'route-piece reds': confirmed: [72] 3 new FR-008 findings, restore notes 292 notes 12 problems, wire inventory stale, OpenAPI stale on the new paths; migration RLS PASS (755 migrations); release catalogue entries=189 failures=0 unmapped_new=0, which says nothing about the 12 routes.",
+    "Tenant and school: school from the path, tenant and person from the session (backend/src/admissions-publication-http/capacity-publication.controller.ts:40-86 and the three sibling controllers, publication-request.helper.ts:5-7). Exact-school membership and the school's own nomination are required (publication-records.service.ts:56-67, admissions-publication-authorship.service.ts:52-60, admissions-policy-publication.service.ts:60-72); the queries read there carry tenant and school.",
+    "Sign-in and permission: every new controller uses SupabaseGuard; publish also requires the server's own recent re-authentication proof (admissions-publication-preconditions.helper.ts:39-56) and the named grant, live, unrevoked, with its ISSUED fact and not self-granted (admissions-publication-grant.helper.ts:54-100). Dev's change to named-approver.service.ts since the merge base swaps the impersonation test for isImpersonatedRequest, which tests the same two fields (backend/src/common/request-identity.ts:24-26).",
+    "Admitting case over the real route with access_grants only: holds. user_roles is emptied (publication-http.spec-helper.ts:119) and asserted empty (publication-http.cases.spec-helper.ts:89); only SupabaseGuard, Prisma and AuditService are replaced; staff grants and nominations are written through their product routes. The administrator's own grant is seeded and AppModule's global guards are not mounted.",
+    "Release-restricted runtime refuses the routes with 503 before anything is read or written (publication-http.cases.spec-helper.ts:249-260), with ReleaseAdmissionGuard only mounted."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Join blocker: [72] is red on evidence_provenance of admission_capacity_versions, admission_expiry_policy_versions and admission_policy_versions (registry: backend/src/common/domain-persistence-contract/json-boundary.helper.ts).",
+    "Join blocker: restore notes, operation catalogue, wire-contract inventory, OpenAPI export and clients.",
+    "Join: dev added census and wiring changes since the merge base; rerun the route and census specs on the joined tree, which now meets 12 new routes with no catalogue entry.",
+    "LOW (carried): evidence_provenance[].recorded_by is stored as supplied, unchecked.",
+    "LOW (carried): capacity reservation replay is school-scoped while the unique key is (tenant_id, intent_id).",
+    "LOW (carried): capacity programme_id and period_id are only checked as UUIDs.",
+    "LOW (carried): publication-http.spec-helper.ts:38 comment names the /platform route for the administrator's grant; the repair report's correction stands."
+  ],
+  "tests_run": {
+    "admissions + admissions-publication-http": "81 suites, 698 passed, 698 total (real clock; also with the shim at zero offset, 2027-01-02, 2027-02-02, 2031-06-01)",
+    "admissions + admissions-publication-http + release-catalogue + wiring": "123 suites, 1238 passed, 1238 total",
+    "release-catalogue + wiring, clock 2031-06-01": "42 suites, 540 passed, 540 total",
+    "repo-contract (release-authority, release-catalogue, fr-003, wave-j)": "28 suites: 1 failed, 281 passed, 282 total",
+    "old provenance spec, clock 2027-01-02 (temporary copy, removed)": "4 failed, 6 passed, 10 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (backend is the only changed package)",
+  "checks": {
+    "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors",
+    "[36]": "PASS: 671 Flutter test files — 0 orphans",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "PASS (both scripts)",
+    "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION",
+    "migration_rls": "PASS: 1484 public tables in 755 migrations, 0 baselined violations",
+    "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems",
+    "release_catalogue": "entries=189 failures=0 unmapped_new=0",
+    "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale",
+    "openapi_freshness": "FAIL: committed export lacks the new paths (known later step)"
+  },
+  "not_done": [
+    "No run on the base commit; base comparisons are the earlier verdict's and the repair report's.",
+    "No real PostgreSQL run of the migrations and triggers, no Docker, no full backend suite.",
+    "The 12 routes were not exercised through a full AppModule.",
+    "Product code unchanged since the last verdict: the dependent-operation window checks it cited were not re-read line by line."
+  ],
+  "the_bar": {
+    "J118": {
+      "holds": ["1 real route", "2 stored holder admitted (AppModule global guards not mounted)", "4 admitting records written through product routes (administrator's own grant seeded)", "6 needed records producible through the product API"],
+      "does_not_hold": ["3 no screen (later step)", "5 no way in (later step)"]
+    },
+    "J119": {
+      "holds": ["1 real route", "2 stored holder admitted (AppModule global guards not mounted)", "4 admitting records written through product routes (administrator's own grant seeded)", "6 needed records producible through the product API"],
+      "does_not_hold": ["3 no screen (later step)", "5 no way in (later step)"]
+    },
+    "J120": {
+      "holds": ["1 real route", "2 stored holder admitted (AppModule global guards not mounted)", "4 admitting records written through product routes (administrator's own grant seeded)", "6 needed records producible through the product API"],
+      "does_not_hold": ["3 no screen (later step)", "5 no way in (later step)"]
+    }
+  }
+}

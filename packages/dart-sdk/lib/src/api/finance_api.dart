@@ -59,6 +59,7 @@ import 'package:brightpath_api/src/model/finance_fee_item_controller_list200_res
 import 'package:brightpath_api/src/model/finance_fee_item_create_dto.dart';
 import 'package:brightpath_api/src/model/finance_fee_item_supersede_dto.dart';
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
+import 'package:brightpath_api/src/model/finance_fee_policy_controller_get_fee_policy200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
@@ -2997,9 +2998,9 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerCreateFeePolicy201Response] as data
+  /// Returns a [Future] containing a [Response] with a [FinanceFeePolicyControllerGetFeePolicy200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceFeePolicyControllerCreateFeePolicy201Response>>
+  Future<Response<FinanceFeePolicyControllerGetFeePolicy200Response>>
       financeFeePolicyControllerGetFeePolicy({
     required String id,
     CancelToken? cancelToken,
@@ -3039,7 +3040,7 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceFeePolicyControllerCreateFeePolicy201Response? _responseData;
+    FinanceFeePolicyControllerGetFeePolicy200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3048,8 +3049,8 @@ class FinanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                  FinanceFeePolicyControllerCreateFeePolicy201Response),
-            ) as FinanceFeePolicyControllerCreateFeePolicy201Response;
+                  FinanceFeePolicyControllerGetFeePolicy200Response),
+            ) as FinanceFeePolicyControllerGetFeePolicy200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3060,7 +3061,7 @@ class FinanceApi {
       );
     }
 
-    return Response<FinanceFeePolicyControllerCreateFeePolicy201Response>(
+    return Response<FinanceFeePolicyControllerGetFeePolicy200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

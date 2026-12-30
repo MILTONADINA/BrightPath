@@ -10,6 +10,7 @@ import { conflictContractFor } from './sync-operation-conflict-contract';
 import { ValidatedOperation } from './sync-operation-validate.helper';
 import {
   assertBaseCurrentAgainst,
+  assertDeleteBaseIsStoredVersion,
   readRecordUpdatedAt,
 } from './sync-operation-base.helper';
 import { assertOperationTargetInScope } from './sync-operation-school.helper';
@@ -80,7 +81,7 @@ export async function commitOperation(
       );
     }
     await assertDependenciesCommitted(tx, tenantId, dto.dependencies);
-    // FR-007 / CTO 09:18: an update of an existing record must carry a
+    // FR-007 / FR-032: an update or delete of an existing record must carry a
     // current base_version (missing -> REQUIRED, stale -> STALE). Both
     // answers depend on whether the record exists, so they, and the intent
     // claim after them, run only once the table's own authorization has
@@ -104,8 +105,15 @@ export async function commitOperation(
         serverUpdatedAt,
         dto.record_id,
         dto.base_version,
-        descriptor.action !== 'delete',
+        true, // FR-032: a delete follows the update rule
       );
+      if (descriptor.action === 'delete') {
+        assertDeleteBaseIsStoredVersion(
+          serverUpdatedAt,
+          dto.record_id,
+          dto.base_version,
+        );
+      }
       if (!(await claimOperationIntent(tx, tenantId, dto, author))) {
         throw new DomainException(
           ErrorCode.SYNC_INTENT_CONFLICT,

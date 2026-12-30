@@ -612,7 +612,6 @@
   "RESPONSE_SCHEMA_MISSING::platform/platform.controller.ts::PlatformController.saveSettingsValue",
   "RESPONSE_SCHEMA_MISSING::platform/platform.controller.ts::PlatformController.testWebhook",
   "RESPONSE_SCHEMA_MISSING::principal/principal-approvals-list.controller.ts::PrincipalApprovalsListController.pendingAssessments",
-  "RESPONSE_SCHEMA_MISSING::principal/principal-approvals-list.controller.ts::PrincipalApprovalsListController.pendingLeaveRequests",
   "RESPONSE_SCHEMA_MISSING::principal/principal-approvals-list.controller.ts::PrincipalApprovalsListController.recentCommunications",
   "RESPONSE_SCHEMA_MISSING::principal/principal-grade-release.controller.ts::PrincipalGradeReleaseController.activeStudentCount",
   "RESPONSE_SCHEMA_MISSING::principal/principal-grade-release.controller.ts::PrincipalGradeReleaseController.currentTerm",

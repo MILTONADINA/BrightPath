@@ -6,6 +6,7 @@ import { DepartmentCapabilityGuard } from './department-capability.guard';
 import { DepartmentReleaseProfileGuard } from './department-release-profile.guard';
 import { departmentsControllerRegistered } from './department-release-profile.helper';
 import { DepartmentFamilyOperationGuard } from '../common/guards/department-family-operation.guard';
+import { GovernedDepartmentsService } from './school-records/governed-departments.service';
 
 /**
  * Feature 13 FR-003 (O-13-1, LB-06-F15): in a release-restricted runtime the
@@ -29,7 +30,8 @@ export const DEPARTMENTS_CONTROLLERS = departmentsControllerRegistered(
   // specialist-family handler, job, export or SDK method must pass; no family
   // operation exists, so nothing here uses it yet.
   providers: [
-    DepartmentsService,
+    // feature-62 SR-004: the readers that also see governed memberships.
+    { provide: DepartmentsService, useClass: GovernedDepartmentsService },
     DepartmentCapabilityGuard,
     DepartmentReleaseProfileGuard,
     DepartmentFamilyOperationGuard,

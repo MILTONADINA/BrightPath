@@ -208,12 +208,29 @@ describe('ExamsController', () => {
   describe('getTimetable', () => {
     it('should delegate to examsService.getTimetable', () => {
       mockExamsService.getTimetable.mockResolvedValue([]);
-      controller.getTimetable('es-1', mockReq);
+      // The real guard always publishes the roles that authorized the route.
+      controller.getTimetable('es-1', {
+        ...mockReq,
+        authorizedRoles: ['admin'],
+      });
       expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
         { tenantWide: false, organizationIds: [] },
         false,
+      );
+    });
+
+    it('FR-009.b treats a request with no role as learner-only', () => {
+      mockExamsService.getTimetable.mockResolvedValue([]);
+
+      controller.getTimetable('es-1', mockReq);
+
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
+        'es-1',
+        'tenant-1',
+        { tenantWide: false, organizationIds: [] },
+        true,
       );
     });
 
@@ -392,13 +409,30 @@ describe('ExamsController', () => {
   describe('getStudentSeating', () => {
     it('should delegate to examsService.getStudentSeating', () => {
       mockExamsService.getStudentSeating.mockResolvedValue({});
-      controller.getStudentSeating('stu-1', 'es-1', mockReq);
+      controller.getStudentSeating('stu-1', 'es-1', {
+        ...mockReq,
+        authorizedRoles: ['admin'],
+      });
       expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
         'stu-1',
         'es-1',
         'tenant-1',
         { tenantWide: false, organizationIds: [] },
         false,
+      );
+    });
+
+    it('FR-009.b treats a seating request with no role as learner-only', () => {
+      mockExamsService.getStudentSeating.mockResolvedValue({});
+
+      controller.getStudentSeating('stu-1', 'es-1', mockReq);
+
+      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
+        'stu-1',
+        'es-1',
+        'tenant-1',
+        { tenantWide: false, organizationIds: [] },
+        true,
       );
     });
 

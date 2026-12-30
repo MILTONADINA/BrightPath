@@ -18,6 +18,7 @@ import {
 import { Request } from 'express';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requestGrantPrincipalId } from '../common/request-identity';
@@ -37,7 +38,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @ApiNotFoundResponse({ description: 'Tenant not found' })
 @Controller('platform/tenants/:tenantId')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class TenantActivationSubjectController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

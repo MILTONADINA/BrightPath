@@ -19,6 +19,7 @@ import {
 } from '../common/testing/app-module-routes.spec-helper';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
 import { IdentityInvitationsService } from '../identity/identity-invitations.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -120,8 +121,26 @@ export const SELF_GATED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
   },
 };
 
+export const OPERATOR_GRANT_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
+  name: 'OPERATOR_GRANT_PLATFORM_ROUTES',
+  reason:
+    'Feature 36 first-school ruling 2: a grant-only operator holds no role label; the live platform operator grant guard admits and the handler also asks saas.activate.',
+  ledger: 'Ledger BM-242',
+  review: 'merge-receipts/verifier-to-be-named-first-school-reads.json',
+  ruling: 'supervisor ruling 2026-12-23, owner confirms before main',
+  routes: {
+    'GET /api/v1/platform/tenants/:tenantId/activation-subject': {
+      guard: PlatformOperatorGrantGuard,
+    },
+  },
+};
+
 export const PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD: readonly OutsideRolesGuardGroup[] =
-  [OWNER_ADMITTED_PLATFORM_ROUTES, SELF_GATED_PLATFORM_ROUTES];
+  [
+    OWNER_ADMITTED_PLATFORM_ROUTES,
+    SELF_GATED_PLATFORM_ROUTES,
+    OPERATOR_GRANT_PLATFORM_ROUTES,
+  ];
 
 export const LISTED_PLATFORM_ROUTES: Readonly<Record<string, Admission>> =
   Object.assign(

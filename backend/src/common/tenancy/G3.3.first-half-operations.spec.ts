@@ -150,6 +150,10 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import {
+  proveActivationSubject,
+  proveOperatorCandidates,
+} from './G3.3.first-school-read-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
 import {
@@ -183,6 +187,8 @@ const PROVERS = {
   RELEASE_CONTROL: proveReleaseControl,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
+  ACTIVATION_SUBJECT: proveActivationSubject,
+  OPERATOR_CANDIDATES: proveOperatorCandidates,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OFFLINE_RECOVERY: proveOfflineRecovery,
@@ -455,6 +461,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
   OPS_SIGNAL: ['operations.signal.journey.read'],
+  // Feature 36 first-school rulings 2 and 3 (ledger BM-242).
+  ACTIVATION_SUBJECT: ['platform.tenant.activation_subject_read'],
+  OPERATOR_CANDIDATES: ['identity.platform_grant.candidate_list'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
   OFFLINE_RECOVERY: [
@@ -541,6 +550,8 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.tenant.activation_subject_read',
+  'identity.platform_grant.candidate_list',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

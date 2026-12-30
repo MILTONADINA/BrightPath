@@ -1,11 +1,11 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 234,
-  "request_count": 458,
+  "catalogue_entries": 235,
+  "request_count": 460,
   "summary": {
-    "ADMITTED/OK": 199,
-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 199,
+    "ADMITTED/OK": 200,
+    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 200,
     "REFUSED/RELEASE.OPERATION.DISABLED": 46,
     "REFUSED/NOT_ENABLED": 14
   },
@@ -5949,6 +5949,42 @@
       "classification": "GAP",
       "citation": null,
       "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+    },
+    {
+      "operation": "publication.grade.awaiting.read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "TENANT_SCHOOL_RESOURCE",
+      "binding": "GET /api/v1/academic-publication/grades/awaiting-publication",
+      "requirement": "BP-GRADE-PUBLICATION-LIST-001",
+      "first_release": false,
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "observed": "ADMITTED",
+      "status": 200,
+      "response_code": null,
+      "reason": null,
+      "expected": "ADMITTED",
+      "classification": "CONFORMANT",
+      "citation": null,
+      "refusal_site": null
+    },
+    {
+      "operation": "publication.grade.awaiting.read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "TENANT_SCHOOL_RESOURCE",
+      "binding": "GET /api/v1/academic-publication/grades/awaiting-publication",
+      "requirement": "BP-GRADE-PUBLICATION-LIST-001",
+      "first_release": false,
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "observed": "REFUSED",
+      "status": 503,
+      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
+      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
     },
     {
       "operation": "publication.grade.correct",

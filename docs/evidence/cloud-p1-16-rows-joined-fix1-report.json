@@ -1,0 +1,101 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "F1 and F2 repaired: none of the 14 it() titles, nor the 10 describe() titles above them, carries a row label. All 11 retitled files pass.",
+  "base_branch": "feature/cloud-p1-16-rows-gates01-20261222",
+  "base_head": "451b762add4c65efad8649a4905d238e362c7a1e",
+  "merged_heads": {
+    "feature/cloud-p1-16-rows-gates23-20261222": "31faae6aeb27c180a3103e24dcc5dbf4a1740564",
+    "feature/cloud-p1-16-rows-gates45-20261222": "6afd42e82b3cfe2880df2e008d08462ade36d4bf",
+    "feature/cloud-p1-16-rows-gates678-20261222": "4fe419f5f5d5e3621e3548cbe28a4427bd0cd580"
+  },
+  "merged_tree": "6b4cc3f366bad64a19df24942a73ff6ba96c9b6b (no conflicts). The verify report names c3237468b711ca2a62b97de36a68683a59d852ea for the same four heads; the difference was not investigated.",
+  "code_head": "26764c43751cc82a747d21859bba1a2729f736b4 (this report is the one commit after it)",
+  "spec_map": [
+    {
+      "criterion": "F1: no title credits a row that is not proven in whole (G1.6, G2.2, G3.1 to G3.6, G4.5, G5.3)",
+      "clause": "Brief: a row is all or nothing. Related: features/feature-12-department-acceptance.md:567-568 (PASS needs evidence for the whole row).",
+      "test": "The 10 retitled files listed under spec_tests, other than the G1.2 file.",
+      "red": "git grep -c for ^\\s*(it|describe)\\('G[0-9]\\.[0-9]  over the 11 files: 24 lines before (14 it, 10 describe).",
+      "green": "The same command after the edit: no output, exit 1.",
+      "code": [
+        "backend/src/academic-publication/g16-grade-decision-self.row-proof.spec.ts:58,61",
+        "backend/src/release-catalogue/g22-build-catalogue.row-proof.spec.ts:90,137",
+        "backend/src/auth/g31-bff-boundary.row-proof.spec.ts:169,284",
+        "backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts:61,101",
+        "backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts:159,185",
+        "backend/src/common/abuse-budget/g35-durable-abuse-budget.row-proof.spec.ts:183,184",
+        "backend/src/misc/g36-template-content.row-proof.spec.ts:80,124",
+        "backend/src/files/g45-upload-lifecycle-http.spec.ts:41,150,185,194",
+        "apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts:66,67",
+        "apps/portal/src/tests/lib/offline/g53-offline-payment-not-replayed.test.tsx:78,79"
+      ]
+    },
+    {
+      "criterion": "F2: the G1.2 title credits no row",
+      "clause": "PRODUCT_SPEC BP-BLUEPRINT-0071-R01-AC-001 (as cited by the test header): a family label cannot authorize columns or operations.",
+      "test": "backend/src/release-control/g12-family-label-admission.row-proof.spec.ts",
+      "red": "Titles at lines 120 and 121 began with G1.2 (counted in the 24 above).",
+      "green": "Tests: 1 passed, 1 total, with the label removed from both titles.",
+      "code": "backend/src/release-control/g12-family-label-admission.row-proof.spec.ts:120,121"
+    }
+  ],
+  "g12_product_change_needed": {
+    "today": "checkRequirements (backend/src/common/release-manifest-validation.helper.ts:230-261) refuses a duplicate requirement_id and a missing required one, and accepts any other string. A family label such as BP-DEPT-LIBRARY-001 given as requirement_id is therefore not refused on that ground.",
+    "change": "Give ManifestContext (same file, line 97) the set of atomic requirement ids from an approved register, and have checkRequirements refuse every requirement_id outside that set with a new typed reason (for example UNKNOWN_REQUIREMENT). A family label is not in the set, so it is refused. Then add a test that puts the family label in requirement_id.",
+    "also_needed": "An approved atomic register to read from. requiredReleaseRequirementIds (backend/src/release-control/release-control-runtime.helper.ts:35-37) returns only the placeholder PROFILE-R1-APPROVED-RELEASE-SET-UNAVAILABLE. This alone does not prove the whole G1.2 row."
+  },
+  "spec_tests": [
+    { "file": "backend/src/release-control/g12-family-label-admission.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/academic-publication/g16-grade-decision-self.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/release-catalogue/g22-build-catalogue.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/auth/g31-bff-boundary.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/auth-ceremonies/g32-legacy-factor-writes.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/academic-publication/g33-g34-published-grade-scope.row-proof.spec.ts", "last_line": "Tests:       2 passed, 2 total" },
+    { "file": "backend/src/common/abuse-budget/g35-durable-abuse-budget.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/misc/g36-template-content.row-proof.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "file": "backend/src/files/g45-upload-lifecycle-http.spec.ts", "last_line": "Tests:       3 passed, 3 total" },
+    { "file": "apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts", "last_line": "Tests  1 passed (1)" },
+    { "file": "apps/portal/src/tests/lib/offline/g53-offline-payment-not-replayed.test.tsx", "last_line": "Tests  1 passed (1)" }
+  ],
+  "type_checks": {
+    "backend": "tsc --noEmit --incremental false: no output, exit 0",
+    "portal": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The 10 describe() titles lost their row label too. Jest and Vitest join the describe and it titles into the full test name, so a label left on describe would still sit beside the requirement id.",
+    "Only the leading row token was removed. No other wording, assertion, file name or header comment changed."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "8bef23e3 merge gates23",
+    "5e686dbb merge gates45",
+    "2a7b386a merge gates678",
+    "26764c43 test(p1-16): take the row label out of titles for rows that are not proven in whole",
+    "this report"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [
+    {
+      "question": "Does a counting title mean the whole row is proven, or that a test proves part of it?",
+      "default_taken": "The whole row, as the brief says. PROVISIONAL. It admits nothing and only removes credit."
+    }
+  ],
+  "join_steps_that_must_not_run": [
+    "The builder reports still ask the join step to add the old titles to docs/evidence/cloud-build-p1-16-criteria-map.json: cloud-p1-16-rows-gates01-report.json lines 190-191, cloud-p1-16-rows-gates23-report.json lines 214-220, cloud-p1-16-rows-gates45-report.json lines 110-114. Do not apply them. Those titles no longer exist, and no row is proven in whole. The reports were left as written."
+  ],
+  "not_done": [
+    "Titles that were on the base before these builds still carry row labels (for example G3.3, G3.5, G5.2 files). They are outside the 14 titles this brief names and were not changed. The base's counting titles for G2.5 and G5.2 are also unchanged.",
+    "G3.2: the title still says 'password' with no password-route assertion behind it (a follow-up of the verify report, not F1 or F2).",
+    "The other follow-ups of the verify report (API- id rule, requirement_id defect D1, G3.6 slice-after-sanitize, app-wide networkMode effects) were not worked.",
+    "The ledger test, other suites, lint, Docker and browser runs were not run."
+  ],
+  "environment_notes": [
+    "Some shell steps were chained or looped, against the one-plain-command rule.",
+    "No MCP tool or connector was called.",
+    "No pull request was opened; nothing was pushed to dev, main or the base branch."
+  ]
+}

@@ -175,5 +175,80 @@
       "The full scripts/ci-local-gates.sh run (only [36], [43], [44] and [100] sections' commands)",
       "origin/dev already fails traceability and check-gate-floors on the provider-key-custody scripts"
     ]
+  },
+  "cto_ruling_repair_3": {
+    "verdict": "DONE",
+    "brief": "lead-b1229-repair-census-pin-writers-3.md",
+    "head": "6cf5d9ff18 (last code or merge commit; this report commit follows it)",
+    "base": "origin/dev f6c29506a5 (plain merge; census pins did not move, no --write run)",
+    "spec_map": [
+      {
+        "criterion": "every pin is named-only, and the clause says so",
+        "clause": "INV-VERIFY-240",
+        "test": "scripts/census-pins.test.mjs unnamed growth/shrink cases (already on the branch)",
+        "red": "see cto_ruling_repair",
+        "green": "ok 3, ok 5, ok 7",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "--expect equal writes the named pin",
+        "clause": "INV-VERIFY-240",
+        "test": "'--expect equal to the measured value writes the named pin'",
+        "red": "not ok 12",
+        "green": "# pass 14, # fail 0",
+        "code": "scripts/census-pins.mjs parseArgs, runCensusPins"
+      },
+      {
+        "criterion": "--expect unequal refuses naming measured and expected; files unchanged",
+        "clause": "INV-VERIFY-240",
+        "test": "'--expect unequal to the measured value refuses, naming both, and writes nothing'",
+        "red": "not ok 13",
+        "green": "# pass 14, # fail 0",
+        "code": "scripts/census-pins.mjs runCensusPins"
+      },
+      {
+        "criterion": "--expect repeatable; bad or misplaced forms are usage errors",
+        "clause": "INV-VERIFY-240",
+        "test": "'--expect parses repeated, and does not stand in for a pin name'",
+        "red": "not ok 14",
+        "green": "# pass 14, # fail 0",
+        "code": "scripts/census-pins.mjs parseArgs"
+      }
+    ],
+    "changed_assertions": [],
+    "commits": [
+      "3b7ddc1a52",
+      "7bcbe509bb",
+      "39c5cafe90",
+      "d8af1b453a",
+      "6cf5d9ff18"
+    ],
+    "gate_floor": "gate [100] node-test floor 11 -> 14 (measured); the clause's Enforced by says 14",
+    "design_choices": [
+      "--expect does not name a pin: the pin is also given by name, and --expect on an unnamed pin is a usage error (the stricter reading of 'moves the named pin only if')",
+      "An unequal --expect refuses even when the pin did not move, and one refusal writes neither file",
+      "n is a whole number, 0 allowed (a decider that disappears measures 0); two --expect for one pin is a usage error",
+      "deciderCounts.NONE stays refused even when named"
+    ],
+    "checks": {
+      "writer test": "# pass 14, # fail 0",
+      "G5.5 spec": "Tests: 6 passed, 6 total",
+      "G3.3 spec": "Tests: 10 passed, 10 total",
+      "census-pins --check": "PASS: census pins compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137 mode=--check",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans (every selftest and tree PASS)",
+      "[43]": "PASS",
+      "[44]": "PASS; PASS",
+      "gate-integrity detector self-tests": "all exit 0",
+      "gate mutation proofs": "PASS: INV-VERIFY-001 — 108 gates, no masked status",
+      "traceability": "570 clauses, 110 gates, 0 UNENFORCED (dev 608fe21afb: 569, 109, 0); exit 1 on check-provider-key-custody.test.mjs cited by no clause, the same line as on dev 608fe21afb",
+      "check-gate-floors": "exit 1 naming only check-provider-key-custody.mjs and .test.mjs, the same as on dev 608fe21afb",
+      "unbounded-queries": "PASS: 8515 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "owner_questions": [],
+    "not_done": [
+      "The full scripts/ci-local-gates.sh run",
+      "The two provider-key-custody failures are outside this piece; the dev comparison was run on 608fe21afb, before dev moved to f6c29506a5"
+    ]
   }
 }

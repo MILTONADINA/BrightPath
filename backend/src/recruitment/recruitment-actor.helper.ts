@@ -1,5 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
@@ -14,9 +16,22 @@ export function recruitmentActorOf(req: RoleScopedRequest): RequisitionActor {
   if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
     throw new ForbiddenException('Recruitment organization scope is required');
   }
+  const userId = requireActorId(req.user?.sub);
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
-    userId: requireActorId(req.user?.sub),
+    userId,
     scope,
+    ...(secondFactorProven(req, userId) ? { secondFactorVerified: true } : {}),
+    ...(isImpersonatedRequest(req) ? { impersonated: true } : {}),
   };
+}
+
+/** True only when this session's one snapshot proved a second factor. */
+function secondFactorProven(req: RoleScopedRequest, userId: string): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(req);
+    return snapshot.subjectId === userId && snapshot.mfa.sessionProven === true;
+  } catch {
+    return false;
+  }
 }

@@ -18,6 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -43,6 +44,7 @@ import { RecruitmentDecisionViewDto } from './recruitment-application-response.d
 @Controller('recruitment/applications')
 @UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
 @RequireRecruitmentCapability('recruitment.decision.record')
+@AdmitsSchoolGrant('recruitment.decision.record')
 export class RecruitmentDecisionsController {
   constructor(private readonly service: RecruitmentDecisionsService) {}
 

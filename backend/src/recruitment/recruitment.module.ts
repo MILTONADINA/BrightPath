@@ -29,10 +29,10 @@ import { RecruitmentOfferReadsService } from './recruitment-offer-reads.service'
 import { RecruitmentOffersController } from './recruitment-offers.controller';
 import { RecruitmentOffersService } from './recruitment-offers.service';
 import {
-  DenyAllRecruitmentGrantSource,
   RecruitmentCapabilityGuard,
   RecruitmentGrantSource,
 } from './recruitment-capability.guard';
+import { StoredRecruitmentGrantSource } from './recruitment-stored-grant.source';
 import { RecruitmentPoliciesController } from './recruitment-policies.controller';
 import { RecruitmentPoliciesService } from './recruitment-policies.service';
 import { RecruitmentPublicController } from './recruitment-public.controller';
@@ -69,7 +69,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
   providers: [
     {
       provide: RecruitmentGrantSource,
-      useClass: DenyAllRecruitmentGrantSource,
+      useClass: StoredRecruitmentGrantSource,
     },
     RecruitmentCapabilityGuard,
     RecruitmentReadCapabilityGuard,

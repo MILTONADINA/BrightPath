@@ -4,13 +4,13 @@ import type {
   PlatformOperatorCandidatesQueryDto,
   PlatformOperatorCandidatesResponseDto,
 } from './dto/platform-operator-candidates.dto';
-import { liveOperatorGrantRead } from './role-grant.resolver';
+import { liveOperatorGrants } from './role-grant.resolver';
 
 /**
  * Feature 36 first-school ruling 3: the profiles `issuePlatformGrant` would
  * accept as a second operator (tenant-less, live, not the caller, holding no
  * live operator grant). Listing grants nothing: the issue route decides again,
- * under its lock, so a capped exclusion read never admits a duplicate.
+ * under its lock, so a capped exclusion read never issues a duplicate.
  */
 export async function listPlatformOperatorCandidates(
   prisma: PrismaService,
@@ -19,10 +19,8 @@ export async function listPlatformOperatorCandidates(
   now: Date = new Date(),
 ): Promise<PlatformOperatorCandidatesResponseDto> {
   const limit = Math.min(query.limit ?? 25, 100);
-  const held = await liveOperatorGrantRead(prisma, now);
-  const excluded = [
-    ...new Set([callerId, ...held.rows.map((r) => r.principal_id)]),
-  ];
+  const held = await liveOperatorGrants(prisma, now);
+  const excluded = [...new Set([callerId, ...held.map((r) => r.principal_id)])];
   const rows = await prisma.profiles.findMany({
     where: {
       tenant_id: null,

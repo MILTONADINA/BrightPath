@@ -17,6 +17,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../../../release-authority/testing/release-authority-pglite.fixtures';
 import { SearchService } from '../../../search/search.service';
 import { SupabaseGuard } from '../../supabase.guard';
+import { ROLE_CAPABILITIES } from '../first-school-role.catalogue';
 import {
   accept,
   platformInvite,
@@ -24,7 +25,7 @@ import {
   PROVISIONING_ENV,
   provisioningWorld,
 } from './provisioned-owner.spec-helper';
-import { startWholeChain } from './tenant-owner.spec-helper';
+import { providerSubject, startWholeChain } from './tenant-owner.spec-helper';
 
 jest.setTimeout(300_000);
 
@@ -57,11 +58,21 @@ const saved = { ...process.env };
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let app: INestApplication;
-let caller = { sub: '', tenant_id: '' };
+let caller: { sub: string; tenant_id: string; actorSub?: string } = {
+  sub: '',
+  tenant_id: '',
+};
 let holder = '';
 let bare = '';
 let tenantId = '';
 let assignmentId = '';
+// The quiz list (feature 70): two schools, and who teaches in them.
+let school = '';
+let sibling = '';
+let siblingTeacher = '';
+let ended = '';
+let expired = '';
+const quizTitles: Record<string, string> = {};
 
 /** A person who accepted a staff invitation: a role grant and no label. */
 async function staffMember(
@@ -156,6 +167,14 @@ beforeAll(async () => {
       grant_key: randomUUID().replaceAll('-', '').repeat(2),
     },
   });
+  await seedQuizList(
+    world.operator,
+    organizationId,
+    year.id,
+    level.id,
+    klass.id,
+    subject.id,
+  );
   const { AppModule } = jest.requireActual<
     typeof import('../../../app.module')
   >('../../../app.module');
@@ -180,6 +199,168 @@ beforeAll(async () => {
   configureApp(app, { skipCors: true });
   await app.init();
 });
+
+/** A person with one teacher role grant at a school and nothing else. */
+async function grantedTeacher(
+  operator: string,
+  organizationId: string,
+  effectiveTo: Date | null = null,
+): Promise<string> {
+  const person = await providerSubject(prisma);
+  await prisma.profiles.create({
+    data: {
+      id: person.id,
+      tenant_id: tenantId,
+      email: person.email,
+      full_name: 'Granted Teacher',
+      status: 'active',
+    },
+  });
+  await prisma.public_users.create({
+    data: {
+      id: person.id,
+      tenant_id: tenantId,
+      email: person.email,
+      first_name: 'Granted',
+      last_name: 'Teacher',
+    },
+  });
+  await prisma.access_grants.create({
+    data: {
+      tenant_id: tenantId,
+      scope_kind: 'SCHOOL',
+      organization_id: organizationId,
+      principal_id: person.id,
+      role: 'teacher',
+      operations: [...ROLE_CAPABILITIES.teacher],
+      status: 'ACTIVE',
+      effective_from: new Date(Date.now() - 172_800_000),
+      effective_to: effectiveTo,
+      granted_by: operator,
+      intent_id: randomUUID(),
+      request_digest: 'a'.repeat(64),
+      grant_key: randomUUID().replaceAll('-', '').repeat(2),
+    },
+  });
+  return person.id;
+}
+
+/** A published quiz in a fresh section of a class, taught by `teacher`. */
+async function taughtQuiz(
+  organizationId: string,
+  classId: string,
+  subjectId: string,
+  teacher: string,
+  title: string,
+  assignmentEnds: Date | null = null,
+): Promise<void> {
+  const section = await prisma.class_sections.create({
+    data: { tenant_id: tenantId, class_id: classId, name: title },
+  });
+  await prisma.class_subjects.create({
+    data: {
+      tenant_id: tenantId,
+      class_section_id: section.id,
+      subject_id: subjectId,
+      teacher_id: teacher,
+      effective_to: assignmentEnds,
+    },
+  });
+  const quiz = await prisma.lms_quizzes.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      class_id: classId,
+      subject_id: subjectId,
+      assessment_category_version: 'category/v1',
+      title,
+      creator_principal_id: teacher,
+      creator_assignment_version: 1,
+      intent_id: randomUUID(),
+    },
+  });
+  quizTitles[quiz.id] = title;
+  await prisma.lms_quiz_publications.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      quiz_id: quiz.id,
+      version_no: 1,
+      base_version: 1,
+      class_section_id: section.id,
+      subject_id: subjectId,
+      question_snapshot: [],
+      policy_snapshot: [],
+      duration_seconds: 600,
+      attempt_allowance: 1,
+      cap_at_window_close: false,
+      window_opens_local: '2026-11-20T08:00',
+      window_closes_local: '2026-11-20T17:00',
+      timezone: 'Africa/Nairobi',
+      calendar_version_id: randomUUID(),
+      window_opens_at: new Date('2026-11-20T05:00:00Z'),
+      window_closes_at: new Date('2026-11-20T14:00:00Z'),
+      cohort_size: 1,
+      published_by: teacher,
+      assignment_ref: randomUUID(),
+      intent_id: randomUUID(),
+      request_digest: 'b'.repeat(64),
+    },
+  });
+}
+
+async function seedQuizList(
+  operator: string,
+  organizationId: string,
+  yearId: string,
+  levelId: string,
+  classId: string,
+  subjectId: string,
+): Promise<void> {
+  school = organizationId;
+  // Fixture: a second school of the same tenant.
+  sibling = await prisma.$transaction(async (tx) => {
+    const made = await tx.organizations.create({
+      data: { tenant_id: tenantId, name: 'Sibling', type: 'school' },
+    });
+    await tx.schools.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: made.id,
+        name: 'Sibling',
+        type: 'secondary',
+      },
+    });
+    return made.id;
+  });
+  const siblingClass = await prisma.classes.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: sibling,
+      academic_year_id: yearId,
+      grade_level_id: levelId,
+      name: '1B',
+    },
+  });
+  siblingTeacher = await grantedTeacher(operator, sibling);
+  ended = await grantedTeacher(operator, school);
+  expired = await grantedTeacher(
+    operator,
+    school,
+    new Date(Date.now() - 86_400_000),
+  );
+  const yesterday = new Date(Date.now() - 86_400_000);
+  await taughtQuiz(school, classId, subjectId, holder, 'Own quiz');
+  await taughtQuiz(
+    sibling,
+    siblingClass.id,
+    subjectId,
+    siblingTeacher,
+    'Sibling quiz',
+  );
+  await taughtQuiz(school, classId, subjectId, ended, 'Ended quiz', yesterday);
+  await taughtQuiz(school, classId, subjectId, expired, 'Expired quiz');
+}
 
 afterAll(async () => {
   await app?.close();
@@ -213,5 +394,60 @@ describe('FR-073 AS-R9-AC1 through the whole application', () => {
       403,
       'LMS_CAPABILITY_DENIED',
     ]);
+  });
+});
+
+const quizzes = async (sub: string, organizationId: string) => {
+  caller = { sub, tenant_id: tenantId };
+  const response = await request(app.getHttpServer())
+    .get('/api/v1/lms/quizzes')
+    .query({ organization_id: organizationId });
+  const body = response.body as {
+    data?: { items?: { quiz_id: string }[] };
+    error?: { code?: string };
+  };
+  return {
+    status: response.status,
+    titles: body.data?.items?.map((item) => quizTitles[item.quiz_id]),
+  };
+};
+
+describe('FR-003 the quiz list rests on the teaching assignment, on grants alone', () => {
+  it("answers a teacher their own live assignment's quizzes and no one else's", async () => {
+    await expect(quizzes(holder, school)).resolves.toEqual({
+      status: 200,
+      titles: ['Own quiz'],
+    });
+  });
+
+  it("refuses a sibling school's teacher here, who sees only their own there", async () => {
+    await expect(quizzes(siblingTeacher, school)).resolves.toMatchObject({
+      status: 403,
+    });
+    await expect(quizzes(siblingTeacher, sibling)).resolves.toEqual({
+      status: 200,
+      titles: ['Sibling quiz'],
+    });
+  });
+
+  it('answers an empty list once the assignment has ended', async () => {
+    await expect(quizzes(ended, school)).resolves.toEqual({
+      status: 200,
+      titles: [],
+    });
+  });
+
+  it('refuses a support session of the teacher', async () => {
+    caller = { sub: holder, tenant_id: tenantId, actorSub: randomUUID() };
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/lms/quizzes')
+      .query({ organization_id: school });
+    expect(response.status).toBe(403);
+  });
+
+  it('refuses once the staff grant has ended, assignment or not', async () => {
+    await expect(quizzes(expired, school)).resolves.toMatchObject({
+      status: 403,
+    });
   });
 });

@@ -1,0 +1,78 @@
+{
+  "verdict": "DONE",
+  "base": "feature/cloud-b1229-join-comm-dept at 914c6b2547, with origin/dev 58f36fce26 (8323231ff3) and then bbd700918d (091b431656) merged, both plain merges",
+  "code_head": "091b431656",
+  "ledger": "BM-202: the mark-review routes sit behind RolesGuard and take no stored grant; a later builder binds them. The two review specs admit their reviewers by a seeded user_roles label, so they are not admitting cases and are titled NOT_PROVEN.",
+  "spec_map": [
+    {
+      "criterion": "brief 1: the two review specs do not read as admitting cases",
+      "clause": "feature-30 FR-073 (BM-202)",
+      "test": "backend/src/hod/review-row-school.FR-073.spec.ts; backend/src/departments/moved-department-marks.FR-073.spec.ts",
+      "red": "none: title and comment change only, no assertion changed",
+      "green": "Tests:       4 passed, 4 total; Tests:       2 passed, 2 total",
+      "code": "the describe title and the comment above it in each file"
+    },
+    {
+      "criterion": "brief 2: one shared route helper after the merge",
+      "clause": "feature-30 FR-073",
+      "test": "all 9 specs that import named-grant-route.spec-helper.ts",
+      "red": "CONFLICT (add/add): backend/src/auth/role-grants/named-grant-route.spec-helper.ts",
+      "green": "all 9 pass (see spec_tests)",
+      "code": "backend/src/auth/role-grants/named-grant-route.spec-helper.ts"
+    }
+  ],
+  "helper_resolution": "Kept the branch's version: same exports as dev's and a superset of its filter support. Two behaviours differ from dev's copy and both dev specs pass on them: 'not' does not match a null column (as in SQL), and only class tokens are doubled.",
+  "spec_tests": {
+    "src/auth/roles.guard.spec.ts": "Tests:       28 passed, 28 total",
+    "src/common/guards/zero-role-fail-closed.FR-009.spec.ts": "Tests:       38 passed, 38 total",
+    "src/common/guards/zero-role-service-reads.FR-009.spec.ts": "Tests:       22 passed, 22 total",
+    "src/communication/comm-grant-only-sender.FR-073.spec.ts": "Tests:       7 passed, 7 total",
+    "src/communication/comm-send-school-scope.FR-073.spec.ts": "Tests:       7 passed, 7 total",
+    "src/communication/comm-stored-grants.FR-073.spec.ts": "Tests:       8 passed, 8 total",
+    "src/departments/department-stored-grants.FR-073.spec.ts": "Tests:       29 passed, 29 total",
+    "src/departments/moved-department-marks.FR-073.spec.ts": "Tests:       2 passed, 2 total",
+    "src/hod/hod-w008.spec.ts": "Tests:       15 passed, 15 total",
+    "src/hod/review-row-school.FR-073.spec.ts": "Tests:       4 passed, 4 total",
+    "src/assessments/assessment-status-release-grade-stamp.spec.ts": "Tests:       3 passed, 3 total",
+    "src/auth/role-grants/role-grant-rebinding.spec.ts": "Tests:       15 passed, 15 total",
+    "src/common/applied-schema-contract.spec.ts": "Tests:       16 passed, 16 total",
+    "src/communication/comm-send-permission.guard.spec.ts": "Tests:       51 passed, 51 total",
+    "src/communication/fr-024-announcement-change-capability.spec.ts": "Tests:       12 passed, 12 total",
+    "src/communication/fr-024-legacy-guard-capability.spec.ts": "Tests:       12 passed, 12 total",
+    "src/departments/departments.service.spec.ts": "Tests:       37 passed, 37 total",
+    "src/grades/grades-grading-publish-audit.spec.ts": "Tests:       2 passed, 2 total",
+    "src/grades/grades-write-authority.FR-004.spec.ts": "Tests:       47 passed, 47 total",
+    "src/grades/grades.service.spec.ts": "Tests:       222 passed, 222 total",
+    "src/hod/grade-release-target.FR-009.spec.ts": "Tests:       49 passed, 49 total",
+    "src/hod/grade-review-target.FR-014.spec.ts": "Tests:       50 passed, 50 total",
+    "src/hod/hod-analytics.service.spec.ts": "Tests:       11 passed, 11 total",
+    "src/hod/hod-capabilities-verify-equality.property.spec.ts": "Tests:       2 passed, 2 total",
+    "src/hod/hod-grade-verify-capability.FR-002.spec.ts": "Tests:       32 passed, 32 total",
+    "src/hod/hod-organization-authorization.spec.ts": "Tests:       8 passed, 8 total",
+    "src/hod/hod.service.spec.ts": "Tests:       59 passed, 59 total",
+    "src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts": "Tests:       10 passed, 10 total"
+  },
+  "checks": {
+    "backend_tsc": "exit 0",
+    "[36]": "PASS: 7320 backend suites - 0 orphans; PASS: 672 Flutter test files - 0 orphans",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "PASS (behavioural proofs and cross-surface source proofs)",
+    "unbounded-queries": "PASS: 8442 backend files, 1748 findMany calls, zero unbounded",
+    "god-files": "PASS: 8311 source files scanned with four per-tree floors"
+  },
+  "six_points": "Unchanged by this join: see docs/evidence/cloud-reports/b1229-join-comm-dept-report.json. Points 3 and 5 do not hold for communication send or the department binding, point 4 is not shown, and J095 to J097 are not reached.",
+  "changed_assertions": [],
+  "commits": [
+    "160162480f title the mark-review cases NOT_PROVEN",
+    "8323231ff3 merge origin/dev 58f36fce26",
+    "aa228b1f51 report",
+    "091b431656 merge origin/dev bbd700918d",
+    "this report update"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "BM-202: the mark-review routes are not bound to stored grants.",
+    "The other open items in b1229-join-comm-dept-report.json stay open, except that roles.guard.spec.ts has now been run."
+  ],
+  "spec_tests_head": "All ran at 8323231ff3. After the bbd700918d merge (platform pricing, its migrations and schema, the operation catalogue) only applied-schema-contract.spec.ts (16 passed) and roles.guard.spec.ts (28 passed) were rerun. Type check and all gate checks below ran at 091b431656."
+}

@@ -21,7 +21,7 @@ import { platformGrantAdmission, sendPlatformGrantRequest, type PlatformGrantReq
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function PlatformGrantsPage() {
+export default function PlatformGrantsPage({ embedded = false }: { embedded?: boolean }) {
   const projection = useCapabilityProjection();
   const access = platformGrantAdmission(projection);
   const { runWithStepUp } = useStepUp();
@@ -63,9 +63,9 @@ export default function PlatformGrantsPage() {
     setNotice(''); setLast(request); mutation.mutate(request);
   };
   const cancelled = mutation.error instanceof Error && mutation.error.message === 'VERIFICATION_CANCELLED';
-  return <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
+  return <Box component={embedded ? 'section' : 'main'} sx={embedded ? undefined : { p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
     <Stack spacing={2}>
-      <Typography variant="h4" component="h1">Platform access</Typography>
+      <Typography variant={embedded ? 'h6' : 'h4'} component={embedded ? 'h2' : 'h1'}>Platform access</Typography>
       <Typography>Grant or remove the platform operator role of another person. You cannot grant yourself. Password and TOTP verification is required for each change.</Typography>
       <Box aria-live="polite">
         {notice && <Alert severity="success">{notice}</Alert>}

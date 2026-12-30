@@ -15,6 +15,7 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
 import { OFFLINE_COPY, isOnline, literalMatches, newIntentId } from '../lifecycle-screen-shared';
 import { formatInstant, mutationErrorMessage, postIntent, type CommercialOffer } from './platform-lifecycle-shared';
@@ -27,6 +28,7 @@ interface OfferApprovalDialogProps {
 }
 
 export default function OfferApprovalDialog({ open, offer, onClose, onDone }: OfferApprovalDialogProps) {
+  const { runWithStepUp } = useStepUp();
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
@@ -52,10 +54,8 @@ export default function OfferApprovalDialog({ open, offer, onClose, onDone }: Of
     setSaving(true);
     setError(null);
     try {
-      const approved = await postIntent<CommercialOffer>(
-        `/platform/commercial-offers/${offer.id}/approve`,
-        {},
-        intentId,
+      const approved = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
+        postIntent<CommercialOffer>(`/platform/commercial-offers/${offer.id}/approve`, {}, intentId),
       );
       onDone(approved);
     } catch (err) {

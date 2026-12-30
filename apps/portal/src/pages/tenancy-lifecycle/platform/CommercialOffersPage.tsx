@@ -18,6 +18,8 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
+import { tenantLifecyclePath } from '@/pages/platform/tenantLifecycleLinks';
 import { backendApi } from '@/lib/backend-api';
 import { OFFLINE_COPY, isDenied } from '../lifecycle-screen-shared';
 import OfferApprovalDialog from './OfferApprovalDialog';
@@ -39,10 +41,20 @@ const VISUALLY_HIDDEN = {
   position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap',
 } as const;
 
-export default function CommercialOffersPage() {
+interface CommercialOffersPageProps {
+  /** Shown inside Tenant Provisioning: a section heading and the activation link. */
+  embedded?: boolean;
+  /** A tenant a server answer named; each new object opens a draft addressed to it. */
+  draftFor?: { tenantId: string };
+}
+
+export default function CommercialOffersPage({ embedded = false, draftFor }: CommercialOffersPageProps) {
   const online = useOnline();
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    if (draftFor) setCreating(true);
+  }, [draftFor]);
   const [approving, setApproving] = useState<CommercialOffer | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -73,9 +85,9 @@ export default function CommercialOffersPage() {
   const rows = offers.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ p: embedded ? 0 : 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-        <Typography variant="h4" component="h1">Commercial offers</Typography>
+        <Typography variant={embedded ? 'h6' : 'h4'} component={embedded ? 'h2' : 'h1'}>Commercial offers</Typography>
         <Button variant="contained" onClick={() => setCreating(true)} disabled={!online}>
           Draft an offer
         </Button>
@@ -132,6 +144,11 @@ export default function CommercialOffersPage() {
                         {offer.approved_at ? ` (approved ${formatInstant(offer.approved_at)})` : ''}
                       </TableCell>
                       <TableCell>
+                        {embedded && status === 'approved' && (
+                          <Button size="small" component={RouterLink} to={tenantLifecyclePath(offer.eligible_tenant_id)} sx={{ minHeight: 48 }}>
+                            Activate for this tenant
+                          </Button>
+                        )}
                         {offer.state === 'draft' && (
                           <Button size="small" variant="outlined" disabled={!online} onClick={() => setApproving(offer)}>
                             Review and approve
@@ -158,6 +175,7 @@ export default function CommercialOffersPage() {
       )}
       <OfferCreateDialog
         open={creating}
+        tenantId={draftFor?.tenantId}
         onClose={() => setCreating(false)}
         onDone={(offer) => {
           setCreating(false);

@@ -10,6 +10,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 
 const mockGet = vi.fn();
+vi.mock('@/components/web-session/useStepUp', () => ({
+  useStepUp: () => ({ runWithStepUp: <T,>(_purpose: string, action: () => Promise<T>) => action() }),
+}));
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { get: (...a: unknown[]) => mockGet(...a), post: vi.fn() },
 }));

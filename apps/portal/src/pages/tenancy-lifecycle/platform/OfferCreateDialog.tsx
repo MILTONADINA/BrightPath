@@ -15,6 +15,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { OFFLINE_COPY, isOnline, newIntentId } from '../lifecycle-screen-shared';
 import { BILLING_PERIODS, emptyOfferForm, offerBody, validateOfferForm, type OfferFormValues } from './offer-form';
 import { mutationErrorMessage, postIntent, type CommercialOffer } from './platform-lifecycle-shared';
@@ -23,6 +24,8 @@ interface OfferCreateDialogProps {
   open: boolean;
   onClose: () => void;
   onDone: (offer: CommercialOffer) => void;
+  /** The tenant the offer is for, carried from a server answer; the field is then read-only. */
+  tenantId?: string;
 }
 
 type FieldSpec = { name: keyof OfferFormValues; label: string; type?: string; multiline?: boolean; help?: string };
@@ -43,7 +46,8 @@ const FIELDS: FieldSpec[] = [
   { name: 'entitlements', label: 'Entitlements (JSON object)', multiline: true },
 ];
 
-export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreateDialogProps) {
+export default function OfferCreateDialog({ open, onClose, onDone, tenantId }: OfferCreateDialogProps) {
+  const { runWithStepUp } = useStepUp();
   const [values, setValues] = useState<OfferFormValues>(emptyOfferForm);
   const [touched, setTouched] = useState(false);
   const [intentId, setIntentId] = useState(newIntentId);
@@ -52,11 +56,11 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
 
   useEffect(() => {
     if (!open) return;
-    setValues(emptyOfferForm());
+    setValues({ ...emptyOfferForm(), eligible_tenant_id: tenantId ?? '' });
     setTouched(false);
     setError(null);
     setIntentId(newIntentId());
-  }, [open]);
+  }, [open, tenantId]);
 
   const errors = validateOfferForm(values);
   const valid = Object.keys(errors).length === 0;
@@ -73,7 +77,10 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
     setSaving(true);
     setError(null);
     try {
-      const offer = await postIntent<CommercialOffer>('/platform/commercial-offers', offerBody(values), intentId);
+      // Catalogue writes need a fresh PLATFORM_TENANT_LIFECYCLE step-up (LB-06-F08).
+      const offer = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
+        postIntent<CommercialOffer>('/platform/commercial-offers', offerBody(values), intentId),
+      );
       onDone(offer);
     } catch (err) {
       setError(mutationErrorMessage(err));
@@ -110,6 +117,7 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
                     helperText={message ?? field.help ?? ' '}
                     required={field.name !== 'trial_days'}
                     disabled={saving}
+                    slotProps={{ htmlInput: { readOnly: field.name === 'eligible_tenant_id' && Boolean(tenantId) } }}
                     fullWidth
                   />
                 </Grid>

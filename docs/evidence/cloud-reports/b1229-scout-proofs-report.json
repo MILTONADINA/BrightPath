@@ -1,0 +1,581 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "lead-b1229-scout-proofs (read-only scout)",
+ "head": "origin/dev b8d7ce5c5bdb97b6cbe06703f455d4317c5b8222",
+ "method": "Source reading only. No test was run, so no \"yes\" is proven at run time: it means the code has a product write path for the grant and the route reads it. Since the audit sweep 0359a2d4a9 the changed product files are LMS, assessments-quiz, sync and the generated operation catalogue; none of the controllers cited here.",
+ "counts": {
+  "records": 36,
+  "yes": 10,
+  "needs_staff_row": 2,
+  "no": 24
+ },
+ "yes_with_way_in_and_no_typed_id": [
+  "123 J049 level structure supersede",
+  "124 J050 subject version supersede"
+ ],
+ "caveats": [
+  "Grant chain first step: backend/src/identity/identity-invitation-accept.route.b1229.spec.ts (on dev) runs invitation issue and acceptance with grants only; per its report on branch feature/cloud-b1229-invite-accept-proof the first administrator invitation is written by a helper, not the operator route, and tenant, billing row and schools are seeded.",
+  "The rules file says dev does not yet admit a holder of only a stored grant (waits for staff admission). The yes rows rest on guards read as source; whether that limit reaches them was not run.",
+  "J049 and J050 are the only yes rows with a way in and no typed id, and neither is provable end to end: no route creates the schema variant they need.",
+  "Release-restricted runtimes were not assessed. The named school capability routes refuse there until a signed manifest lists them (school-capability-grants.controller.ts).",
+  "Audit claims repeated here without re-reading are marked \"audit\" in the record."
+ ],
+ "excluded": [
+  "P1 58 publication policy",
+  "P1 6 statements",
+  "125 J051 approve a grade"
+ ],
+ "records": [
+  {
+   "item": "123 J049 level structure supersede",
+   "routes": [
+    "POST /api/v1/academic/level-structures/:id/supersede (backend/src/locale-policy/locale-policy-level-structure.controller.ts:75)"
+   ],
+   "capability": "BP-ACADEMIC-LEVEL-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:205 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant. Guard accepts the role-held id: backend/src/locale-policy/locale-policy-capability.guard.ts.",
+   "closest_test": "backend/src/locale-policy/locale-policy-role-grant.route.spec.ts (overrides LocalePolicyAdmissionGuard :157 and SupabaseGuard :159)",
+   "way_in": "yes",
+   "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:37 \"Class Levels\"",
+   "typed_id": "no",
+   "note": "Point 6 lacks: audit 0359a2d4a9 reports no route creates an admitted schema variant, and backend/src/locale-policy/locale-policy-lifecycle.module.ts says no route mounts the variant lifecycle. Not provable end to end today."
+  },
+  {
+   "item": "124 J050 subject version supersede",
+   "routes": [
+    "POST /api/v1/academic/subject-versions/:id/supersede (backend/src/locale-policy/locale-policy-subject.controller.ts:72)"
+   ],
+   "capability": "BP-ACADEMIC-SUBJECT-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:206 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "backend/src/locale-policy/locale-policy-role-grant.route.spec.ts (overrides two guards, :157,:159)",
+   "way_in": "yes",
+   "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:38 \"Subject Versions\"",
+   "typed_id": "no",
+   "note": "Same variant prerequisite as J049."
+  },
+  {
+   "item": "127 J053 grade correction",
+   "routes": [
+    "POST /api/v1/academic-publication/grades/:versionId/corrections (backend/src/academic-publication/academic-publication-publication.controller.ts:81)"
+   ],
+   "capability": "BP-GRADE-CORRECT-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:220 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "apps/portal/src/tests/routes/J052-J054.grade-lifecycle-route.test.tsx (stubbed API)",
+   "way_in": "yes",
+   "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:45 \"Grades\" -> /grades/manager",
+   "typed_id": "yes: \"Learner id\" (apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx, TextField label)",
+   "note": "A published grade needs teacher drafts first, which need a teaching assignment and so a staff row (point 6)."
+  },
+  {
+   "item": "128 J054 grade withdrawal",
+   "routes": [
+    "POST /api/v1/academic-publication/grades/:versionId/withdrawal (same controller :109)"
+   ],
+   "capability": "BP-GRADE-WITHDRAW-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:221 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "apps/portal/src/tests/routes/J052-J054.grade-lifecycle-route.test.tsx (stubbed API)",
+   "way_in": "yes",
+   "way_in_evidence": "as J053",
+   "typed_id": "yes: as J053",
+   "note": "As J053."
+  },
+  {
+   "item": "120 J046 cohort supersede",
+   "routes": [
+    "POST /api/v1/academic/cohorts/:cohortKey/supersede (backend/src/academic-versions/academic-cohort-version.controller.ts:86)"
+   ],
+   "capability": "BP-ACADEMIC-COHORT-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:207 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "backend/src/academic-versions/FR-005.cohort-level-reads-both.repo-contract.test.ts (covers create, not supersede; overrides SupabaseGuard :184)",
+   "way_in": "yes",
+   "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:39 \"Classes and Cohorts\"",
+   "typed_id": "yes: \"Published calendar version (UUID)\" (apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:137)",
+   "note": "The calendar screen also takes \"Academic year (UUID)\" (CalendarVersionsPage.tsx:127)."
+  },
+  {
+   "item": "121 J047 assignment supersede",
+   "routes": [
+    "POST /api/v1/academic/assignments/:assignmentKey/supersede (backend/src/academic-versions/academic-assignment-version.controller.ts:75)"
+   ],
+   "capability": "BP-ACADEMIC-ASSIGNMENT-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:208 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "none found (no HTTP test)",
+   "way_in": "yes",
+   "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:40 \"Teaching Assignments\"",
+   "typed_id": "yes: \"Staff member (UUID)\", \"Published cohort version (UUID)\" (apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:148,150)",
+   "note": "The record needs a staff row (backend/src/academic-versions/academic-assignment-version.helper.ts:98); POST /api/v1/staff is RolesGuard with @Roles(ADMIN) (backend/src/staff/staff.controller.ts:44,52), so a grant-only administrator cannot create one there (point 6)."
+  },
+  {
+   "item": "122 J048 assignment end",
+   "routes": [
+    "POST /api/v1/academic/assignments/:assignmentKey/end (same controller :93)"
+   ],
+   "capability": "BP-ACADEMIC-ASSIGNMENT-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:208 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "none found (no HTTP test)",
+   "way_in": "yes",
+   "way_in_evidence": "as J047",
+   "typed_id": "yes: as J047",
+   "note": "As J047."
+  },
+  {
+   "item": "75 J001 enrolment store",
+   "routes": [
+    "POST /api/v1/enrolment-memberships (backend/src/enrolment-create/enrolment-create.controller.ts:34-40)"
+   ],
+   "capability": "BP-ENROLMENT-CREATE-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:210 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "backend/src/enrolment-create/BP-ENROLMENT-CREATE-001.existing-roster.http.spec.ts (overrides SupabaseGuard :175)",
+   "way_in": "no",
+   "way_in_evidence": "no portal source calls enrolment-memberships",
+   "typed_id": "no",
+   "note": "The job itself is a canonical-store decision (docs/evidence/unbuilt-product-audit-20261221/jobs.json), not a proof."
+  },
+  {
+   "item": "76 J002 single-learner enrolment action",
+   "routes": [
+    "POST /api/v1/enrolment-memberships"
+   ],
+   "capability": "BP-ENROLMENT-CREATE-001",
+   "role": "school_administrator",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:210 school_administrator holds it; backend/src/auth/role-grants/first-school-role.catalogue.ts:308 the platform operator grants that role. No staff row or class needed for the grant.",
+   "closest_test": "as J001",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller: the item is the missing screen action",
+   "typed_id": "no",
+   "note": "Product change first."
+  },
+  {
+   "item": "191 J117 participation definitions",
+   "routes": [
+    "POST|GET /api/v1/analytics/participation/definition-drafts, POST .../:draftId/publication, GET .../definition-versions (backend/src/analytics/participation-definition.controller.ts:62,80,105,122)"
+   ],
+   "capability": "approver family analytics.participation_definition (backend/src/approver-grants/approver-families.ts:53)",
+   "role": "not a first-school-role.catalogue role: a school-named approver grant",
+   "chain_can_write_grant": "yes",
+   "grant_evidence": "The administrator names a person through POST access/schools/:organizationId/approvers (backend/src/approver-grants/approver-nominations.controller.ts:37). The nominee must be a school member, which a role grant satisfies (backend/src/approver-grants/approver-grants-store.helper.ts:190; approver-grants-read.helper.ts:219; auth/role-grants/school-capability-holding.helper.ts:71-78). No self-naming (store helper :181). Bound at backend/src/analytics/participation-definition-lifecycle.module.ts.",
+   "closest_test": "backend/src/analytics/participation-definition.controller.spec.ts (overrides SupabaseGuard :180)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller of definition-drafts",
+   "typed_id": "no",
+   "note": "Publisher must differ from drafter and both must be named: the chain needs two people besides the administrator. Release-restricted behaviour of the nomination route not assessed."
+  },
+  {
+   "item": "118 J044 attendance correction",
+   "routes": [
+    "POST /api/v1/attendance/commits/:id/corrections (backend/src/attendance/attendance-correction.controller.ts:43-44)",
+    "GET /api/v1/attendance/markable-classes (backend/src/attendance/attendance-markable-classes.controller.ts:31-36, RolesGuard + role label)"
+   ],
+   "capability": "BP-ATTENDANCE-CORRECT-001",
+   "role": "teacher",
+   "chain_can_write_grant": "needs staff row",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:229 teacher holds it and the administrator grants teacher (backend/src/auth/role-grants/first-school-role.catalogue.ts:309), but the act re-checks the assigned cohort (backend/src/attendance/attendance-correction.service.ts:71) and an assignment needs a staff row (academic-assignment-version.helper.ts:98). No grant-only route that creates one was found (not an exhaustive writer search).",
+   "closest_test": "apps/portal/src/tests/pages/attendance/configured/CommittedMarksCorrection.test.tsx",
+   "way_in": "yes",
+   "way_in_evidence": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx imports the correction panel (:30); menu binding apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:128",
+   "typed_id": "no",
+   "note": "The configured screen reads markable-classes, which refuses a grant-only teacher (product change)."
+  },
+  {
+   "item": "P1 4 attendance commit idempotency",
+   "routes": [
+    "POST /api/v1/attendance/configured-sessions/:id/commits (backend/src/attendance/attendance-configured-commit.controller.ts:54-55)"
+   ],
+   "capability": "BP-ATTENDANCE-COMMIT-001",
+   "role": "teacher",
+   "chain_can_write_grant": "needs staff row",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:228; same assignment dependency as J044.",
+   "closest_test": "portal correction/commit screen tests only (audit); no chain-grant route test identified",
+   "way_in": "yes",
+   "way_in_evidence": "as J044",
+   "typed_id": "no",
+   "note": "markable-classes blocks the screen path, as J044."
+  },
+  {
+   "item": "P1 56 teacher navigation",
+   "routes": [
+    "menu only, /teacher/* entries"
+   ],
+   "capability": "none bound",
+   "role": "teacher",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-academic.ts:67-110: the entries carry no operationId, so there is no grant to write for them.",
+   "closest_test": "none identified",
+   "way_in": "no",
+   "way_in_evidence": "entries are not capability-gated",
+   "typed_id": "no",
+   "note": "Product change first."
+  },
+  {
+   "item": "83 J009 communication audiences",
+   "routes": [
+    "no school route found"
+   ],
+   "capability": "approver family exists (communication.audience), no writer route",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "approver-families.ts:76-77 lists the families; no audience or school quiet-hours writer was found under backend/src (only the alumni quiet-hours service).",
+   "closest_test": "none found",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "84 J010 school quiet hours authoring",
+   "routes": [
+    "no school route found"
+   ],
+   "capability": "approver family exists (communication.quiet_hours), no writer route",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "approver-families.ts:76-77 lists the families; no audience or school quiet-hours writer was found under backend/src (only the alumni quiet-hours service).",
+   "closest_test": "none found",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "158 J084 academic programmes",
+   "routes": [
+    "POST|GET /api/v1/university/programmes/drafts (backend/src/institution-rules/academic-programme.controller.ts:76,117)",
+    "POST .../drafts/:draftId/publish (:95, RolesGuard)"
+   ],
+   "capability": "university.curriculum_rule.version / .read",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "No INSTITUTION_RULES_CAPABILITY_GRANTS provider is bound (backend/src/institution-rules/institution-rules.module.ts:25), so drafting refuses everyone.",
+   "closest_test": "backend/src/institution-rules/academic-programme.controller.spec.ts (overrides SupabaseGuard :71, RolesGuard :73)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "160 J086 course enrolments",
+   "routes": [
+    "no writer route mounted; reader backend/src/course-enrolments/offering-registrations.ts used by timetable"
+   ],
+   "capability": "timetable capability",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/timetable/timetable.module.ts:72 binds TIMETABLE_CAPABILITY_GRANTS_DENY_ALL.",
+   "closest_test": "backend/src/timetable/FR-020.course-enrolment-projection.spec.ts; backend/src/course-enrolments/offering-registrations.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "161 J087 developmental milestones",
+   "routes": [
+    "/api/v1 milestone-definitions versions + publication (backend/src/institution/services/milestone-definitions/milestone-definition.controller.ts:46,60,75)"
+   ],
+   "capability": "drafter port; publisher family developmental_milestone",
+   "role": "none for drafting",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/institution/services/milestone-definitions/milestone-definition.module.ts:26-27 binds DenyAllSchoolRecordDrafters.",
+   "closest_test": "backend/src/institution/services/milestone-definitions/milestone-definition.routes.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "169 J095 team memberships",
+   "routes": [
+    "POST /api/v1/learner-records/sports-team-membership/versions (backend/src/students/learner-records/learner-record.controller.ts:86-107)"
+   ],
+   "capability": "activity.participation.record",
+   "role": "named school capability not read by this route",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/students/learner-records/learner-records.module.ts:40-43 binds DenyAllActivityCapabilityGrants. Listing in school-capability.catalogue.ts does not feed this route.",
+   "closest_test": "backend/src/students/learner-records/learner-record.routes.spec.ts (overrides SupabaseGuard :55)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "172 J098 achievements",
+   "routes": [
+    "POST /api/v1/learner-records/student-achievement/versions (backend/src/students/learner-records/learner-record.controller.ts:86-107)"
+   ],
+   "capability": "activity.result.record",
+   "role": "named school capability not read by this route",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/students/learner-records/learner-records.module.ts:40-43 binds DenyAllActivityCapabilityGrants. Listing in school-capability.catalogue.ts does not feed this route.",
+   "closest_test": "backend/src/students/learner-records/learner-record.routes.spec.ts (overrides SupabaseGuard :55)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "173 J099 certificates",
+   "routes": [
+    "POST /api/v1/learner-records/student-certificate/versions (backend/src/students/learner-records/learner-record.controller.ts:86-107)"
+   ],
+   "capability": "none exists for certificates",
+   "role": "named school capability not read by this route",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/students/learner-records/learner-records.module.ts:40-43 binds DenyAllActivityCapabilityGrants; backend/src/students/learner-records/learner-record-authority.port.ts gives certificates no drafting capability. Listing in school-capability.catalogue.ts does not feed this route.",
+   "closest_test": "backend/src/students/learner-records/learner-record.routes.spec.ts (overrides SupabaseGuard :55)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "170 J096 department memberships",
+   "routes": [
+    "POST /api/v1/staffing/schools/:organizationId/department-memberships/versions (backend/src/departments/school-records/department-membership.controller.ts:44)"
+   ],
+   "capability": "department.manage",
+   "role": "named school capability not read by this route",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "DepartmentCapabilityDrafters reads DEPARTMENT_CAPABILITY_GRANTS and no module provides it (backend/src/departments/school-records/department-capability.drafters.ts; departments.module.ts:27).",
+   "closest_test": "backend/src/departments/school-records/department-membership.routes.spec.ts (overrides SupabaseGuard :137)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "181 J107 subject assignments",
+   "routes": [
+    "POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions (backend/src/hod/subject-assignments/subject-assignment.controller.ts:44)"
+   ],
+   "capability": "drafter port",
+   "role": "none for drafting",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/hod/subject-assignments/subject-assignment.module.ts:26-27 binds DenyAllSchoolRecordDrafters.",
+   "closest_test": "backend/src/hod/subject-assignments/subject-assignment.routes.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "200 J126 schema variants",
+   "routes": [
+    "no route"
+   ],
+   "capability": "none reachable",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/locale-policy/locale-policy-lifecycle.module.ts: \"No route mounts any of them\".",
+   "closest_test": "backend/src/locale-policy/locale-policy-variant-lifecycle.spec.ts (service)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "201 J127 jurisdiction profiles",
+   "routes": [
+    "no route"
+   ],
+   "capability": "none reachable",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/locale-policy/locale-policy-lifecycle.module.ts: \"No route mounts any of them\".",
+   "closest_test": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.spec.ts (service)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "202 J128 legal holds",
+   "routes": [
+    "no route"
+   ],
+   "capability": "none reachable",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/locale-policy/locale-policy-lifecycle.module.ts: \"No route mounts any of them\".",
+   "closest_test": "backend/src/locale-policy/locale-policy-legal-hold.spec.ts (service)",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "211 J137 directory disclosure policy",
+   "routes": [
+    "/api/v1/alumni/directory-disclosure-policies (backend/src/alumni/governed-policies/directory-disclosure-policy.controller.ts:61)"
+   ],
+   "capability": "family alumni.directory_disclosure",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:21-31 overrides only isNamedApprover; actingOrganizationId stays refused, so policy-actor resolution (governed-policy-http.helper.ts:29-37) refuses everyone.",
+   "closest_test": "backend/src/alumni/governed-policies/directory-disclosure.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "247 J173 alumni quiet-hours policy",
+   "routes": [
+    "no route (service only)"
+   ],
+   "capability": "family alumni.quiet_hours",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni/governed-policies/quiet-hours.service.ts has no controller.",
+   "closest_test": "backend/src/alumni/governed-policies/quiet-hours.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "248 J174 cost-owner approvals",
+   "routes": [
+    "/api/v1/alumni/cost-owner-approvals (backend/src/alumni/governed-policies/cost-approval.controller.ts:64)"
+   ],
+   "capability": "family alumni.cost_owner",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:21-31 overrides only isNamedApprover; actingOrganizationId stays refused, so policy-actor resolution (governed-policy-http.helper.ts:29-37) refuses everyone.",
+   "closest_test": "backend/src/alumni/governed-policies/cost-approval.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "250 J176 event feedback grants",
+   "routes": [
+    "no route (service only)"
+   ],
+   "capability": "feedback grant",
+   "role": "none",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni/governed-policies/feedback-grants.service.ts has no controller.",
+   "closest_test": "backend/src/alumni/governed-policies/feedback-grants.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "234 J160 competency rule versions",
+   "routes": [
+    "no rule-version writer route; portal uses POST /api/v1/tvet/competency-units/:unitKey/versions (backend/src/tvet/tvet-competency-units.controller.ts:57)"
+   ],
+   "capability": "TVET_COMPETENCY_ROUTE_ROLES",
+   "role": "role label",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/tvet/tvet-competency-units.controller.ts:53,59: RolesGuard, no grant door.",
+   "closest_test": "backend/src/tvet/competency/tvet-governed-producers.service.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no screen for rule versions themselves",
+   "typed_id": "yes: typed rule version UUID (apps/portal/src/pages/tvet/unit-versions/unitVersionForm.ts:176)",
+   "note": ""
+  },
+  {
+   "item": "235 J161 assessor qualifications",
+   "routes": [
+    "/api/v1/tvet/assessor-qualification-requests (backend/src/tvet/tvet-assessor-qualification.controller.ts:56,69,82)"
+   ],
+   "capability": "TVET_COMPETENCY_ROUTE_ROLES",
+   "role": "role label",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/tvet/tvet-assessor-qualification.controller.ts:52,58: RolesGuard, no grant door.",
+   "closest_test": "backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "no portal caller found",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "251 J177 alumni metrics",
+   "routes": [
+    "/api/v1/alumni/outcomes/metrics (backend/src/alumni-outcomes/alumni-metrics.controller.ts:60,79)",
+    "GET /api/v1/alumni/outcomes/employment (backend/src/alumni-outcomes/alumni-outcome-reports.controller.ts:81)"
+   ],
+   "capability": "ADMIN/PRINCIPAL",
+   "role": "role label",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni-outcomes/alumni-metrics.controller.ts:56,61. Route is RolesGuard with @Roles(ADMIN, PRINCIPAL) and no school-grant door, so only a role label admits.",
+   "closest_test": "apps/portal/src/tests/pages/alumni/outcomes/fr-001-metric-tiles.test.tsx",
+   "way_in": "yes",
+   "way_in_evidence": "menu \"Alumni\" (nav-support.ts:114-118) -> dashboard tiles (AlumniOutcomeTilesSection.tsx:93)",
+   "typed_id": "yes: \"Frozen cohort id\" (apps/portal/src/pages/alumni/outcomes/EmploymentOutcomesReport.tsx)",
+   "note": ""
+  },
+  {
+   "item": "252 J178 alumni geography",
+   "routes": [
+    "GET /api/v1/alumni/outcomes/geography (backend/src/alumni-outcomes/alumni-outcome-reports.controller.ts:104)"
+   ],
+   "capability": "ADMIN/PRINCIPAL",
+   "role": "role label",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni-outcomes/alumni-outcome-reports.controller.ts:52. Route is RolesGuard with @Roles(ADMIN, PRINCIPAL) and no school-grant door, so only a role label admits.",
+   "closest_test": "apps/portal/src/tests/pages/alumni/outcomes/fr-005-geography-view.test.tsx",
+   "way_in": "yes",
+   "way_in_evidence": "menu \"Alumni\" -> dashboard tiles (AlumniOutcomeTilesSection.tsx:96)",
+   "typed_id": "no",
+   "note": ""
+  },
+  {
+   "item": "253 J179 alumni journey evidence",
+   "routes": [
+    "GET /api/v1/alumni/journeys (backend/src/alumni-outcomes/alumni-international.controller.ts:63)"
+   ],
+   "capability": "ADMIN/PRINCIPAL",
+   "role": "role label",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni-outcomes/alumni-international.controller.ts:56,64. Route is RolesGuard with @Roles(ADMIN, PRINCIPAL) and no school-grant door, so only a role label admits.",
+   "closest_test": "not determined",
+   "way_in": "no",
+   "way_in_evidence": "route exists (apps/portal/src/routes/support.routes.tsx:199); no menu link found",
+   "typed_id": "not determined",
+   "note": ""
+  },
+  {
+   "item": "254 J180 wire prerequisites",
+   "routes": [
+    "/api/v1/alumni/international/wire-prerequisites (backend/src/alumni-outcomes/alumni-wire-prerequisites.controller.ts:56,72,88)"
+   ],
+   "capability": "ADMIN/PRINCIPAL",
+   "role": "role label",
+   "chain_can_write_grant": "no",
+   "grant_evidence": "backend/src/alumni-outcomes/alumni-wire-prerequisites.controller.ts:52,57. Route is RolesGuard with @Roles(ADMIN, PRINCIPAL) and no school-grant door, so only a role label admits.",
+   "closest_test": "backend/src/alumni-outcomes/alumni-wire-prerequisites.controller.spec.ts",
+   "way_in": "no",
+   "way_in_evidence": "InternationalTransfers.tsx calls it; no menu link found",
+   "typed_id": "not determined",
+   "note": ""
+  }
+ ],
+ "not_done": [
+  "roadmap/roadmap.json is not in the repository (checked origin/dev and the briefs branch), so \"any other not-finished roadmap item\" was not enumerated.",
+  "The audit's \"not examined in depth\" set was not walked: 217-223 and 257-265 (J143-J149, J183-J191), 237 J163, 274 J200, portal binding items 133-154, P1 3, 5, 7-10, 13, 16, 20, 54, 55, 57, P2-P7 items 34-53, P8 items 59-74.",
+  "No tests, type check or ratchets run: no code changed."
+ ],
+ "owner_questions": [],
+ "changed_assertions": [],
+ "owner_must_add": []
+}

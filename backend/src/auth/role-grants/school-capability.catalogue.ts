@@ -238,22 +238,18 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'institution.junior_secondary.read': {
     spec: '62:387',
     mfa: 'NONE',
-    requirement: 'BP-BLUEPRINT-0766-001',
   },
   'institution.pre_primary.read': {
     spec: '62:387',
     mfa: 'NONE',
-    requirement: 'BP-BLUEPRINT-0766-001',
   },
   'institution.primary.read': {
     spec: '62:387',
     mfa: 'NONE',
-    requirement: 'BP-BLUEPRINT-0766-001',
   },
   'institution.secondary.read': {
     spec: '62:387',
     mfa: 'NONE',
-    requirement: 'BP-BLUEPRINT-0766-001',
   },
   'institution_model.message_consent.record': {
     spec: '62:373',

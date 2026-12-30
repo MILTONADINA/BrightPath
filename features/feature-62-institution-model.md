@@ -384,18 +384,18 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ### Named grants for the institution level reads (PROVISIONAL 2026-12-30, roadmap item 44)
 
-- **ITEM44-LEVEL-GRANTS** (PROVISIONAL, owner to confirm). No sentence names who holds the school-wide reads of the `/institution/<level>/*` routes, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. A route below MUST also admit, beside its existing role door, a person who holds its capability through the one reader of feature 30 FR-072 (FR-072c). A person admitted by the grant MUST be answered only with records of the schools that hold the capability (and records that name no school), MUST NOT need a `user_roles` row, and MUST NOT thereby reach any other route. An impersonated request MUST get nothing from a grant. The level admission of feature 61 FR-003 stays in front: a level the profile has not admitted answers `RELEASE.OPERATION.DISABLED` to a holder too. None of these is a role default, and listing one admits no operation to a release. The requirement named is the one feature 61 FR-003 carries for these controllers; no register row names a single level read.
+- **ITEM44-LEVEL-GRANTS** (PROVISIONAL, owner to confirm). No sentence names who holds the school-wide reads of the `/institution/<level>/*` routes, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. A route below MUST also admit, beside its existing role door, a person who holds its capability through the one reader of feature 30 FR-072 (FR-072c). A person admitted by the grant MUST be answered only with records of the schools that hold the capability (and records that name no school), MUST NOT need a `user_roles` row, and MUST NOT thereby reach any other route. An impersonated request MUST get nothing from a grant. The level admission of feature 61 FR-003 stays in front: a level the profile has not admitted answers `RELEASE.OPERATION.DISABLED` to a holder too. None of these is a role default, and listing one admits no operation to a release. No register row names a level read, so these four capabilities name no requirement id (requirement id needed) and no release profile lists them.
 
-| Route | Capability | Second factor | Requirement |
-|-------|------------|---------------|-------------|
-| `GET /institution/pre-primary/stats` | `institution.pre_primary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/primary/stats` | `institution.primary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/primary/homework` | `institution.primary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/junior-secondary/stats` | `institution.junior_secondary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/secondary/stats` | `institution.secondary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/secondary/form-streams` | `institution.secondary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/secondary/form-rankings` | `institution.secondary.read` | NONE | BP-BLUEPRINT-0766-001 |
-| `GET /institution/secondary/subject-combinations` | `institution.secondary.read` | NONE | BP-BLUEPRINT-0766-001 |
+| Route | Capability | Second factor |
+|-------|------------|---------------|
+| `GET /institution/pre-primary/stats` | `institution.pre_primary.read` | NONE |
+| `GET /institution/primary/stats` | `institution.primary.read` | NONE |
+| `GET /institution/primary/homework` | `institution.primary.read` | NONE |
+| `GET /institution/junior-secondary/stats` | `institution.junior_secondary.read` | NONE |
+| `GET /institution/secondary/stats` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-streams` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-rankings` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/subject-combinations` | `institution.secondary.read` | NONE |
 
 
 ---

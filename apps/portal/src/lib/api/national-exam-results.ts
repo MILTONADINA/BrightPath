@@ -67,3 +67,20 @@ export async function publishExamResult(
   );
   await backendApi.post(path, { organizationId }, { headers: { 'Idempotency-Key': intentId } });
 }
+
+export interface ExamDraftOptions {
+  subjects: { id: string; name: string }[];
+  data: { id: string; name: string; admission_number: string }[];
+  meta: { nextCursor: string | null; hasMore: boolean };
+}
+
+export async function examDraftOptions(
+  organizationId: string,
+  after?: string
+): Promise<ExamDraftOptions> {
+  const response = await backendApi.get<ExamDraftOptions>(
+    relative(API_OPERATIONS.KcseResultsController_draftOptions.path),
+    { params: { organizationId, limit: 50, ...(after ? { after } : {}) } }
+  );
+  return response.data;
+}

@@ -8035,6 +8035,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/kcse-results/drafts',
     tags: ['National Exam Results'],
   },
+  KcseResultsController_draftOptions: {
+    method: 'GET',
+    path: '/api/v1/kcse-results/draft-options',
+    tags: ['National Exam Results'],
+  },
   KcseResultsController_list: {
     method: 'GET',
     path: '/api/v1/kcse-results',

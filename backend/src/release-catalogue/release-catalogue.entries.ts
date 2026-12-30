@@ -7523,6 +7523,15 @@ function waveFEntries(): CatalogueEntry[] {
       ),
     ),
 
+    // PENDING REGISTRATION (ledger BM-242): its own requirement, on no release list.
+    ...rows(schoolRecord('BP-ANALYTICS-RESULT-ENTRY', 'LEARNER_EXAM_RESULT'), [
+      [
+        'analytics.national_exam_result.draft_options.read',
+        'GET kcse-results/draft-options',
+        'read the learners and subjects a national exam result names',
+      ],
+    ]),
+
     // ------------------------------------------------ LMS lifecycles
     ...rows(access, [
       [

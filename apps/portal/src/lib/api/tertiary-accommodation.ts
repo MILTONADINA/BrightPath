@@ -34,6 +34,8 @@ export interface HostelRoom {
 }
 
 export interface HostelAllocation {
+  learner_name?: string;
+  registration_number?: string;
   id: string;
   room_id: string;
   bed_number: string | null;

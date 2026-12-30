@@ -3,7 +3,7 @@
  * draft. The server decides who may do either; the screen only offers.
  */
 import { useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,13 +17,12 @@ import { SchoolSelect } from '@/components/school-record/SchoolSelect';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useAuth } from '@/contexts/AuthContext';
 import {
+  examDraftOptions,
   listExamResults,
   publishExamResult,
   type ExamResultVersion,
 } from '@/lib/api/national-exam-results';
 import { actionFailure } from '@/lib/api/school-record-errors';
-import { fetchStudents } from '@/lib/api/students/list';
-import { fetchAllSubjectRows } from '@/lib/api/subject-pages';
 import { DraftResultForm } from './DraftResultForm';
 
 export default function NationalExamResultsPage() {
@@ -39,13 +38,12 @@ export default function NationalExamResultsPage() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: Boolean(school),
   });
-  const learners = useQuery({
-    queryKey: ['national-exam-results', 'learners'],
-    queryFn: () => fetchStudents(),
-  });
-  const subjects = useQuery({
-    queryKey: ['national-exam-results', 'subjects'],
-    queryFn: () => fetchAllSubjectRows<{ id: string; name: string }>(),
+  const options = useInfiniteQuery({
+    queryKey: ['national-exam-results', 'options', school],
+    queryFn: ({ pageParam }) => examDraftOptions(school, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
+    enabled: Boolean(school),
   });
   const publish = useMutation({
     // The draft id is the intent: publishing the same draft again is a replay.
@@ -53,13 +51,11 @@ export default function NationalExamResultsPage() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['national-exam-results', school] }),
   });
 
-  const learnerChoices = (learners.data?.students ?? [])
-    .filter((student) => student.organization_id === school)
-    .map((student) => ({
-      id: student.id,
-      label: `${student.first_name} ${student.last_name} (${student.admission_number})`,
-    }));
-  const subjectChoices = (subjects.data ?? []).map((subject) => ({
+  const learnerChoices = (options.data?.pages.flatMap((page) => page.data) ?? []).map((row) => ({
+    id: row.id,
+    label: `${row.name} (${row.admission_number})`,
+  }));
+  const subjectChoices = (options.data?.pages[0]?.subjects ?? []).map((subject) => ({
     id: subject.id,
     label: subject.name,
   }));
@@ -82,11 +78,11 @@ export default function NationalExamResultsPage() {
         National exam results
       </Typography>
       <SchoolSelect value={school} onChange={setSchool} />
-      {learners.isError && (
-        <LoadError error={learners.error} retry={() => void learners.refetch()} />
-      )}
-      {subjects.isError && (
-        <LoadError error={subjects.error} retry={() => void subjects.refetch()} />
+      {options.isError && <LoadError error={options.error} retry={() => void options.refetch()} />}
+      {options.hasNextPage && (
+        <Button onClick={() => void options.fetchNextPage()} sx={{ minHeight: 48 }}>
+          Load more learners
+        </Button>
       )}
       {school && canDraft && (
         <DraftResultForm

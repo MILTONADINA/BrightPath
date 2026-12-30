@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
 import { SchoolRecordAuthorityModule } from '../release-control/governed/school-named-record-authority';
+import { KcseDraftOptionsService } from './governed-kcse-draft-options.service';
 import { KcseResultsController } from './governed-kcse-results.controller';
 import { KcseResultsService } from './governed-kcse-results.service';
 
@@ -12,6 +13,6 @@ import { KcseResultsService } from './governed-kcse-results.service';
 @Module({
   imports: [PrismaModule, SchoolRecordAuthorityModule],
   controllers: [KcseResultsController],
-  providers: [GovernedRecords, KcseResultsService],
+  providers: [GovernedRecords, KcseResultsService, KcseDraftOptionsService],
 })
 export class KcseResultsModule {}

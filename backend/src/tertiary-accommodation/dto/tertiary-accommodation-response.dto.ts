@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class HostelViewDto {
   @ApiProperty() id!: string;
@@ -51,6 +51,9 @@ export class HostelAllocationViewDto {
   check_in_date!: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'date' })
   check_out_date!: string | null;
+  /** On the list only. */
+  @ApiPropertyOptional() learner_name?: string;
+  @ApiPropertyOptional() registration_number?: string;
 }
 
 export class HostelAllocationPageDto {

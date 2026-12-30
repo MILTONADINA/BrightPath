@@ -38,6 +38,11 @@ export const STAFF_GRANT_ROUTES: Readonly<
     checkedBy: 'membership',
     refuse: schoolRecordsRefused,
   },
+  'GET /api/v1/kcse-results/draft-options': {
+    capability: 'analytics.national_exam_result.draft',
+    checkedBy: 'service',
+    refuse: schoolRecordsRefused,
+  },
   'POST /api/v1/kcse-results/drafts': {
     capability: 'analytics.national_exam_result.draft',
     checkedBy: 'service',

@@ -144,7 +144,15 @@ export class TertiaryAllocationsService {
     const [rows, total] = await Promise.all([
       this.prisma.hostel_allocations.findMany({
         where,
-        include: { hostel_rooms: { select: { hostel_id: true } } },
+        include: {
+          hostel_rooms: { select: { hostel_id: true } },
+          student_program_enrollments: {
+            select: {
+              registration_number: true,
+              students: { select: { first_name: true, last_name: true } },
+            },
+          },
+        },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: limit + 1,
         ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
@@ -153,9 +161,16 @@ export class TertiaryAllocationsService {
     ]);
     const page = toCursorPage(rows, limit, total);
     return {
-      data: page.data.map((row) =>
-        allocationView(row, row.hostel_rooms.hostel_id),
-      ),
+      data: page.data.map((row) => {
+        const learner = row.student_program_enrollments;
+        return {
+          ...allocationView(row, row.hostel_rooms.hostel_id),
+          ...(learner?.students && {
+            learner_name: `${learner.students.first_name} ${learner.students.last_name}`,
+            registration_number: learner.registration_number,
+          }),
+        };
+      }),
       meta: page.meta,
       pagination: 'LIVE_KEYSET',
     };

@@ -46,11 +46,7 @@ export function HostelAllocations({
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });
   const roomRows = rooms.data?.pages.flatMap((page) => page.data) ?? [];
-  const learners = options.data?.pages.flatMap((page) => page.data) ?? [];
   const rows: HostelAllocation[] = allocations.data?.pages.flatMap((page) => page.data) ?? [];
-  const who = (id: string) =>
-    learners.find((row) => row.student_program_enrollment_id === id)?.learner_name ??
-    'Learner name not loaded';
   const act = (label: string, run: () => Promise<void>, disabled = false) => (
     <Button
       onClick={() => action.mutate(run)}
@@ -93,7 +89,10 @@ export function HostelAllocations({
       )}
       {rows.map((row) => (
         <Paper key={row.id} variant="outlined" sx={{ p: 2 }}>
-          <Typography sx={{ fontWeight: 600 }}>{who(row.student_program_enrollment_id)}</Typography>
+          <Typography sx={{ fontWeight: 600 }}>
+            {row.learner_name ?? 'Learner name not recorded'}
+            {row.registration_number ? ` (${row.registration_number})` : ''}
+          </Typography>
           <Typography>
             Room {roomRows.find((room) => room.id === row.room_id)?.room_number ?? 'not loaded'},
             bed {row.bed_number ?? 'not given'}

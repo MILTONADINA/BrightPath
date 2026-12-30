@@ -39,6 +39,8 @@ import {
   GovernedViewDto,
 } from '../release-control/governed/governed.responses';
 import { DraftKcseResultDto } from './dto/governed-kcse-results.dto';
+import { KcseDraftOptionsDto } from './dto/governed-kcse-draft-options.dto';
+import { KcseDraftOptionsService } from './governed-kcse-draft-options.service';
 import { KcseResultsService } from './governed-kcse-results.service';
 
 /** Feature 55 GR-09/GR-10: school routes; tenant and school are verified. */
@@ -51,7 +53,24 @@ export class KcseResultsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly service: KcseResultsService,
+    private readonly choices: KcseDraftOptionsService,
   ) {}
+
+  @Get('draft-options')
+  @AdmitsStaffByGrant(queriedSchool, schoolRecordsRefused)
+  @ProjectedResponse(KcseDraftOptionsDto)
+  @ApiOperation({ summary: 'List the learners and subjects a result names' })
+  async draftOptions(
+    @Req() req: GovernedRequest,
+    @Query() query: SchoolPageQueryDto,
+  ) {
+    const { scope, actorId } = await schoolActor(
+      this.prisma,
+      req,
+      query.organizationId,
+    );
+    return this.choices.options(scope, actorId, query);
+  }
 
   @Get()
   @AdmitsStaffByGrant(queriedSchool, schoolRecordsRefused)

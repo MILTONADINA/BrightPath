@@ -767,6 +767,12 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/tertiary/hostels/:hostelId/allocation-options',
     ledger: 'BM-242',
   },
+  {
+    operation: 'analytics.national_exam_result.draft_options.read',
+    requirement: 'BP-ANALYTICS-RESULT-ENTRY-001',
+    binding: 'GET /api/v1/kcse-results/draft-options',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

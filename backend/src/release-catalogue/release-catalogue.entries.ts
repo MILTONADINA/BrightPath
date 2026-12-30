@@ -6603,7 +6603,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     deny_only: true,
     semantic_digest: 'sem.v1:release.manifest.draft',
   },
-  ...WAVE_A2_CATALOGUE_ENTRIES,
   // Feature 30 FR-052: the claims of the tenant a platform operator names in the
   // path. Listing is not enabling.
   {

@@ -46,6 +46,12 @@ export async function withTermChoices<
         where: {
           tenant_id: tenantId,
           academic_year_id: row.academic_year_id,
+          // A retired term is history (BM-230); a school calendar is its own.
+          retired_at: null,
+          OR: [
+            { source_calendar_organization_id: null },
+            { source_calendar_organization_id: row.organization_id },
+          ],
         },
         select: { id: true, name: true },
         orderBy: { number: 'asc' },

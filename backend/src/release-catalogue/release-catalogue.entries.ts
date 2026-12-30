@@ -875,6 +875,22 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+/**
+ * Feature 36 CR-AC1 to CR-AC3 (ledger BM-242): the school and staff topology
+ * routes, each DISABLED on its own pending requirement id. No boot rule and no
+ * release list, so the admission gate refuses each until a signed manifest
+ * lists it; that is an owner act.
+ */
+const SCHOOL_TOPOLOGY_SHARED = {
+  operation_class: 'BUSINESS_HTTP',
+  artifact_member: BACKEND_ARTIFACT_MEMBER,
+  client_versions: [],
+  authentication_class: 'USER',
+  dependencies: [],
+  data_class: 'TENANT_RECORD',
+  signals: [DENIAL_SIGNAL],
+} as const;
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -6749,6 +6765,171 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the published version identity only',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
+  },
+  {
+    ...SCHOOL_TOPOLOGY_SHARED,
+    catalogue_operation_id: 'organization.school.create',
+    binding: 'POST /api/v1/organization/schools',
+    requirement_id: 'BP-SCHOOL-PAIR-OPEN-001',
+    acceptance_ids: ['BP-SCHOOL-PAIR-OPEN-AC-001'],
+    scope_kind: 'TENANT',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenancy-lifecycle-grant',
+      'session-step-up',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'intent-and-audit-fact',
+    recovery_path:
+      'intent replay returns the same creation; a second live pair is a typed conflict',
+    purpose: 'create one school leaf and its single profile',
+    resource_scope: 'one new leaf under a group root of the caller tenant',
+    duty_separation:
+      'only the granted lifecycle holder; a role name grants nothing',
+    projection: 'the declared creation fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:organization.school.create',
+  },
+  {
+    ...SCHOOL_TOPOLOGY_SHARED,
+    catalogue_operation_id: 'organization.school.archive',
+    binding: 'POST /api/v1/organization/schools/:id/archive',
+    requirement_id: 'BP-SCHOOL-LEAF-RETIRE-001',
+    acceptance_ids: ['BP-SCHOOL-LEAF-RETIRE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenancy-lifecycle-grant',
+      'session-step-up',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'intent-and-audit-fact',
+    recovery_path:
+      'intent replay returns the same archive; history is retained',
+    purpose: 'archive one leaf school and keep its history',
+    resource_scope: 'one leaf (path id) inside the caller school scope',
+    duty_separation:
+      'only the granted lifecycle holder; a role name grants nothing',
+    projection: 'the declared archive fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:organization.school.archive',
+  },
+  {
+    ...SCHOOL_TOPOLOGY_SHARED,
+    catalogue_operation_id: 'organization.school.move',
+    binding: 'POST /api/v1/organization/schools/:id/move',
+    requirement_id: 'BP-SCHOOL-LEAF-REPARENT-001',
+    acceptance_ids: ['BP-SCHOOL-LEAF-REPARENT-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenancy-lifecycle-grant',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'intent-and-audit-fact',
+    recovery_path:
+      'intent replay returns the same move; a concurrent change is a typed conflict',
+    purpose: 'reparent one leaf school between group roots of one tenant',
+    resource_scope:
+      'one leaf (path id) with authority over source and destination',
+    duty_separation:
+      'only the granted lifecycle holder; a role name grants nothing',
+    projection: 'the declared move fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:organization.school.move',
+  },
+  {
+    ...SCHOOL_TOPOLOGY_SHARED,
+    catalogue_operation_id: 'organization.school.rename',
+    binding: 'POST /api/v1/organization/schools/:id/name-versions',
+    requirement_id: 'BP-SCHOOL-NAME-APPEND-001',
+    acceptance_ids: ['BP-SCHOOL-NAME-APPEND-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenancy-lifecycle-grant',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-name-version',
+    recovery_path:
+      'intent replay returns the same name version; versions are never edited',
+    purpose: 'append one display-name version to a leaf school',
+    resource_scope: 'one leaf (path id) inside the caller school scope',
+    duty_separation:
+      'only the granted lifecycle holder; a role name grants nothing',
+    projection: 'the appended name version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:organization.school.rename',
+  },
+  {
+    ...SCHOOL_TOPOLOGY_SHARED,
+    catalogue_operation_id: 'organization.staff_transfer.create',
+    binding: 'POST /api/v1/organization/staff-transfers',
+    requirement_id: 'BP-STAFF-LEAF-REASSIGN-001',
+    acceptance_ids: ['BP-STAFF-LEAF-REASSIGN-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenancy-lifecycle-grant',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'intent-and-audit-fact',
+    recovery_path:
+      'intent replay returns the same transition; prior assignment history stays',
+    purpose: 'transfer one staff member between sibling schools',
+    resource_scope:
+      'one staff record with authority over source and destination',
+    duty_separation:
+      'only the granted lifecycle holder; a role name grants nothing',
+    projection: 'the declared transition fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:organization.staff_transfer.create',
+  },
+  {
+    ...SCHOOL_TOPOLOGY_SHARED,
+    catalogue_operation_id: 'organization.school_topology.read',
+    binding: 'GET /api/v1/organization/school-topology',
+    requirement_id: 'BP-SCHOOL-TOPOLOGY-READ-001',
+    acceptance_ids: ['BP-SCHOOL-TOPOLOGY-READ-AC-001'],
+    scope_kind: 'TENANT',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenancy-lifecycle-grant',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path:
+      'repeat the read; a failed read is an error and never an empty topology',
+    purpose: 'read the topology the move and transfer screens choose from',
+    resource_scope:
+      'bounded page of the caller tenant within the caller school scope',
+    duty_separation: 'a move or a staff transfer grant is required',
+    projection: 'bounded group and school identifiers and names',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:organization.school_topology.read',
   },
 ];
 

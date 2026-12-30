@@ -218,6 +218,47 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the school and staff topology routes of feature 36
+  // (CR-AC1 to CR-AC3), which had no row. Ledger BM-242. Reason: the routes stay
+  // disabled, and no registered id is borrowed for a catalogue row.
+  // Review: not yet issued
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'organization.school.create',
+    requirement: 'BP-SCHOOL-PAIR-OPEN-001',
+    binding: 'POST /api/v1/organization/schools',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'organization.school.archive',
+    requirement: 'BP-SCHOOL-LEAF-RETIRE-001',
+    binding: 'POST /api/v1/organization/schools/:id/archive',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'organization.school.move',
+    requirement: 'BP-SCHOOL-LEAF-REPARENT-001',
+    binding: 'POST /api/v1/organization/schools/:id/move',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'organization.school.rename',
+    requirement: 'BP-SCHOOL-NAME-APPEND-001',
+    binding: 'POST /api/v1/organization/schools/:id/name-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'organization.staff_transfer.create',
+    requirement: 'BP-STAFF-LEAF-REASSIGN-001',
+    binding: 'POST /api/v1/organization/staff-transfers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'organization.school_topology.read',
+    requirement: 'BP-SCHOOL-TOPOLOGY-READ-001',
+    binding: 'GET /api/v1/organization/school-topology',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

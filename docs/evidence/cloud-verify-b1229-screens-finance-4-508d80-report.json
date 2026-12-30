@@ -43,6 +43,7 @@
     "JOIN STEP, own red: docs/security/inventories/portal-release-calls is stale (check-portal-release-calls.test.mjs 20 pass, 1 fail; 21 of 21 on base).",
     "The rest of ci-local-gates.sh was not run, so other gates the join must satisfy may be red.",
     "Full backend suite at head (integration excluded): 110 failed of 78773. On a rerun of the failing files at base, the only test titles new on the head are findings 1 and 2; two other suites that failed under load pass alone (46/46).",
+    "Whole portal vitest suite at head: 30053 of 30054; the one red (no-api-service-worker-cache, 21 offenders) also fails on the base.",
     "check-release-catalogue.mjs reports the same 6 failures on base and head: not this branch's.",
     "LOW, open from earlier verdicts: the two rebound reads answer 403 without the OPERATION.NOT_PERMITTED code; no runner sets SCREENS_POSTGRES_URL; label-only users are refused pdf-data and payment detail; statement payment links carry no status; the report's J076 limit text is stale."
   ],

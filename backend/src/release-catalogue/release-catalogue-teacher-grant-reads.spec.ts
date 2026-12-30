@@ -11,8 +11,10 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 
 /**
  * BP-RELEASE-AC-005: a read a teacher is admitted to by grant is classed in the
- * operation catalogue and stays disabled. It is served only when the active
- * manifest admits its own operation id.
+ * operation catalogue and is served only when the active manifest admits its
+ * own operation id. That is not "disabled for every profile": the row cites a
+ * list A requirement, which the release-root selectors take (PROVISIONAL,
+ * features/feature-01-academic-publication.md FR-004).
  */
 
 const READS = [

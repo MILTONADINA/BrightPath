@@ -58,19 +58,21 @@ export async function redactConflictError(
 }
 
 /**
- * A conflict read or resolution result for a record the caller's scope covers
- * but no normal read returns: neither version's content. The authored version
- * is published as a required object, so it is emptied, not removed.
+ * A conflict read or resolution result: each retained version. Where the
+ * record is not one a normal read returns, or no server record is retained,
+ * neither version's content is sent. The authored version is published as a
+ * required object, so it is emptied, not removed.
  */
 export function redactConflictBody(
   body: unknown,
   access: RecordAccess,
 ): unknown {
-  if (access === 'READ' || !isRow(body) || !('server_version' in body)) {
-    return body;
+  if (!isRow(body) || !('server_version' in body)) return body;
+  const safe: Row = { ...body };
+  if (access !== 'READ' || !isRow(body.server_version)) {
+    safe.server_version = null;
+    if ('authored_version' in safe) safe.authored_version = {};
   }
-  const safe: Row = { ...body, server_version: null };
-  if ('authored_version' in safe) safe.authored_version = {};
   if (Array.isArray(body.resolutions)) {
     safe.resolutions = body.resolutions.map((entry) =>
       redactConflictBody(entry, access),

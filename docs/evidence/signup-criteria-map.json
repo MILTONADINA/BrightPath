@@ -21,7 +21,7 @@
       "item": "P8-61",
       "clause": "INV-AUTHZ-554; school offer read: clause id needed",
       "criterion": "Trial terms of a new school are read on the server from the approved, published price list version (ApprovedPriceReader.require()); nothing comes from the request; with none published sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE and creates nothing. The school's owner of record reads that school's offer: its stored trial terms and the approved price of its country's region; no identifier is accepted and another school's offer is never returned. PROVISIONAL: the price shown is the version in force at read time, verbatim, with no computed amount",
-      "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'F1 AC1 with no approved published version the route refuses before the provider', 'F1 AC2 a new school gets the terms of the published version', 'F1 AC3 the owner of record reads only their own school offer'",
+      "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'F1 AC1 with no approved published version the route refuses before the provider', 'F1 AC2 a new school gets the terms of the published version', 'F1 AC3 the owner of record reads only their own school offer', 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
       "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts, signup-school-offer.service.ts, signup-school-offer.controller.ts",
       "missing": "A mounted operator route to publish the price list in a running application (the pricing module is not registered); a portal screen for the offer; admission in a release runtime"
     },

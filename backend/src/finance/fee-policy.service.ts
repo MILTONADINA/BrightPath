@@ -8,11 +8,7 @@ import {
   FeePolicyListQueryDto,
   UpdateFeePolicyDto,
 } from './dto/fee-policy.dto';
-import { listFeePolicyPage } from './fee-policy-list.helper';
-import {
-  FEE_POLICY_NAMES_INCLUDE,
-  withFeePolicyNames,
-} from './fee-policy-names.helper';
+import { listFeePolicyPage, readFeePolicy } from './fee-policy-list.helper';
 import {
   assertFeePolicyDraftShape,
   definedFields,
@@ -27,7 +23,6 @@ import {
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
 import { loadUsableFeeItems } from './fee-policy-items.helper';
-import { withDraftPreview } from './fee-policy-lines.helper';
 import {
   feePolicyRevisionConflict,
   writeFeePolicyAudit,
@@ -122,13 +117,7 @@ export class FeePolicyService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ) {
-    const row = await this.prisma.fee_policy_versions.findFirst({
-      where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
-      include: FEE_POLICY_NAMES_INCLUDE,
-    });
-    if (!row) throw new NotFoundException('Fee policy not found');
-    const [shown] = await withDraftPreview(this.prisma, tenantId, [row]);
-    return withFeePolicyNames(shown, scope, tenantId);
+    return readFeePolicy(this.prisma, id, scope, tenantId);
   }
 
   /** Edits the working draft only; prior published interpretation is preserved. */

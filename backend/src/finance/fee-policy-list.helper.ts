@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -48,4 +49,20 @@ export async function listFeePolicyPage(
     ...page,
     data: shown.map((row) => withFeePolicyNames(row, scope, tenantId)),
   };
+}
+
+/** One version in the caller's read scope, a draft with its preview lines. */
+export async function readFeePolicy(
+  prisma: PrismaService,
+  id: string,
+  scope: ActorOrganizationScope | undefined,
+  tenantId: string,
+) {
+  const row = await prisma.fee_policy_versions.findFirst({
+    where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
+    include: FEE_POLICY_NAMES_INCLUDE,
+  });
+  if (!row) throw new NotFoundException('Fee policy not found');
+  const [shown] = await withDraftPreview(prisma, tenantId, [row]);
+  return withFeePolicyNames(shown, scope, tenantId);
 }

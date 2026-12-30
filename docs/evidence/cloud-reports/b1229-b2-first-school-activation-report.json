@@ -1,0 +1,13 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c",
+  "built": [],
+  "already_on_branch": [
+    { "item": "P1-54", "branch": "feature/re-enrol-same-cohort-20261229", "head": "8013e1c90f" },
+    { "item": "P1-54", "branch": "feature/cohort-derives-class-20261223", "head": "449f1cc8dc" }
+  ],
+  "missing": {},
+  "not_buildable": [],
+  "questions": [],
+  "owner_questions": []
+}

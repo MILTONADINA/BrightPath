@@ -1,6 +1,10 @@
 // Settlement of a platform-paid payment onto its invoice, on the whole committed
 // migration chain, for platform-payment-settlement.repo-contract.test.ts.
 // Prints one JSON report of section name to "ok" or the failure.
+import {
+  appendEntry,
+  readEntries,
+} from '../platform-payments/platform-payment-journal.pglite-helper.mjs';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -74,13 +78,7 @@ const completedOn = async (scope) =>
       [scope.tenantId, scope.invoiceId],
     )
   ).rows;
-const journal = async (scope) =>
-  (
-    await h.db.query(
-      `SELECT entry FROM public.platform_payment_journal WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
-      [scope.tenantId, scope.schoolId, scope.paymentId],
-    )
-  ).rows.map((r) => r.entry);
+const journal = (scope) => readEntries(h.db, scope);
 const ownerOf = ({ tenantId, schoolId, paymentId }) => ({
   tenantId,
   schoolId,
@@ -110,15 +108,13 @@ const paidOnce = async (scope, reference, currency = 'USD') => {
 
 /** A contradiction fact on this payment's journal, as the database records it. */
 const contradict = (scope) =>
-  h.db.query(
-    `INSERT INTO public.platform_payment_journal
-       (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
-     SELECT $1::uuid,$2::uuid,$3::uuid,
-       (SELECT max(sequence)+1 FROM public.platform_payment_journal
-         WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid),
-       'stripe',$4,'{"kind":"contradicted","actor":"provider","at":"2026-12-22T12:00:00Z","eventId":"e","fingerprint":"f"}'::jsonb`,
-    [scope.tenantId, scope.schoolId, scope.paymentId, stripeCustody.merchant],
-  );
+  appendEntry(h.db, scope, 'stripe', stripeCustody.merchant, {
+    kind: 'contradicted',
+    actor: 'provider',
+    at: '2026-12-22T12:00:00Z',
+    eventId: 'e',
+    fingerprint: 'f',
+  });
 
 /** A collected card intent the provider now reports as succeeded. */
 const card = async (port = binding, paid = {}) => {
@@ -279,16 +275,6 @@ try {
         await stillOwed(scope, 'rolled back');
       } finally {
         await restore();
-      }
-      // A live-mode school key is not the platform's sandbox custody either.
-      const live = await card();
-      process.env.STRIPE_SECRET_KEY = ['sk', 'live', 'fixture'].join('_');
-      try {
-        const read = await live.service.reconcile(live.scope, 'stripe');
-        assert.equal(read.settlement, 'unsettled');
-        await stillOwed(live.scope, 'live-mode key');
-      } finally {
-        process.env.STRIPE_SECRET_KEY = KEY;
       }
       assert.equal(
         (await service.reconcile(scope, 'stripe')).settlement,

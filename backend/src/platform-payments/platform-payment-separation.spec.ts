@@ -522,21 +522,49 @@ async function storeStatements() {
     typeof import('./mpesa-platform-callback-postgres')
   >('./mpesa-platform-callback-postgres');
   const sent: string[] = [];
+  const scope = { tenantId: 't', schoolId: 's', paymentId: 'p' };
+  const reserved = {
+    ...scope,
+    invoiceId: 'i',
+    quoteId: 'quote-1',
+    country: 'KE',
+    currency: 'KES' as const,
+    amountMinor: '100',
+  };
+  // The made-up history is empty; the made-up quote matches the reservation.
+  const answers = (sql: string): unknown[] => {
+    if (sql.startsWith('SELECT j.*')) return [];
+    if (sql.startsWith('SELECT payment_id, tenant_id'))
+      return [
+        {
+          payment_id: scope.paymentId,
+          tenant_id: scope.tenantId,
+          school_id: scope.schoolId,
+          invoice_id: reserved.invoiceId,
+          quote_id: reserved.quoteId,
+          country: reserved.country,
+          currency: reserved.currency,
+          amount_minor: reserved.amountMinor,
+        },
+      ];
+    return [{ covered: true, id: 'reserved-id' }];
+  };
   const query = (sql: string) => {
     sent.push(sql);
-    return Promise.resolve({ rows: [{ covered: true, id: 'reserved-id' }] });
+    return Promise.resolve({
+      rows: answers(sql) as Record<string, unknown>[],
+    });
   };
   const pool = {
     query,
     connect: () => Promise.resolve({ query, release: () => undefined }),
   };
-  const scope = { tenantId: 't', schoolId: 's', paymentId: 'p' };
   const journal = new PostgresPlatformPaymentJournal(pool);
   const quotes = new PostgresPlatformPaymentQuotes(pool);
   const callbacks = new PostgresMpesaCallbackStore(pool);
   const entry = {
     kind: 'reserved',
-    record: { provider: 'mpesa', merchant: '174379' },
+    record: { expected: reserved, provider: 'mpesa', merchant: '174379' },
   } as PlatformPaymentJournalEntry;
   // The made-up rows fail some checks after the statement has been sent.
   await Promise.allSettled([

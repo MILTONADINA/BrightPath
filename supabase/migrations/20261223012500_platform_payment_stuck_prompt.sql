@@ -6,46 +6,45 @@
 BEGIN;
 CREATE OR REPLACE FUNCTION public.platform_payment_release_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
-DECLARE kind text := NEW.entry->>'kind'; reason text := NEW.entry->>'reason';
-  released boolean; claimed boolean; dispatched_at timestamptz; bound boolean; observed boolean; failed boolean; paid boolean; money boolean;
+DECLARE released boolean; claimed boolean; dispatched_at timestamptz; bound boolean; observed boolean; failed boolean; paid boolean; money boolean;
 BEGIN
-  IF kind NOT IN ('dispatched','released') THEN RETURN NULL; END IF;
-  SELECT COALESCE(bool_or(entry->>'kind' = 'released'), false),
-      COALESCE(bool_or(entry->>'kind' = 'claimed'), false),
-      min((entry->>'at')::timestamptz) FILTER (WHERE entry->>'kind' = 'dispatched'),
-      COALESCE(bool_or(entry->>'kind' = 'bound'), false),
-      COALESCE(bool_or(entry->>'kind' = 'observed'), false),
-      COALESCE(bool_or(entry->'observation'->>'status' = 'failed'), false),
-      COALESCE(bool_or(entry->'observation'->>'status' = 'paid'), false),
+  IF NEW.kind NOT IN ('dispatched','released') THEN RETURN NULL; END IF;
+  SELECT COALESCE(bool_or(kind = 'released'), false),
+      COALESCE(bool_or(kind = 'claimed'), false),
+      min(occurred_at) FILTER (WHERE kind = 'dispatched'),
+      COALESCE(bool_or(kind = 'bound'), false),
+      COALESCE(bool_or(kind = 'observed'), false),
+      COALESCE(bool_or(observation_status = 'failed'), false),
+      COALESCE(bool_or(observation_status = 'paid'), false),
       -- Any sign of money: a success, a receipt, an amount that differs, a
       -- contradiction, or a review reason other than an unknown result code.
-      COALESCE(bool_or(entry->>'kind' = 'contradicted'
-        OR entry->'observation'->>'status' = 'paid'
-        OR entry->'observation'->>'reportedStatus' = 'paid'
-        OR entry->'observation' ? 'mismatch'
-        OR entry->'observation'->'mpesa' ? 'receipt'
-        OR entry->'observation'->'mpesa'->>'reason' <> 'unknown_callback_code'), false)
+      COALESCE(bool_or(kind = 'contradicted'
+        OR observation_status = 'paid'
+        OR reported_status = 'paid'
+        OR mismatch IS NOT NULL
+        OR mpesa_receipt IS NOT NULL
+        OR mpesa_reason <> 'unknown_callback_code'), false)
     INTO released, claimed, dispatched_at, bound, observed, failed, paid, money
     FROM public.platform_payment_journal
     WHERE tenant_id = NEW.tenant_id AND school_id = NEW.school_id AND payment_id = NEW.payment_id;
-  IF kind = 'dispatched' THEN
+  IF NEW.kind = 'dispatched' THEN
     IF released THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_ATTEMPT_RELEASED'; END IF;
     RETURN NULL;
   END IF;
   -- The finance writers' tenant lock, then the reservation row.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   IF NOT claimed
-    OR (reason = 'never_dispatched' AND (dispatched_at IS NOT NULL OR bound OR observed))
-    OR (reason IN ('not_sent','rejected') AND bound)
-    OR (reason = 'stale_quote' AND (bound OR dispatched_at IS NOT NULL))
-    OR (reason = 'terminal_failure' AND (NOT failed OR paid))
+    OR (NEW.release_reason = 'never_dispatched' AND (dispatched_at IS NOT NULL OR bound OR observed))
+    OR (NEW.release_reason IN ('not_sent','rejected') AND bound)
+    OR (NEW.release_reason = 'stale_quote' AND (bound OR dispatched_at IS NOT NULL))
+    OR (NEW.release_reason = 'terminal_failure' AND (NOT failed OR paid))
     -- A card intent stays payable, so a bound one is never retired.
-    OR (reason = 'operator_no_intent' AND ((bound AND NEW.provider <> 'mpesa')
+    OR (NEW.release_reason = 'operator_no_intent' AND ((bound AND NEW.provider <> 'mpesa')
       OR money
       OR dispatched_at IS NULL
-      OR (NEW.entry->>'at')::timestamptz - dispatched_at < interval '24 hours'
-      OR COALESCE(NEW.entry->'operator'->>'actorId', '') = ''
-      OR COALESCE(NEW.entry->'operator'->>'evidence', '') = ''))
+      OR NEW.occurred_at - dispatched_at < interval '24 hours'
+      OR COALESCE(NEW.operator_actor_id, '') = ''
+      OR COALESCE(NEW.operator_evidence, '') = ''))
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_RELEASE_REFUSED'; END IF;
   UPDATE public.subscription_payments SET status = 'failed', processed_at = now(), updated_at = now()
     WHERE tenant_id = NEW.tenant_id AND id = NEW.payment_id AND status = 'pending'

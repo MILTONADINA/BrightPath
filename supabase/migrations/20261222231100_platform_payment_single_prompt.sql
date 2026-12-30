@@ -6,21 +6,21 @@
 BEGIN;
 CREATE FUNCTION public.platform_payment_reservation_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
-DECLARE kind text := NEW.entry->>'kind'; current_reference text; next_reference text;
+DECLARE current_reference text; next_reference text;
 BEGIN
-  IF kind NOT IN ('claimed','dispatched','bound') THEN RETURN NULL; END IF;
+  IF NEW.kind NOT IN ('claimed','dispatched','bound') THEN RETURN NULL; END IF;
   -- The finance writers' tenant lock, then the reservation row.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   SELECT payment_reference INTO current_reference FROM public.subscription_payments
     WHERE tenant_id = NEW.tenant_id AND id = NEW.payment_id FOR UPDATE;
-  IF kind = 'claimed' THEN
+  IF NEW.kind = 'claimed' THEN
     IF COALESCE(current_reference !~ '^(stripe-|mpesa-)?reservation:', false)
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_ALREADY_PROMPTED'; END IF;
     RETURN NULL;
   END IF;
-  next_reference := CASE kind
+  next_reference := CASE NEW.kind
     WHEN 'dispatched' THEN 'platform-dispatched:' || NEW.payment_id::text
-    ELSE NEW.entry->'binding'->>'providerRef' END;
+    ELSE NEW.provider_ref END;
   IF COALESCE(current_reference !~ '^(stripe-|mpesa-)?reservation:', false)
     AND current_reference <> 'platform-dispatched:' || NEW.payment_id::text
     AND current_reference <> next_reference

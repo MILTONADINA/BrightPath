@@ -29,7 +29,7 @@ BEGIN
     THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_ALREADY_PROMPTED'; END IF;
     IF pending_amount = due OR EXISTS (SELECT 1 FROM public.platform_payment_journal j
       WHERE j.tenant_id = p_tenant AND j.school_id = p_school AND j.payment_id = pending_id
-        AND j.entry->>'kind' = 'claimed')
+        AND j.kind = 'claimed')
     THEN RETURN pending_id; END IF;
     -- Never claimed, so nothing was sent: it gives way to the amount now due.
     UPDATE public.subscription_payments SET status = 'failed', processed_at = now(), updated_at = now()
@@ -47,19 +47,19 @@ GRANT EXECUTE ON FUNCTION public.platform_payment_reserve(uuid, uuid, uuid) TO s
 
 CREATE OR REPLACE FUNCTION public.platform_payment_reservation_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
-DECLARE kind text := NEW.entry->>'kind'; current_reference text;
+DECLARE current_reference text;
   own text := 'platform-reservation:' || NEW.payment_id::text;
   marker text := 'platform-dispatched:' || NEW.payment_id::text;
 BEGIN
-  IF kind NOT IN ('claimed','dispatched','bound') THEN RETURN NULL; END IF;
+  IF NEW.kind NOT IN ('claimed','dispatched','bound') THEN RETURN NULL; END IF;
   -- The finance writers' tenant lock, then the reservation row.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   SELECT payment_reference INTO current_reference FROM public.subscription_payments
     WHERE tenant_id = NEW.tenant_id AND id = NEW.payment_id FOR UPDATE;
   IF current_reference IS DISTINCT FROM own
-    AND (kind = 'claimed' OR current_reference IS DISTINCT FROM marker)
+    AND (NEW.kind = 'claimed' OR current_reference IS DISTINCT FROM marker)
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_ALREADY_PROMPTED'; END IF;
-  IF kind = 'dispatched' THEN
+  IF NEW.kind = 'dispatched' THEN
     UPDATE public.subscription_payments SET payment_reference = marker, updated_at = now()
       WHERE tenant_id = NEW.tenant_id AND id = NEW.payment_id AND status = 'pending';
   END IF;
@@ -68,34 +68,33 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.platform_payment_release_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
-DECLARE kind text := NEW.entry->>'kind'; reason text := NEW.entry->>'reason';
-  released boolean; claimed boolean; dispatched_at timestamptz; bound boolean; failed boolean; paid boolean;
+DECLARE released boolean; claimed boolean; dispatched_at timestamptz; bound boolean; failed boolean; paid boolean;
 BEGIN
-  IF kind NOT IN ('dispatched','released') THEN RETURN NULL; END IF;
-  SELECT COALESCE(bool_or(entry->>'kind' = 'released'), false),
-      COALESCE(bool_or(entry->>'kind' = 'claimed'), false),
-      min((entry->>'at')::timestamptz) FILTER (WHERE entry->>'kind' = 'dispatched'),
-      COALESCE(bool_or(entry->>'kind' = 'bound'), false),
-      COALESCE(bool_or(entry->'observation'->>'status' = 'failed'), false),
-      COALESCE(bool_or(entry->'observation'->>'status' = 'paid'), false)
+  IF NEW.kind NOT IN ('dispatched','released') THEN RETURN NULL; END IF;
+  SELECT COALESCE(bool_or(kind = 'released'), false),
+      COALESCE(bool_or(kind = 'claimed'), false),
+      min(occurred_at) FILTER (WHERE kind = 'dispatched'),
+      COALESCE(bool_or(kind = 'bound'), false),
+      COALESCE(bool_or(observation_status = 'failed'), false),
+      COALESCE(bool_or(observation_status = 'paid'), false)
     INTO released, claimed, dispatched_at, bound, failed, paid
     FROM public.platform_payment_journal
     WHERE tenant_id = NEW.tenant_id AND school_id = NEW.school_id AND payment_id = NEW.payment_id;
-  IF kind = 'dispatched' THEN
+  IF NEW.kind = 'dispatched' THEN
     IF released THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_ATTEMPT_RELEASED'; END IF;
     RETURN NULL;
   END IF;
   -- The finance writers' tenant lock, then the reservation row.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   IF NOT claimed
-    OR (reason IN ('not_sent','rejected') AND bound)
-    OR (reason = 'stale_quote' AND (bound OR dispatched_at IS NOT NULL))
-    OR (reason = 'terminal_failure' AND (NOT failed OR paid))
-    OR (reason = 'operator_no_intent' AND (bound
+    OR (NEW.release_reason IN ('not_sent','rejected') AND bound)
+    OR (NEW.release_reason = 'stale_quote' AND (bound OR dispatched_at IS NOT NULL))
+    OR (NEW.release_reason = 'terminal_failure' AND (NOT failed OR paid))
+    OR (NEW.release_reason = 'operator_no_intent' AND (bound
       OR dispatched_at IS NULL
-      OR (NEW.entry->>'at')::timestamptz - dispatched_at < interval '24 hours'
-      OR COALESCE(NEW.entry->'operator'->>'actorId', '') = ''
-      OR COALESCE(NEW.entry->'operator'->>'evidence', '') = ''))
+      OR NEW.occurred_at - dispatched_at < interval '24 hours'
+      OR COALESCE(NEW.operator_actor_id, '') = ''
+      OR COALESCE(NEW.operator_evidence, '') = ''))
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_RELEASE_REFUSED'; END IF;
   UPDATE public.subscription_payments SET status = 'failed', processed_at = now(), updated_at = now()
     WHERE tenant_id = NEW.tenant_id AND id = NEW.payment_id AND status = 'pending'

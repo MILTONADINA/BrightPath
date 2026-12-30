@@ -113,7 +113,7 @@ export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
            'platform-dispatched:' || q.payment_id::text)
          OR EXISTS (SELECT 1 FROM public.platform_payment_journal j
            WHERE j.tenant_id=q.tenant_id AND j.school_id=q.school_id AND j.payment_id=q.payment_id
-             AND j.entry->>'kind'='bound' AND j.entry->'binding'->>'providerRef'=p.payment_reference),
+             AND j.kind='bound' AND j.provider_ref=p.payment_reference),
          false) AS prompted_elsewhere
        FROM public.platform_payment_quotes q
        JOIN public.schools s ON s.id=q.school_id AND s.tenant_id=q.tenant_id

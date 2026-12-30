@@ -18,6 +18,8 @@ import {
 import { PostgresPlatformPaymentQuotes } from './platform-payment-quotes';
 import { PlatformPaymentService } from './platform-payment.service';
 import {
+  quoteRow,
+  storedRow,
   expected,
   kenya,
   MemoryJournal,
@@ -534,25 +536,24 @@ describe('INV-MONEY-271 release and reservation SQL boundary', () => {
   });
 
   it('frees nothing when the terminal observation is contradicted', async () => {
-    const stored: PlatformPaymentJournalEntry[] = [];
+    const stored: Record<string, unknown>[] = [];
     let contradict = false;
     const written: string[] = [];
     const journal = new PostgresPlatformPaymentJournal(
       pool((sql, values) => {
         if (sql.startsWith('INSERT')) {
-          const entry = JSON.parse(
-            String(values?.[6]),
-          ) as PlatformPaymentJournalEntry;
-          written.push(entry.kind);
+          written.push(String(values?.[6]));
           // A guard trigger that journals a contradiction returns no row.
           if (contradict) return Promise.resolve({ rows: [] });
-          stored.push(entry);
+          stored.push(storedRow(values!, expected));
           return Promise.resolve({ rows: [{ sequence: stored.length }] });
         }
         return Promise.resolve({
-          rows: sql.includes('SELECT entry')
-            ? stored.map((entry) => ({ entry }))
-            : [],
+          rows: sql.startsWith('SELECT j.*')
+            ? stored
+            : sql.startsWith('SELECT payment_id, tenant_id')
+              ? [quoteRow(expected)]
+              : [],
         });
       }),
     );

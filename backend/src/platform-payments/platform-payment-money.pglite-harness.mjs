@@ -5,6 +5,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { readEntries } from './platform-payment-journal.pglite-helper.mjs';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 export const require = createRequire(import.meta.url);
@@ -193,15 +194,8 @@ export async function harness() {
       [id(), scope.tenantId, scope.invoiceId, amount, scope.currency],
     );
   const kinds = async (scope) =>
-    (
-      await db.query(
-        `SELECT entry FROM public.platform_payment_journal WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
-        [scope.tenantId, scope.schoolId, scope.paymentId],
-      )
-    ).rows.map((row) =>
-      row.entry.kind === 'released'
-        ? `released:${row.entry.reason}`
-        : row.entry.kind,
+    (await readEntries(db, scope)).map((entry) =>
+      entry.kind === 'released' ? `released:${entry.reason}` : entry.kind,
     );
   const row = async (scope) =>
     (

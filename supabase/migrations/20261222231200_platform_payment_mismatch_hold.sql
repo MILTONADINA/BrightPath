@@ -3,21 +3,22 @@
 -- over it. Additive; committed migrations are unchanged.
 -- Forward recovery: a check constraint and a guard trigger, no row changes; a held payment stays held, and a later migration replaces the guard.
 BEGIN;
+ALTER TABLE public.platform_payment_journal ADD COLUMN mismatch text;
 ALTER TABLE public.platform_payment_journal ADD CONSTRAINT platform_payment_mismatch_shape
-CHECK (NOT (entry->'observation' ? 'mismatch') OR (
-  entry->>'kind'='observed' AND entry->'observation'->>'status'='indeterminate'
-  AND entry->'observation'->>'mismatch' IN ('amount_mismatch','currency_mismatch')
+CHECK (mismatch IS NULL OR (
+  kind='observed' AND observation_status='indeterminate'
+  AND mismatch IN ('amount_mismatch','currency_mismatch')
 ) IS TRUE);
 CREATE FUNCTION public.platform_payment_mismatch_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 BEGIN
-  IF NEW.entry->'observation'->>'status' = 'paid'
+  IF NEW.observation_status = 'paid'
     AND EXISTS (SELECT 1 FROM public.platform_payment_journal WHERE
       tenant_id=NEW.tenant_id AND school_id=NEW.school_id AND payment_id=NEW.payment_id
-      AND entry->'observation' ? 'mismatch')
+      AND mismatch IS NOT NULL)
     AND NOT EXISTS (SELECT 1 FROM public.platform_payment_journal WHERE
       tenant_id=NEW.tenant_id AND school_id=NEW.school_id AND payment_id=NEW.payment_id
-      AND entry->'observation'->>'status'='paid')
+      AND observation_status='paid')
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_RECONCILIATION_REQUIRED'; END IF;
   RETURN NEW;
 END $$;

@@ -441,9 +441,7 @@ describe('PostgreSQL callback receipt transport', () => {
       paymentId: kenya.paymentId,
     });
     expect(query.mock.calls.at(-1)?.[1]).toEqual(['174379', 'digest-1']);
-    expect(query.mock.calls.at(-1)?.[0]).toContain(
-      "entry->>'callbackDigest'=$2",
-    );
+    expect(query.mock.calls.at(-1)?.[0]).toContain('callback_digest=$2');
     query.mockResolvedValue({ rows: [{}, {}] });
     await expect(store.locate('174379', 'digest-1')).rejects.toThrow(
       'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
@@ -457,10 +455,14 @@ describe('PostgreSQL callback receipt transport', () => {
         disposition: 'received',
         at: runtime.now().toISOString(),
       });
+      // A delivery no dispatch names has its own table with no scope columns.
+      expect(query.mock.calls.at(-1)?.[0]).toContain(
+        scope
+          ? 'INSERT INTO public.platform_payment_callback_receipts'
+          : 'INSERT INTO public.platform_payment_callback_unmatched',
+      );
       expect(query.mock.calls.at(-1)?.[1]).toEqual([
-        scope?.tenantId ?? null,
-        scope?.schoolId ?? null,
-        scope?.paymentId ?? null,
+        ...(scope ? [scope.tenantId, scope.schoolId, scope.paymentId] : []),
         '174379',
         'digest-1',
         'body-1',

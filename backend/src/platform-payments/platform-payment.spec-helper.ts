@@ -13,6 +13,7 @@ import type {
   PlatformPaymentJournalPort,
 } from './platform-payment-ledger';
 import { refuse } from './platform-payment-helper';
+import { JOURNAL_COLUMNS } from './platform-payment-journal-row';
 import type {
   MpesaCallbackReceipt,
   MpesaCallbackStore,
@@ -31,6 +32,44 @@ export function asJsonb<T>(value: T): T {
       )
       .map(([key, entry]) => [key, asJsonb(entry)]),
   ) as T;
+}
+
+/** The journal row an INSERT's parameters would store, with its quote joined. */
+export function storedRow(
+  values: unknown[],
+  quote: PlatformPaymentExpected,
+): Record<string, unknown> {
+  const [tenantId, schoolId, paymentId, sequence, provider, merchant] = values;
+  return {
+    tenant_id: tenantId,
+    school_id: schoolId,
+    payment_id: paymentId,
+    sequence,
+    provider,
+    merchant,
+    ...Object.fromEntries(
+      JOURNAL_COLUMNS.map((name, index) => [name, values[index + 6]]),
+    ),
+    invoice_id: quote.invoiceId,
+    quote_id: quote.quoteId,
+    country: quote.country,
+    currency: quote.currency,
+    amount_minor: quote.amountMinor,
+  };
+}
+
+/** What the quote table answers for a fake pool. */
+export function quoteRow(quote: PlatformPaymentExpected) {
+  return {
+    payment_id: quote.paymentId,
+    tenant_id: quote.tenantId,
+    school_id: quote.schoolId,
+    invoice_id: quote.invoiceId,
+    quote_id: quote.quoteId,
+    country: quote.country,
+    currency: quote.currency,
+    amount_minor: quote.amountMinor,
+  };
 }
 
 /** TEST ONLY receipt store; the runtime binding is PostgreSQL. */

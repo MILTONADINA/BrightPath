@@ -10,9 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 const require = createRequire(import.meta.url);
-const { PostgresPlatformPaymentJournal } = require('./platform-payment-postgres.ts');
-const { PostgresPlatformPaymentQuotes } = require('./platform-payment-quotes.ts');
-const { PlatformPaymentJournalLedger } = require('./platform-payment-ledger.ts');
+const { appendEntry, readEntries } =
+  await import('./platform-payment-journal.pglite-helper.mjs');
+const {
+  PostgresPlatformPaymentJournal,
+} = require('./platform-payment-postgres.ts');
+const {
+  PostgresPlatformPaymentQuotes,
+} = require('./platform-payment-quotes.ts');
+const {
+  PlatformPaymentJournalLedger,
+} = require('./platform-payment-ledger.ts');
 const {
   reserveSubscriptionCollectionInTransaction,
 } = require('../finance/subscription-collection-reservation.helper.ts');
@@ -27,7 +35,10 @@ const pool = {
     release() {},
   }),
 };
-const runtime = { mode: 'practice', now: () => new Date('2026-12-22T12:00:00Z') };
+const runtime = {
+  mode: 'practice',
+  now: () => new Date('2026-12-22T12:00:00Z'),
+};
 const quotes = new PostgresPlatformPaymentQuotes(pool);
 const journal = new PostgresPlatformPaymentJournal(pool);
 const ledger = new PlatformPaymentJournalLedger(journal, runtime);
@@ -101,36 +112,23 @@ const seed = async (country = 'GH', at) => {
   await quotes.publish(scope);
   return scope;
 };
-const open = async (scope, ref, provider = 'stripe', merchant = 'acct_test1') => {
+const open = async (
+  scope,
+  ref,
+  provider = 'stripe',
+  merchant = 'acct_test1',
+) => {
   await ledger.reserve(scope, provider, merchant);
   await ledger.claim(scope);
-  if (ref) await ledger.bind(scope, { providerRef: ref, merchantRequestId: '' });
+  if (ref)
+    await ledger.bind(scope, { providerRef: ref, merchantRequestId: '' });
 };
-const rows = async (scope) =>
-  (
-    await db.query(
-      `SELECT entry FROM public.platform_payment_journal
-       WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
-      [scope.tenantId, scope.schoolId, scope.paymentId],
-    )
-  ).rows.map((row) => row.entry);
+const rows = (scope) => readEntries(db, scope);
 const contradictions = async (scope) =>
   (await rows(scope)).filter((e) => e.kind === 'contradicted').length;
 /** A writer that skips the ledger, to prove what the database alone refuses. */
-const insert = async (scope, entry, provider = 'stripe', merchant = 'acct_test1') =>
-  db.query(
-    `INSERT INTO public.platform_payment_journal
-     (tenant_id,school_id,payment_id,sequence,provider,merchant,entry) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
-    [
-      scope.tenantId,
-      scope.schoolId,
-      scope.paymentId,
-      (await rows(scope)).length + 1,
-      provider,
-      merchant,
-      JSON.stringify(entry),
-    ],
-  );
+const insert = (scope, entry, provider = 'stripe', merchant = 'acct_test1') =>
+  appendEntry(db, scope, provider, merchant, entry);
 const observed = (observation) => ({
   kind: 'observed',
   actor: 'server',
@@ -265,20 +263,23 @@ try {
       [],
     );
   });
-  await section('a replayed contradiction fans out once per payment', async () => {
-    const c = await seed();
-    const d = await seed('GH', c);
-    await open(c, 'ref-fan-c');
-    await open(d, 'ref-fan-d');
-    await ledger.append(c, paid('evt-fan'));
-    const changed = { ...paid('evt-fan'), fingerprint: 'changed' };
-    await assert.rejects(ledger.append(d, changed), /REPLAY_CONFLICT/);
-    await assert.rejects(ledger.append(d, changed), /REPLAY_CONFLICT/);
-    assert.deepEqual(
-      [await contradictions(c), await contradictions(d)],
-      [1, 1],
-    );
-  });
+  await section(
+    'a replayed contradiction fans out once per payment',
+    async () => {
+      const c = await seed();
+      const d = await seed('GH', c);
+      await open(c, 'ref-fan-c');
+      await open(d, 'ref-fan-d');
+      await ledger.append(c, paid('evt-fan'));
+      const changed = { ...paid('evt-fan'), fingerprint: 'changed' };
+      await assert.rejects(ledger.append(d, changed), /REPLAY_CONFLICT/);
+      await assert.rejects(ledger.append(d, changed), /REPLAY_CONFLICT/);
+      assert.deepEqual(
+        [await contradictions(c), await contradictions(d)],
+        [1, 1],
+      );
+    },
+  );
   await section('one event id settles one payment only', async () => {
     const a = await seed();
     const b = await seed();
@@ -298,7 +299,10 @@ try {
   await section('the database refuses paid over a review reason', async () => {
     const k = await seed('KE');
     await open(k, null, 'mpesa', '174379');
-    await ledger.bind(k, { providerRef: 'checkout-r', merchantRequestId: 'm-r' });
+    await ledger.bind(k, {
+      providerRef: 'checkout-r',
+      merchantRequestId: 'm-r',
+    });
     await ledger.append(k, {
       status: 'indeterminate',
       eventId: 'mpesa-review:1',
@@ -386,7 +390,10 @@ try {
     const a = await seed();
     await open(a, 'ref-mismatch');
     await assert.rejects(
-      insert(a, observed({ ...paid('evt-shape'), mismatch: 'amount_mismatch' })),
+      insert(
+        a,
+        observed({ ...paid('evt-shape'), mismatch: 'amount_mismatch' }),
+      ),
       /platform_payment_mismatch_shape/,
     );
     await asService(() =>

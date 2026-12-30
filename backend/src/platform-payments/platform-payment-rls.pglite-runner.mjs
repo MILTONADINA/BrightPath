@@ -6,6 +6,7 @@ import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs'
 
 const TABLES = [
   'platform_payment_callback_receipts',
+  'platform_payment_callback_unmatched',
   'platform_payment_journal',
   'platform_payment_quotes',
 ];
@@ -57,15 +58,28 @@ async function seed() {
   );
   await db.query(
     `INSERT INTO public.platform_payment_journal
-     (payment_id,tenant_id,school_id,sequence,provider,merchant,entry)
-     VALUES ($1,$2,$3,1,'stripe','acct_proof','{"kind":"reserved","actor":"server","at":"2026-12-22T12:00:00Z"}')`,
+     (payment_id,tenant_id,school_id,sequence,provider,merchant,kind,actor,occurred_at)
+     VALUES ($1,$2,$3,1,'stripe','acct_proof','reserved','server','2026-12-22T12:00:00Z')`,
     [payment, tenant, school],
   );
   await db.exec(
     'ALTER TABLE public.platform_payment_journal ENABLE TRIGGER USER',
   );
+  // Its dispatch correlation is proven elsewhere too.
+  await db.exec(
+    'ALTER TABLE public.platform_payment_callback_receipts DISABLE TRIGGER USER',
+  );
   await db.query(
     `INSERT INTO public.platform_payment_callback_receipts
+     (payment_id,tenant_id,school_id,merchant,correlation_digest,body_digest,disposition,observed_at)
+     VALUES ($1,$2,$3,'174379',repeat('a',64),repeat('b',64),'received',now())`,
+    [payment, tenant, school],
+  );
+  await db.exec(
+    'ALTER TABLE public.platform_payment_callback_receipts ENABLE TRIGGER USER',
+  );
+  await db.query(
+    `INSERT INTO public.platform_payment_callback_unmatched
      (merchant,correlation_digest,body_digest,disposition,observed_at)
      VALUES ('174379',repeat('a',64),repeat('b',64),'uncorrelated',now())`,
   );

@@ -7,9 +7,9 @@
 BEGIN;
 ALTER TABLE public.platform_payment_journal DROP CONSTRAINT platform_payment_mismatch_shape;
 ALTER TABLE public.platform_payment_journal ADD CONSTRAINT platform_payment_mismatch_shape
-CHECK (NOT (entry->'observation' ? 'mismatch') OR (
-  entry->>'kind'='observed' AND entry->'observation'->>'status'='indeterminate'
-  AND entry->'observation'->>'mismatch' IN ('amount_mismatch','currency_mismatch','over_outstanding')
+CHECK (mismatch IS NULL OR (
+  kind='observed' AND observation_status='indeterminate'
+  AND mismatch IN ('amount_mismatch','currency_mismatch','over_outstanding')
 ) IS TRUE);
 
 CREATE FUNCTION public.platform_payment_covered(p_tenant uuid, p_school uuid, p_payment uuid)
@@ -35,12 +35,12 @@ GRANT EXECUTE ON FUNCTION public.platform_payment_covered(uuid, uuid, uuid) TO s
 CREATE FUNCTION public.platform_payment_covered_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 BEGIN
-  IF NEW.entry->'observation'->>'status' IS DISTINCT FROM 'paid' THEN RETURN NEW; END IF;
+  IF NEW.observation_status IS DISTINCT FROM 'paid' THEN RETURN NEW; END IF;
   -- The finance writers' tenant lock, so what is due cannot move under the check.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
   IF NOT EXISTS (SELECT 1 FROM public.platform_payment_journal WHERE
       tenant_id = NEW.tenant_id AND school_id = NEW.school_id AND payment_id = NEW.payment_id
-      AND entry->'observation'->>'status' = 'paid')
+      AND observation_status = 'paid')
     AND NOT public.platform_payment_covered(NEW.tenant_id, NEW.school_id, NEW.payment_id)
   THEN RAISE EXCEPTION 'PLATFORM_PAYMENT_OVER_OUTSTANDING'; END IF;
   RETURN NEW;

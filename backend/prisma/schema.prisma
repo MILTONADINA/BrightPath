@@ -30156,26 +30156,42 @@ model platform_payment_quotes {
 
 /// Append-only SaaS payment and audit facts; never the school fee ledger.
 model platform_payment_journal {
-  payment_id  String   @db.Uuid
-  tenant_id   String   @db.Uuid
-  school_id   String   @db.Uuid
-  sequence    Int
-  provider    String
-  merchant    String
-  entry       Json
-  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  payment_id          String   @db.Uuid
+  tenant_id           String   @db.Uuid
+  school_id           String   @db.Uuid
+  sequence            Int
+  provider            String
+  merchant            String
+  kind                String
+  actor               String
+  occurred_at         DateTime @db.Timestamptz(6)
+  callback_digest     String?
+  provider_ref        String?
+  merchant_request_id String?
+  observation_status  String?
+  event_id            String?
+  fingerprint         String?
+  reported_status     String?
+  mismatch            String?
+  mpesa_reason        String?
+  mpesa_receipt       String?
+  mpesa_provenance    String?
+  release_reason      String?
+  operator_actor_id   String?
+  operator_evidence   String?
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
 
   @@id([payment_id, sequence])
   @@index([tenant_id, school_id, payment_id], map: "platform_payment_scope")
   @@schema("public")
 }
 
-/// CONTROL_PLANE callback intake audit; correlated scope derives from dispatch.
+/// Correlated M-Pesa intake audit; scope derives from dispatch.
 model platform_payment_callback_receipts {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id          String?  @db.Uuid
-  school_id          String?  @db.Uuid
-  payment_id         String?  @db.Uuid
+  tenant_id          String   @db.Uuid
+  school_id          String   @db.Uuid
+  payment_id         String   @db.Uuid
   merchant           String
   correlation_digest String
   body_digest        String
@@ -30184,6 +30200,19 @@ model platform_payment_callback_receipts {
   recorded_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, school_id, payment_id], map: "platform_payment_callback_receipt_scope")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE intake audit of a delivery no dispatch names.
+model platform_payment_callback_unmatched {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchant           String
+  correlation_digest String
+  body_digest        String
+  disposition        String
+  observed_at        DateTime @db.Timestamptz(6)
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
   @@schema("public")
 }
 

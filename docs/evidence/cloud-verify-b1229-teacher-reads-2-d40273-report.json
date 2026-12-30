@@ -1,44 +1,29 @@
 {
-  "verdict": "FIX",
+  "verdict": "ACCEPT",
   "head": "d402733cf45868ccb04cbb5b172ef1e6626efe8a",
-  "verdict_reason": "No tenant, school, sign-in or permission bypass was found. The spec tests and the backend type check pass. The list-A citation of the repaired verdict is closed. One ruled requirement of the new catalogue rows (BM-242: the route's refusal in a release-restricted runtime is pinned by a test) is not met, and it can be met inside the lane with one spec.",
+  "verdict_reason": "No tenant, school, sign-in or permission bypass was found, the spec tests and the backend type check pass, and no HIGH or MEDIUM finding blocks. The list-A citation is closed. The markable-classes row is still open as an owner question and does not block. The census pins do not block this verdict; the join must move them. This replaces the FIX in the first commit of this report: that verdict missed the shared pending-row test (release-list-cites-registered-rows.repo-contract.test.ts, 'a release-restricted runtime refuses $operation with nothing admitted'), which covers both new rows and passes.",
   "criteria": [
     "Repaired verdict, MEDIUM 1 (provisional row cites list A): CLOSED. backend/src/release-catalogue/release-catalogue.entries.ts:6133 and :6161 cite pending ids; release-catalogue-rows-grade-writes.spec.ts no longer lists the by-id read under BP-GRADE-DRAFT-001.",
-    "Repaired verdict, MEDIUM 2 (two reads uncatalogued): HALF CLOSED. events.feed.read is catalogued (release-catalogue.entries.ts:6161); attendance.markable_classes.read is not (finding 2).",
+    "Repaired verdict, MEDIUM 2 (two reads uncatalogued): HALF CLOSED. events.feed.read is catalogued (release-catalogue.entries.ts:6161); attendance.markable_classes.read is not (not_done; does not block).",
     "Claim 'pending ids on no release list': true. LIST_A_OPERATION_IDS (auth/role-grants/first-school-role.catalogue.ts:31) holds requirement ids, so the assertion in release-catalogue-teacher-grant-reads.spec.ts is not vacuous; release-root-selected-ids.repo-contract.test.ts passes and is byte-identical to dev.",
     "Claim 'new ids unused': true on dev 9552fc3fe6 (no match for either requirement id prefix). PENDING_REGISTRATION holds both with ledger BM-242, the review file and the ruling words: release-list-cites-registered-rows.repo-contract.test.ts:115-132.",
-    "Claim 'a release-restricted runtime refuses both reads': true by code reading (common/guards/release-operation.guard.ts:100-102 defers a compiled typed row to common/guards/release-admission.guard.ts:120-127, which admits only through a manifest and otherwise refuses). Not exercised over HTTP; see finding 1.",
-    "Claim 'events: additive required pagination LIVE_KEYSET': true. backend/src/events/dto/event-feed.dto.ts and events.service.ts set it on both answers; openapi.json is fresh; features/feature-26-native-session-custody.md FR-007 states it.",
+    "Claim 'a release-restricted runtime refuses both reads': true by code reading (common/guards/release-operation.guard.ts:100-102 defers a compiled typed row to common/guards/release-admission.guard.ts:120-127, which admits only through a manifest and otherwise refuses). Pinned for both rows with nothing admitted by release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts (it.each(PENDING_REGISTRATION)); the other direction by release-catalogue-teacher-grant-reads.spec.ts:77. Not exercised over HTTP (follow-up).",
+    "Claim 'events: additive required pagination LIVE_KEYSET': true. backend/src/events/dto/event-feed.dto.ts:76-77 and events/events.service.ts:140,165 set it on both answers; openapi.json is fresh; features/feature-26-native-session-custody.md FR-007 states it.",
     "Claim 'markable row refused by the list-paging census': confirmed by reading. openapi.json unwraps the answer to a bare array with a page parameter, and release-catalogue-list-paging.census.spec.ts admits a bare array only from REVIEWED_BARE_ARRAY, which is a reviewed exception to a check, not a builder's choice.",
-    "Claim 'generated files match their generators': openapi freshness PASS; generate-operation-catalogue --check and shared-ts-projection --check pass; portal-release-calls inventory CURRENT; PROFILE-R2 traceability CHECK OK. Dart outputs and the two Flutter tests NOT reproduced (no dart or flutter here).",
+    "Claim 'generated files match their generators' (backend/openapi.json, backend/operation-catalogue.json, docs/security/inventories/portal-release-calls.json:1, docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md:1): openapi freshness PASS; generate-operation-catalogue --check and shared-ts-projection --check pass; portal-release-calls inventory CURRENT; PROFILE-R2 traceability CHECK OK. Dart outputs and the two Flutter tests NOT reproduced (no dart or flutter here).",
     "Claim 'release-catalogue and events folders 644 of 645, only the FR-007 pin': reproduced.",
     "Claim 'five catalogue-reading suites, 6 of 1997 tests, all pins listed in owner_must_add': reproduced (ADR-007 envelope, INV-AUTHZ-167 census, G1.6, G3.3, two G5.5). Each message read is explained by the two new rows.",
     "Claim 'repo_contract 295 tests, one failure': the full repo-contract config here is 796 tests with 2 failures: boot-baseline-v2 'owner show' (reported) and canonical-mount-inputs.repo-contract.test.ts (expects 22 inputs, finds 24). The second is not from this piece: it changes no file under scripts/ or backend/test.",
     "Claim 'release catalogue check failures=8, wire-contract two lines': reproduced. The two STALE_UNMAPPED_BASELINE lines are this piece; the six platform pricing UNMAPPED_ROUTE lines and both wire-contract lines are not.",
     "Boundaries: no cross-tenant or cross-school path found. assessments/assessment-teacher-grant-read.helper.ts:46-54 (tenant and granted school); attendance/attendance-markable-classes.service.ts:134-136; events/event-feed-teacher-grant.helper.ts:87 and the organization scope check below it.",
     "Permission and sign-in against dev: not weaker for labelled callers. RolesGuard decides first (attendance/teacher-grant-read.guard.ts:45) and its refusal is kept (:55). Impersonated grant use is refused (events/events.controller.ts:49, event-feed-teacher-grant.helper.ts:43). Statistics and grades of an assessment stay label-only (403 in the http spec).",
-    "Admitting cases: over the real routes with access_grants only (attendance/teacher-grant-reads.http.spec.ts:97-98 asserts user_roles is empty); only SupabaseGuard is overridden (teacher-grant-read-app.spec-helper.ts:95). No AppModule global guard runs, and the store is in memory."
+    "Admitting cases: over the real routes with access_grants only (attendance/teacher-grant-reads.http.spec.ts:97-98 asserts user_roles is empty); only SupabaseGuard is overridden (teacher-grant-read-app.spec-helper.ts:95). No AppModule global guard runs, and the store is in memory.",
+    "Protected paths: under docs/product only the generated receipts/PROFILE-R2-PER-ID-TRACEABILITY.md changed (check OK); the requirement register and release profiles are untouched."
   ],
-  "findings": [
-    {
-      "severity": "MEDIUM",
-      "title": "The restricted-runtime refusal of the two new catalogue rows is pinned on a path that runtime does not run",
-      "file": "backend/src/release-catalogue/release-catalogue-teacher-grant-reads.spec.ts",
-      "line": 77,
-      "what": "The test calls decideCatalogueGate (spec:46). Its only production caller is ReleaseCatalogueGateService.evaluate, which release-operation.guard.ts:111 reaches only when the runtime is NOT restricted (report-only). A restricted runtime takes guard:100-108 and then release-admission.guard.ts:120-127, and no test of this piece sends GET /api/v1/assessments/:id or GET /api/v1/events through them. The ruling (BM-242) requires the route to answer its not-enabled refusal, pinned by a test. The behaviour itself reads as fail-closed.",
-      "repair": "Add one HTTP spec for the two routes with ReleaseAdmissionGuard then ReleaseOperationGuard as APP_GUARD, in the restricted runtimes, asserting the RELEASE.* code and that the service is not reached, as release-catalogue/fragments/named-capability.release.spec.ts does."
-    },
-    {
-      "severity": "MEDIUM",
-      "title": "attendance.markable_classes.read still has no catalogue row (does not block)",
-      "file": "backend/release-catalogue-unmapped.baseline",
-      "line": 327,
-      "what": "The route stays unmapped, so a release-restricted runtime refuses it: fail-closed, admits nobody. Closing it needs a breaking contract change or a reviewed bare-array exception, both outside the builder's lane; features/feature-01-academic-publication.md:133 marks the default PROVISIONAL. While the other two rows cite pending ids, all three reads are refused there anyway, so it changes no behaviour today.",
-      "repair": "Owner decision, before these reads are registered. Not part of the next repair."
-    }
-  ],
+  "findings": [],
   "census_pins": "Do not block this verdict. They are explained by the two new rows and listed in owner_must_add, and the join must move them before any merge: FR-007 PINNED, unmapped baseline (two lines), production-mode admission census, separation-of-duty census, G3.3, ADR-007 envelope list, G5.5 counts, reachability manifest (stale here, listed). The artifact HTTP census and G3.4 counts listed there were not rerun.",
   "follow_ups": [
+    "LOW: no HTTP test sends the two catalogued routes through the restricted APP_GUARDs. The shared pending-row test checks the catalogue verdict for the binding and ReleaseAdmissionGuard on a stand-in route; release-catalogue/fragments/named-capability.release.spec.ts shows the stronger per-route form.",
     "LOW: git merge-tree with dev 9552fc3fe6 conflicts in docs/security/inventories/portal-release-calls.json and .md; regenerate at the join.",
     "LOW: merge-receipts/verifier-teacher-grant-reads.json is cited by the pending-registration entry and does not exist on the branch (the report says so).",
     "LOW: deploy the backend before a Flutter client that requires pagination.",
@@ -60,9 +45,19 @@
     "god_files": "PASS: 8326 source files scanned with four per-tree floors"
   },
   "not_done": [
+    "Owner question, does not block: attendance.markable_classes.read has no catalogue row (backend/release-catalogue-unmapped.baseline:327), so a release-restricted runtime refuses it. Closing it needs a breaking contract change or a reviewed bare-array exception (features/feature-01-academic-publication.md:133, PROVISIONAL). The other two rows cite pending ids and are refused there too.",
     "Grant-only admitting case under the AppModule global guards: waits for staff admission on dev.",
     "No Dart or Flutter type check or test; no Docker, PostgreSQL, live or hosted journey; no gate sections; no mutants.",
     "The base c398a62212 was not rerun for comparison.",
     "Current dev was not merged or tested."
-  ]
+  ],
+  "six_point_bar": {
+    "items": "GET /attendance/markable-classes, GET /assessments/:id, GET /events",
+    "1_real_route": "holds for all three, route guards only",
+    "2_stored_holder_admitted": "holds for all three, in-memory store, no global guard",
+    "3_screen_capability_ids": "does not apply: no screen",
+    "4_record_written_by_product_routes": "not shown for all three: the grant row is seeded",
+    "5_way_in": "does not apply: no screen",
+    "6_record_producible_by_chain": "not shown for all three, as point 4"
+  }
 }

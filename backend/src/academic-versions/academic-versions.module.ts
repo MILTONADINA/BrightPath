@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AcademicModule } from '../academic/academic.module';
 import { AcademicYearCreateController } from './academic-year-create.controller';
+import { AcademicSetupReadsService } from './academic-setup-reads.service';
+import { AcademicStaffChoicesController } from './academic-staff-choices.controller';
+import { ClassTeacherController } from './class-teacher.controller';
+import { ClassTeacherService } from './class-teacher.service';
 import { AcademicAssignmentVersionController } from './academic-assignment-version.controller';
 import { AcademicAssignmentVersionService } from './academic-assignment-version.service';
 import { AcademicCalendarVersionController } from './academic-calendar-version.controller';
@@ -22,12 +26,16 @@ import { AcademicResourceVersionService } from './academic-resource-version.serv
     AcademicCohortVersionController,
     AcademicAssignmentVersionController,
     AcademicResourceVersionController,
+    AcademicStaffChoicesController,
+    ClassTeacherController,
   ],
   providers: [
     AcademicCalendarVersionService,
     AcademicCohortVersionService,
     AcademicAssignmentVersionService,
     AcademicResourceVersionService,
+    AcademicSetupReadsService,
+    ClassTeacherService,
   ],
 })
 export class AcademicVersionsModule {}

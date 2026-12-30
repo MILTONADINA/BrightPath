@@ -139,8 +139,9 @@ export class MiscStaffImportWriteService {
     tenantId: string,
     scope: ActorOrganizationScope,
     dto: StaffImportAssignClassTeacherDto,
-  ): Promise<{ id: string } | null> {
-    return assignExactClassTeacher(this.prisma, tenantId, scope, dto);
+    actorId: string,
+  ): Promise<{ id: string }> {
+    return assignExactClassTeacher(this.prisma, tenantId, scope, dto, actorId);
   }
 
   async assignHod(

@@ -1,9 +1,23 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:8bee154ff05810a746ed0e20e6be540f299d09bff7f8402efc4443af506e2b6a",
-  "count": 3383,
+  "digest": "sha256:e0599a08262f77da6562358db754ea7765540d5f4170d12768fd050463316dba",
+  "count": 3395,
   "unclassified_count": 67,
   "operations": [
+    {
+      "id": "backend:DELETE /api/v1/academic/class-teachers/:sectionId",
+      "surface": "backend-http",
+      "method": "DELETE",
+      "path": "/api/v1/academic/class-teachers/:sectionId",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/class-teacher.controller.ts"
+    },
     {
       "id": "backend:DELETE /api/v1/academic/courses/:id",
       "surface": "backend-http",
@@ -1542,6 +1556,34 @@
       "source": "backend/src/app.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/academic-publication/grades/awaiting-publication",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/grades/awaiting-publication",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/grades/draft-assessments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/grades/draft-assessments",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-draft-assessments.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort",
       "surface": "backend-http",
       "method": "GET",
@@ -1764,6 +1806,20 @@
       "source": "backend/src/academic-versions/academic-assignment-version.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/academic/calendar-years",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/calendar-years",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/academic-year-create.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/academic/calendars",
       "surface": "backend-http",
       "method": "GET",
@@ -1790,6 +1846,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-versions/academic-calendar-version.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/class-teachers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/class-teachers",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/class-teacher.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/cohorts",
@@ -2093,6 +2163,20 @@
       "source": "backend/src/academic-versions/academic-resource-version.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/academic/staff-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/staff-choices",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/academic-staff-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/academic/subject-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -2375,6 +2459,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/capabilities/catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/catalogue",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/capabilities/grants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/grants",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/capabilities/people",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/people",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/activities",
@@ -7520,6 +7646,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment-memberships",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment-memberships",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-membership-list.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment-prerequisite-policies/published",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment-prerequisite-policies/published",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/entitlements",
@@ -45890,6 +46044,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic/academic-structure.controller.ts"
+    },
+    {
+      "id": "backend:PUT /api/v1/academic/class-teachers/:sectionId",
+      "surface": "backend-http",
+      "method": "PUT",
+      "path": "/api/v1/academic/class-teachers/:sectionId",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/class-teacher.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/activities/events/:eventId",

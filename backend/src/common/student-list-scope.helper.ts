@@ -4,7 +4,8 @@ import { SCHOOL_WIDE_STUDENT_READ_ROLES } from '../auth/role-sets';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireRequestUserId } from './guards/request-user-id';
-import { taughtByStaff } from './student-taught-by-staff.helper';
+import { taughtByStaffWithMembers } from './student-taught-by-staff.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
 import { TEACHER_BOUND_ROLES } from './guards/student-read-relationship';
 import {
   type ActorOrganizationScope,
@@ -95,7 +96,7 @@ function isSchoolWide(row: ActorRoleRow): boolean {
  * (e.g. the name search).
  */
 export async function studentListScopeWhere(
-  prisma: Pick<PrismaService, 'staff'>,
+  prisma: Pick<PrismaService, 'staff'> & MembershipReader,
   tenantId: string,
   reader: StudentListReader,
 ): Promise<Prisma.studentsWhereInput> {
@@ -136,7 +137,14 @@ export async function studentListScopeWhere(
   });
   for (const staff of staffRows) {
     if (scopeCoversOrganization(teacherScope, staff.organization_id)) {
-      clauses.push(taughtByStaff(tenantId, staff.id, staff.organization_id));
+      clauses.push(
+        await taughtByStaffWithMembers(
+          prisma,
+          tenantId,
+          staff.id,
+          staff.organization_id,
+        ),
+      );
     }
   }
   return { AND: [{ OR: clauses }] };

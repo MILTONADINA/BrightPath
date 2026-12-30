@@ -4,6 +4,7 @@ import { RoleGrantsController } from '../../auth/role-grants/role-grants.control
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
+import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -143,6 +144,18 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  // Reason: any route of this controller behind the path school guard counts as
+  // decided by the capability issuer; today all three go through admit, which
+  // asks assertCapabilityReader on the canonical school id. A new catalogued
+  // route still needs its own driven row. Member named grant reads
+  // (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (
+    r.controller === SchoolCapabilityReadsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   if (guards.includes(InstitutionRulesCapabilityGuard))
     return 'InstitutionRulesCapabilityGuard';
   if (r.handler === AcademicProgrammeController.prototype.publish)

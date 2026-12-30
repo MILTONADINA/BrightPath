@@ -14,6 +14,7 @@ part 'record_boundary_calendar_page_dto.g.dart';
 /// RecordBoundaryCalendarPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class RecordBoundaryCalendarPageDto
     implements
         Built<RecordBoundaryCalendarPageDto,
             RecordBoundaryCalendarPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  RecordBoundaryCalendarPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<RecordBoundaryCalendarViewDto> get data;
 
@@ -57,6 +62,12 @@ class _$RecordBoundaryCalendarPageDtoSerializer
     RecordBoundaryCalendarPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(RecordBoundaryCalendarPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +104,14 @@ class _$RecordBoundaryCalendarPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(RecordBoundaryCalendarPageDtoPaginationEnum),
+          ) as RecordBoundaryCalendarPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +154,21 @@ class _$RecordBoundaryCalendarPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class RecordBoundaryCalendarPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const RecordBoundaryCalendarPageDtoPaginationEnum LIVE_KEYSET =
+      _$recordBoundaryCalendarPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<RecordBoundaryCalendarPageDtoPaginationEnum>
+      get serializer => _$recordBoundaryCalendarPageDtoPaginationEnumSerializer;
+
+  const RecordBoundaryCalendarPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<RecordBoundaryCalendarPageDtoPaginationEnum> get values =>
+      _$recordBoundaryCalendarPageDtoPaginationEnumValues;
+  static RecordBoundaryCalendarPageDtoPaginationEnum valueOf(String name) =>
+      _$recordBoundaryCalendarPageDtoPaginationEnumValueOf(name);
 }

@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 230,
+  "catalogue_entry_count": 246,
   "counts": {
-    "OK": 90,
-    "UNCATALOGUED": 4474,
-    "NOT-ENABLED": 653
+    "OK": 110,
+    "UNCATALOGUED": 4475,
+    "NOT-ENABLED": 654
   },
-  "failures": 5127,
+  "failures": 5129,
   "screens": [
     {
       "route": "/teacher/home",
@@ -555,7 +555,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 19
+      "call_sites": 24
     },
     {
       "route": "/academic/cohort-versions",
@@ -567,7 +567,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 21
+      "call_sites": 30
     },
     {
       "route": "/academic/staff-assignments",
@@ -579,7 +579,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 22
+      "call_sites": 27
     },
     {
       "route": "/students",
@@ -826,7 +826,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 23
+      "call_sites": 24
     },
     {
       "route": "/grades/manager",
@@ -843,7 +843,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 39
+      "call_sites": 41
     },
     {
       "route": "/grades/assessment/:id",
@@ -11919,6 +11919,123 @@
     {
       "screen": "CalendarVersionsPage",
       "route": "/academic/calendar-versions",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CalendarVersionsPage",
+      "route": "/academic/calendar-versions",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CalendarVersionsPage",
+      "route": "/academic/calendar-versions",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CalendarVersionsPage",
+      "route": "/academic/calendar-versions",
+      "operation": "AcademicYearCreateController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.list",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', { params: { limit: SETUP_PAGE } })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/lib/api/academic-setup.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CalendarVersionsPage",
+      "route": "/academic/calendar-versions",
+      "operation": "AcademicYearCreateController_create",
+      "binding": "POST /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.create",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:36",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.post('/academic/calendar-years', body)",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:82",
+        "apps/portal/src/lib/api/academic-setup.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CalendarVersionsPage",
+      "route": "/academic/calendar-versions",
       "operation": "AcademicCalendarVersionController_publish",
       "binding": "POST /api/v1/academic/calendars/:id/publish",
       "catalogue_id": "academic.calendar.publish",
@@ -11931,7 +12048,7 @@
       "expression": "backendApi.post(`/academic/calendars/${encodeURIComponent(versionId)}/publish`, body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
-        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
         "apps/portal/src/lib/api/academic-versions.ts:103"
       ],
       "allowlist_reason": null
@@ -11941,17 +12058,17 @@
       "route": "/academic/calendar-versions",
       "operation": "AcademicCalendarVersionController_list",
       "binding": "GET /api/v1/academic/calendars",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "academic.calendar.list",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/api/academic-versions.ts:83",
       "column": 26,
       "source_path": "/academic/calendars",
       "expression": "backendApi.get('/academic/calendars', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
-        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
         "apps/portal/src/lib/api/academic-versions.ts:82"
       ],
       "allowlist_reason": null
@@ -11971,7 +12088,7 @@
       "expression": "backendApi.post('/academic/calendars', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
-        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
         "apps/portal/src/lib/api/academic-versions.ts:89"
       ],
       "allowlist_reason": null
@@ -11981,17 +12098,17 @@
       "route": "/academic/calendar-versions",
       "operation": "AcademicCalendarVersionController_validation",
       "binding": "GET /api/v1/academic/calendars/:id/validation",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "academic.calendar.validation",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/api/academic-versions.ts:99",
       "column": 26,
       "source_path": "/academic/calendars/{*}/validation",
       "expression": "backendApi.get(`/academic/calendars/${encodeURIComponent(versionId)}/validation`)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
-        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:51",
         "apps/portal/src/lib/api/academic-versions.ts:98"
       ],
       "allowlist_reason": null
@@ -12385,10 +12502,10 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:31",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -12410,10 +12527,10 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:31",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -12435,10 +12552,10 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:31",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -12448,19 +12565,68 @@
     {
       "screen": "CohortVersionsPage",
       "route": "/academic/cohort-versions",
+      "operation": "AcademicYearCreateController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.list",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', { params: { limit: SETUP_PAGE } })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionChoice.tsx:34",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/lib/api/academic-setup.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "AcademicYearCreateController_create",
+      "binding": "POST /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.create",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:36",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.post('/academic/calendar-years', body)",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionChoice.tsx:34",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:32",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:40",
+        "apps/portal/src/pages/academic/versions/AcademicYearChoice.tsx:82",
+        "apps/portal/src/lib/api/academic-setup.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
       "operation": "AcademicCohortVersionController_list",
       "binding": "GET /api/v1/academic/cohorts",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "academic.cohort.list",
+      "requirement_id": "BP-ACADEMIC-COHORT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/api/academic-versions.ts:112",
       "column": 26,
       "source_path": "/academic/cohorts",
       "expression": "backendApi.get('/academic/cohorts', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/lib/api/academic-versions.ts:111"
       ],
       "allowlist_reason": null
@@ -12480,7 +12646,7 @@
       "expression": "backendApi.post('/academic/cohorts', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
         "apps/portal/src/lib/api/academic-versions.ts:118"
       ],
       "allowlist_reason": null
@@ -12500,9 +12666,32 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
         "apps/portal/src/lib/api/academic-versions.ts:148"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "AcademicCalendarVersionController_list",
+      "binding": "GET /api/v1/academic/calendars",
+      "catalogue_id": "academic.calendar.list",
+      "requirement_id": "BP-ACADEMIC-CALENDAR-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:83",
+      "column": 26,
+      "source_path": "/academic/calendars",
+      "expression": "backendApi.get('/academic/calendars', {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/CalendarVersionChoice.tsx:34",
+        "apps/portal/src/pages/academic/versions/CalendarVersionChoice.tsx:53",
+        "apps/portal/src/lib/api/academic-versions.ts:82"
       ],
       "allowlist_reason": null
     },
@@ -12557,6 +12746,54 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "LocalePolicyLevelStructureController_inForce",
+      "binding": "GET /api/v1/academic/level-structures/in-force",
+      "catalogue_id": "academic.level_structure.in_force",
+      "requirement_id": "BP-ACADEMIC-LEVEL-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/locale-policy.ts:121",
+      "column": 26,
+      "source_path": "/academic/level-structures/in-force",
+      "expression": "backendApi.get('/academic/level-structures/in-force', {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:13",
+        "apps/portal/src/pages/academic/versions/GradeLevelChoice.tsx:29",
+        "apps/portal/src/pages/academic/versions/GradeLevelChoice.tsx:37",
+        "apps/portal/src/lib/api/locale-policy.ts:120"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "StudentsController_findAll",
+      "binding": "GET /api/v1/students",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/students/list.ts:33",
+      "column": 26,
+      "source_path": "/students",
+      "expression": "backendApi.get<Student[]>('/students', {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/academic/enrolment/EnrolLearnerForm.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/LearnerPicker.tsx:17",
+        "apps/portal/src/lib/api/students/list.ts:54",
+        "apps/portal/src/lib/api/students/list.ts:28"
       ],
       "allowlist_reason": null
     },
@@ -12877,6 +13114,94 @@
         "apps/portal/src/lib/web-session/bff-session-client.ts:289",
         "apps/portal/src/lib/web-session/bff-session-client.ts:28",
         "apps/portal/src/lib/web-session/session-revocation.ts:10"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "EnrolmentPolicyController_published",
+      "binding": "GET /api/v1/enrolment-prerequisite-policies/published",
+      "catalogue_id": "enrolment.prerequisite-policy.read",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:43",
+      "column": 14,
+      "source_path": "/enrolment-prerequisite-policies/published",
+      "expression": "backendApi.get<{ policy: PolicyView | null }>('/enrolment-prerequisite-policies/published')",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "EnrolmentMembershipListController_list",
+      "binding": "GET /api/v1/enrolment-memberships",
+      "catalogue_id": "enrolment.membership.list",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:34",
+      "column": 21,
+      "source_path": "/enrolment-memberships",
+      "expression": "backendApi.get<MemberPage>('/enrolment-memberships', { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:28"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:30",
+      "column": 30,
+      "source_path": "{*}",
+      "expression": "backendApi.post<T>(path, { ...body, intent_id: intent })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "RoleGrantsController_list",
+      "binding": "GET /api/v1/access/role-grants",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:98",
+      "column": 46,
+      "source_path": "/access/role-grants",
+      "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],
       "allowlist_reason": null
     },
@@ -18367,10 +18692,10 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:31",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -18392,10 +18717,10 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:31",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -18417,10 +18742,10 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:29",
-        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:37",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:31",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -18430,19 +18755,132 @@
     {
       "screen": "StaffAssignmentsPage",
       "route": "/academic/staff-assignments",
+      "operation": "AcademicCohortVersionController_list",
+      "binding": "GET /api/v1/academic/cohorts",
+      "catalogue_id": "academic.cohort.list",
+      "requirement_id": "BP-ACADEMIC-COHORT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:41",
+      "column": 26,
+      "source_path": "/academic/cohorts",
+      "expression": "backendApi.get('/academic/cohorts', { params: { limit: SETUP_PAGE } })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
+        "apps/portal/src/pages/academic/versions/AssignmentChoices.tsx:79",
+        "apps/portal/src/pages/academic/versions/AssignmentChoices.tsx:87",
+        "apps/portal/src/lib/api/academic-setup.ts:40"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "AcademicStaffChoicesController_list",
+      "binding": "GET /api/v1/academic/staff-choices",
+      "catalogue_id": "academic.assignment.staff_choices",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:46",
+      "column": 26,
+      "source_path": "/academic/staff-choices",
+      "expression": "backendApi.get('/academic/staff-choices', {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AssignmentChoices.tsx:29",
+        "apps/portal/src/pages/academic/versions/AssignmentChoices.tsx:37",
+        "apps/portal/src/lib/api/academic-setup.ts:45"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "ClassTeacherController_list",
+      "binding": "GET /api/v1/academic/class-teachers",
+      "catalogue_id": "academic.class_teacher.list",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:61",
+      "column": 26,
+      "source_path": "/academic/class-teachers",
+      "expression": "backendApi.get('/academic/class-teachers', {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:31",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:44",
+        "apps/portal/src/lib/api/academic-setup.ts:60"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "ClassTeacherController_assign",
+      "binding": "PUT /api/v1/academic/class-teachers/:sectionId",
+      "catalogue_id": "academic.class_teacher.assign",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:68",
+      "column": 9,
+      "source_path": "/academic/class-teachers/{*}",
+      "expression": "backendApi.put(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:31",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:44",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:89",
+        "apps/portal/src/lib/api/academic-setup.ts:67"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "ClassTeacherController_clear",
+      "binding": "DELETE /api/v1/academic/class-teachers/:sectionId",
+      "catalogue_id": "academic.class_teacher.clear",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-setup.ts:75",
+      "column": 9,
+      "source_path": "/academic/class-teachers/{*}",
+      "expression": "backendApi.delete(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:31",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:44",
+        "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:89",
+        "apps/portal/src/lib/api/academic-setup.ts:74"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
       "operation": "AcademicAssignmentVersionController_list",
       "binding": "GET /api/v1/academic/assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "academic.assignment.list",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/api/academic-versions.ts:130",
       "column": 26,
       "source_path": "/academic/assignments",
       "expression": "backendApi.get('/academic/assignments', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/lib/api/academic-versions.ts:129"
       ],
       "allowlist_reason": null
@@ -18462,7 +18900,7 @@
       "expression": "backendApi.post('/academic/assignments', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/lib/api/academic-versions.ts:136"
       ],
       "allowlist_reason": null
@@ -18482,8 +18920,8 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
         "apps/portal/src/lib/api/academic-versions.ts:160"
       ],
       "allowlist_reason": null
@@ -18503,8 +18941,8 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
-        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:70",
         "apps/portal/src/lib/api/academic-versions.ts:172"
       ],
       "allowlist_reason": null
@@ -66654,40 +67092,63 @@
     {
       "screen": "ClassGradeEntry",
       "route": "/grades/class-entry",
-      "operation": "AcademicAssessmentAssignmentsController_mine",
-      "binding": "GET /api/v1/academic/assessment-assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:65",
-      "column": 30,
-      "source_path": "/academic/assessment-assignments",
-      "expression": "backendApi.get<KeysetPage<AssessmentAssignment>>(",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
-        "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:60"
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
       "allowlist_reason": null
     },
     {
       "screen": "ClassGradeEntry",
       "route": "/grades/class-entry",
-      "operation": "AcademicAssessmentReadController_list",
-      "binding": "GET /api/v1/academic/assessments",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:76",
-      "column": 30,
-      "source_path": "/academic/assessments",
-      "expression": "backendApi.get<KeysetPage<AssessmentDefinitionVersion>>(",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
-        "apps/portal/src/components/grades/lifecycle-entry/AssignedAssessmentPicker.tsx:60"
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassGradeEntry",
+      "route": "/grades/class-entry",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:73",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
       "allowlist_reason": null
     },
@@ -66706,7 +67167,7 @@
       "expression": "backendApi.put<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts:76",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:159"
@@ -66728,7 +67189,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts:39",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:176"
@@ -66750,7 +67211,7 @@
       "expression": "backendApi.post<BulkDraftPreview>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:192"
@@ -66772,7 +67233,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:204"
@@ -66794,8 +67255,29 @@
       "expression": "backendApi.get<GradeDraftCohort>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:246"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassGradeEntry",
+      "route": "/grades/class-entry",
+      "operation": "AcademicPublicationDraftAssessmentsController_listDraftAssessments",
+      "binding": "GET /api/v1/academic-publication/grades/draft-assessments",
+      "catalogue_id": "publication.grade.draft.assessments.read",
+      "requirement_id": "BP-GRADE-DRAFT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:268",
+      "column": 26,
+      "source_path": "/academic-publication/grades/draft-assessments",
+      "expression": "backendApi.get<{ items: DraftAssessment[]; next_cursor: string | null }>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:73",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
+        "apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx:32",
+        "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:265"
       ],
       "allowlist_reason": null
     },
@@ -66850,26 +67332,6 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassGradeEntry",
-      "route": "/grades/class-entry",
-      "operation": "AssessmentsReadController_findOne",
-      "binding": "GET /api/v1/assessments/:id",
-      "catalogue_id": "assessments.assessment.read",
-      "requirement_id": "BP-ASSESSMENT-READ-001",
-      "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
-      "column": 26,
-      "source_path": "/assessments/{*}",
-      "expression": "backendApi.get<Assessment>(`/assessments/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:48",
-        "apps/portal/src/lib/api/grades/assessments.ts:38"
       ],
       "allowlist_reason": null
     },
@@ -67208,7 +67670,7 @@
       "expression": "backendApi.get('/academic/assessments', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:15"
@@ -67230,7 +67692,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -67252,7 +67714,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -67274,7 +67736,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -67296,9 +67758,9 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/ResolveAppealForm.tsx:48",
         "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:105"
@@ -67320,9 +67782,9 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/FileAppealForm.tsx:63",
         "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:88"
@@ -67344,11 +67806,11 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
-        "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:32",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationTable.tsx:34",
+        "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:35",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:137"
       ],
       "allowlist_reason": null
@@ -67368,10 +67830,10 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
         "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:43",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:150"
       ],
@@ -67392,10 +67854,10 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
         "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:163"
       ],
@@ -67416,11 +67878,34 @@
       "expression": "backendApi.get<PublishedGradePage>(`${BASE}/published`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:36",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:176"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradesManager",
+      "route": "/grades/manager",
+      "operation": "AcademicPublicationReadsController_listAwaitingPublication",
+      "binding": "GET /api/v1/academic-publication/grades/awaiting-publication",
+      "catalogue_id": "publication.grade.awaiting.read",
+      "requirement_id": "BP-GRADE-PUBLISH-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:207",
+      "column": 26,
+      "source_path": "/academic-publication/grades/awaiting-publication",
+      "expression": "backendApi.get<{ items: AwaitingPublicationRow[]; next_cursor: string | null }>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:76",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationTable.tsx:34",
+        "apps/portal/src/lib/api/academic-publication/grade-publication.ts:202"
       ],
       "allowlist_reason": null
     },
@@ -67433,17 +67918,17 @@
       "requirement_id": "BP-GRADE-APPROVE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:202",
+      "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:230",
       "column": 26,
       "source_path": "/academic-publication/grades/history/{*}",
       "expression": "backendApi.get<GradeHistoryPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
-        "apps/portal/src/lib/api/academic-publication/grade-publication.ts:196"
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
+        "apps/portal/src/lib/api/academic-publication/grade-publication.ts:224"
       ],
       "allowlist_reason": null
     },
@@ -67462,7 +67947,7 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
@@ -67487,7 +67972,7 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
@@ -67512,7 +67997,7 @@
       "expression": "backendApi.get<GradeReviewQueuePage>(`${BASE}/review-queue`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:255"
@@ -67588,11 +68073,35 @@
       "expression": "backendApi.get('/assessments', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
-        "apps/portal/src/pages/grades/GradesManager.tsx:82",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:22",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:14",
         "apps/portal/src/lib/api/grades/assessments.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradesManager",
+      "route": "/grades/manager",
+      "operation": "StudentsController_findAll",
+      "binding": "GET /api/v1/students",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/students/list.ts:33",
+      "column": 26,
+      "source_path": "/students",
+      "expression": "backendApi.get<Student[]>('/students', {",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:76",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
+        "apps/portal/src/pages/grades/GradesManager.tsx:83",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/LearnerPicker.tsx:17",
+        "apps/portal/src/lib/api/students/list.ts:54",
+        "apps/portal/src/lib/api/students/list.ts:28"
       ],
       "allowlist_reason": null
     },
@@ -67611,7 +68120,7 @@
       "expression": "backendApi.get<GradingScaleVersion>('/grades/scale-versions/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:37",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:118"
@@ -67633,7 +68142,7 @@
       "expression": "backendApi.post<GradingScaleVersion>('/grades/scale-versions', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:46",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:123"
@@ -67655,7 +68164,7 @@
       "expression": "backendApi.get<GpaRuleVersion>('/grades/gpa-rules/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:57",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:133"
@@ -67677,7 +68186,7 @@
       "expression": "backendApi.post<GpaRuleVersion>('/grades/gpa-rules', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:65",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:138"
@@ -67699,7 +68208,7 @@
       "expression": "backendApi.get<GpaProjection>(`/grades/gpa-projections/students/${encodeURIComponent(studentId)}/current`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:76",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:143"
@@ -67721,7 +68230,7 @@
       "expression": "backendApi.post<GpaProjection>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:85",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:148"
@@ -67743,7 +68252,7 @@
       "expression": "backendApi.get<TranscriptReadiness>(`/grades/transcript-readiness/${operation}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:98",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:157"
@@ -68085,7 +68594,7 @@
       "expression": "backendApi.get<KeysetPage<AssessmentAssignment>>(path, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
         "apps/portal/src/pages/academic/assessment-definition-queries.ts:42"
@@ -68107,7 +68616,7 @@
       "expression": "backendApi.get<KeysetPage<AssessmentAssignment>>(path, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:46",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
         "apps/portal/src/pages/academic/assessment-definition-queries.ts:42"
@@ -109131,10 +109640,10 @@
       "route": "/students/onboard",
       "operation": "AcademicCohortVersionController_list",
       "binding": "GET /api/v1/academic/cohorts",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "academic.cohort.list",
+      "requirement_id": "BP-ACADEMIC-COHORT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/api/learner-onboard.ts:98",
       "column": 28,
       "source_path": "/academic/cohorts",

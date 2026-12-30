@@ -1,5 +1,5 @@
 {
-  "_comment": "INV-VERIFY-217 named debt: portal files that send a POST/PUT/PATCH/DELETE but mint no intent of their own (isIntentlessWriterSource in receipt-census-scan.ts). They are NOT censused and NOT verified against INV-VERIFY-191: some are API modules whose caller mints the intent, others may send effectful writes with no intent at all. The list must equal the scan exactly, so a new writer is named in the change that adds it, and one that gains an intent moves to receipt-census.json.",
+  "_comment": "INV-VERIFY-217 named debt: portal files that send a POST/PUT/PATCH/DELETE but mint no intent of their own (isIntentlessWriterSource in receipt-census-scan.ts). They are NOT censused and NOT verified against INV-VERIFY-191: some are API modules whose caller mints the intent, others may send effectful writes with no intent at all. The list must equal the scan exactly, so a new writer is named in the change that adds it, and one that gains an intent moves to receipt-census.json. lib/api/academic-setup.ts (the class teacher and academic year writes of member reads 2b and class teacher): its callers mint the intent and no receipt suite drives them yet. Ledger BM-234. Review file: merge-receipts/verifier-integration4-744e86ccf6.json. supervisor ruling 2026-12-23, owner confirms before main",
   "writers": [
     "components/admin/CleanupTestUsers.tsx",
     "components/admin/EditUserRoleDialog.tsx",
@@ -87,6 +87,7 @@
     "lib/analytics/PerformanceMonitor.ts",
     "lib/api/academic-decisions.ts",
     "lib/api/academic-publication/grade-appeals.ts",
+    "lib/api/academic-setup.ts",
     "lib/api/activities/core.ts",
     "lib/api/activities/houses.ts",
     "lib/api/admin/dashboard.ts",

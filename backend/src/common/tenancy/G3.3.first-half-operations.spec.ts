@@ -111,6 +111,7 @@ import {
 } from './G3.3.row-kit.spec-helper';
 import {
   proveAcademicRead,
+  proveDrafterRead,
   proveLocalePolicy,
   proveSchoolCapability,
   proveTimetable,
@@ -120,6 +121,7 @@ import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -166,12 +168,14 @@ const PROVERS = {
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
   ACADEMIC_READ: proveAcademicRead,
+  DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
+  SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -320,10 +324,28 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
     // supervisor ruling 2026-12-23, owner confirms before main
     'timetable.assignable_teacher.list',
+    // Reason: school-scoped rows of members reads 2b (87a23b6c71) and class
+    // teacher (edb1da921a). Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'academic.year.list',
+    'academic.assignment.staff_choices',
+    'academic.calendar.list',
+    'academic.calendar.validation',
+    'academic.cohort.list',
+    'academic.assignment.list',
+    'academic.class_teacher.list',
+    'academic.class_teacher.assign',
+    'academic.class_teacher.clear',
     'enrolment.prerequisite-policy.draft',
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    // Reason: school-scoped reads of member J002 (4bab44a138). Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'enrolment.prerequisite-policy.read',
+    'enrolment.membership.list',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',
@@ -377,7 +399,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ACADEMIC_READ: [
     'publication.grade.published.read',
     'publication.grade.history.read',
+    // Reason: the two reads of the grade chain member (76c8b93981), this one
+    // and the drafter read below. Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'publication.grade.awaiting.read',
   ],
+  DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',
@@ -407,6 +435,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  SCHOOL_CAPABILITY_READ: [
+    'access.school_capability.catalogue.read',
+    'access.school_capability.grant.read',
+    'access.school_capability.grantee.read',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

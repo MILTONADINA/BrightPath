@@ -5,7 +5,7 @@
   "criteria": [
     "Repaired finding, inactive or superseded (deactivated) timetable lesson: CLOSED (backend/src/analytics/teaching-now.helper.ts:44-57, is_active; spec cases inactive, successor, replay after deactivation).",
     "Repaired finding, ended or future-dated timetable lesson: CLOSED (teaching-now.helper.ts:54-55, tenant-local day).",
-    "Repaired finding, ended class subject: CLOSED (teaching-now.helper.ts:28,64-65). class_subjects and class_teacher_id carry no start date or version column (prisma/schema.prisma), so neither can be future-dated or superseded.",
+    "Repaired finding, ended class subject: CLOSED (teaching-now.helper.ts:29,64-65). class_subjects and class_teacher_id carry no start date or version column (prisma/schema.prisma), so neither can be future-dated or superseded.",
     "Repaired finding, inactive section homeroom: CLOSED for the class teacher relation (teaching-now.helper.ts:35). The lesson and subject relations do not check section is_active (follow-up).",
     "All three routes use the one function: both reads (support-cues-review-queue.helper.ts:32) and the review act, before the service and its replay (support-cues-review.controller.ts:119-127), through support-cue-audience.helper.ts:33.",
     "Claim, unfiltered helper not reachable from the queue: HOLDS. No support-cue*.ts or stored-support-cue*.ts imports the participation stores or analytics-capability-student.helper; assignedSectionIds is removed.",
@@ -18,9 +18,10 @@
     "Caller 3, participation-indicator-prisma.store.ts:47 (isStaffAssignedToClass, participation-indicators.service.ts:125): leaks on dev: NO. Its route requires analytics.participation.indicators.read (participation-indicators.controller.ts:43), refused on both. Unchanged from dev.",
     "Tenant boundary: HOLDS. Every new read predicates the principal's tenant (teaching-now.helper.ts:19-66; support-cue-audience.helper.ts:44-50).",
     "School boundary: HOLDS. Enrolments are predicated on the cue's school (support-cue-audience.helper.ts:49-51); the whole-leaf branch reads a live school_administrator grant at that school only (:25-31).",
-    "Sign-in and permission: impersonation refused (analytics-capability.guard.ts, requestGrantPrincipalId); only analytics.support_cue.review is bound (stored-support-cue-grant.source.ts:12-14). Compared with dev, stored grant holders are admitted where dev refuses all; this was directed by an earlier verdict and is recorded in the repair report.",
+    "Sign-in and permission: impersonation refused (analytics-capability.guard.ts, requestGrantPrincipalId); only analytics.support_cue.review is bound (stored-support-cue-grant.source.ts:12-14). Weaker than dev only by the piece's designed admission of analytics.support_cue.review holders where dev refuses all, nothing else; the repair report records that a verdict directed it (that verdict was not read here).",
     "Admitting cases: real route and real capability guard, access_grants rows only, user_roles asserted empty; SupabaseGuard is the only guard overridden (auth/role-grants/named-grant-route.spec-helper.ts:248). AnalyticsModule scope, so no global APP_GUARD ran; staff, class, timetable and enrolment rows are seeded.",
-    "Six-point bar, J061: 1 met at module scope; 2 met; 3 not met; 4 met by reading for the grant row only; 5 not met; 6 not met. J062: 1 to 6 not met."
+    "Six-point bar, J061: 1 met at module scope; 2 met; 3 not met; 4 met by reading for the grant row only; 5 not met; 6 not met. J062: 1 to 6 not met.",
+    "Claim, dev not merged: HOLDS. The merge base with origin/dev is 484bfc1aa3, and a974c0d12d to the head changes four backend files plus the evidence report."
   ],
   "findings": [],
   "follow_ups": [
@@ -29,7 +30,8 @@
     "Published academic_assignment_versions are not read (builder's owner question). Not reading them admits nobody extra.",
     "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (support-cues-review.controller.ts). Low.",
     "origin/dev is at 85449e03ae. git merge-tree with this head is clean; dev's role-grant changes since the merge base concern platform authority. Not merged, not tested merged.",
-    "J061 menu way in, J062, and a product chain that produces a cue stay open."
+    "J061 menu way in, J062, and a product chain that produces a cue stay open.",
+    "The staff lookup matches user_id or profile_id (teaching-now.helper.ts:19-26), as the module's older helper does; loadEffectiveTeachingAssignments matches user_id only. Low."
   ],
   "not_done": [
     "The repair's red-first runs and its base-side folder counts were not repeated.",

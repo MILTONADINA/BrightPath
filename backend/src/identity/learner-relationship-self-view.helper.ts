@@ -202,20 +202,39 @@ export async function readGuardianSelfView(
       organization_id: { in: [...new Set(values.map((g) => g.org))] },
       deleted_at: null,
     },
-    select: { id: true, organization_id: true },
+    select: {
+      id: true,
+      organization_id: true,
+      first_name: true,
+      last_name: true,
+      preferred_name: true,
+    },
     take: LIVE_SET_MAX_ROWS,
   });
   const enrolled = new Set(students.map((s) => keyOf(s.organization_id, s.id)));
+  const names = new Map(
+    students.map((s) => [
+      keyOf(s.organization_id, s.id),
+      [s.preferred_name || s.first_name, s.last_name].filter(Boolean).join(' '),
+    ]),
+  );
   const items: IdentityGuardianSelfViewLearnerDto[] = values
     .filter((g) => enrolled.has(keyOf(g.org, g.learner)))
     .sort((a, b) =>
       keyOf(a.org, a.learner) < keyOf(b.org, b.learner) ? -1 : 1,
     )
-    .map((g) => ({
-      learner_id: g.learner,
-      organization_id: g.org,
-      purposes: RELATIONSHIP_PURPOSES.filter((p) => g.purposes.has(p)),
-    }));
+    .map((g) => {
+      // AS-BA-AC13: the name labels a guardian's child; no other purpose gets it.
+      const name = g.purposes.has('guardian')
+        ? names.get(keyOf(g.org, g.learner))
+        : undefined;
+      return {
+        learner_id: g.learner,
+        organization_id: g.org,
+        purposes: RELATIONSHIP_PURPOSES.filter((p) => g.purposes.has(p)),
+        ...(name ? { learner_name: name } : {}),
+      };
+    });
   const limit = pageSize(query.limit);
   const page = items.slice(0, limit);
   const more = items.length > limit;

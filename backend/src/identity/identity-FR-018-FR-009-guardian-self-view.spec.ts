@@ -186,6 +186,19 @@ describe('FR-018 / FR-009 guardian self-view (live learner set and purposes)', (
     expect(page.complete).toBe(true);
   });
 
+  it('AS-BA-AC13 names the learner to a guardian only, never to a payer', async () => {
+    const p = world([rel(L1, ORG_A), rel(L2, ORG_B, { purpose: 'payer' })]);
+    p.students.findMany.mockResolvedValue([
+      { id: L1, organization_id: ORG_A, first_name: 'Proof', last_name: 'One' },
+      { id: L2, organization_id: ORG_B, first_name: 'Proof', last_name: 'Two' },
+    ] as never);
+    const page = await readGuardianSelfView(p, tenantWide, ALL, {}, ON);
+    expect(page.items.map((i) => i.learner_name)).toEqual([
+      'Proof One',
+      undefined,
+    ]);
+  });
+
   it('cross-school: a relationship at a school outside the caller scope lists nothing', async () => {
     const p = world([rel(L1, ORG_A), rel(L2, ORG_B)]);
     const page = await readGuardianSelfView(

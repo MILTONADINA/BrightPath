@@ -185,6 +185,8 @@ export interface IdentitySelfViewLearner {
   learner_id: string;
   /** The leaf school the live relationships are held at (ADR-006). */
   organization_id: string;
+  /** Present only where the guardian purpose is live. */
+  learner_name?: string;
   /** Live, admitted purposes at that school; never a role label. */
   purposes: IdentityRelationshipPurpose[];
 }

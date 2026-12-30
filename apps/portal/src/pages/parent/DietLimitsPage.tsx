@@ -92,9 +92,9 @@ export default function DietLimitsPage() {
       ) : (
         <>
           <TextField select label="Child" value={learnerId} onChange={(e) => { setChosen(e.target.value); setError(null); }}>
-            {(learners.data ?? []).map((l) => (
+            {(learners.data ?? []).map((l, index) => (
               <MenuItem key={l.learner_id} value={l.learner_id} sx={{ minHeight: 48 }}>
-                Learner {l.learner_id.slice(0, 8)}
+                {l.learner_name ?? `Child ${index + 1}`}
               </MenuItem>
             ))}
           </TextField>

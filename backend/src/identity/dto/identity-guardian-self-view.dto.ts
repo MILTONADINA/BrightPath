@@ -59,6 +59,12 @@ export class IdentityGuardianSelfViewLearnerDto {
     description: 'Live, admitted relationship purposes at this school',
   })
   purposes!: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Learner name; present only where the guardian purpose is live',
+  })
+  learner_name?: string;
 }
 
 export class IdentityGuardianSelfViewPageDto {

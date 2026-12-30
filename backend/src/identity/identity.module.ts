@@ -20,6 +20,8 @@ import {
   PlatformAdministratorInvitationsController,
   PlatformInvitationGate,
 } from './platform-administrator-invitations.controller';
+import { PlatformAdministratorInvitationLifecycleController } from './platform-administrator-invitation-lifecycle.controller';
+import { PlatformAdministratorInvitationLifecycleService } from './platform-administrator-invitation-lifecycle.service';
 import { IdentityRecoveryAssistController } from './identity-recovery-assist.controller';
 import { IdentityRecoveryAssistService } from './identity-recovery-assist.service';
 import { RecoveryAssistGate } from './identity-recovery-assist.gate';
@@ -52,6 +54,7 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     IdentityInvitationReissueController,
     IdentityRecoveryAssistController,
     PlatformAdministratorInvitationsController,
+    PlatformAdministratorInvitationLifecycleController,
     LearnerRelationshipsController,
     LearnerRelationshipsSelfController,
   ],
@@ -59,6 +62,7 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     RelationshipReleaseGate,
     IdentityAccountService,
     IdentityInvitationsService,
+    PlatformAdministratorInvitationLifecycleService,
     IdentityRecoveryAssistService,
     RecoveryAssistGate,
     LearnerRelationshipsService,

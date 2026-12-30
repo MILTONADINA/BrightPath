@@ -99,6 +99,11 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   PlatformAdministratorInvitationsController: Object.freeze({
     issue: 'PLATFORM_ROLE_GRANT',
   }),
+  // INV-AUTHZ-352: the operator's revoke and re-issue of the same invitations.
+  PlatformAdministratorInvitationLifecycleController: Object.freeze({
+    revoke: 'PLATFORM_ROLE_GRANT',
+    reissue: 'PLATFORM_ROLE_GRANT',
+  }),
 });
 
 /** Exact-route delegation; sibling handlers keep their normal elevation policy. */

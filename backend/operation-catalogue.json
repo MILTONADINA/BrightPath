@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:45637de22d12c683a8b3179b46f11dd080d7e527ef089516148482ea24815b9b",
-  "count": 3397,
+  "digest": "sha256:a53f7bc3b1e2ba908468f1b2b62b02fb83cd5bc32b433af692bcfa8bc130a0b6",
+  "count": 3399,
   "unclassified_count": 67,
   "operations": [
     {
@@ -39077,6 +39077,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/platform-administrator-invitations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/tenants/:tenantId/administrator-invitations/:id/reissue",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/tenants/:tenantId/administrator-invitations/:id/reissue",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InvitationReissueGate",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/platform-administrator-invitation-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/tenants/:tenantId/administrator-invitations/:id/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/tenants/:tenantId/administrator-invitations/:id/revoke",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InvitationReissueGate",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/platform-administrator-invitation-lifecycle.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/tenants/:tenantId/cancellations",

@@ -32,6 +32,40 @@ export interface PlatformInvitationActor {
 }
 
 /**
+ * A tenant may take a new administrator only when it exists and is not
+ * restricted, suspended or cancelled, and only into a leaf school of its own.
+ */
+export async function assertTenantTakesAdministrator(
+  prisma: InvitationIssueDeps['prisma'],
+  tenantId: string,
+  leafSchoolId: string,
+  now: Date,
+): Promise<void> {
+  const tenant = await prisma.tenants.findUnique({
+    where: { id: tenantId },
+    select: { id: true, status: true, is_active: true },
+  });
+  // Missing, decommissioned/cancelled/terminated or inactive: not found.
+  const lifecycle = tenantLifecycleFromRow(tenant);
+  if (!tenant || lifecycle === null)
+    refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+  const boundary = await loadLifecycleBoundaryState(prisma, tenantId);
+  const verdict = evaluateLifecycleBoundary(
+    { ...boundary, tenantLifecycle: lifecycle },
+    {},
+    now,
+    tenantId,
+  );
+  if (verdict.verdict === 'deny') {
+    throw new DomainException(
+      verdict.code,
+      'The tenant cannot take new administrators now',
+    );
+  }
+  await assertLeafSchool(prisma, tenantId, leafSchoolId);
+}
+
+/**
  * INV-AUTHZ-044 / feature 30 V1 catalogue ("only the operator invites
  * administrators") / feature 21 FR-020: a live platform operator issues ONE
  * pending school_administrator invitation into a named tenant and leaf school.
@@ -56,28 +90,12 @@ async function validateAndIssue(
   const { prisma } = deps;
   if (!(await holdsLivePlatformOperator(prisma, actor.principalId, now)))
     refuse(ErrorCode.ACCESS_AUTHORITY_DENIED, 'Not permitted');
-  const tenant = await prisma.tenants.findUnique({
-    where: { id: tenantId },
-    select: { id: true, status: true, is_active: true },
-  });
-  // Missing, decommissioned/cancelled/terminated or inactive: not found.
-  const lifecycle = tenantLifecycleFromRow(tenant);
-  if (!tenant || lifecycle === null)
-    refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
-  const boundary = await loadLifecycleBoundaryState(prisma, tenantId);
-  const verdict = evaluateLifecycleBoundary(
-    { ...boundary, tenantLifecycle: lifecycle },
-    {},
-    now,
+  await assertTenantTakesAdministrator(
+    prisma,
     tenantId,
+    dto.leaf_school_id,
+    now,
   );
-  if (verdict.verdict === 'deny') {
-    throw new DomainException(
-      verdict.code,
-      'The tenant cannot take new administrators now',
-    );
-  }
-  await assertLeafSchool(prisma, tenantId, dto.leaf_school_id);
   const self = await prisma.profiles.findUnique({
     where: { id: actor.principalId },
     select: { email: true, status: true, archived_at: true },
@@ -116,19 +134,17 @@ async function validateAndIssue(
  * Control-plane audit of every refusal (INV-AUTHZ-044): outcome code and the
  * operator principal id only; never the tenant, school, contact, token or intent.
  */
-export async function issuePlatformAdministratorInvitation(
-  deps: InvitationIssueDeps,
+export async function withPlatformRefusalAudit<T>(
+  prisma: InvitationIssueDeps['prisma'],
   actor: PlatformInvitationActor,
-  tenantId: string,
-  dto: PlatformAdministratorInvitationIssueDto,
-  now: Date = new Date(),
-): Promise<IdentityInvitationIssuedWithLinkDto> {
+  work: () => Promise<T>,
+): Promise<T> {
   try {
-    return await validateAndIssue(deps, actor, tenantId, dto, now);
+    return await work();
   } catch (error) {
     const code = (error as { code?: unknown }).code;
     try {
-      await writeControlAudit(deps.prisma, {
+      await writeControlAudit(prisma, {
         action: 'identity.platform_invitation.refused',
         resource_type: 'identity_invitation',
         resource_id: null,
@@ -143,4 +159,16 @@ export async function issuePlatformAdministratorInvitation(
     }
     throw error;
   }
+}
+
+export async function issuePlatformAdministratorInvitation(
+  deps: InvitationIssueDeps,
+  actor: PlatformInvitationActor,
+  tenantId: string,
+  dto: PlatformAdministratorInvitationIssueDto,
+  now: Date = new Date(),
+): Promise<IdentityInvitationIssuedWithLinkDto> {
+  return withPlatformRefusalAudit(deps.prisma, actor, () =>
+    validateAndIssue(deps, actor, tenantId, dto, now),
+  );
 }

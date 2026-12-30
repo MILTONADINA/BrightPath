@@ -159,6 +159,7 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -197,6 +198,7 @@ const PROVERS = {
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  GUARDIAN_DIET_LIMIT: proveDietLimit,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -490,6 +492,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.wire_prerequisite.list',
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',
+  ],
+  GUARDIAN_DIET_LIMIT: [
+    'boarding.diet_limit.declare',
+    'boarding.diet_limit.list',
+    'boarding.diet_limit.withdraw',
   ],
 };
 

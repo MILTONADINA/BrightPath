@@ -3120,6 +3120,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/boarding/dormitories/{id}/dashboard',
     tags: ['Boarding'],
   },
+  BoardingDietLimitsController_declare: {
+    method: 'POST',
+    path: '/api/v1/boarding/diet-limits',
+    tags: ['Boarding'],
+  },
+  BoardingDietLimitsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/diet-limits',
+    tags: ['Boarding'],
+  },
+  BoardingDietLimitsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/boarding/diet-limits/{id}/withdraw',
+    tags: ['Boarding'],
+  },
   BoardingExeatCustodyController_recordDeparture: {
     method: 'POST',
     path: '/api/v1/boarding/departures',

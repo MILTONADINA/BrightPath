@@ -290,6 +290,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',
   'alumni.wire_prerequisite.list',
+  // FR-014: one guardian acts on their own learner; no second actor is required.
+  'boarding.diet_limit.declare',
+  'boarding.diet_limit.list',
+  'boarding.diet_limit.withdraw',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',

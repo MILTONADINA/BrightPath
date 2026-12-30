@@ -47,6 +47,7 @@ import {
   isReleaseRestrictedRuntime,
 } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { SentryService } from '../common/monitoring/sentry.service';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import {
@@ -874,6 +875,12 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
           useValue: RELEASE_CATALOGUE_ENTRIES,
         },
         { provide: ReleaseCatalogueAdmissionService, useValue: {} },
+        // Controller filters that report 5xx (boarding) take this from DI; the
+        // auto-mock is `{}`, which turns a 503 refusal into a 500.
+        {
+          provide: SentryService,
+          useValue: { captureException: () => undefined },
+        },
         {
           provide: ReleaseDisableStateService,
           useValue: { isDisabledFresh: async () => false },
@@ -1093,7 +1100,9 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         ]);
         expect(seenChannel).toBe(channel === 'NONE' ? null : channel);
         const observed = reached ? 'ADMITTED' : 'REFUSED';
-        const responseCode: unknown = response.body.code;
+        // The boarding envelope nests its code under `error`.
+        const responseCode: unknown =
+          response.body.code ?? response.body.error?.code;
         const code = typeof responseCode === 'string' ? responseCode : null;
         const reason =
           observed === 'ADMITTED'

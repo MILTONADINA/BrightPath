@@ -76,6 +76,10 @@ const PINNED: Record<string, string> = {
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
+  'boarding.diet_limit.declare': 'POST /api/v1/boarding/diet-limits',
+  'boarding.diet_limit.list': 'GET /api/v1/boarding/diet-limits',
+  'boarding.diet_limit.withdraw':
+    'POST /api/v1/boarding/diet-limits/:id/withdraw',
   'release.authority.admit_artifact':
     'POST /api/v1/release-authority/manifests/admit-artifact',
   'release.authority.admit_profile':

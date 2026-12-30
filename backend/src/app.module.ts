@@ -96,6 +96,7 @@ import { RecruitmentModule } from './recruitment/recruitment.module';
 import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
+import { BoardingDietLimitsModule } from './boarding/boarding-diet-limits.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
@@ -311,6 +312,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     RecruitmentModule,
     TertiaryModule,
     BoardingModule,
+    BoardingDietLimitsModule,
     DisciplinaryModule,
     TvetModule,
     WaveC1WiringModule,

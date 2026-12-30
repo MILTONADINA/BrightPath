@@ -238157,10 +238157,29 @@
             },
             "type": "array"
           },
+          "fee_item_ids": {
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array"
+          },
           "lines": {
             "type": "array",
             "items": {
               "type": "object"
+            }
+          },
+          "preview_incomplete": {
+            "type": "boolean",
+            "description": "Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused."
+          },
+          "missing_fees": {
+            "description": "Draft reads only: names of the fees that cannot be resolved.",
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "created_by": {
@@ -238222,6 +238241,7 @@
           "due_offset",
           "discount_precedence",
           "fee_structure_ids",
+          "fee_item_ids",
           "lines",
           "created_by",
           "updated_by",

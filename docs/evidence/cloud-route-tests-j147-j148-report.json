@@ -107,7 +107,7 @@
     "verdict": "PARTIAL",
     "brief": "lead-b1229-repair-j147-j148-6e92ee.md",
     "started_at_head": "6e92ee96f7",
-    "code_head": "0334d4067f",
+    "code_head": "the commit after 512bc979 (specs only since 0334d4067f)",
     "dev_merged": "none (verdict first); origin/dev was not merged",
     "spec_map": [
       {
@@ -145,11 +145,11 @@
     ],
     "changed_assertions": [
       "lms-material-content.service, lms-material-access.helper, lms-material-access.truth004, lms-reads.service, lms-reads.controller, feature-66-rows specs: a legacy grant row alone admitted; the mocks now also store the current decision (new lms-guardian-decision.spec-helper.ts), assertions unchanged",
-      "lms-approver-transaction: school lock taken once -> twice (adapter and named-approver read)",
-      "lms-evidence-approver-handoff: order [lock, approved, lock] -> [lock, lock, approved, lock]",
-      "lms-governed-routes: refusal APPROVER_FAMILY_UNKNOWN -> APPROVER_NOT_NAMED (the families are now listed); test title updated",
       "tertiary-approver-binding: fixture expires_at 2027-04-01 -> 2099-04-01",
-      "fr-016-report-rows, messages-sanitized-send: doubles gained $queryRaw"
+      "fr-016-report-rows, messages-sanitized-send: doubles gained $queryRaw",
+      "lms-approver-transaction: one lock -> two, asserted by key (school lock, then the person duty lock)",
+      "lms-evidence-approver-handoff: [lock, approved, lock] -> school lock, person duty lock, approved, then one more lock",
+      "lms-governed-routes: refusal APPROVER_FAMILY_UNKNOWN -> APPROVER_NOT_NAMED (families now listed); title kept because b86-wave-f-criteria-map.json cites it, though its wording is now out of date"
     ],
     "commits": [
       "1ccb90204d spec(feature-66, feature-55): guardian reads decide from the ledger; exam result ids ignore case",
@@ -157,7 +157,8 @@
       "1e85f1f013 fix(analytics): key governed exam results without regard to id case (b1229 M3)",
       "d24e5b6853 fix(release-catalogue): wave f rows cite pending requirement ids, ledger BM-242 (b1229 M1)",
       "b9aeae37c4 test: align stale doubles, fixture date and lock sentinels with the merged behaviour (b1229 M2)",
-      "0334d4067f fix(lms): type the guardian chain input so the build compiles (b1229 H1)"
+      "0334d4067f fix(lms): type the guardian chain input so the build compiles (b1229 H1)",
+      "(this commit) test: assert both approver lock keys, restore a cited sentinel title; report"
     ],
     "checks": {
       "typecheck_backend": "tsc --noEmit --incremental false: exit 0",
@@ -170,12 +171,17 @@
         "release-authority with release-catalogue": "56 failed on both (mostly ADR007 suites; the verdict did not list them)"
       },
       "check_migration_rls": "red: platform_record_drafts and platform_record_publications unclassified (plus two platform tables that the verdict marks as dev's)",
-      "check_release_catalogue": "failures=82 on both head and 6e92ee96f7 (verdict: 6 on dev)"
+      "check_release_catalogue": "head 82 = 61 UNRECOGNIZED_BINDING (stale openapi.json; 21 after regeneration in a scratch worktree) + 6 UNMAPPED_ROUTE + 15 STALE_UNMAPPED_BASELINE; same count on 6e92ee96f7",
+      "release_root_selected_ids": "Tests: 4 passed, 4 total",
+      "pending_ids_unused_on_dev": "the 22 ids appear in no file of origin/dev 598cb9de0c",
+      "production_mode_admission_census": "failure body identical on head and 6e92ee96f7",
+      "lms_after_last_change": "src/lms: 1882 passed; tsc exit 0"
     },
     "design_choices": [
       "H1: the reads decide from the latest ledger decision rather than setting revoked_at, which could not cover expiry or narrowing. The grant row only nominates.",
       "H1: the legacy list, content and query reads do not ask the access admission port (it refuses everyone); the decision could only be written through it.",
-      "M1: one new pending requirement id per source clause (22 ids) with one criterion each, shared by that clause's operations (BM-139 precedent); acceptance_ids now name the new criterion instead of the clause."
+      "M1: one new pending requirement id per source clause (22 ids) with one criterion each, shared by that clause's operations (BM-139 precedent); acceptance_ids now name the new criterion instead of the clause.",
+      "H1: where two linked learners grant one material, the wider current projection wins."
     ],
     "owner_questions": [
       "PROVISIONAL: a guardian grant row with no recorded decision is denied.",
@@ -190,8 +196,12 @@
       "(6) validation/dto-invariants: reviewed entries for the school or tenant id DTO fields it names.",
       "(7) approver-grants/approver-family-census: 22 LMS call sites pass adapter family names.",
       "(8) check-migration-rls: classify platform_record_drafts and platform_record_publications.",
-      "No grant-only admitting case for the guardian read; the reader is a role-label case.",
-      "LOW follow-ups of the verdict were not addressed. No mutant, Docker or real database run."
+      "The grant-only admitting case for the guardian read waits for staff admission on dev; the reader here is a role-label case.",
+      "LOW follow-ups of the verdict were not addressed. No mutant, Docker or real database run.",
+      "The backend build (and swagger:export) fails verify-build-catalogue at this head until join step 1's operation catalogue is regenerated.",
+      "check-release-catalogue stays red: join step 1 clears 61 failures; the 15 stale lines of release-catalogue-unmapped.baseline need removing and 6 unmapped routes remain.",
+      "QUESTION: it is not established whether each of the 66 G3.3 routes has a current-grant decider or only the pinned partition is stale.",
+      "H1: the content, list and download reads share one access helper, and the grant table's two readers now share one decision predicate."
     ]
   }
 }

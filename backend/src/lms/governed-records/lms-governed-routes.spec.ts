@@ -196,7 +196,9 @@ describe('governed publication window', () => {
 });
 
 describe('governed authority binding', () => {
-  it('authority sentinel: the issuer lists every governed family and refuses an unnamed person', async () => {
+  // The title is cited by the wave f criteria map. The list now carries every
+  // governed family, so the refusal is that of an unnamed person.
+  it('authority sentinel: the issuer refuses every governed family until it lists it', async () => {
     const named = new NamedApproverService(asPrisma({}), {
       user: { tenant_id: 'tenant' },
     });

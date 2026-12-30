@@ -22,8 +22,9 @@ it('evidence handoff mutation sentinel: revalidates approval on the effect conne
   // This unit test supplies admission explicitly; production remains refused.
   jest.spyOn(authority, 'isOperationAdmitted').mockResolvedValue(true);
   const order: string[] = [];
-  w.db.$executeRaw.mockImplementation(() => {
-    order.push('lock');
+  w.db.$executeRaw.mockImplementation((query: { values: string[] }) => {
+    // The lock family: the part of the key before the tenant.
+    order.push(String(query.values[0]).split(':')[0]);
     return Promise.resolve(1);
   });
   const original = authority.isNamedApprover.bind(authority);
@@ -57,9 +58,14 @@ it('evidence handoff mutation sentinel: revalidates approval on the effect conne
       effect,
     ),
   ).rejects.toThrow('retained proposal absent');
-  // The named-approver read takes the school lock itself, after the writer's
-  // own: approval is still judged under the lock, before the audit lock.
-  expect(order).toEqual(['lock', 'lock', 'approved', 'lock']);
+  // School lock, then the person's duty lock (FR-026, FR-037): approval is
+  // judged under both, before the audit lock.
+  expect(order.slice(0, 3)).toEqual([
+    'access-role-grants',
+    'access-duty',
+    'approved',
+  ]);
+  expect(order).toHaveLength(4);
   expect(effect).toHaveBeenCalledWith(w.tx);
   expect(w.db.audit_logs.rows).toHaveLength(0);
 });

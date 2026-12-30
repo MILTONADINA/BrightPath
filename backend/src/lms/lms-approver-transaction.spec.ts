@@ -48,8 +48,12 @@ describe('LMS approver effect-time transaction and invitation recovery', () => {
     });
     expect(pool.db.organizations.findFirst).not.toHaveBeenCalled();
     expect(pool.db.access_grants.findMany).not.toHaveBeenCalled();
-    // The adapter and the named-approver read each take the same school lock.
+    // The school lock, then the person's duty lock (FR-026, FR-037).
     expect(effect.db.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(effect.db.$executeRaw).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ values: [`access-duty:${TENANT}:${PERSON}`] }),
+    );
     expect(effect.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       effect.db.organizations.findFirst.mock.invocationCallOrder[0],
     );
@@ -65,7 +69,8 @@ describe('LMS approver effect-time transaction and invitation recovery', () => {
         }),
       }),
     );
-    expect(effect.db.$executeRaw).toHaveBeenCalledWith(
+    expect(effect.db.$executeRaw).toHaveBeenNthCalledWith(
+      1,
       expect.objectContaining({
         values: [`access-role-grants:${TENANT}:${SCHOOL}`],
       }),

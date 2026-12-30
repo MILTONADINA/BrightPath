@@ -242,5 +242,63 @@
     "QUESTION": [
       "QUESTION: the way in appears in a release build only once /finance/payments/:paymentId and /finance/invoices/:invoiceId/report are in apps/portal/src/release/enabled-screens.ts. That file was not edited. Should they be added, with their release catalogue rows?"
     ]
+  },
+  "repair_b1229_cda2b9": {
+    "verdict": "DONE (the one medium finding, and one red this branch had caused in the finance folder)",
+    "input": "origin/feature/cloud-verify-b1229-screens-finance-cda2b9:docs/evidence/cloud-verify-b1229-screens-finance-cda2b9-report.json (verdict FIX at cda2b979f2)",
+    "medium_findings": [
+      {
+        "file": "backend/src/finance/testing/staff-records.spec-helper.ts",
+        "fix": "StagingUxReleaseCatalogue gets an empty operator release as its second argument; it admits no platform route, and these tests never ask the platform projection",
+        "red": "src/finance/testing/staff-records.spec-helper.ts(272,19): error TS2554: Expected 2 arguments, but got 1.",
+        "green": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+        "database_specs": {
+          "finance-payment-status.grants": "Tests:       4 passed, 4 total",
+          "finance-invoice-report.grants": "Tests:       3 passed, 3 total",
+          "how": "local PostgreSQL 16, the r124 bootstrap fixture then 767 migrations; 7 passed before the edit too (ts-jest is transpile-only)"
+        }
+      }
+    ],
+    "found_by_the_folder_run": {
+      "test": "backend/src/finance/finance-invoice-opacity.R3-money-02.http.spec.ts, R3-money-02 payments returns the same 404",
+      "cause": "this branch moved GET /finance/payments/:id to SchoolCapabilityGuard; the harness store had no grant tables",
+      "red": "Expected: 404 / Received: 500 (passes on 484bfc1aa3)",
+      "fix": "backend/src/finance/finance-invoice-findings.spec-helper.ts stores one finance_preparer grant of the school; no guard is overridden and no assertion changed",
+      "green": "the file passes in the finance folder run below"
+    },
+    "changed_assertions": [],
+    "folder_runs": {
+      "backend src/finance (integration specs excluded)": {
+        "base_484bfc1aa3": "Tests:       7 failed, 6788 passed, 6795 total",
+        "before_repair": "Tests:       8 failed, 6787 passed, 6795 total",
+        "after_repair": "Tests:       7 failed, 6788 passed, 6795 total"
+      },
+      "portal folders of the branch diff and the specs that render or read the changed files": "Test Files  122 passed (122); Tests  842 passed (842)",
+      "repo_contract FR-011.card-credential-canary": "Tests:       1 passed, 1 total"
+    },
+    "outside_this_piece": [
+      "The 7 remaining reds in src/finance have the same test names on 484bfc1aa3: payments.service.spec (1), finance-platform-invoice-actions.service.spec (5), finance-defensive-branches-d.coverage-r124.spec (1).",
+      "backend/src/grades/FR-020.mean-score-report.spec.ts:265 calls StagingUxReleaseCatalogue with one argument; tsconfig excludes *.spec.ts, so tsc does not see it."
+    ],
+    "checks": {
+      "unbounded_queries": "PASS: 8508 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8331 source files scanned with four per-tree floors"
+    },
+    "the_bar": {
+      "J076": "as the verifier found: 1 (database specs only with SCREENS_POSTGRES_URL), 2, 3 subject to release publication, 4 for the finance grant, 5 outside a release build only; 6 not proven",
+      "J080": "same as J076"
+    },
+    "owner_questions": "unchanged from the sections above, including the release-build QUESTION",
+    "not_done": [
+      "The LOW follow-ups of the verdict (403 code, operation-catalogue guard lists, no runner for SCREENS_POSTGRES_URL, label-only refusals, payment link names without status, the stale J076 limit text in items).",
+      "J100 (see missing_bindings).",
+      "BAR point 6 for J076 and J080.",
+      "origin/dev not merged; sections [36] [43] [44] not run (verdict first, the join comes later)."
+    ],
+    "commits": [
+      "3cda84c831 J076/J080: give the test release catalogue its operator argument so the backend type check passes",
+      "1a60e5e206 R3-money-02: hold the stored finance grant in the harness, so the payment read runs the real capability guard",
+      "the commit after these: this report"
+    ]
   }
 }

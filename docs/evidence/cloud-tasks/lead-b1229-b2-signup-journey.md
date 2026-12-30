@@ -25,6 +25,18 @@ BUILD these items:
 
 NOTE: the sign-up, price list and billing work already accepted on pushed branches (`git branch -r | grep -iE "signup|price|billing"`; heads 71a9d47017, a408fcc537, 2624997ad5): build ONLY what they lack
 
+## RULING BM-262 (CTO, PROVISIONAL, ledger BM-262 blocks main; it is a money rule you ARE to build, FIRST item)
+Base your branch on the accepted sign-up branch (head 71a9d47017, plain merge) so the trial is built once.
+(a) A school the operator provisions (`POST platform/tenants/provision`) gets the same 30-day free trial as a school that signs up. One trial per
+    school, ever; provisioning again or renaming starts no second trial.
+(b) No free offer is created. Provisioning starts the trial in the SAME transaction that creates the school; paid access still needs an approved
+    offer by its existing two-person path. Nothing widens who may draft or approve offers.
+(c) A trial does not write tenant_subscription. It writes the trial record the sign-up branch already has. The check that answers 402 reads the
+    school's standing from ONE place: a live trial or a paid period admits; a trial that has ended makes the school read-only with export; no
+    trial and no payment stays 402. Today the first administrator invitation of a provisioned school answers 402 (scout report on
+    `origin/feature/cloud-b1229-scout-provision-billing`).
+If the sign-up branch has no such record or standing helper, say so in one line of the report and build it there.
+
 HOW. For each item: read origin/dev and the pushed branches first; if a branch already builds it, do not build a second one: record branch and
 head and go on. Continue from a partial branch by a plain merge. Write the code, make the type check pass (backend `tsc --noEmit`; the portal or
 package you touched too), commit and push after EACH item, take the next one. An item's feature-spec line may be added where none exists; decide

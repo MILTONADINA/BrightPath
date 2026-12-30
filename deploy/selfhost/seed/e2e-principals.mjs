@@ -873,13 +873,14 @@ function signedPolicyExists(container) {
 /**
  * The opt-in step, through the product routes only: the step-up principal (live school_administrator, whose
  * closed catalogue grant holds BP-ASSESSMENT-POLICY-001, backend/src/auth/role-grants/first-school-role.catalogue.ts)
- * records the draft with POST /api/v1/academic-publication/policy/drafts and signs it with
- * POST /api/v1/academic-publication/policy/drafts/:id/sign. Neither route asks for a step-up elevation
+ * records the draft with POST /api/v1/academic-publication/policy/drafts; a second holder (the independent grade
+ * approver, also a live school_administrator) signs it with POST /api/v1/academic-publication/policy/drafts/:id/sign,
+ * because the drafter may not (feature 01 PPS-2). Neither route asks for a step-up elevation
  * (backend/src/auth/web-credentials/elevation-purpose-routes.ts maps no academic route), so no fresh ROLE_GRANT
  * elevation is spent here. A signed version already present is skipped. Returns the signed version, or null when
  * the step is off or already done.
  */
-async function signSyntheticPolicy(session, container) {
+async function signSyntheticPolicy(drafter, secondHolder, container) {
   if (!syntheticPolicyOptedIn()) {
     log('E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY is not true; no synthetic assessment policy signed (grade journeys stay refused ACADEMIC.POLICY.NOT_SIGNED)');
     return null;
@@ -888,8 +889,8 @@ async function signSyntheticPolicy(session, container) {
     log(`${SYNTHETIC_POLICY_LABEL}: a signed version already exists at this school; nothing signed`);
     return null;
   }
-  const draft = await session.request('POST', '/api/v1/academic-publication/policy/drafts', {
-    headers: session.write(),
+  const draft = await drafter.request('POST', '/api/v1/academic-publication/policy/drafts', {
+    headers: { ...drafter.write(), 'Idempotency-Key': randomUUID() },
     body: SYNTHETIC_POLICY,
   });
   expectStatus(draft, 201, 'synthetic assessment policy draft');
@@ -897,8 +898,9 @@ async function signSyntheticPolicy(session, container) {
   if (typeof unsigned?.id !== 'string' || unsigned?.signed_at !== null || unsigned?.superseded_at !== null) {
     fail('the synthetic assessment policy draft answered 201 without exactly one unsigned version');
   }
-  const sign = await session.request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
-    headers: session.write(),
+  const signer = await secondHolder();
+  const sign = await signer.request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
+    headers: { ...signer.write(), 'Idempotency-Key': randomUUID() },
     body: {},
   });
   expectStatus(sign, 201, 'synthetic assessment policy sign');
@@ -934,15 +936,15 @@ async function challengeEnrolled(session, secret) {
   Object.assign(session, { factorRef: refs[0], key, lastStep: step });
 }
 
-async function finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys, admin) {
+async function finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys, admin, secondHolder) {
   // 6. The teacher and finance grants, issued by the step-up principal (live school_administrator, aal2) through
   //    the tenant role-grant route; grants already live are skipped.
   const issuedGrants = await issueSchoolGrants(stepup, stepupPassword);
   log(`school role grants issued through the product route: ${issuedGrants.join(', ') || 'none (all already live)'}`);
 
-  // 7. The opt-in synthetic assessment policy (see signSyntheticPolicy): the step-up principal creates and signs
-  //    it through the product routes only, and only when E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true.
-  await signSyntheticPolicy(stepup, container);
+  // 7. The opt-in synthetic assessment policy (see signSyntheticPolicy): the step-up principal drafts it and the
+  //    grade approver signs it, through the product routes only, and only when E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true.
+  await signSyntheticPolicy(stepup, secondHolder, container);
 
   // 8. The statement fixture: an issued invoice, issued only by the finance preparer through the obligation route.
   if (fixtureKeys.includes('E2E_STATEMENT_ADMISSION_NUMBER')) {
@@ -1023,7 +1025,17 @@ if (process.env.BP_SEED_RESUME === 'grants' || completedSeed) {
   const admin = await signIn(adminEmail, adminPassword);
   await challengeEnrolled(admin, adminSecret);
   secretsSaved = true; // nothing new was enrolled, so no secret can be stranded
-  await finishGrantsAndObligations(stepup, password, container, fixtureKeys, admin);
+  // The second policy signer signs in only if the opt-in step reaches its signature.
+  const approver = async () => {
+    const approverEmail = creds.get('SYNTH_GRADE_APPROVER_EMAIL');
+    const approverPassword = creds.get('SYNTH_GRADE_APPROVER_PASSWORD');
+    const approverSecret = creds.get('SYNTH_GRADE_APPROVER_TOTP_SECRET');
+    if (!approverEmail || !approverPassword || !approverSecret) fail('signing the synthetic policy needs the grade approver and its factor in the accounts file');
+    const session = await signIn(approverEmail, approverPassword);
+    await challengeEnrolled(session, approverSecret);
+    return session;
+  };
+  await finishGrantsAndObligations(stepup, password, container, fixtureKeys, admin, approver);
   process.exit(0);
 }
 
@@ -1109,4 +1121,4 @@ secretsSaved = true;
 log('TOTP factors enrolled for the operator, the school administrator, the step-up principal, the grade approver, the guardian, the payer and the learner; accounts file updated (values not printed)');
 
 // 6-9. Grants, the opt-in policy, the statement fixture and the P3 relationships (the last as the administrator).
-await finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys, admin);
+await finishGrantsAndObligations(stepup, stepupPassword, container, fixtureKeys, admin, async () => approverSession);

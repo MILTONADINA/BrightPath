@@ -180,3 +180,36 @@ test('class check: every deploy/** and apps/portal/e2e/** sender of administrato
   assert.ok(senders.includes('deploy/selfhost/staging-proofs/bff-invitation.test.mjs'), `senders found: ${senders.join(', ')}`);
   assert.deepEqual(unbound, [], `files post to administrator-invitations without invitationElevationBinding/firstSchoolOnboarding: ${unbound.join(', ')}`);
 });
+
+// Feature 01 PPS-2 and PPS-5: the drafter never signs, and both writes carry an intent key.
+test('seed drafts the synthetic policy with one administrator and signs it with the second, each with its own intent key', async () => {
+  const calls = [];
+  let intent = 0;
+  let signed = false;
+  const version = { id: 'policy-1', version: 1, signed_at: null, superseded_at: null };
+  const holder = (name) => ({
+    write: () => ({ 'x-bp-csrf': `csrf-${name}` }),
+    request: async (method, path, options) => {
+      calls.push({ name, method, path, headers: clone(options.headers) });
+      signed = path.endsWith('/sign');
+      return { status: 201, json: { data: signed ? { ...version, signed_at: '2026-12-30T00:00:00Z' } : version } };
+    },
+  });
+  const sandbox = {
+    drafter: holder('stepup'), signer: holder('approver'), container: 'unused-test-container',
+    syntheticPolicyOptedIn: () => true, signedPolicyExists: () => signed, log: () => {},
+    SYNTHETIC_POLICY: {}, SYNTHETIC_POLICY_LABEL: 'synthetic', randomUUID: () => `intent-${++intent}`,
+    expectStatus: (response, expected) => assert.equal(response.status, expected),
+    fail: (message) => { throw new Error(message); },
+  };
+  await vm.runInNewContext(
+    `${section('async function signSyntheticPolicy(', '// ---- steps 6-8')}
+     signSyntheticPolicy(drafter, async () => signer, container)`,
+    sandbox,
+  );
+  assert.deepEqual(calls.map((call) => [call.name, call.path.split('/').pop(), call.headers['Idempotency-Key']]), [
+    ['stepup', 'drafts', 'intent-1'],
+    ['approver', 'sign', 'intent-2'],
+  ]);
+  assert.equal(calls[1].headers['x-bp-csrf'], 'csrf-approver');
+});

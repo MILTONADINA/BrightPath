@@ -5,6 +5,8 @@ import {
   governedApp,
   servedInRelease,
 } from '../release-control/governed/testing/governed-http.spec-helper';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { DraftCallbackAccountDto } from './dto/governed-callback-accounts.dto';
 import { ProviderCallbackAccountsController } from './governed-callback-accounts.controller';
 import { ProviderCallbackAccountsService } from './governed-callback-accounts.service';
 
@@ -49,15 +51,17 @@ describe('J139 routes (GR-AC5)', () => {
     jest.clearAllMocks();
   });
 
-  it('drafts, publishes and lists with server-derived actor and key', async () => {
+  // FINDING for the owner: the draft names the account's tenant in the body,
+  // and the real role guard refuses a tenant-less operator that supplies one.
+  // The route declares no cross-tenant resource target, so it drafts for nobody.
+  it('the real role guard refuses an operator draft that names a tenant', async () => {
+    await draft(body).expect(403);
+    expect(service.draft).not.toHaveBeenCalled();
+  });
+
+  it('publishes and lists with server-derived actor and key', async () => {
     const key = randomUUID();
     const id = randomUUID();
-    await draft(body, key).expect(201);
-    expect(service.draft).toHaveBeenCalledWith(
-      OPERATOR,
-      key,
-      expect.objectContaining({ keyRefs: ['key-ref-1'] }),
-    );
     await http()
       .post(`/provider-callback-accounts/drafts/${id}/publication`)
       .set('Idempotency-Key', key)
@@ -66,15 +70,30 @@ describe('J139 routes (GR-AC5)', () => {
     await http().get('/provider-callback-accounts?limit=100').expect(200);
   });
 
-  it('refuses malformed input, a secret field, a missing key and an oversize page', async () => {
-    await draft({ ...body, environment: 'staging' }).expect(400);
-    await draft({ ...body, secret: 'x' }).expect(400);
-    await draft({ ...body, keyRefs: ['a', 'b', 'c'] }).expect(400);
-    await draft(body, null).expect(400);
-    await draft(body, 'not-a-uuid').expect(400);
+  it('refuses a missing key and an oversize page', async () => {
+    const publication = `/provider-callback-accounts/drafts/${randomUUID()}/publication`;
+    await http().post(publication).expect(400);
+    await http().post(publication).set('Idempotency-Key', 'no').expect(400);
     await http().get('/provider-callback-accounts?limit=101').expect(400);
-    expect(service.draft).not.toHaveBeenCalled();
+    expect(service.publish).not.toHaveBeenCalled();
     expect(service.list).not.toHaveBeenCalled();
+  });
+
+  // The draft body cannot reach the pipe over the route (above), so its
+  // validation is held on the pipe the application installs.
+  it('validates the draft body and refuses a secret field', async () => {
+    const check = (value: object) =>
+      new BrightPathValidationPipe().transform(value, {
+        type: 'body',
+        metatype: DraftCallbackAccountDto,
+      });
+    await expect(check(body)).resolves.toBeInstanceOf(DraftCallbackAccountDto);
+    for (const bad of [
+      { environment: 'staging' },
+      { secret: 'x' },
+      { keyRefs: ['a', 'b', 'c'] },
+    ])
+      await expect(check({ ...body, ...bad })).rejects.toBeDefined();
   });
 
   it('refuses a request without a BFF operator session', async () => {

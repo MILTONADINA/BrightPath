@@ -16,7 +16,7 @@ import {
   PERSON,
   OTHER,
 } from '../approver-grants/approver-grants.spec-helper';
-import { RolesGuard } from '../auth/roles.guard';
+import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { LMS_ACCESS_ADMISSION } from './access-grants/access-governance';
@@ -90,6 +90,24 @@ export async function lifecycleApp() {
     schools: memoryTable([{ tenant_id: TENANT, organization_id: SCHOOL }]),
   };
   Object.assign(w.db, tables);
+  // ROLE-LABEL CASE: the role-gated reads admit a role row. The other rows of
+  // the snapshot are what the REAL role guard reads of a live principal.
+  for (const row of w.db.user_roles.rows)
+    if (row.user_id === PERSON) row.role = 'admin';
+  const reads = requestSnapshotReads();
+  Object.assign(w.db.profiles, {
+    findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+      Promise.resolve(
+        w.db.profiles.rows.find((row) => row.id === where.id) ?? null,
+      ),
+    ),
+  });
+  Object.assign(w.db, {
+    tenants: reads.tenants,
+    tenant_security_settings: reads.tenant_security_settings,
+    user_sessions: reads.user_sessions,
+    public_users: reads.public_users,
+  });
   /** Own versions 1 and 2, then higher-numbered rows other scopes must hide. */
   const seed = () => {
     for (const [tenant, school, version] of [
@@ -203,16 +221,6 @@ export async function lifecycleApp() {
     .useValue({ isAdmitted: () => Promise.resolve(admitted.value) })
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({
-      canActivate: (context: ExecutionContext) => {
-        context.switchToHttp().getRequest<Row>().organizationScope = {
-          tenantWide: false,
-          organizationIds: [SCHOOL],
-        };
-        return true;
-      },
-    })
     .compile();
   const app: INestApplication = module.createNestApplication();
   // The same pipe backend/src/app-setup.ts installs.

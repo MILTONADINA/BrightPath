@@ -82,7 +82,8 @@ try {
     await db.query('INSERT INTO auth.users(id) VALUES ($1)', [person]);
     await seed('profiles', { id: person, tenant_id: tenant, status: 'active', email: `${person}@example.invalid` });
   }
-  // A nomination admits only a current member of the school (feature-30 FR-022).
+  // ROLE-LABEL CASE: the approver's membership is a user_roles row. A nomination
+  // admits only a current member of the school (feature-30 FR-022).
   await seed('user_roles', { user_id: approver, tenant_id: tenant, organization_id: school, role: 'teacher' });
   await seed('access_grants', {
     id: id(210), tenant_id: tenant, organization_id: school, scope_kind: 'SCHOOL', principal_id: approver,

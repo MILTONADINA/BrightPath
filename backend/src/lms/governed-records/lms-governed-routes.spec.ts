@@ -1,6 +1,5 @@
 /** Routes, request validation and the real authority binding. */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
-import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import http from 'supertest';
 import { approverOperation } from '../../approver-grants/approver-families';
@@ -16,7 +15,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { LMS_DISCUSSION_CONTRIBUTIONS } from '../lms-discussion-contribution.port';
 import { memoryTable } from '../lms-lifecycle.spec-helper';
 import { LmsGovernedRecordsModule } from './lms-governed-records.module';
-import { type RoleScopedRequest, RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
@@ -39,9 +37,6 @@ jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
 }));
 
 const id = '00000000-0000-4000-8000-000000000001';
-const request = new ExecutionContextHost([{}])
-  .switchToHttp()
-  .getRequest<RoleScopedRequest>();
 const actor = { tenantId: 'tenant', schoolId: id, personId: 'person' };
 const draft = {
   schoolId: id,
@@ -77,6 +72,7 @@ async function authorityOver(named: object) {
   return module.get(LmsGovernedAuthorityService);
 }
 
+/** The real routes and role guard; only the session is supplied. */
 async function harness() {
   const scope = { resolve: jest.fn().mockResolvedValue(actor) };
   const records = {
@@ -86,7 +82,7 @@ async function harness() {
   const reads = {
     draft: jest.fn().mockResolvedValue({}),
     current: jest.fn().mockResolvedValue({}),
-    history: jest.fn().mockResolvedValue([]),
+    history: jest.fn().mockResolvedValue({ items: [] }),
     exact: jest.fn().mockResolvedValue({}),
   };
   const module = await Test.createTestingModule({
@@ -98,85 +94,68 @@ async function harness() {
       { provide: LmsLifecycleScope, useValue: scope },
       { provide: LmsGovernedRecordsService, useValue: records },
       { provide: LmsGovernedRecordsReads, useValue: reads },
+      { provide: PrismaService, useValue: {} },
     ],
   })
-    // The handlers are called directly here; guards have their own specs.
     .overrideGuard(SupabaseGuard)
-    .useValue({})
-    .overrideGuard(RolesGuard)
-    .useValue({})
+    .useValue({ canActivate: () => true })
     .compile();
-  return {
-    scope,
-    records,
-    reads,
-    writes: module.get(LmsGovernedRecordsController),
-    queries: module.get(LmsGovernedRecordsReadsController),
-  };
+  const app = module.createNestApplication({ logger: false });
+  app.useGlobalPipes(new BrightPathValidationPipe());
+  await app.init();
+  return { scope, records, reads, app, call: http(app.getHttpServer()) };
 }
 
 describe('governed record routes', () => {
   it('route sentinel drafts: each family passes only its own fields, inside the resolved school', async () => {
     const h = await harness();
-    await h.writes.draftHold(
-      request,
-      Object.assign(new LmsHoldDraftDto(), hold),
-    );
-    await h.writes.draftPlan(
-      request,
-      Object.assign(new LmsRetentionPlanDraftDto(), plan),
-    );
-    await h.writes.draftProof(
-      request,
-      Object.assign(new LmsQuizProofDraftDto(), proof),
-    );
-    expect(h.scope.resolve).toHaveBeenCalledWith(request, id);
+    for (const [family, body] of [
+      ['discussion-holds', hold],
+      ['discussion-retention', plan],
+      ['offline-quiz-proofs', proof],
+    ] as const)
+      await h.call.post(`/lms/governed/${family}/drafts`).send(body);
+    expect(h.scope.resolve).toHaveBeenCalledWith(expect.anything(), id);
     expect(h.records.draft.mock.calls).toMatchObject([
       [actor, 'discussion-holds', { payload: { contributionId: id } }],
       [actor, 'discussion-retention', { payload: { planKey: id } }],
       [actor, 'offline-quiz-proofs', { payload: { profileId: 'profile' } }],
     ]);
+    await h.app.close();
   });
 
   it('route sentinel publish and reads: every call carries the resolved actor', async () => {
     const h = await harness();
-    await h.writes.publish(request, 'discussion-holds', 'draft', {
-      schoolId: id,
-      intentId: 'p',
-    });
-    const query = { schoolId: id };
-    await h.queries.draft(request, 'discussion-holds', 'draft', query);
-    await h.queries.current(request, 'discussion-holds', 'chain', query);
-    await h.queries.history(request, 'discussion-holds', 'chain', query);
-    await h.queries.version(request, 'discussion-holds', 'chain', 2, query);
+    const base = '/lms/governed/discussion-holds';
+    const school = `?schoolId=${id}`;
+    await h.call
+      .post(`${base}/drafts/${id}/publication`)
+      .send({ schoolId: id, intentId: 'p' });
+    await h.call.get(`${base}/drafts/${id}${school}`);
+    await h.call.get(`${base}/chains/${id}/current${school}`);
+    await h.call.get(`${base}/chains/${id}/versions${school}`);
+    await h.call.get(`${base}/chains/${id}/versions/2${school}`);
     expect(h.records.publish).toHaveBeenCalledWith(
       actor,
       'discussion-holds',
-      'draft',
-      { intentId: 'p' },
+      id,
+      expect.objectContaining({ intentId: 'p' }),
     );
-    expect(h.reads.draft).toHaveBeenCalledWith(
-      actor,
-      'discussion-holds',
-      'draft',
-    );
-    expect(h.reads.current).toHaveBeenCalledWith(
-      actor,
-      'discussion-holds',
-      'chain',
-    );
+    expect(h.reads.draft).toHaveBeenCalledWith(actor, 'discussion-holds', id);
+    expect(h.reads.current).toHaveBeenCalledWith(actor, 'discussion-holds', id);
     expect(h.reads.history).toHaveBeenCalledWith(
       actor,
       'discussion-holds',
-      'chain',
-      query,
+      id,
+      expect.anything(),
     );
     expect(h.reads.exact).toHaveBeenCalledWith(
       actor,
       'discussion-holds',
-      'chain',
+      id,
       2,
     );
+    await h.app.close();
   });
 });
 

@@ -2,6 +2,9 @@
  * FR-009.c (features/feature-66): the second person of an access decision is
  * the signed-in author of a stored draft, never a request field. HTTP-level,
  * through the real controller, pipe and services over in-memory tables.
+ *
+ * ROLE-LABEL CASES: the drafter's staff authority and the approver's school
+ * membership are `user_roles` rows.
  */
 import request from 'supertest';
 import {

@@ -3,6 +3,9 @@
  * (features/feature-85, feature 30 FR-026): a named person is admitted; an
  * unnamed person, the record's own subject, another school and a nomination
  * revoked before the write are refused.
+ *
+ * ROLE-LABEL CASE: the admitted person's school membership is a `user_roles`
+ * row. Admission by a stored grant alone waits for staff admission.
  */
 import { ContextIdFactory } from '@nestjs/core';
 import { Test, type TestingModule } from '@nestjs/testing';

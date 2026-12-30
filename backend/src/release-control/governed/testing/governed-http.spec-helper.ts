@@ -13,8 +13,9 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
+import { requestSnapshotReads } from '../../../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../../../auth/supabase.guard';
-import { RolesGuard } from '../../../auth/roles.guard';
+import { PrismaService } from '../../../prisma/prisma.service';
 import { ReleaseAdmissionGuard } from '../../../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../../../common/validation/brightpath-validation.pipe';
 
@@ -22,6 +23,57 @@ import { BrightPathValidationPipe } from '../../../common/validation/brightpath-
 export interface Principal {
   user: { sub: string; tenant_id?: string };
   organizationScope?: { tenantWide: boolean; organizationIds: string[] };
+}
+
+/**
+ * The stored rows the REAL role guard reads for the signed-in stand-in, asked
+ * on every request. ROLE-LABEL CASES: these routes admit a role row (a school
+ * `admin`, or a tenant-less `platform_admin` with a live operator grant).
+ */
+function roleStore(principal: () => Principal) {
+  const tenant = () => principal().user.tenant_id ?? null;
+  const labels = () => {
+    const reach = principal().organizationScope;
+    if (tenant() === null)
+      return [
+        { role: 'platform_admin', tenant_id: null, organization_id: null },
+      ];
+    const schools = reach?.tenantWide ? [null] : (reach?.organizationIds ?? []);
+    return schools.map((organization_id) => ({
+      role: 'admin',
+      tenant_id: tenant(),
+      organization_id,
+    }));
+  };
+  const reads = requestSnapshotReads();
+  return {
+    ...reads,
+    profiles: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({ tenant_id: tenant(), status: 'active' }),
+      ),
+      findMany: jest.fn(() =>
+        Promise.resolve([
+          { id: principal().user.sub, status: 'active', archived_at: null },
+        ]),
+      ),
+    },
+    user_roles: { findMany: jest.fn(() => Promise.resolve(labels())) },
+    access_grants: {
+      findMany: jest.fn(() =>
+        Promise.resolve(
+          tenant() === null
+            ? [{ id: 'operator-grant', principal_id: principal().user.sub }]
+            : [],
+        ),
+      ),
+    },
+    // No school row is named by its school id in these cases.
+    schools: { findMany: jest.fn(() => Promise.resolve([])) },
+    platform_grant_revocations: {
+      findMany: jest.fn(() => Promise.resolve([])),
+    },
+  };
 }
 
 export async function governedApp(
@@ -35,14 +87,22 @@ export async function governedApp(
       return true;
     },
   };
+  const own = providers.find(
+    (each) => 'provide' in each && each.provide === PrismaService,
+  ) as { useValue?: object } | undefined;
   const module = await Test.createTestingModule({
     controllers: [controller],
-    providers,
+    providers: [
+      ...providers.filter((each) => each !== own),
+      {
+        provide: PrismaService,
+        // The spec's own tables win over the guard's defaults.
+        useValue: { ...roleStore(principal), ...(own?.useValue ?? {}) },
+      },
+    ],
   })
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = module.createNestApplication();
   app.useGlobalPipes(new BrightPathValidationPipe());

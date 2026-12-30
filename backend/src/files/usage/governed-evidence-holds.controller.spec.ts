@@ -78,7 +78,11 @@ describe('J163 routes (GR-AC4, GR-AC5)', () => {
 
   it('answers 404 for another tenant school and for a school out of reach', async () => {
     await draft({ ...body, organizationId: FOREIGN_SCHOOL }).expect(404);
+    // No role row at all: the role guard refuses before any school is named.
     reach = { tenantWide: false, organizationIds: [] };
+    await draft(body).expect(403);
+    // A role row for another school only: this school is not found.
+    reach = { tenantWide: false, organizationIds: [randomUUID()] };
     await draft(body).expect(404);
     await http().get(`/evidence-holds?organizationId=${SCHOOL}`).expect(404);
     reach = { tenantWide: false, organizationIds: [SCHOOL] };

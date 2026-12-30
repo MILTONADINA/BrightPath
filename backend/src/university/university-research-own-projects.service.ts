@@ -27,7 +27,13 @@ export class UniversityResearchOwnProjectsService {
       where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
-    if (!student) return { items: [], limit, next_cursor: null };
+    if (!student)
+      return {
+        items: [],
+        limit,
+        next_cursor: null,
+        pagination: 'LIVE_KEYSET',
+      };
     const school = organizationScope.tenantWide
       ? {}
       : { organization_id: { in: [...organizationScope.organizationIds] } };
@@ -52,6 +58,7 @@ export class UniversityResearchOwnProjectsService {
       items,
       limit,
       next_cursor: rows.length > limit ? items[items.length - 1].id : null,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

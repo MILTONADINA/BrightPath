@@ -332119,12 +332119,19 @@
             "format": "uuid",
             "nullable": true,
             "description": "Pass as cursor for the next page; NULL on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
           "limit",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "ResubmitCorrectionDto": {

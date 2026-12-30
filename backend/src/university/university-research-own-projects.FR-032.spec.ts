@@ -179,6 +179,7 @@ describe('GET /university/research/own/projects (FR-032)', () => {
         ],
         limit: 25,
         next_cursor: null,
+        pagination: 'LIVE_KEYSET',
       },
     ]);
   });
@@ -189,6 +190,7 @@ describe('GET /university/research/own/projects (FR-032)', () => {
       items: [{ id: id(2), title: 'Mine two' }],
       limit: 1,
       next_cursor: null,
+      pagination: 'LIVE_KEYSET',
     });
   });
 
@@ -201,7 +203,7 @@ describe('GET /university/research/own/projects (FR-032)', () => {
     const res = await read(arrange(false));
     expect([res.status, res.body]).toEqual([
       200,
-      { items: [], limit: 25, next_cursor: null },
+      { items: [], limit: 25, next_cursor: null, pagination: 'LIVE_KEYSET' },
     ]);
   });
 

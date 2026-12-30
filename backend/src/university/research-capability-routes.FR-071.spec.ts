@@ -357,7 +357,7 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
         ];
       }),
     );
-    expect(skipping).toHaveLength(15);
+    expect(skipping).toHaveLength(16);
     expect(skipping.filter((row) => !row.guarded)).toEqual([]);
   });
 });

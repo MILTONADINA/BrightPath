@@ -163,10 +163,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
-  // Feature 77 FR-032, pending registration: StudentThesis reads GET
-  // /university/research/own/projects and posts .../:id/submissions. The id is
-  // on no release list, so the entry stays hidden. Appended last.
-  '/student/thesis': 'BP-THESIS-SUBMIT-001',
 });
 
 /**

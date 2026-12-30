@@ -21,7 +21,13 @@
     "Repair report claim, F2 runs and pinned refusals: PASS (spec 102 passed, tsc exit 0, both subgates).",
     "Repair report claim, F1 served journey 18/18, tsc exit 0, [36] [43] [44], subgates: PASS on this head.",
     "Repair report claim, openapi.json lacks the school-offer path: CONFIRMED (no occurrence of school-offer).",
-    "Repair report claims not re-run: FR-008 and G3.6 results, G3.4 counts, eslint parse error."
+    "Repair report claims not re-run: FR-008 and G3.6 results, G3.4 counts, eslint parse error.",
+    "Repair report claim, changed_assertions (F1): PASS for port bindings, release refusal (seven routes), ceremony mount, entries and served journey: read or run as listed under runs.",
+    "Repair report claim, design_choices: PASS. signup-school-offer.service.ts:54-73 copies price strings and computes no amount; approved-price.reader.ts defaults the new connection to the pool; signup-integration.module.ts provides the reader without importing the pricing module; the catalogue row is pending and on no release list.",
+    "Repair report claim, out_of_lane_edits: PASS for approved-price.reader.ts and price-list-outcome.helper.ts (connection argument). Re-measured FR-007, G5.5, FR-008, G3.4 and tenancy triage pins and the census row the builder classed itself: not checked.",
+    "Repair report claim, merge_findings: no file present at dev 608fe21afb is deleted at this head (git diff --diff-filter=D is empty). Per-merge remerge-diffs are not usable in this shallow clone.",
+    "Repair report claim, six_points_P8_61: AGREE. 1 holds, 2 not proven (finding 2), 3 not applicable, 4 holds, 5 and 6 do not hold.",
+    "No new holder or role: PASS. 37838a49f7 adds one controller, the offer read ordered by the repair brief (CTO ruling P8-61)."
   ],
   "findings": [
     {
@@ -42,7 +48,7 @@
       "severity": "MEDIUM",
       "title": "Sign-up migrations add six restore-note dependency failures that the report does not mention",
       "file": "scripts/check-restore-note-dependencies.mjs",
-      "evidence": "Head: 'FAIL: restore-note dependencies - 292 notes, 11 problems'. Dev 608fe21afb (the merged base): 5 problems. The six added come from 20261223221700, 221800 and 222000 against restore notes 20261110124426, 124452, 124517 and 124528. The rules require this check for a piece that adds a migration or route.",
+      "evidence": "Head: 'FAIL: restore-note dependencies - 292 notes, 11 problems'. Dev 608fe21afb (the merged base): 5 problems. The six added come from 20261223221700, 221800 and 222000 against restore notes 20261110124426, 124452, 124517 and 124528. The rules require this check for a piece that adds a migration or route. Migrations 221700, 221800 and 222000 were already on the branch at dcee639098; the repair added no migration, but F1 added a route. No gate or workflow runs this script: it is a rules requirement. Unlike the RLS, persistence and wire reds, it appears in no join step.",
       "fix": "Name the dependent sign-up migrations in those restore notes, or list the exact edits as a join step."
     }
   ],
@@ -78,7 +84,10 @@
   ],
   "owner_questions": [
     "Does F1 count as closed while no product route can publish a price version? Default taken: no, reported as open.",
-    "The student export loses its plan gate for every school (INV-AUTHZ-558). Is that intended? Default taken: none, read-only report."
+    "The student export loses its plan gate for every school (INV-AUTHZ-558). Is that intended? Default taken: none, read-only report.",
+    "Builder's QUESTION: the offer shows the price version in force when read, not the one recorded at sign-up. Provisional choice stands.",
+    "Builder's QUESTION: an operator-approved school offer (FR-034) is not returned by the offer read. Provisional choice stands.",
+    "Builder's QUESTION: the admission census classes signup.school-offer.read as a designed release-pending refusal (BM-041), chosen by the builder."
   ],
   "not_done": [
     "Only the repair commits and the guards they meet were judged; the rest of the 295-file branch diff was not re-read.",

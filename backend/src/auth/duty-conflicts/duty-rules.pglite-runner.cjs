@@ -14,11 +14,15 @@ const { createPrismaGrantStore } = require('../principal-grant.store');
 const adapter = (conn) => ({
   // Approve and publish write inside one transaction of the replayed database.
   $transaction: (fn) => conn.transaction((tx) => fn(adapter(tx))),
-  $executeRaw: (parts, ...values) =>
+  // Called both as a tagged template and with one Prisma.sql object (the duty
+  // lock); the object already carries numbered text and its values.
+  $executeRaw: (first, ...rest) =>
     conn
       .query(
-        parts.reduce((sql, part, i) => `${sql}$${i}${part}`),
-        values,
+        Array.isArray(first)
+          ? first.reduce((sql, part, i) => `${sql}$${i}${part}`)
+          : first.text,
+        Array.isArray(first) ? rest : first.values,
       )
       .then(() => 0),
   // Composed as Prisma composes it, so a nested SQL fragment is inlined.

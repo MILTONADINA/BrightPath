@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7432bc2073ae5567939010c66f4186a96a17ceb0ade2b2d6c8b56015c825f6e2",
-  "count": 3432,
+  "digest": "sha256:1b582bc2aa39de5d5db4150a1bb733185f4f9d526e00826c5eda99fd0adc113d",
+  "count": 3435,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18794,6 +18794,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/subject-catalogue/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/subject-catalogue/drafts",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SubjectCatalogueReadGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/subject-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/subscription/standing",
@@ -42615,6 +42629,33 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students-provisioned-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-catalogue/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-catalogue/drafts",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SubjectCatalogueDraftGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/subject-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-catalogue/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-catalogue/drafts/:draftId/publish",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/subject-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/subscription/cancellations",

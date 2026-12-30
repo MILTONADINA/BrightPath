@@ -338,6 +338,28 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // Ledger BM-242 (J115): pending rows, disabled, on no release list. Reason:
+  // no register row names these acts yet. Verifier report:
+  // docs/evidence/cloud-reports/b1229-b2-academic-catalogues-report.json.
+  // Supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    operation: 'academic.subject_catalogue.draft',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.publish',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft_list',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'GET /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

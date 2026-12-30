@@ -3353,7 +3353,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
   }),
 
-  // PENDING REGISTRATION (ledger BM-041): its own id, on no release list.
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
   academicPublicationRead({
     id: 'publication.grade.review_queue.read',
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
@@ -6576,7 +6576,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.read',
   },
-  // PENDING REGISTRATION (ledger BM-041): its own id, on no release list, so no
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'assessments.assessment.list',
@@ -6609,7 +6609,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.list',
   },
-  // PENDING REGISTRATION (ledger BM-041): its own id, on no release list, so no
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'academic.assessment_definition.list',
@@ -6643,7 +6643,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assessment_definition.list',
   },
-  // PENDING REGISTRATION (ledger BM-041): its own id, on no release list, so no
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'academic.assessment_assignment.list_school',

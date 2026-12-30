@@ -269,41 +269,41 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-041). Reason:
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
     operation: 'assessments.assessment.list',
     requirement: 'BP-ASSESSMENT-LIST-READ-001',
     binding: 'GET /api/v1/assessments',
-    ledger: 'BM-041',
+    ledger: 'BM-296',
   },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-041). Reason:
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
     operation: 'publication.grade.review_queue.read',
     requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
-    ledger: 'BM-041',
+    ledger: 'BM-296',
   },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-041). Reason:
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
     operation: 'academic.assessment_definition.list',
     requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
     binding: 'GET /api/v1/academic/assessments',
-    ledger: 'BM-041',
+    ledger: 'BM-296',
   },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-041). Reason:
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
     operation: 'academic.assessment_assignment.list_school',
     requirement: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
     binding: 'GET /api/v1/academic/assessment-assignments/school',
-    ledger: 'BM-041',
+    ledger: 'BM-296',
   },
 ] as const;
 

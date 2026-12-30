@@ -12,7 +12,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 
 /**
  * Reads a journey screen needs, classed in the operation catalogue and left
- * disabled: each cites its own id pending registration (ledger BM-041), is on
+ * disabled: each cites its own id pending registration (ledger BM-296), is on
  * no release list, and is served only when the active manifest admits its own
  * operation id.
  */

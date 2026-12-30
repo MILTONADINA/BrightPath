@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
-import {
-  ACTIVITY_CAPABILITY_GRANTS,
-  DenyAllActivityCapabilityGrants,
-} from '../../activities/activities-capability-grants.port';
+import { ACTIVITY_CAPABILITY_GRANTS } from '../../activities/activities-capability-grants.port';
+import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
+import { ActingSchoolActivityGrants } from '../../auth/role-grants/acting-school-drafting.sources';
 import { ApproverGrantsModule } from '../../approver-grants/approver-grants.module';
 import { SchoolNamedApprovers } from '../../departments/school-records/school-named-approvers';
 import { PrismaModule } from '../../prisma/prisma.module';
@@ -19,7 +18,7 @@ import { LearnerRecordsService } from './learner-records.service';
 
 /**
  * Feature 03 learner records. Publishing asks the school-named approver grant;
- * drafting stays refused until a capability grant source is bound here.
+ * drafting asks the stored school grant at the acting school (FR-018).
  * StudentsModule and ActivitiesModule import this module for their readers.
  */
 @Module({
@@ -37,10 +36,10 @@ import { LearnerRecordsService } from './learner-records.service';
       provide: LEARNER_RECORD_AUTHORITY,
       useExisting: NamedLearnerRecordAuthority,
     },
-    DenyAllActivityCapabilityGrants,
+    ActingSchoolCapabilities,
     {
       provide: ACTIVITY_CAPABILITY_GRANTS,
-      useExisting: DenyAllActivityCapabilityGrants,
+      useClass: ActingSchoolActivityGrants,
     },
   ],
   exports: [LearnerRecordReader],

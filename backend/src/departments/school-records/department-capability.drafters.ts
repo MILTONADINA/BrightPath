@@ -8,8 +8,8 @@ import type { SchoolRecordDrafters } from './school-record.types';
 
 /**
  * SR-002: a department membership is drafted under the module's existing
- * `department.manage` capability at that school. No grant source is bound
- * today, so every draft is refused.
+ * `department.manage` capability at that school. Without a bound grant source
+ * every draft is refused.
  */
 @Injectable()
 export class DepartmentCapabilityDrafters implements SchoolRecordDrafters {

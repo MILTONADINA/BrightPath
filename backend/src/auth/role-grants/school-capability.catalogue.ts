@@ -233,6 +233,10 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'ict.ticket.list': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.read': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.status': { spec: '20:28', mfa: 'NONE' },
+  'institution.milestone_definition.version.draft': {
+    spec: '62:130',
+    mfa: 'NONE',
+  },
   'institution_model.message_consent.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
@@ -246,6 +250,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'institution_model.source_claim.replay': { spec: '62:373', mfa: 'NONE' },
   'institution_model.thank_you.dispatch': { spec: '62:373', mfa: 'REQUIRED' },
   'institution_model.thank_you.queue': { spec: '62:373', mfa: 'NONE' },
+  'learner.certificate_record.version.draft': { spec: '03:99', mfa: 'NONE' },
   'library.catalogue.write': { spec: '23:204', mfa: 'NONE' },
   'library.copy.write': { spec: '23:205', mfa: 'NONE' },
   'library.fine.assess': { spec: '23:211', mfa: 'REQUIRED' },
@@ -365,6 +370,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'security.incident.review': { spec: '33:166', mfa: 'REQUIRED' },
   'security.round.record': { spec: '33:162', mfa: 'NONE' },
   'security.visitor.record': { spec: '33:157', mfa: 'NONE' },
+  'staffing.subject_assignment.version.draft': { spec: '62:130', mfa: 'NONE' },
   'support.handoff.create': { spec: '41:54', mfa: 'NONE' },
   'support.handoff.read': { spec: '41:54', mfa: 'NONE' },
   'support.handoff.reconcile': { spec: '41:54', mfa: 'NONE' },

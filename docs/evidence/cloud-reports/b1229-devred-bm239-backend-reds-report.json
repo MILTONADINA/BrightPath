@@ -55,9 +55,15 @@
   ],
   "design_choices": [
     "Stale inputs were corrected instead of flipping expected values, so staff delegation stays covered.",
-    "The statistics contract reuses the existing test fixture instead of adding a scan exception."
+    "The statistics contract reuses the existing test fixture instead of adding a scan exception.",
+    "The fr-020 red is attributed to pull request #953: the scan and the secret inventory were last changed on 2026-11-29, before the test file arrived on 2026-12-23."
   ],
-  "commits": ["cc96e7fd66", "3ebcb02fbe", "a6411deefd", "a03ca4f226"],
+  "commits": [
+    "cc96e7fd66",
+    "3ebcb02fbe",
+    "a6411deefd",
+    "a03ca4f226"
+  ],
   "checks": {
     "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "unbounded-queries": "PASS: 8516 backend files, 1749 findMany calls, zero unbounded",
@@ -65,18 +71,33 @@
   },
   "folder_runs": {
     "command": "jest src/<folder>/ without *.integration.spec.ts, --maxWorkers=2; repo-contract config per folder",
-    "src/exams": { "base": "2 failed, 537 passed", "after": "541 passed" },
-    "src/finance": { "base": "1 failed, 4945 passed", "after": "4946 passed" },
-    "src/transport": { "base": "2 suites crashed, 1430 passed", "after": "1484 passed" },
-    "src/university": { "base": "2457 passed", "after": "2457 passed" },
-    "src/common": { "base": "5 failed, 10219 passed", "after": "4 failed, 10220 passed" },
+    "src/exams": {
+      "base": "2 failed, 537 passed",
+      "after": "541 passed"
+    },
+    "src/finance": {
+      "base": "1 failed, 4945 passed",
+      "after": "4946 passed"
+    },
+    "src/transport": {
+      "base": "2 suites crashed, 1430 passed",
+      "after": "1484 passed"
+    },
+    "src/university": {
+      "base": "2457 passed",
+      "after": "2457 passed"
+    },
+    "src/common": {
+      "base": "5 failed, 10219 passed",
+      "after": "4 failed, 10220 passed"
+    },
     "repo-contract": "finance 2, transport 1, university 8, common 90 passed, the same before and after; exams has none"
   },
   "reds_left": [
-    "Not named by this brief, red on the untouched base and unchanged here; no owner is assigned by anything read for this piece.",
-    "common/graph-alumni-outcomes-international-acceptance.spec (BP-BLUEPRINT-0728-AC-001, 0733-AC-001): ALUMNI.EVIDENCE.PROJECTION_INVALID from publishedRegions (evidence-published.ts, last changed 1d35b22cf1). Product or fixture not decided.",
-    "common/validation/openapi-projected-response.spec (BP-BLUEPRINT-0387-001): backend/openapi.json does not publish some projected DTOs (ProfileIdentityDto and pricing view DTOs). Generated file, needs a regeneration at a join.",
-    "common/SEC-F18.run-anchored-pattern.spec (ICT reference secret check): about 654 ms against a 250 ms budget on this container, twice. Whether the machine or the pattern is at fault was not investigated."
+    "Not named by this brief, all in backend/src/common, red on the untouched base and unchanged here. Merges below come from git log, not from bisecting.",
+    "graph-alumni-outcomes-international-acceptance.spec (BP-BLUEPRINT-0728-AC-001, 0733-AC-001): ALUMNI.EVIDENCE.PROJECTION_INVALID from publishedRegions. Whose: alumni outcomes wave c1; reader changed in 1d35b22cf1, spec last changed in d9c833ad4a, both reached dev with pull request #1056. Product or fixture not decided.",
+    "validation/openapi-projected-response.spec (BP-BLUEPRINT-0387-001): the price list and school offer view DTOs are not in openapi.json. PlatformPricingModule is registered by no application module, and the spec's ABSENT_FROM_BUILD list does not name its controllers. Whose: platform pricing, 76ba83a54e, pull request #1058. Registering the module or listing it as absent is that piece's decision.",
+    "SEC-F18.run-anchored-pattern.spec (ICT reference secret check): about 654 ms against a 250 ms budget, the same alone and in the folder run, with the 13 other checks in the file passing. Whose: SEC-F18, spec from 34053bebf4. Container speed against the pattern itself was not determined."
   ],
   "questions": [
     "QUESTION: the FR-020 scan excludes test-only files but not *.repo-contract.test.ts, which tsconfig.build.json does exclude. Should the scan mirror it? Not changed."
@@ -84,6 +105,7 @@
   "owner_must_add": [],
   "not_done": [
     "Postgres-only *.integration.spec.ts files were not run (no PostgreSQL server here).",
-    "Branch name uses the fix/ prefix the brief gives; CLAUDE.md lists fix/ as retired, so a join may need a feature/ branch."
+    "Branch name uses the fix/ prefix the brief gives; CLAUDE.md lists fix/ as retired, so a join may need a feature/ branch.",
+    "Edited test files were searched for by name across the repository: features/anchors cite case titles (none renamed) and no edited file carries a hash-pin header."
   ]
 }

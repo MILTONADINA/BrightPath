@@ -350,7 +350,7 @@ export async function issueFinancePreparer(
       authenticated_at: new Date(),
     },
   });
-  return request(app.getHttpServer())
+  return request(app.getHttpServer() as Parameters<typeof request>[0])
     .post('/access/role-grants')
     .set('Authorization', bearer(sign, world, world.admin))
     .send({

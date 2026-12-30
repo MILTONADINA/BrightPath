@@ -1,0 +1,16 @@
+{
+  "piece": "J088 and J104 join (tertiary hostels and allocations)",
+  "state": "PARKED, pushed, outside integration 4 (CTO, 2026-12-23; supervisor order of 08:44: a piece that finishes no item is not joined unless a counting piece depends on it)",
+  "unpark_when": "the tertiary.hostel capability ids are in the capability catalogue and a binding piece needs these routes",
+  "items": {
+    "J088": "built, not Finished: the grant source refuses everyone (tertiary-accommodation.module.ts:38 binds DenyAllTertiaryAccommodationGrants)",
+    "J104": "built, not Finished: the same grant source",
+    "J102": "not in this piece: nothing built, no writer for transport_handover_authorities"
+  },
+  "money_rulings_provisional": {
+    "BM-C296": "No second charge: a term-scoped obligation batch skips a fee line the learner already holds through a live hostel charge of the same published fee version and period. Failing test first, as part of the binding piece. Not built here.",
+    "BM-C297": "No second charge: a room move inside a semester raises no second charge. Whether a difference is due is a pricing rule that stays open. Failing test first, as part of the binding piece. Not built here."
+  },
+  "wire_contract_baseline": "mappedFloor 34 to 36 (tightening); inventoryFloor unchanged; no entry added; hostel_allocations.check_in_date and check_out_date left the unmapped list",
+  "when_unparked": "merge dev, regenerate the catalogue, clients and censuses once, and re-measure every pin: the numbers on this branch were measured on dev at b197fcd8c6"
+}

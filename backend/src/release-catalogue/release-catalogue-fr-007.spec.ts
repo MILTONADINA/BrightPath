@@ -356,6 +356,28 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/analytics/participation/definition-drafts',
   'analytics.participation_definition.version_list':
     'GET /api/v1/analytics/participation/definition-versions',
+  // Tertiary accommodation (J088, J104): fourteen listed bindings, none admitted.
+  'tertiary.hostel.create': 'POST /api/v1/tertiary/hostels',
+  'tertiary.hostel.amend': 'PATCH /api/v1/tertiary/hostels/:hostelId',
+  'tertiary.hostel.retire': 'POST /api/v1/tertiary/hostels/:hostelId/retire',
+  'tertiary.hostel.reopen': 'POST /api/v1/tertiary/hostels/:hostelId/reopen',
+  'tertiary.hostel_room.list': 'GET /api/v1/tertiary/hostels/:hostelId/rooms',
+  'tertiary.hostel_room.add': 'POST /api/v1/tertiary/hostels/:hostelId/rooms',
+  'tertiary.hostel_room.close':
+    'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close',
+  'tertiary.hostel_room.reopen':
+    'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen',
+  'tertiary.hostel_allocation.list': 'GET /api/v1/tertiary/hostel-allocations',
+  'tertiary.hostel_allocation.create':
+    'POST /api/v1/tertiary/hostel-allocations',
+  'tertiary.hostel_allocation.check_in':
+    'POST /api/v1/tertiary/hostel-allocations/:id/check-in',
+  'tertiary.hostel_allocation.check_out':
+    'POST /api/v1/tertiary/hostel-allocations/:id/check-out',
+  'tertiary.hostel_allocation.cancel':
+    'POST /api/v1/tertiary/hostel-allocations/:id/cancel',
+  'tertiary.hostel_allocation.charge':
+    'POST /api/v1/tertiary/hostel-allocations/:id/charge',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
   // Wave c1: sixteen governed TVET and alumni bindings, none admitted.

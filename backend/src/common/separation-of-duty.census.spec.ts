@@ -489,6 +489,21 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Tertiary accommodation (feature 06 FR-014..018): no duty text names a second actor.
+  'tertiary.hostel.create',
+  'tertiary.hostel.amend',
+  'tertiary.hostel.retire',
+  'tertiary.hostel.reopen',
+  'tertiary.hostel_room.list',
+  'tertiary.hostel_room.add',
+  'tertiary.hostel_room.close',
+  'tertiary.hostel_room.reopen',
+  'tertiary.hostel_allocation.list',
+  'tertiary.hostel_allocation.create',
+  'tertiary.hostel_allocation.check_in',
+  'tertiary.hostel_allocation.check_out',
+  'tertiary.hostel_allocation.cancel',
+  'tertiary.hostel_allocation.charge',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

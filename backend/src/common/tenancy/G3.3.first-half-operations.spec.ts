@@ -160,6 +160,7 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveAccommodation } from './G3.3.accommodation-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -199,6 +200,7 @@ const PROVERS = {
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  ACCOMMODATION: proveAccommodation,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -236,6 +238,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.dispute.open',
     'finance.dispute.resolve',
     'finance.due_policy.record',
+    'tertiary.hostel_allocation.charge',
   ],
   ADJUSTMENTS: [
     'finance.settlement.record_manual',
@@ -500,6 +503,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.wire_prerequisite.list',
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',
+  ACCOMMODATION: [
+    'tertiary.hostel.create',
+    'tertiary.hostel.amend',
+    'tertiary.hostel.retire',
+    'tertiary.hostel.reopen',
+    'tertiary.hostel_room.list',
+    'tertiary.hostel_room.add',
+    'tertiary.hostel_room.close',
+    'tertiary.hostel_room.reopen',
+    'tertiary.hostel_allocation.list',
+    'tertiary.hostel_allocation.create',
+    'tertiary.hostel_allocation.check_in',
+    'tertiary.hostel_allocation.check_out',
+    'tertiary.hostel_allocation.cancel',
   ],
 };
 

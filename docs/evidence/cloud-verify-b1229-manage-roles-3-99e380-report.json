@@ -6,13 +6,13 @@
   "dev_head_seen": "f6c29506a5",
   "summary": "R1 and R2 are closed on the pinned head. R3 (no grant-only admitting case) is still open under ruling F3 and is not counted against this repair. No new HIGH or MEDIUM found. No tenant or school boundary is crossed and no guard is weaker than on dev.",
   "criteria": [
-    "R1 closed (a removal after a failed save is not silently ignored), while the Users & Roles page stays mounted: HOLDS. apps/portal/src/components/admin/useEditUserRoleTicks.ts:40-42 marks the person, resets the read and invalidates the list; :23 keeps boxes and Save locked until the read is in; :24 takes shown_roles from that read. EditUserRoleDialog.tsx:90-91 does this for every failure; :259 keeps Save locked after an unconfirmed one.",
+    "R1 closed (a removal after a failed save is not silently ignored), while the Users & Roles page stays mounted: HOLDS. apps/portal/src/components/admin/useEditUserRoleTicks.ts:52-58 marks the person, resets the read and invalidates the list; :36 keeps boxes and Save locked until the read is in; :37 takes shown_roles from that read. EditUserRoleDialog.tsx:90-91 does this for every failure; :259 keeps Save locked after an unconfirmed one.",
     "R2 closed (head merges with dev, both behaviours kept): HOLDS. git merge-tree of origin/dev f6c29506a5 and the head is clean; dev commits since 608fe21afb change no users or role-dialog file. ManageRolesDialog.tsx:129 and EditUserRoleDialog.tsx:81 pass ownOutcomeNotice; ManageRolesDialog.tsx:137-153 and EditUserRoleDialog.tsx:92 keep the unconfirmed handling.",
     "R3 (grant-only admitting case): DOES NOT HOLD. Open by ruling F3 (admit nobody new). backend/src/users/user-roles.controller.ts:46,99 admit role labels only, as on dev.",
     "Claim R1a (unticking a role stored by a failed save removes it): HOLDS. Test EditUserRoleDialog.failed-save.test.tsx:138, three failure kinds.",
-    "Claim R1b (only changed boxes are replayed; a role removed elsewhere is not written back): HOLDS. useEditUserRoleTicks.ts:25-28; test :158.",
-    "Claim R1c (locked until read; failed read says so and offers retry): HOLDS. useEditUserRoleTicks.ts:23,57; EditUserRolesReadStatus.tsx:13-31 (48 px Retry, Alert announces); test :169.",
-    "Claim R1d (reopen after a failed save reads again): HOLDS. useEditUserRoleTicks.ts:9-18; test :188.",
+    "Claim R1b (only changed boxes are replayed; a role removed elsewhere is not written back): HOLDS. useEditUserRoleTicks.ts:38-41; test :158.",
+    "Claim R1c (locked until read; failed read says so and offers retry): HOLDS. useEditUserRoleTicks.ts:36,70; EditUserRolesReadStatus.tsx:13-31 (48 px Retry, Alert announces); test :169.",
+    "Claim R1d (reopen after a failed save reads again): HOLDS. useEditUserRoleTicks.ts:22-31; test :188.",
     "Earlier P1, P2 (no write-back of a shown role; no school role made tenant-wide): HOLDS. backend/src/users/user-role-set-replacement.helper.ts:115-117.",
     "Earlier F2 (failed Manage roles save reads again): HOLDS. ManageRolesDialog.tsx:138-145, boxes and Save locked at :107, :229, :249.",
     "Tenant boundary: HOLDS. helper :93-105 and :151-158 keep tenant_id and user_id on every role read and delete.",
@@ -36,7 +36,7 @@
     "6_record_producible": "No new record kind."
   },
   "follow_ups": [
-    "LOW: the failed-save mark lives in the mounted dialog (useEditUserRoleTicks.ts:9). Leaving the page and returning before the list is read again can show old ticks. An untick is not ignored in that state, because a role the screen does not show cannot be unticked. Untested; disclosed by the builder.",
+    "LOW: the failed-save mark lives in the mounted dialog (useEditUserRoleTicks.ts:20). Leaving the page and returning before the list is read again can show old ticks. An untick is not ignored in that state, because a role the screen does not show cannot be unticked. Untested; disclosed by the builder.",
     "LOW, same on dev: if a save for one person fails as unconfirmed after another person's dialog is opened, the notice and the Save lock attach to the person on screen (apps/portal/src/components/staff/useRoleChangeOutcome.ts).",
     "backend/openapi.json and the generated clients do not carry shown_roles: regenerate at the join; an older portal bundle is refused (400) until reloaded.",
     "Clause ids are still needed for R1a to R1d, EU-1 to EU-4 and F2.",

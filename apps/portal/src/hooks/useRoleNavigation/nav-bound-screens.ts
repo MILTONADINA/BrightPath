@@ -63,6 +63,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "Alumni Policies", href: "/admin/alumni-policies", icon: RuleIcon },
+  { label: "Placement Records and Assessors", href: "/tvet/governed-records", icon: FactCheckIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

@@ -8,9 +8,9 @@
   ],
   "out": [],
   "hand_lines": [
-    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:149-169 bindings of HEAD and both pieces kept",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:149-168 bindings kept, in order: dev owner entries (their comment says 'Appended last'), then tertiary, then record",
     "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:179-181 NAV_ALSO_ADMITS entries of both pieces kept",
-    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:63-67 both sides kept (first merge)"
+    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:67-70 both sides kept (conflict in first merge)"
   ],
   "migrations_added": 0
 }

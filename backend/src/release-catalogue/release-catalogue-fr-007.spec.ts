@@ -308,6 +308,13 @@ const PINNED: Record<string, string> = {
   'timetable.version.student_projection_read':
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
+  // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
+  'transport.handover_authority.issue':
+    'POST /api/v1/transport/handover-authorities',
+  'transport.handover_authority.revoke':
+    'POST /api/v1/transport/handover-authorities/:id/revocation',
+  'transport.handover_authority.list':
+    'GET /api/v1/transport/handover-authorities',
   'timetable.policy.create': 'POST /api/v1/timetables/policies',
   'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
   'timetable.version.exception_record':

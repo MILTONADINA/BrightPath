@@ -316,6 +316,28 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
+  // BM-242; no verifier report yet (built-not-verified.tsv,
+  // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    operation: 'transport.handover_authority.issue',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.revoke',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities/:id/revocation',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.list',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'GET /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

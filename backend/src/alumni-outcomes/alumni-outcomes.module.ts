@@ -55,6 +55,8 @@ import { evidenceApprovers } from './governed-evidence/evidence-approver.binding
     AlumniInternationalController,
     AlumniWirePrerequisitesController,
     AlumniMetricValuesEvidenceController,
+    AlumniGeographyEvidenceController,
+    AlumniJourneyEvidenceController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,

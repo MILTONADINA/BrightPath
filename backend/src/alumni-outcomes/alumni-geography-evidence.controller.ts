@@ -47,10 +47,7 @@ export class AlumniGeographyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'Submit a verified receipt for review' })
-  submit(
-    @Body() dto: AlumniEvidenceSubmitDto,
-    @Req() req: RoleScopedRequest,
-  ) {
+  submit(@Body() dto: AlumniEvidenceSubmitDto, @Req() req: RoleScopedRequest) {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.evidence.submit(ctx, FAMILY, dto.receipt_id);
   }

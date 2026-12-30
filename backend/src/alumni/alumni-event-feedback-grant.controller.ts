@@ -68,10 +68,7 @@ export class AlumniEventFeedbackGrantController {
     });
   }
 
-  private actor(
-    req: RoleScopedRequest,
-    organizationId: string,
-  ): PolicyActor {
+  private actor(req: RoleScopedRequest, organizationId: string): PolicyActor {
     return {
       tenantId: requireTenantId(req.user?.tenant_id),
       organizationId,

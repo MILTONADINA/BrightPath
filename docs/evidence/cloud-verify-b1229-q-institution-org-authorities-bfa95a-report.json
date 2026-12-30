@@ -2,10 +2,10 @@
   "verdict": "ACCEPT",
   "head": "bfa95ade19",
   "answers": {
-    "1": "No path found. All ten routes build the actor from the session and refuse impersonation (backend/src/common/capabilities/institution-model-authority.capabilities.ts:165; controllers organization-network-reports.controller.ts:36, organization-staff-assignments.controller.ts:82,95,118, organization-communication-compositions.controller.ts:80,99,126, organization-merchant-bindings.controller.ts:75,88,112,131). Leaf acts check the tenant leaf and then the stored grant (institution-model-authority.capabilities.ts:203); the two cross-school lists cover only schools the reader holds (same file:275). The reader predicates tenant, school, principal, status, window, revocation and live staff membership (backend/src/auth/role-grants/school-capability-holding.helper.ts). No role default holds any of the ten ids (auth/role-grants/first-school-role.catalogue.ts). The second factor comes from the server-side session snapshot (auth/supabase.strategy.ts:162, institution-model-authority.capabilities.ts:152).",
-    "2": "No. The diff changes no money write or arithmetic. The network report keeps Decimal totals grouped per school, currency and status (backend/src/organization/organization-network-reports.service.ts). Every merchant proposal is still refused: the admitted provider list is empty (institution-model-authority.capabilities.ts:70).",
+    "1": "No path found. All ten routes build the actor from the session and refuse impersonation (backend/src/common/capabilities/institution-model-authority.capabilities.ts:165; controllers organization-network-reports.controller.ts:36, organization-staff-assignments.controller.ts:82,95,118, organization-communication-compositions.controller.ts:80,99,126, organization-merchant-bindings.controller.ts:75,88,112,131). Leaf acts check the tenant leaf and then the stored grant (institution-model-authority.capabilities.ts:203); the two cross-school lists cover only schools the reader holds (same file:275). The reader predicates tenant, school, principal, status, window, revocation and live staff membership (backend/src/auth/role-grants/school-capability-holding.helper.ts:92). No role default holds any of the ten ids (searched auth/role-grants/first-school-role.catalogue.ts, no match). The second factor comes from the server-side session snapshot (auth/supabase.strategy.ts:162, institution-model-authority.capabilities.ts:152). The reads a grant now reaches each predicate tenant and exact leaf: audience derivation and the dispatch recheck (backend/src/organization/organization-communication-audience.helper.ts:56,125), composition load and audience page (organization-communication-compositions.helper.ts:213,151), staff assignment list (organization-staff-assignments.service.ts:59).",
+    "2": "No. The diff changes no money write or arithmetic. The network report keeps Decimal totals grouped per school, currency and status (backend/src/organization/organization-network-reports.service.ts:107). Every merchant proposal is still refused: the admitted provider list is empty (institution-model-authority.capabilities.ts:70).",
     "3": "No. Merchant approval still refuses the maker (backend/src/organization/organization-merchant-bindings-transitions.helper.ts:134), requires state 'proposed' (:140) and compare-and-sets the move (:190). Revocation compare-and-sets (:262); staff assignment revocation does too (organization-staff-assignments-transitions.helper.ts:194). Each has its own grant check.",
-    "4": "No secret and no weakened check found. The role override seam is removed from production code; the remaining provider seam throws outside jest (institution-model-authority.capabilities.ts:86). The route spec stubs only SupabaseGuard, and the session proof it supplies is one the real strategy produces. The changed assertions in organization-authority-fr-009.spec.ts and organization-authority-rows-009-014.spec.ts now go through assertLeafAuthority and are not looser."
+    "4": "No secret and no weakened check found. The role override seam is removed from production code; the remaining provider seam throws outside jest (institution-model-authority.capabilities.ts:86). The route spec stubs only SupabaseGuard, and the session proof it supplies is one the real strategy produces. The changed assertions in organization-authority-fr-009.spec.ts:33 and organization-authority-rows-009-014.spec.ts:61 now go through assertLeafAuthority and are not looser."
   },
   "findings": [
     {
@@ -16,7 +16,7 @@
     {
       "severity": "LOW",
       "title": "The grant is read outside the write transaction, so a write already past the check can race a grant revocation (documented limit of the shared reader)",
-      "file": "backend/src/auth/role-grants/school-capability-holding.helper.ts:6"
+      "file": "backend/src/auth/role-grants/school-capability-holding.helper.ts:8"
     },
     {
       "severity": "INFO",
@@ -30,10 +30,12 @@
     "src/release-catalogue: Test Suites: 41 passed, 41 total; Tests: 550 passed, 550 total",
     "src/release-authority/production-mode-admission-census.spec.ts: Tests: 3 passed, 3 total"
   ],
-  "operation_ids": "The diff adds no operation catalogue row or route. The ten new school capability ids each have three segments.",
+  "operation_ids": "The diff adds no operation catalogue row or route. The ten new school capability ids each have three dot-separated segments (counted from the rows; the boot-time validator itself was not located, the production-mode census run passed).",
   "not_done": [
     "Only the diffs of graph-institution-model-acceptance, fr-009, rows-009-014, detail.service, transfer-write.service and the spec fixture were read, plus the whole route spec; the other changed specs were run, not read.",
     "No grant was issued through the product grant route (the builder also reports this); portal way-in and non-BP ids are reported PARTIAL by the builder and are outside these four questions.",
-    "Base run of the test folders not repeated; type check, gates and subgates not run (read-only quick verifier)."
+    "Base run of the test folders not repeated; type check, gates and subgates not run (read-only quick verifier).",
+    "Grant-only admission through the real sign-in chain waits for staff admission on dev; the route spec stubs SupabaseGuard only.",
+    "organization-merchant-binding.helper.ts was read only at its queries."
   ]
 }

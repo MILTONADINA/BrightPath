@@ -19,17 +19,25 @@ import type { SecurityCapabilityGrantSource } from './security-operations-capabi
 export class StoredSecurityCapabilityGrants implements SecurityCapabilityGrantSource {
   constructor(private readonly prisma: PrismaService) {}
 
+  async grantSchool(
+    tenantId: string,
+    actorUserId: string,
+  ): Promise<string | null> {
+    if (!tenantId || !actorUserId) return null;
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id: actorUserId, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
+    return profile?.organization_id ?? null;
+  }
+
   async grantedCapabilities(
     tenantId: string,
     actorUserId: string,
     secondFactorVerified = false,
   ): Promise<readonly SecurityOperationsCapability[]> {
     if (!tenantId || !actorUserId) return [];
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: actorUserId, tenant_id: tenantId },
-      select: { organization_id: true },
-    });
-    const schoolId = profile?.organization_id;
+    const schoolId = await this.grantSchool(tenantId, actorUserId);
     if (!schoolId) return [];
     const now = new Date();
     const held: SecurityOperationsCapability[] = [];

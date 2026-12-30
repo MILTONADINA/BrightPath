@@ -1,4 +1,4 @@
-// INV-VERIFY-024-CLASS: Enumerates every LMS refusal source and asserts each code it sends has an error row.
+// INV-VERIFY-024-CLASS: Enumerates every production source of the wave f LMS folders and asserts each refusal code they send has a wire-contract row.
 /**
  * BP-ERROR-CONTRACT-001: every code wave f sends has one row, with the status
  * it is sent with and without renaming it on the wire. The codes are read from

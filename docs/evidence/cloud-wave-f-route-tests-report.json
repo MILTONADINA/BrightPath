@@ -1,0 +1,296 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-build-wave-f-route-tests.md: one successful write through the route for J147, J148, J149",
+  "base": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70 (feature/cloud-wave-f-fix1-20261222)",
+  "branch": "feature/cloud-wave-f-route-tests-20261222",
+  "head": "5a83da3dabe7e12fc511715ef1fbefb387a2f633 (last code commit; only this report changes after it)",
+  "spec_map": [
+    {
+      "criterion": "J147 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-GRANT",
+      "test": "not written: the real wiring refuses everyone",
+      "red": null,
+      "green": null,
+      "code": "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35",
+      "missing_binding": "'tertiary_attendance_capability_grant' is not in APPROVER_FAMILIES (backend/src/approver-grants/approver-families.ts:7-52). The adapter therefore returns false at school-named-attendance-approvers.ts:35 before any stored nomination is read. Grant, revoke and list all ask it (backend/src/attendance/tertiary-grant-lifecycle.service.ts:47, 54, 130, 139). A nomination for the family cannot be issued either: approverOperation throws APPROVER_FAMILY_UNKNOWN (approver-families.ts:56-58).",
+      "how_established": "read from the code; the route was not run. The existing tertiary-approver-binding.spec.ts admits these names only by replacing the closed list (wiring/wave-f-families.spec-helper.ts)."
+    },
+    {
+      "criterion": "J148 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-RULE",
+      "test": "not written: the real wiring refuses everyone",
+      "red": null,
+      "green": null,
+      "code": "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35",
+      "missing_binding": "'tertiary_attendance_rule' is not in APPROVER_FAMILIES (backend/src/approver-grants/approver-families.ts:7-52). Draft, publish and list all ask the adapter (backend/src/attendance/tertiary-rule-lifecycle.service.ts:43, 52, 99, 108), which returns false at school-named-attendance-approvers.ts:35.",
+      "how_established": "read from the code; the route was not run."
+    },
+    {
+      "criterion": "J149 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-ENGAGE",
+      "test": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts: SL-ENGAGE engagement computation route J149 a signed-in holder of a stored grant computes and stores one audited indicator",
+      "red": "none: the code under test already existed and the brief forbids changing product code; the test passed on its first run. The same test first gets 403 TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED with no stored indicator, then 201 after the grant row is stored.",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/attendance/tertiary-engagement-compute.controller.ts:42; backend/src/attendance/tertiary-engagement-compute.service.ts:42-145"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "5a83da3dabe7e12fc511715ef1fbefb387a2f633 test(wave-f): J149 one engagement computation through the real route",
+    "the report commits that follow it"
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8434 backend files, 1726 findMany calls, zero unbounded",
+    "god_files": "PASS: 8281 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "J149 uses a database double, as the piece's own specs do; only PrismaService is replaced.",
+    "Sign-in is real: SupabaseStrategy, SupabaseGuard and RolesGuard verify an HS256 token signed with a test-only string, through the supported non-release AUTH_JWKS_VALIDATION=dual mode. SupabaseStrategy is provided directly, not through AuthModule.",
+    "A new spec file, so no existing spec is edited."
+  ],
+  "limits_of_the_j149_proof": [
+    "The app-wide guards and interceptors registered in AppModule (release admission, subscription, MFA, throttling and the rest) are not mounted. The controller's own guards and configureApp are.",
+    "Raw SQL is not executed: the school lock, course lookup, clock, grant recheck and the two attendance aggregates get fixed answers.",
+    "The grant row and the approved engagement model are seeded. On this branch neither can be created through the routes, because J147 and J148 refuse everyone."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should 'tertiary_attendance_capability_grant' and 'tertiary_attendance_rule' be added to the closed approver list?",
+      "default_taken": "Not added: it is product code this brief forbids changing, and it would let a school name new approvers. Both routes keep refusing."
+    }
+  ],
+  "owner_must_add": [
+    "backend/src/approver-grants/approver-families.ts: add 'tertiary_attendance_capability_grant' and 'tertiary_attendance_rule' to APPROVER_FAMILIES (by the approver-grants owner), then write the J147 and J148 route tests."
+  ],
+  "not_done": [
+    "J147 route test (missing binding above).",
+    "J148 route test (missing binding above)."
+  ],
+  "repair_round_1": {
+    "verdict": "PARTIAL",
+    "verdict_repaired": "feature/cloud-verify-auto-wave-f-route-tests-20261222: docs/evidence/cloud-verify-auto-wave-f-route-tests-report.json (CTO ruling BM-220)",
+    "dev_merged": "58f36fce26, bbd700918d, then 9139bb620b; spec tests, type check and checks re-run on the last",
+    "findings": {
+      "high_J149_seeded_role": "Confirmed by running (RP-4: 403 'No roles assigned to this user' for a grant-only person holding a stored staff grant). J149 retitled as not an admitting case (BM-220). No product code changed.",
+      "medium_J149_seeded_records": "In the new chain spec the engagement model and the capability grant are written through the J148 and J147 routes, and the approver nominations and the grantee's staff grant through their routes. Role labels are still seeded. The older J149 spec keeps its seeded records and says so.",
+      "medium_no_J147_J148_route_tests": "Written (RP-1, RP-2); the two approver families are on the list after the dev merge.",
+      "medium_grantee_check_reads_labels": "Not rebound (BM-220). RP-5 and RP-6 are it.failing and turn red once the rebind makes them pass; then change them to it."
+    },
+    "spec_map": [
+      {
+        "criterion": "RP-1 J148 draft and publish",
+        "clause": "features/feature-85 SL-RULE",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J148",
+        "red": "none: the code existed once dev was merged",
+        "green": "passes (6 of 6 in the file)"
+      },
+      {
+        "criterion": "RP-2 J147 grant",
+        "clause": "features/feature-85 SL-GRANT",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J147",
+        "red": "none for the behaviour (the first run failed on an assertion the database double cannot answer, revoked_at; removed)",
+        "green": "passes"
+      },
+      {
+        "criterion": "RP-3 J149 compute from route-written records",
+        "clause": "features/feature-85 SL-ENGAGE",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J149 (RP-3)",
+        "red": "none",
+        "green": "passes"
+      },
+      {
+        "criterion": "RP-4 grant-only person refused",
+        "clause": "features/feature-85 SL-ENGAGE",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J149 (RP-4)",
+        "red": "none: it records current behaviour",
+        "green": "403"
+      },
+      {
+        "criterion": "RP-5 grant-only grantee",
+        "clause": "features/feature-85 SL-GRANT",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: RP-5",
+        "red": "Expected: 201 Received: 404 (run as a plain it)",
+        "green": "not yet; it.failing"
+      },
+      {
+        "criterion": "RP-6 label-only grantee refused",
+        "clause": "features/feature-85 SL-GRANT",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: RP-6",
+        "red": "Expected: 404 Received: 201 (run as a plain it)",
+        "green": "not yet; it.failing"
+      }
+    ],
+    "six_points": {
+      "J147": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label.",
+      "J148": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label.",
+      "J149": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label: the model and grant come from routes."
+    },
+    "missing_bindings": [
+      "backend/src/attendance/tertiary-*.controller.ts: a caller with no role label is refused by RolesGuard. dev 9139bb620b adds a second door (auth/role-grants/school-grant-door.helper.ts, AdmitsSchoolGrant) that these controllers do not declare; declaring it, and naming the capability, is left to the rebind (BM-220).",
+      "backend/src/attendance/tertiary-grant-lifecycle.service.ts, the grantee membership query: reads user_roles only."
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+        "old_title": "J149 a signed-in holder of a stored grant computes and stores one audited indicator",
+        "new_title": "J149 not an admitting case: a seeded role label and grant compute one audited indicator",
+        "assertions": "unchanged"
+      }
+    ],
+    "merge_conflicts_resolved": [
+      "backend/src/release-catalogue/release-catalogue.entries.ts: kept both sides (waveFEntries and WAVE_A2 rows)",
+      "backend/prisma/schema.prisma: kept both appended model blocks; prisma validate passes"
+    ],
+    "owner_questions": [
+      {
+        "question": "BM-220 names a 'grantor' with only a role label, but the line it cites judges the grantee. Which is meant?",
+        "default_taken": "PROVISIONAL: the grantee (RP-6); the verdict's grant-only grantee case is also written (RP-5)."
+      }
+    ],
+    "checks": {
+      "spec_tests": [
+        "tertiary-lifecycle-chain.route.spec.ts: Tests: 6 passed, 6 total",
+        "tertiary-engagement-compute.route.spec.ts: Tests: 1 passed, 1 total"
+      ],
+      "typecheck": "exit 0",
+      "gate_36": "PASS",
+      "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied; PASS",
+      "gate_44": "RED, not from this repair: cross-surface source-only proof debt, backend/src/common/errors/error-contract-wave-f.spec.ts: 1 > 0 (file already at e6a74c638a, not on dev)",
+      "unbounded_queries": "PASS: 8593 backend files, 1770 findMany calls, zero unbounded",
+      "god_files": "PASS: 8359 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "A grant-only admitting case for J147, J148, J149 (needs the staff admission declaration and the grantee rebind).",
+      "Gate [44] red above: a wave f build spec outside this repair; it needs fixing before a join.",
+      "Gate sections other than [36], [43], [44] (owner order 05:45, 12-23).",
+      "The verdict's LOW finding."
+    ],
+    "head": "8925769c4f (last code commit; only this report changes after it)",
+    "commits": [
+      "564c97ca7c merge dev",
+      "938bedaa40 spec(feature-85): route proof rows",
+      "c85e3de931 test(wave-f): J147 and J148 through the routes",
+      "94b8dc3047 merge dev",
+      "the merge of dev 9139bb620b",
+      "8925769c4f test(wave-f): titles and ungranted refusal",
+      "the report commits"
+    ],
+    "test_limits": [
+      "The administrator's issuing grant comes from the approver-grants world fixture (operator issued).",
+      "The drafter's and publisher's school membership for their nomination rests on the seeded role label."
+    ],
+    "supersedes": "The top-level not_done, owner_must_add and approver-families owner_question above are superseded: the families are on dev and J147 and J148 are written."
+  },
+  "repair_round_2": {
+    "verdict": "DONE",
+    "verdict_scope": "The verdict's one HIGH or MEDIUM finding; the earlier deferred items stay open below.",
+    "commits": [
+      "52d5d057c8 merge dev 551def0f0a",
+      "f3f5c79d41 test(wave-f): source-corpus marker",
+      "216bbf3d86 docs(wave-f): repair round 2 report",
+      "295fa2b8dc merge dev 608fe21afb",
+      "the report commits after it"
+    ],
+    "verdict_repaired": "feature/cloud-verify-b1229-wave-f-route-tests-8f2419: docs/evidence/cloud-verify-b1229-wave-f-route-tests-8f2419-report.json",
+    "dev_merged": "551def0f0a first, then 608fe21afb (merge 295fa2b8dc); the spec, type check and every check below were re-run on the last",
+    "head": "295fa2b8dc (last dev merge; the last code commit of the repair is f3f5c79d41; only this report changes after)",
+    "findings": {
+      "medium_ratchet_44": "Fixed. backend/src/common/errors/error-contract-wave-f.spec.ts enumerates the wave f LMS folders to collect the codes they send, so it carries the INV-VERIFY-024-CLASS marker the gate provides for a source-corpus check. It is an exemption, not a new behavioural proof; no assertion, baseline or gate script changed."
+    },
+    "spec_map": [
+      {
+        "criterion": "Ratchet [44] green",
+        "clause": "INV-VERIFY-024",
+        "test": "node scripts/check-cross-surface-source-proofs.mjs",
+        "red": "backend backend/src/common/errors/error-contract-wave-f.spec.ts: 1 > 0",
+        "green": "PASS",
+        "code": "backend/src/common/errors/error-contract-wave-f.spec.ts:1"
+      }
+    ],
+    "design_choices": [
+      "Marker rather than invoking the subjects: the census is over every source file of the folders, so that a new code cannot be forgotten. Three fixed files are read through the same helper and fall under the same marker."
+    ],
+    "changed_assertions": [],
+    "owner_questions": [],
+    "checks": {
+      "spec_tests": [
+        "error-contract-wave-f.spec.ts: Tests: 159 passed, 159 total",
+        "tertiary-lifecycle-chain.route.spec.ts: Tests: 6 passed, 6 total",
+        "tertiary-engagement-compute.route.spec.ts: Tests: 1 passed, 1 total"
+      ],
+      "selftests": "the [36], [43] and both [44] selftests pass on 295fa2b8dc",
+      "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+      "gate_36": "PASS: 673 Flutter test files — 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (both scripts)",
+      "unbounded_queries": "PASS: 8664 backend files, 1776 findMany calls, zero unbounded",
+      "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "A grant-only admitting case for J147, J148, J149 (deferred by BM-220: needs the staff admission declaration and the grantee rebind).",
+      "The earlier verdict's LOW finding (no other-tenant or other-school grant row seeded).",
+      "Join step named by the verdict: scripts/check-release-catalogue.mjs was failing at its head; not run here.",
+      "Gate [72], migration RLS, restore-note and wire-contract checks: not run; this repair adds no migration, route or money column."
+    ]
+  },
+  "repair_b1229_catalogue_ids": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-wave-f-routes-a9e5a5.md",
+    "base": "a9e5a5f99b",
+    "code_commit": "d6a4a7ee44",
+    "finding": "HIGH: the 76 wave f catalogue rows cited requirement ids with no register row and no PENDING_REGISTRATION entry. Repaired.",
+    "spec_map": [
+      {
+        "criterion": "each wave f row cites its own pending requirement id, listed in PENDING_REGISTRATION",
+        "clause": "INV-AUTHZ-566; ledger BM-236 and BM-242",
+        "test": "release-list-cites-registered-rows.repo-contract.test.ts",
+        "red": "Tests: 1 failed, 18 passed, 19 total (before any edit); 2 failed, 93 passed, 95 total (pending rows added, catalogue unchanged)",
+        "green": "Tests: 95 passed, 95 total",
+        "code": "backend/src/release-catalogue/fragments/wave-f.entries.ts and its literal copy waveFEntries() in release-catalogue.entries.ts"
+      }
+    ],
+    "distinct_ids": {
+      "count": 26,
+      "why": "One per record (the same rule on its read and write). Feature clauses that covered several records were split: GR-06 into webhook and job retention, FR-009.b into access policy, guardian access and accommodation. The shared lms/governed read and publish routes serve three record kinds and carry one id of their own; the three family draft routes each have one. Each id has one criterion id <stem>-AC-001.",
+      "unused_check": "git grep over 1158 origin refs for the 26 stems, with and without -AC-: no hit before the edit"
+    },
+    "design_choices": [
+      "acceptance_ids is derived from the requirement id (-001 to -AC-001) and the accepts field is gone. The old feature clause ids, including feature-55:GR-02 and the three on the governed rows, are no longer in the catalogue; the clause behind each id is the comment above its rows in PENDING_REGISTRATION."
+    ],
+    "changed_assertions": [],
+    "gate_84": "RED (GATE84 fail=1); the repaired suite is green. Section [84] was copied verbatim from ci-local-gates.sh and run.",
+    "reds": {
+      "dev": [
+        "common/canonical-mount-inputs.repo-contract.test.ts (expects 22 vendored inputs, gets 24)",
+        "release-authority/boot-baseline-v2.repo-contract.test.ts (1 test)",
+        "check-backend-jest-mount-scope: common/domain-persistence-contract/wave-c1-json-extensions.spec.ts reads supabase/migrations; the file is on dev and wave f does not change it"
+      ],
+      "wave_f_join_steps_not_this_repair": [
+        "gate 84: common/separation-of-duty.census.spec.ts (G1.6, 76 rows unclassified)",
+        "gate 84: common/tenancy/G3.3.first-half-operations.spec.ts (rows without a census entry)",
+        "release-catalogue-fr-007.spec.ts, release-catalogue-list-paging.census.spec.ts, release-operation-disabled.census.G5.5.spec.ts",
+        "generate-operation-catalogue.mjs --check: STALE operation-catalogue.json",
+        "profile-r2-per-id-traceability.mjs --check: CHECK DRIFT (receipt not written: the brief forbids editing docs/product/receipts)",
+        "check-release-catalogue.mjs: failures=82"
+      ],
+      "attribution_note": "dev-or-wave-f attribution of the census suites is the verifier report of a9e5a5f99b; dev was not rerun here."
+    },
+    "checks": {
+      "release_catalogue_and_common_guards": "6 failed, 1488 passed, 1494 total; the same before and after the repair",
+      "repo_contract_all": "2 failed, 878 passed, 880 total (before: 3 failed, 801 passed, 804 total)",
+      "selected_ids": "release-root-selected-ids.repo-contract.test.ts passes and is identical to origin/dev",
+      "generator_checks_and_release_catalogue": "same output before and after",
+      "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (a first run alongside gate 84 was killed for memory)",
+      "unbounded_queries": "PASS: 8664 backend files, 1776 findMany calls, zero unbounded",
+      "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+    },
+    "owner_must_add": [
+      "Register the 26 requirement ids at the profile sitting (PENDING_REGISTRATION must be empty before main)."
+    ],
+    "not_done": [
+      "Gate 84 green: the reds listed above are outside this repair.",
+      "The other findings of the b1229 verdict."
+    ]
+  }
+}

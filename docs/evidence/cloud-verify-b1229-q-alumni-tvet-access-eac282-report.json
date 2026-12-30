@@ -1,0 +1,74 @@
+{
+  "verdict": "FIX",
+  "head": "eac282da18",
+  "answers": {
+    "1": "No path found that acts or reads without authority or outside the tenant or school. Policy ports admit only the three preparer families and only where the runtime is not release-restricted (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:82-99). TVET request routes admit a stored drafter grant or a school-named approver at the named school, and refuse impersonation (backend/src/tvet/competency/tvet-governed-records.guard.ts:70-134). The new alumni school-grant doors require the stored capability (backend/src/auth/role-grants/school-grant-door.helper.ts). The page entries are presentation only, tenant and school predicated (backend/src/ux-journeys/route-admission-publication.helper.ts). Restricted funds need the feature flag (off), a role label and a stored grant (backend/src/finance/restricted-funds.controller.ts). One latent gap: L3.",
+    "2": "Yes: F1. Amounts stay decimal text and are never a float, but the scale is wrong for two currencies. Restricted funds hold no amount, and allocation still requires an ACTIVE fund (backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts:276).",
+    "3": "No second person skipped. Fund approval excludes the author and compare-and-sets version and state (backend/src/finance/restricted-funds.service.ts:90-100). Cost approval requires a different named approver (backend/src/alumni/governed-policies/cost-approval.service.ts:69). TVET review refuses the author (backend/src/tvet/competency/tvet-producer-governance.helper.ts:81-86). Fund close is one finance.fund.correct holder, as the added feature-48 text says. One missing state check: L1.",
+    "4": "No secret, stand-in or weakened check found in the files read. The role gate on the six TVET routes is replaced by the stored grant or named approver; this is stated in the builder report and its spec change (backend/src/tvet/tvet-governed-records.controller.spec.ts) asserts the new rule."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Cost-owner amounts in MGA and SOS are converted and shown with 0 minor digits (Intl), while the ledger table says 2, so the recorded amountMinor is 100 times off. Requester and approver see the same figure in the portal. Reproduced with Node 22.24.0 against the whole ledger table (only MGA and SOS differ); not checked in a browser. No longer latent everywhere: the cost-owner routes are now admitted where the runtime is not release-restricted. Mitigation: they stay refused in a restricted runtime, and feature 47 says no spend is metered against the amount. Already reported on a2ee155470 and not repaired. Take the exponent from the ledger table.",
+      "file": "apps/portal/src/components/governed/values.ts:5-6; apps/portal/src/pages/alumni/policies/CostOwnerTab.tsx:36,66-70; backend/src/finance-adjustments/finance-adjustments-money.helper.ts:33"
+    },
+    {
+      "id": "C1",
+      "severity": "LOW",
+      "title": "production-mode-admission-census.spec.ts is red on this head and green on the dev tip b067e4d1d7: the committed inventory lacks the 48 rows of the 24 new operations. A regeneration to a scratch path passed with 48 new rows, 0 changed, 0 removed; new BFF_SESSION rows are CONFORMANT and BEARER rows are DESIGNED refusals. A join step, not listed in the builder's join_steps.",
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:1150; docs/security/inventories/production-mode-admission-census.json"
+    },
+    {
+      "id": "C2",
+      "severity": "LOW",
+      "title": "release-catalogue-fr-007.spec.ts pin is red: exactly the 24 new ids are missing from it. The builder lists this as a join step. The same spec also fails on the dev tip b067e4d1d7.",
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:423"
+    },
+    {
+      "id": "L1",
+      "severity": "LOW",
+      "title": "Cost approval does not check on the server that the request is still undecided; only the screen hides a decided one. It still needs a named approver other than the requester and the current stream version.",
+      "file": "backend/src/alumni/governed-policies/cost-approval.service.ts:57-100"
+    },
+    {
+      "id": "L2",
+      "severity": "LOW",
+      "title": "The approver's card does not show the budget reference or expiry being approved.",
+      "file": "apps/portal/src/pages/alumni/policies/CostOwnerTab.tsx:35-48; apps/portal/src/pages/alumni/policies/ReceiptCard.tsx"
+    },
+    {
+      "id": "L3",
+      "severity": "LOW",
+      "title": "The participant feedback-grant controller has no impersonation refusal. Latent: the policy ports refuse these operations in every runtime.",
+      "file": "backend/src/alumni/alumni-event-feedback-grant.controller.ts:71-77"
+    },
+    {
+      "id": "L4",
+      "severity": "LOW",
+      "title": "A refused self-approval of a fund answers STALE_VERSION and writes no denial audit.",
+      "file": "backend/src/finance/restricted-funds.service.ts:97,156"
+    },
+    {
+      "id": "L5",
+      "severity": "LOW",
+      "title": "Allocation reads the fund without a row lock, so the new close can commit between the ACTIVE check and the allocation insert.",
+      "file": "backend/src/finance/restricted-fund-allocation.helper.ts:185"
+    }
+  ],
+  "operation_ids": "All 24 new release-catalogue operation ids have at least three segments, as do the two new page-entry ids.",
+  "tests_run": [
+    "pnpm --filter backend exec jest <release-catalogue folder, census spec, the branch's five other jest specs> : Test Suites 2 failed, 52 passed, 54 total; Tests 2 failed, 638 passed, 640 total (C1, C2)",
+    "head, release-catalogue folder and census spec only : Test Suites 2 failed, 47 passed, 49 total; Tests 2 failed, 568 passed, 570 total",
+    "dev tip b067e4d1d7 (not the merge-base 78531b332b), same two paths : Test Suites 2 failed, 50 passed, 52 total; Tests 2 failed, 602 passed, 604 total (fr-007 and rows15-22)",
+    "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/release-catalogue : Test Suites 5 passed; Tests 96 passed"
+  ],
+  "not_done": [
+    "Portal files not read or only partly covered: DisclosureTab, QuietHoursTab, AlumniPoliciesPage, policy-api, QualificationTab, TvetGovernedPage, governed-api, GovernedPager, refusal, describe-refusal, navOperationBindings, nav-bound-screens, routes/index.",
+    "Feature documents, cloud reports and most of backend/operation-catalogue.json not read.",
+    "No route test with a stored holder exists for the new routes; the grant-only admitting case waits for staff admission on dev.",
+    "The migration was not executed.",
+    "Type checks, code-quality subgates and ratchets were not run: the brief allows only the named tests."
+  ]
+}

@@ -52,6 +52,14 @@ function updateMany(rows: Row[]) {
     return Promise.resolve({ count: found.length });
   };
 }
+const findFirst =
+  (rows: Row[]) =>
+  ({ where }: { where: Row }) =>
+    Promise.resolve(
+      rows.find((row) =>
+        Object.entries(where).every(([k, v]) => row[k] === v),
+      ) ?? null,
+    );
 const KEY = ['family', 'source_ref', 'source_version'];
 
 export function catalogueWorld() {
@@ -98,7 +106,9 @@ export function catalogueWorld() {
     }
     if (text.includes('FROM public.governed_catalogue_source_decisions'))
       return Promise.resolve(
-        decisions.filter((r) => fits(sql, r, [...KEY, 'scope_key'])).slice(0, 1),
+        decisions
+          .filter((r) => fits(sql, r, [...KEY, 'scope_key']))
+          .slice(0, 1),
       );
     if (text.includes('FROM public.governed_catalogue_sources')) {
       const found = sources.filter((r) => readable(sql, r));
@@ -108,9 +118,7 @@ export function catalogueWorld() {
         );
       return Promise.resolve(found.map((r) => ({ body: r.body })));
     }
-    if (
-      text.includes('INSERT INTO public.governed_catalogue_publications')
-    ) {
+    if (text.includes('INSERT INTO public.governed_catalogue_publications')) {
       const row = {
         id: randomUUID(),
         family: v[0],
@@ -143,9 +151,7 @@ export function catalogueWorld() {
         );
       return Promise.resolve(
         publications
-          .filter((r) =>
-            fits(sql, r, [...KEY, 'scope_key', 'catalogue_key']),
-          )
+          .filter((r) => fits(sql, r, [...KEY, 'scope_key', 'catalogue_key']))
           .slice(0, 1),
       );
     }
@@ -159,9 +165,7 @@ export function catalogueWorld() {
     const v = sql.values;
     if (sql.text.includes('pg_advisory_xact_lock')) return Promise.resolve(1);
     if (sql.text.includes('INSERT INTO public.governed_catalogue_sources')) {
-      const body = JSON.parse(String(v[7])) as Parameters<
-        typeof scopeKeyOf
-      >[0];
+      const body = JSON.parse(String(v[7])) as Parameters<typeof scopeKeyOf>[0];
       sources.push({
         family: v[0],
         source_ref: v[1],
@@ -235,17 +239,43 @@ export function catalogueWorld() {
         Promise.resolve(profiles.rows.find((r) => r.id === where.id) ?? null),
     },
     exchange_connections: { updateMany: updateMany(connections) },
-    exchange_schema_versions: { updateMany: updateMany(schemas) },
-    identifier_mappings: { updateMany: updateMany(mappings) },
+    exchange_schema_versions: {
+      updateMany: updateMany(schemas),
+      findFirst: findFirst(schemas),
+    },
+    identifier_mappings: {
+      updateMany: updateMany(mappings),
+      findFirst: findFirst(mappings),
+    },
     $queryRaw: query,
     $executeRaw: execute,
   };
   const prisma = {
     ...tx,
     $connect: () => Promise.resolve(),
-    $transaction: (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+    // Appended facts are rolled back with a failed transaction.
+    $transaction: async (work: (client: typeof tx) => Promise<unknown>) => {
+      const counts = [sources.length, publications.length];
+      const before = [...decisions];
+      try {
+        return await work(tx);
+      } catch (error) {
+        sources.splice(counts[0]);
+        publications.splice(0, publications.length - counts[1]);
+        decisions.splice(0, decisions.length, ...before);
+        throw error;
+      }
+    },
   };
-  return { prisma, connections, schemas, mappings, sources, publications };
+  return {
+    prisma,
+    connections,
+    schemas,
+    mappings,
+    sources,
+    publications,
+    decisions,
+  };
 }
 
 export async function bootCatalogue() {

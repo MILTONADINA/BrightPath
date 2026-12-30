@@ -48,7 +48,7 @@ export interface SourceDecision extends PublicationRequest {
   reviewRef: string;
   reason: string;
 }
-async function lockSource(tx: PublicationTx, r: PublicationRequest) {
+export async function lockSource(tx: PublicationTx, r: PublicationRequest) {
   await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(
     ${JSON.stringify(['catalogue-source', r.family, r.sourceRef, r.sourceVersion])}, 0))`);
 }
@@ -60,7 +60,7 @@ function readableScope(r: ScopedPublicationRequest) {
     : Prisma.sql`scope_key = 'platform'`;
 }
 /** `scopeKey` is the tenant and school of the source already read. */
-async function latestDecision(
+export async function latestDecision(
   tx: PublicationTx,
   r: PublicationRequest,
   scopeKey: string,

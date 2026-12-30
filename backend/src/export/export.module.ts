@@ -46,9 +46,24 @@ import {
   type CohortExportSource,
 } from './cohort-export-ports';
 import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.capabilities';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedPublicationReview } from '../platform/catalogue-named-review.helper';
+import { DatabasePublicationSource } from '../platform/catalogue-publication-source.helper';
+import { CataloguePublicationService } from '../platform/catalogue-publication.service';
+import {
+  PUBLICATION_REVIEW_PORT,
+  PUBLICATION_SOURCE_PORT,
+} from '../platform/catalogue-publication.types';
+import {
+  ExchangeMappingApproverGuard,
+  ExchangePlatformCatalogueGuard,
+} from './provider-data-exchange-catalogue.guard';
+import { ProviderDataExchangeCatalogueService } from './provider-data-exchange-catalogue.service';
+import { ProviderDataExchangeMappingCatalogueController } from './provider-data-exchange-mapping-catalogue.controller';
+import { ProviderDataExchangePlatformCatalogueController } from './provider-data-exchange-platform-catalogue.controller';
 
 @Module({
-  imports: [SupabaseModule, EntitlementsModule],
+  imports: [SupabaseModule, EntitlementsModule, ApproverGrantsModule],
   providers: [
     DataExportService,
     ExportFormatsService,
@@ -95,6 +110,14 @@ import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.c
     ProviderDataExchangeExportService,
     ProviderDataExchangeImportService,
     ProviderDataExchangeListService,
+    // feature 74 FR-011..FR-014: the governed catalogue lifecycles.
+    CataloguePublicationService,
+    NamedPublicationReview,
+    { provide: PUBLICATION_REVIEW_PORT, useExisting: NamedPublicationReview },
+    { provide: PUBLICATION_SOURCE_PORT, useClass: DatabasePublicationSource },
+    ProviderDataExchangeCatalogueService,
+    ExchangePlatformCatalogueGuard,
+    ExchangeMappingApproverGuard,
   ],
   controllers: [
     ExportController,
@@ -106,6 +129,8 @@ import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.c
     ProviderDataExchangeController,
     ProviderDataExchangeImportController,
     ProviderDataExchangeListController,
+    ProviderDataExchangePlatformCatalogueController,
+    ProviderDataExchangeMappingCatalogueController,
   ],
   exports: [DataExportService],
 })

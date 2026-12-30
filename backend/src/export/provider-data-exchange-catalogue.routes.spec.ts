@@ -100,8 +100,8 @@ describe('feature 74 exchange catalogue lifecycles', () => {
   };
   const ok = async (call: request.Test) => {
     const res = await call;
-    expect([res.status, res.body]).toEqual([201, expect.anything()]);
-    return res.body as Record<string, string>;
+    expect(res.status === 201 ? 201 : res.body).toBe(201);
+    return (res.body as { data: Record<string, string> }).data;
   };
 
   async function publishedConnection() {
@@ -146,7 +146,7 @@ describe('feature 74 exchange catalogue lifecycles', () => {
       ...review,
     });
     expect(res.status).toBe(409);
-    expect(res.body.code).toBe('CATALOGUE_SEPARATION_REQUIRED');
+    expect(res.body.error.code).toBe('CATALOGUE_SEPARATION_REQUIRED');
   });
 
   it('AC-011-3 revoking the source leaves the connection a candidate', async () => {
@@ -241,14 +241,15 @@ describe('feature 74 exchange catalogue lifecycles', () => {
       { ...key, ...revoke },
       TENANT,
     );
-    expect(without.body.code).toBe('CATALOGUE_END_DAY_REQUIRED');
+    expect(without.body.error.code).toBe('CATALOGUE_END_DAY_REQUIRED');
+    expect(t.decisions.filter((d) => d.decision === 'revoked')).toHaveLength(0);
     const early = await post(
       OTHER,
       `${school}/decisions`,
       { ...key, ...revoke, effective_to: '2025-01-01' },
       TENANT,
     );
-    expect(early.body.code).toBe('CATALOGUE_END_DAY_INVALID');
+    expect(early.body.error.code).toBe('CATALOGUE_END_DAY_INVALID');
     await ok(
       post(
         OTHER,
@@ -264,7 +265,7 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     await publishedMapping();
     const found = await read(OTHER, `${school}/sources/map-1/1`, TENANT);
     expect(found.status).toBe(200);
-    expect(found.body).toEqual(
+    expect(found.body.data).toEqual(
       expect.objectContaining({
         state: 'reviewed',
         publication_id: expect.any(String),

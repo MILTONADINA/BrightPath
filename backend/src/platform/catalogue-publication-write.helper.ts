@@ -76,6 +76,7 @@ export async function insertCatalogueProjection(
           schema_authority_ref: p.schemaAuthorityRef,
           correction_contract_ref: p.correctionContractRef,
           disclosure_contract_ref: p.disclosureContractRef,
+          ...p.evidence,
         })}::jsonb)`);
       return `exchange_connections:${p.connection}`;
     case 'exchange_schema_versions': {

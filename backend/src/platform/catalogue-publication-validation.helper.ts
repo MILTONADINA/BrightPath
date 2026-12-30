@@ -1,4 +1,5 @@
 import { HttpException, Logger } from '@nestjs/common';
+import { EXCHANGE_EVIDENCE_KEYS } from '../common/graph-provider-data-exchange-policy-helper';
 import { Prisma } from '@prisma/client';
 import type {
   CatalogueProjection,
@@ -15,6 +16,10 @@ const REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
     'The mapping must name a student or staff record of this school.',
   CATALOGUE_PROJECTION_CONFLICT:
     'The publication conflicts with records already stored.',
+  CATALOGUE_END_DAY_REQUIRED:
+    'Give the last day the published mapping applies.',
+  CATALOGUE_END_DAY_INVALID:
+    'The last day must fall inside the period already stored.',
 };
 
 export function refusePublication(code: string): never {
@@ -232,7 +237,12 @@ export function validateCatalogueProjection(
             p.schemaAuthorityRef,
             p.correctionContractRef,
             p.disclosureContractRef,
-          ].every(text),
+          ].every(text) &&
+          Object.entries(p.evidence ?? {}).every(
+            ([key, ref]) =>
+              (EXCHANGE_EVIDENCE_KEYS as readonly string[]).includes(key) &&
+              text(ref),
+          ),
       );
       break;
     case 'exchange_schema_versions':

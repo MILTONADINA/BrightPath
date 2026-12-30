@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import type { ExchangeEvidenceKey } from '../common/graph-provider-data-exchange-policy-helper';
 
 /** No caller-supplied configuration is accepted by the publication entry point. */
 export interface PublicationRequest {
@@ -112,6 +113,9 @@ export interface ExchangeConnectionProjection {
   schemaAuthorityRef: string;
   correctionContractRef: string;
   disclosureContractRef: string;
+  /** feature 74 FR-011: FR-001 evidence references; a missing key keeps the
+   * stored connection a candidate. */
+  evidence?: Partial<Record<ExchangeEvidenceKey, string>>;
 }
 export interface ExchangeSchemaProjection {
   family: 'exchange_schema_versions';

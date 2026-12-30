@@ -82,15 +82,22 @@ export class CataloguePublicationService {
     );
   }
 
-  async decideSource(decision: SourceDecision) {
+  /** `after` runs in the decision's transaction: the decision and what it
+   * ends commit together or not at all. */
+  async decideSource(
+    decision: SourceDecision,
+    after?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
     const { tenantId } = requireSignedInActor(this.caller, decision.actorId);
-    return this.command((tx) =>
-      decideCatalogueSource(
+    return this.command(async (tx) => {
+      const recorded = await decideCatalogueSource(
         tx,
         { ...decision, tenantId },
         this.review,
         new Date(),
-      ),
-    );
+      );
+      await after?.(tx);
+      return recorded;
+    });
   }
 }

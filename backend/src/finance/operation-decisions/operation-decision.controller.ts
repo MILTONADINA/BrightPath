@@ -12,11 +12,11 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { RequireMfaProof } from '../../auth/mfa-proof.decorator';
+import type { SchoolCapabilityRequest } from '../../auth/role-grants/school-capability.guard';
 import {
-  SchoolCapability,
-  SchoolCapabilityGuard,
-  type SchoolCapabilityRequest,
-} from '../../auth/role-grants/school-capability.guard';
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../../auth/role-grants/stored-school-capability.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { schoolGrantActor } from '../../common/school-grant-actor.helper';
 import {
@@ -32,13 +32,13 @@ const PUBLISH = 'finance.governance.provider.publish';
 @ApiTags('Provider Operation Decisions')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance/operation-decisions')
-@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 @Throttle({ short: { limit: 5, ttl: 1000 } })
 export class OperationDecisionController {
   constructor(private readonly decisions: OperationDecisionService) {}
 
   @Get()
-  @SchoolCapability(DRAFT, PUBLISH)
+  @StoredSchoolCapability(DRAFT, PUBLISH)
   @RequireMfaProof()
   @ApiOperation({ summary: 'List provider operation decisions (max 100)' })
   list(
@@ -49,7 +49,7 @@ export class OperationDecisionController {
   }
 
   @Get('drafts')
-  @SchoolCapability(DRAFT, PUBLISH)
+  @StoredSchoolCapability(DRAFT, PUBLISH)
   @RequireMfaProof()
   @ApiOperation({ summary: 'List provider operation decision drafts' })
   drafts(
@@ -60,7 +60,7 @@ export class OperationDecisionController {
   }
 
   @Post('drafts')
-  @SchoolCapability(DRAFT)
+  @StoredSchoolCapability(DRAFT)
   @RequireMfaProof()
   @ApiOperation({ summary: 'Draft a provider operation decision' })
   draft(
@@ -71,7 +71,7 @@ export class OperationDecisionController {
   }
 
   @Post('drafts/:draftId/publication')
-  @SchoolCapability(PUBLISH)
+  @StoredSchoolCapability(PUBLISH)
   @RequireMfaProof()
   @ApiOperation({ summary: 'Publish a draft as a second person' })
   publish(
@@ -82,7 +82,7 @@ export class OperationDecisionController {
   }
 
   @Post(':id/revocation')
-  @SchoolCapability(PUBLISH)
+  @StoredSchoolCapability(PUBLISH)
   @RequireMfaProof()
   @ApiOperation({ summary: 'Revoke a provider operation decision' })
   revoke(

@@ -11,11 +11,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
+import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import {
-  SchoolCapability,
-  SchoolCapabilityGuard,
-  type SchoolCapabilityRequest,
-} from '../auth/role-grants/school-capability.guard';
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import {
@@ -28,12 +28,12 @@ import { SyncRetainedReportLifecycleService } from './sync-retained-report-lifec
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync/retained-reports')
-@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class SyncRetainedReportLifecycleController {
   constructor(private readonly reports: SyncRetainedReportLifecycleService) {}
 
   @Post()
-  @SchoolCapability('finance.export.generate')
+  @StoredSchoolCapability('finance.export.generate')
   @RequireMfaProof()
   @ApiOperation({ summary: 'Retain a report for the caller until expiry' })
   create(
@@ -44,7 +44,7 @@ export class SyncRetainedReportLifecycleController {
   }
 
   @Get()
-  @SchoolCapability('finance.export.retrieve')
+  @StoredSchoolCapability('finance.export.retrieve')
   @RequireMfaProof()
   @ApiOperation({ summary: 'List the caller retained reports (max 100)' })
   list(
@@ -55,7 +55,7 @@ export class SyncRetainedReportLifecycleController {
   }
 
   @Post(':reportId/revocation')
-  @SchoolCapability('finance.export.generate')
+  @StoredSchoolCapability('finance.export.generate')
   @RequireMfaProof()
   @ApiOperation({ summary: 'Revoke a retained report' })
   revoke(

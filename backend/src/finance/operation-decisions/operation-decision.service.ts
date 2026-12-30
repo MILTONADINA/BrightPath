@@ -13,10 +13,7 @@ import type {
   OperationDecisionListQueryDto,
 } from './dto/operation-decision.dto';
 
-type Payload = Omit<
-  OperationDecisionDraftDto,
-  'intent_id' | 'organization_id'
->;
+type Payload = Omit<OperationDecisionDraftDto, 'intent_id' | 'organization_id'>;
 
 const RESOURCE = 'finance.provider_operation_decision';
 const conflict = (code: string, message: string) =>
@@ -162,16 +159,14 @@ export class OperationDecisionService {
 
   async drafts(actor: SchoolGrantActor, query: OperationDecisionListQueryDto) {
     const limit = Math.min(query.limit ?? 25, 100);
-    const rows = await this.prisma.provider_operation_decision_drafts.findMany(
-      {
-        where: {
-          ...scoped(actor),
-          ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-        },
-        orderBy: { id: 'asc' },
-        take: limit + 1,
+    const rows = await this.prisma.provider_operation_decision_drafts.findMany({
+      where: {
+        ...scoped(actor),
+        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
       },
-    );
+      orderBy: { id: 'asc' },
+      take: limit + 1,
+    });
     return page(rows, limit);
   }
 

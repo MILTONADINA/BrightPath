@@ -1,0 +1,110 @@
+{
+  "verdict": "FIX",
+  "head": "f1deba12ff46d51855983544e4df076b3700f205",
+  "against_dev": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+  "verdict_reason": "No behaviour defect found and the repaired verdict's MEDIUM finding is closed. FIX because the brief and the rules require the admitted caller on the real route to hold access_grants rows only, and the only admitted caller in this piece is a seeded user_roles row. The route cannot admit a grant-only holder, so closing this is an owner decision (authorization), not another test repair.",
+  "criteria": [
+    {
+      "criterion": "Every HIGH and MEDIUM finding of the repaired verdict is closed",
+      "result": "PASS",
+      "proof": "backend/src/communication/communication-notification-list.http.spec.ts:105-134: the only overrideGuard left is SupabaseGuard (the session); RolesGuard is real and reads stored rows filtered by its own WHERE (:91-102); refusal for a caller with no row at :166-173. CommSendPermissionGuard is no longer stubbed; its port is an inert {} (:119-120) and the guard is bound to POST broadcasts only (communication-broadcasts.controller.ts:100-102)."
+    },
+    {
+      "criterion": "The repaired verdict's LOW finding (join steps)",
+      "result": "OPEN (by design, join work)",
+      "proof": "node scripts/check-openapi-response-schemas.mjs exits 1: '1 response-schema baseline entries are now closed' (GET /api/v1/communication/notifications 200), and no other entry. scripts/ is untouched by the branch. Dart SDK regeneration not checked."
+    },
+    {
+      "criterion": "Admitting cases go over the real route with access_grants only",
+      "result": "FAIL",
+      "proof": "communication-notification-list.http.spec.ts:83-89 and :142-143 seed TEACHER_ROW in user_roles; backend/src/auth/request-snapshot-prisma.spec-helper.ts answers access_grants with []. See finding 1."
+    },
+    {
+      "criterion": "Claim: verdict repaired as prescribed, test only, no product file changed",
+      "result": "PASS",
+      "proof": "git diff --stat ae487831b4 791a983f61: the http spec and one row in features/feature-53-api-dto-errors.md."
+    },
+    {
+      "criterion": "Claim: a grant-only holder is not admitted, as on the base",
+      "result": "PASS",
+      "proof": "backend/src/auth/request-authorization-snapshot.helper.ts builds roleRows from user_roles only; backend/src/auth/roles.guard.ts refuses an empty set ('No roles assigned to this user') and opens its grant door only for a route that declares a capability; communication-broadcasts.controller.ts:47-57 declares none. By reading."
+    },
+    {
+      "criterion": "Claim: red 'expected 403, got 200' with the stubs in place",
+      "result": "NOT RE-RUN",
+      "proof": "Builder's claim. It follows from a stub that always returns true. No mutant or revert was run (owner order)."
+    },
+    {
+      "criterion": "Claim: spec tests pass",
+      "result": "PASS",
+      "proof": "communication-notification-list.http.spec.ts 'Tests:       5 passed, 5 total'; communication.controller.spec.ts 'Tests:       41 passed, 41 total'; portal src/tests/lib/api/communication.test.ts 'Tests  79 passed (79)'."
+    },
+    {
+      "criterion": "Claim: type checks of both changed packages",
+      "result": "PASS",
+      "proof": "backend tsc --noEmit --incremental false: exit 0. portal typecheck: '0 errors (baseline 0, syntax-class 0)', PASS."
+    },
+    {
+      "criterion": "Claim: ratchets [36] [43] [44], both required checks, prettier and eslint",
+      "result": "PASS",
+      "proof": "[36] '673 Flutter test files — 0 orphans'; [43] 'PASS'; [44] both checkers 'PASS'; unbounded-queries 'PASS: 8440 backend files, 1743 findMany calls, zero unbounded'; god-files 'PASS: 8314 source files scanned with four per-tree floors'; prettier clean and eslint exit 0 on the http spec. Run on f1deba12ff as it stands."
+    },
+    {
+      "criterion": "Claim: clean merge of dev 6044e217",
+      "result": "PASS",
+      "proof": "git merge-tree --write-tree 791a983f61 6044e217d4 gives 1abff66e80, the tree of merge commit 260cac58b0."
+    },
+    {
+      "criterion": "OpenAPI freshness on the merged head (build AC4; the repair listed it as not re-run)",
+      "result": "PASS",
+      "proof": "node scripts/check-openapi-freshness.mjs: 'backend/openapi.json exactly matches a fresh deterministic export'."
+    },
+    {
+      "criterion": "Claim: gates [56] and [93] are red until the join",
+      "result": "PARTLY",
+      "proof": "[56] is red for exactly the expected entry. [93] is red, but not only for this route's count: it also reports inventoryFloor 485 below 486 and 'new unmapped field not in baseline: platform_school_offers.amount_minor'. The branch changes no schema or script; see follow_ups."
+    },
+    {
+      "criterion": "No tenant or school boundary can be crossed",
+      "result": "PASS",
+      "proof": "communication-broadcasts.controller.ts:68-72 takes user and tenant from the session; notifications/notification-records.service.ts filters recipient_id, tenant_id and deleted_at and is identical to current dev. comm-notification-list.helper.ts names each field, so tenantId, userId, data and channels are dropped. The test at :232-242 pins both predicates. The route has no school dimension."
+    },
+    {
+      "criterion": "No permission or sign-in check is weaker than on dev",
+      "result": "PASS",
+      "proof": "Against origin/dev 484bfc1aa3 the controller differs only in the response type and mapper; @UseGuards(SupabaseGuard, RolesGuard) and the @Roles lists are unchanged. git diff origin/dev...HEAD touches no file under backend/src/auth."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "The admitting case on GET /communication/notifications holds a user_roles row; a holder with access_grants only is refused 403",
+      "file": "backend/src/communication/communication-notification-list.http.spec.ts",
+      "line": 84,
+      "clause": "Rules 'THE ADMITTING CASE' and 'THE BAR' points 2 and 4; the verification brief's admitting-case line",
+      "what": "The route is admitted by role labels only and declares no capability, so RolesGuard never consults access_grants. By the rules, role labels are written only for a self-signed-up founder and self sign-up is off on dev (not re-verified here). This is the same on current dev and is not introduced or widened by the piece.",
+      "needs": "An owner or CTO decision: either accept the role-label admission for this read-shape piece, or commission a separate authorization change that gives the route a grant source. A repair may not widen admission, so no builder action is available inside this piece."
+    }
+  ],
+  "six_points": {
+    "1_real_route": "Holds",
+    "2_stored_holder_real_wiring": "Holds for a stored role row only; fails for a grant-only holder",
+    "3_capability_ids": "Not applicable: no screen asks for one",
+    "4_designed_record_chain": "Does not hold: no grant-store record admits this route",
+    "5_way_in": "Not applicable: no new screen; no screen imports the useNotifications of hooks/queries/useCommunication.ts",
+    "6_record_producible": "Not assessed: read-shape change only"
+  },
+  "follow_ups": [
+    "LOW: features/feature-53-api-dto-errors.md, the new Edge Cases row states role-row admission as settled; the rules ask for a defaulted question to be marked PROVISIONAL in that file.",
+    "LOW: the same row says a caller with no row 'in the tenant' is refused, but the test seeds no row at all, not a row of another tenant.",
+    "Join: gate [56] baseline entry, gate [93] inventory, legacy Dart SDK (unchanged from the repaired verdict).",
+    "Join, outside this piece: gate [93] also fails here on inventoryFloor and on platform_school_offers.amount_minor from the merged dev tree; regenerating the inventory alone may not clear it."
+  ],
+  "not_done": [
+    "No revert, mutant or probe (owner order).",
+    "Gate [93] was not reproduced on a clean dev head.",
+    "Dart SDK freshness not run.",
+    "Tests, type checks and ratchets were run on f1deba12ff, not on a merge with dev 484bfc1aa3; git merge-tree reports no conflict.",
+    "No pull request, per the brief."
+  ]
+}

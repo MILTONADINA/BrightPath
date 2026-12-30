@@ -20939,15 +20939,18 @@ and a tenant's erasure MUST, in the same transaction, end every `platform_operat
 grant of an account that belongs to a tenant, by an appended revocation whose
 reason names the act; a release-owner grant anchored on it dies with it. A platform
 grant MUST NOT count as a surviving membership of an account that belongs to a
-tenant. A profile made again for an account that lost its profile MUST end that
-account's operator grants first, and invitation setup MUST make no profile for an
-account an operator grant names. An account that never had a tenant keeps its
-grant through a removal.
+tenant. The own-profile read writes nothing. An account with no profile row holds
+no platform authority, and no writer of a profile row MUST bring a platform grant
+alive: a writer that would make a tenant-less row for an account an operator grant
+names MUST make none. An account that never had a tenant keeps its grant through a
+removal.
 
 **Falsified by:** a principal whose profile names a tenant being admitted to, or
 widened by, any decision above on a grant row; a site above deciding on its own
 grant read; a school-bound holder counted as the other live operator; an account
-that lost its tenant or profile acting on a grant it held while it had one.
+that lost its tenant or profile acting on a grant it held while it had one; a
+read of the own profile writing anything; a profile-row writer bringing a platform
+grant alive.
 
 **Why:** the issue writer refuses a grant to a school-bound profile
 (INV-AUTHZ-174), but a grant can precede the school: a product route that gives a
@@ -20973,7 +20976,8 @@ SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
 `backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,
 `backend/src/auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts`,
 `backend/src/users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts` (gate
-[84]) and `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
+[84]), `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`
+and `backend/src/cli/bootstrap-platform-operator.profile-row.spec.ts`,
 discovered by backend Jest.
 
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin

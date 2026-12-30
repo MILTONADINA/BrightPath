@@ -72,12 +72,15 @@ export function assertNoIncidentInference(payload: object): void {
 }
 
 export async function latestRetentionPolicy(
-  prisma: Pick<PrismaService, 'security_retention_policies'>,
+  prisma: Pick<
+    PrismaService,
+    'security_retention_policies' | 'security_retention_policy_ends'
+  >,
   actor: SecurityActor,
   recordKind: 'incident_evidence' | 'visitor_entry' | 'round_observation',
   retentionClass?: string | null,
 ) {
-  return prisma.security_retention_policies.findFirst({
+  const latest = await prisma.security_retention_policies.findFirst({
     where: {
       tenant_id: actor.tenantId,
       organization_id: actor.schoolId,
@@ -86,6 +89,16 @@ export async function latestRetentionPolicy(
     },
     orderBy: { version: 'desc' },
   });
+  if (!latest) return null;
+  const ended = await prisma.security_retention_policy_ends.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+      policy_id: latest.id,
+    },
+    select: { id: true },
+  });
+  return ended ? null : latest;
 }
 
 export async function findIncidentInSchool(

@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { SecurityOpsController } from './security-ops.controller';
 import { SecurityRoundsService } from './security-rounds.service';
 import { SecurityIncidentsService } from './security-incidents.service';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { SecurityRetentionPolicyController } from './security-retention-policy.controller';
+import { SecurityRetentionPolicyService } from './security-retention-policy.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SecurityOperationsController } from './security-operations.controller';
 import { SecurityRoundObservationsController } from './security-round-observations.controller';
@@ -35,6 +38,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityRoundObservationsController,
     SecurityIncidentRecordsController,
     FacilityWorkOrdersController,
+    SecurityRetentionPolicyController,
   ],
 );
 
@@ -45,7 +49,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
  * capability-gated feature-33 route refuses until a grant source exists.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   // Feature 81: the privacy-incident register is a separate record family
   // (privacy_incidents*) from the patrol/campus-incident log above. It is a
   // platform register, not a department family, so it stays registered.
@@ -54,6 +58,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityOperationsIncidentsController,
   ],
   providers: [
+    SecurityRetentionPolicyService,
     SecurityRoundsService,
     SecurityIncidentsService,
     SecurityActorService,

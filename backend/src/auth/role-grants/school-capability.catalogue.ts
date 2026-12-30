@@ -126,6 +126,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.profile_consent.grant_status.read': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.history.read': { spec: '50:54', mfa: 'NONE' },
   'alumni.story.publish': { spec: '45:174', mfa: 'NONE' },
+  'analytics.national_exam_result.draft': { spec: '55:131', mfa: 'NONE' },
   'analytics.participation.collection_policy.manage': {
     spec: '63:18',
     mfa: 'REQUIRED',

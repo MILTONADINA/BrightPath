@@ -132,6 +132,12 @@ and which version a reader may use. It enables, admits and activates nothing.
   learner must be a current learner of that school. A published version supersedes the earlier
   one for that learner, subject and year; a published withdrawal removes it. Reads keep the
   existing student scope rules. No grade or points vocabulary is defined here.
+  Drafting (PROVISIONAL, OWNER-GRANT-001; the owner confirms before main) needs the named school
+  capability `analytics.national_exam_result.draft` at that school, issued by the school
+  administrator. No second factor. It drafts no other governed family and publishes nothing: the
+  publisher is a different person named for `national_exam_result`. On these three routes a live
+  staff role grant at the named school passes the role gate (feature 30 FR-073); the service still
+  requires the capability or the nomination.
 - **GR-10 Routes.** Every route has a validated DTO, lists are keyset-paginated at 100 at most,
   and every route is refused in a release runtime until the operation catalogue admits it.
 - **GR-11 No delete under a hold.** The legacy purge and the rejected-upload delete remove no

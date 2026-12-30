@@ -6,6 +6,7 @@ import {
 } from '../../assessments/lms-quiz-model.helper';
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { assignmentCapabilityDenied } from '../../lms/lms-assignment-model-capability.guard';
+import { schoolRecordsRefused } from '../../release-control/governed/school-record-route';
 import type { StaffGrantDeclaration } from './staff-grant-route';
 import type { PathSchool } from './staff-route-schools';
 
@@ -33,6 +34,19 @@ export type StaffGrantRouteCheck = {
 export const STAFF_GRANT_ROUTES: Readonly<
   Record<string, StaffGrantRouteCheck>
 > = {
+  'GET /api/v1/kcse-results': {
+    checkedBy: 'membership',
+    refuse: schoolRecordsRefused,
+  },
+  'POST /api/v1/kcse-results/drafts': {
+    capability: 'analytics.national_exam_result.draft',
+    checkedBy: 'service',
+    refuse: schoolRecordsRefused,
+  },
+  'POST /api/v1/kcse-results/drafts/:draftId/publication': {
+    checkedBy: 'membership',
+    refuse: schoolRecordsRefused,
+  },
   'GET /api/v1/lms/quizzes': {
     relationship:
       'a live staff member of the school with a live teaching assignment (feature 70 FR-003a)',

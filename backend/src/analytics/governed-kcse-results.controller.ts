@@ -15,6 +15,12 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
+import {
+  bodiedSchool,
+  queriedSchool,
+  schoolRecordsRefused,
+} from '../release-control/governed/school-record-route';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -48,6 +54,7 @@ export class KcseResultsController {
   ) {}
 
   @Get()
+  @AdmitsStaffByGrant(queriedSchool, schoolRecordsRefused)
   @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List exam result versions of a school' })
   async list(@Req() req: GovernedRequest, @Query() query: SchoolPageQueryDto) {
@@ -60,6 +67,7 @@ export class KcseResultsController {
   }
 
   @Post('drafts')
+  @AdmitsStaffByGrant(bodiedSchool, schoolRecordsRefused)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft an exam result version' })
@@ -77,6 +85,7 @@ export class KcseResultsController {
   }
 
   @Post('drafts/:draftId/publication')
+  @AdmitsStaffByGrant(bodiedSchool, schoolRecordsRefused)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted exam result version' })

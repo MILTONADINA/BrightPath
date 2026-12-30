@@ -7,7 +7,7 @@
     {
       "criterion": "Every HIGH and MEDIUM finding of the repaired verdict is closed",
       "result": "PASS",
-      "proof": "backend/src/communication/communication-notification-list.http.spec.ts:105-134: the only overrideGuard left is SupabaseGuard (the session); RolesGuard is real and reads stored rows filtered by its own WHERE (:91-102); refusal for a caller with no row at :166-173. CommSendPermissionGuard is no longer stubbed; its port is an inert {} (:119-120) and the guard is bound to POST broadcasts only (communication-broadcasts.controller.ts:100-102)."
+      "proof": "backend/src/communication/communication-notification-list.http.spec.ts:105-132: the only overrideGuard left is SupabaseGuard (the session); RolesGuard is real and reads stored rows filtered by its own WHERE (:89-94); refusal for a caller with no row at :156-163. CommSendPermissionGuard is no longer stubbed; its port is an inert {} (:114-115) and the guard is bound to POST broadcasts only (communication-broadcasts.controller.ts:99-102)."
     },
     {
       "criterion": "The repaired verdict's LOW finding (join steps)",
@@ -17,7 +17,7 @@
     {
       "criterion": "Admitting cases go over the real route with access_grants only",
       "result": "FAIL",
-      "proof": "communication-notification-list.http.spec.ts:83-89 and :142-143 seed TEACHER_ROW in user_roles; backend/src/auth/request-snapshot-prisma.spec-helper.ts answers access_grants with []. See finding 1."
+      "proof": "communication-notification-list.http.spec.ts:77-82 and :139 seed TEACHER_ROW in user_roles; backend/src/auth/request-snapshot-prisma.spec-helper.ts answers access_grants with []. See finding 1."
     },
     {
       "criterion": "Claim: verdict repaired as prescribed, test only, no product file changed",
@@ -27,7 +27,7 @@
     {
       "criterion": "Claim: a grant-only holder is not admitted, as on the base",
       "result": "PASS",
-      "proof": "backend/src/auth/request-authorization-snapshot.helper.ts builds roleRows from user_roles only; backend/src/auth/roles.guard.ts refuses an empty set ('No roles assigned to this user') and opens its grant door only for a route that declares a capability; communication-broadcasts.controller.ts:47-57 declares none. By reading."
+      "proof": "backend/src/auth/request-authorization-snapshot.helper.ts builds roleRows from user_roles only; backend/src/auth/roles.guard.ts refuses an empty set ('No roles assigned to this user') and opens its grant door only for a route that declares a capability; communication-broadcasts.controller.ts:50-58 declares none. By reading."
     },
     {
       "criterion": "Claim: red 'expected 403, got 200' with the stubs in place",
@@ -67,7 +67,7 @@
     {
       "criterion": "No tenant or school boundary can be crossed",
       "result": "PASS",
-      "proof": "communication-broadcasts.controller.ts:68-72 takes user and tenant from the session; notifications/notification-records.service.ts filters recipient_id, tenant_id and deleted_at and is identical to current dev. comm-notification-list.helper.ts names each field, so tenantId, userId, data and channels are dropped. The test at :232-242 pins both predicates. The route has no school dimension."
+      "proof": "communication-broadcasts.controller.ts:66-70 takes user and tenant from the session; notifications/notification-records.service.ts filters recipient_id, tenant_id and deleted_at and is identical to current dev. comm-notification-list.helper.ts names each field, so tenantId, userId, data and channels are dropped. The test at :231-242 pins both predicates. The route has no school dimension."
     },
     {
       "criterion": "No permission or sign-in check is weaker than on dev",
@@ -80,7 +80,7 @@
       "severity": "medium",
       "title": "The admitting case on GET /communication/notifications holds a user_roles row; a holder with access_grants only is refused 403",
       "file": "backend/src/communication/communication-notification-list.http.spec.ts",
-      "line": 84,
+      "line": 77,
       "clause": "Rules 'THE ADMITTING CASE' and 'THE BAR' points 2 and 4; the verification brief's admitting-case line",
       "what": "The route is admitted by role labels only and declares no capability, so RolesGuard never consults access_grants. By the rules, role labels are written only for a self-signed-up founder and self sign-up is off on dev (not re-verified here). This is the same on current dev and is not introduced or widened by the piece.",
       "needs": "An owner or CTO decision: either accept the role-label admission for this read-shape piece, or commission a separate authorization change that gives the route a grant source. A repair may not widen admission, so no builder action is available inside this piece."

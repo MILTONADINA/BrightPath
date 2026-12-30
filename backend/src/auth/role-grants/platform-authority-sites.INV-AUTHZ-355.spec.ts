@@ -428,7 +428,7 @@ const PROFILE_WRITERS: Array<[string, number, string]> = [
   [
     'prisma/fix.ts',
     1,
-    'developer script, run by hand: writes a tenant on create, none on update',
+    'developer script that nothing runs: its update sets status active and no tenant, so it would revive a suspended operator',
   ],
 ];
 

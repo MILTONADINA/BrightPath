@@ -252,7 +252,7 @@ export async function fetchGradeDraftCohort(
   return data;
 }
 
-/** One assessment of the signed-in teacher's own assignments (FR-022). */
+/** One assessment of the signed-in teacher's own assignments (FR-023). */
 export interface DraftAssessment {
   id: string;
   name: string;

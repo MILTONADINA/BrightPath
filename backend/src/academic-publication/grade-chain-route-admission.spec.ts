@@ -33,6 +33,8 @@ import { AcademicPublicationGradesController } from './academic-publication-grad
 import { AcademicPublicationPolicyController } from './academic-publication-policy.controller';
 import { AcademicPublicationPolicyService } from './academic-publication-policy.service';
 import { AcademicPublicationPublicationController } from './academic-publication-publication.controller';
+import { AcademicPublicationAwaitingController } from './academic-publication-awaiting.controller';
+import { GradeAwaitingPublicationService } from './grade-awaiting-publication.service';
 import { AcademicPublicationReadsController } from './academic-publication-reads.controller';
 import { AcademicPublicationReviewsController } from './academic-publication-reviews.controller';
 import {
@@ -70,6 +72,7 @@ async function boot(store: Store): Promise<INestApplication> {
       AcademicPublicationDraftAssessmentsController,
       AcademicPublicationReviewsController,
       AcademicPublicationReadsController,
+      AcademicPublicationAwaitingController,
       AcademicPublicationPublicationController,
       AssessmentsReadController,
       GradesVerificationController,
@@ -87,6 +90,7 @@ async function boot(store: Store): Promise<INestApplication> {
       GradeCorrectionService,
       GradePublishedReadService,
       GradeReviewQueueService,
+      GradeAwaitingPublicationService,
       {
         provide: AssessmentsService,
         useValue: new AssessmentsService(prisma, {} as never),
@@ -357,9 +361,9 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
       'awaiting publication list',
       ADMIN,
       'get',
-      `${GRADES}/awaiting-publication?assessment_id=${assessmentId}`,
-    )) as unknown as { items: { id: string }[] };
-    const approved = awaiting.items.map((item) => item.id);
+      `${GRADES}/awaiting-publication`,
+    )) as unknown as { items: { version: { id: string } }[] };
+    const approved = awaiting.items.map((item) => item.version.id);
     const audience = () => ({
       intent_id: randomUUID(),
       audience: 'AUTHORIZED_STAFF',
@@ -419,7 +423,7 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
       'assessment header: sibling 404 | impersonated 403 | holder 200',
       'approval read: sibling 404 | impersonated 403 | holder 200',
       'approve: sibling 404 | impersonated 403 | holder 201',
-      'awaiting publication list: sibling 404 | impersonated 403 | holder 200',
+      'awaiting publication list: sibling 200 rows=0 | impersonated 403 | holder 200',
       'publish: sibling 404 | impersonated 403 | holder 201',
       'published read: sibling 404 | impersonated 403 | holder 200',
       'correct: sibling 404 | impersonated 403 | holder 201',

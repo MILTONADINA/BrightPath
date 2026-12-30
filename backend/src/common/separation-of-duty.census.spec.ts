@@ -388,8 +388,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
-  // Reason: the two grade reads (this one and draft.assessments below) of the
-  // grade chain member (76c8b93981), one actor each. Ledger BM-172.
+  // Reason: the draft.assessments read below, of the grade chain
+  // member (76c8b93981), one actor. Ledger BM-172.
   // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   'publication.grade.awaiting.read',

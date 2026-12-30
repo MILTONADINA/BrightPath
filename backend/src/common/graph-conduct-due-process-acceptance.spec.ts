@@ -68,6 +68,14 @@ type Relation = {
   foreign: string;
 };
 const RELATIONS: Record<string, Record<string, Relation>> = {
+  conduct_purpose_grants: {
+    withdrawals: {
+      table: 'conduct_purpose_withdrawals',
+      kind: 'many',
+      local: 'id',
+      foreign: 'grant_id',
+    },
+  },
   conduct_protective_measures: {
     conduct_measure_reviews: {
       table: 'conduct_measure_reviews',

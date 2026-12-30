@@ -67,7 +67,7 @@ function VersionLinks({ v }: { v: GradeVersionView }) {
 
 export function GradeHistoryPanel({ assessmentId, learnerId, onAppeal, onLifecycleChange }: Props) {
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
-  // FR-020: each act is offered on its admitted operation, never a role label.
+  // FR-024: each act is offered on its admitted operation, never a role label.
   // Presentation only; the server decides every call.
   const mayPublish = useIsOperationAdmitted('BP-GRADE-PUBLISH-001');
   const mayCorrect = useIsOperationAdmitted('BP-GRADE-CORRECT-001');

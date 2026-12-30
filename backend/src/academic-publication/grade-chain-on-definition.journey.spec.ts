@@ -23,6 +23,8 @@ import { GradesVerificationController } from '../grades/grades-verification.cont
 import { AcademicPublicationDraftAssessmentsController } from './academic-publication-draft-assessments.controller';
 import { AcademicPublicationGradesController } from './academic-publication-grades.controller';
 import { AcademicPublicationPublicationController } from './academic-publication-publication.controller';
+import { AcademicPublicationAwaitingController } from './academic-publication-awaiting.controller';
+import { GradeAwaitingPublicationService } from './grade-awaiting-publication.service';
 import { AcademicPublicationReadsController } from './academic-publication-reads.controller';
 import { AcademicPublicationReviewsController } from './academic-publication-reviews.controller';
 import { ADMIN, TEACHER, world } from './grade-chain-on-definition.spec-helper';
@@ -250,14 +252,17 @@ describe('BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 BP-GRADE-SUBMIT-001 BP-GRA
     }
 
     // 5. Publish from the awaiting-publication list.
-    const awaiting = await reads(store).listAwaitingPublication(
+    const awaiting = await new AcademicPublicationAwaitingController(
+      store.prisma,
+      new GradeAwaitingPublicationService(store.prisma),
+    ).list(
       await admitted(
         store,
         ADMIN,
-        AcademicPublicationReadsController,
-        'listAwaitingPublication',
+        AcademicPublicationAwaitingController,
+        'list',
       ),
-      { assessment_id: approvable[0].id },
+      {},
     );
     expect(awaiting.items).toHaveLength(2);
     for (const item of awaiting.items) {
@@ -268,7 +273,7 @@ describe('BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 BP-GRADE-SUBMIT-001 BP-GRA
           AcademicPublicationPublicationController,
           'publish',
         ),
-        item.id,
+        item.version.id,
         { intent_id: randomUUID(), audience: 'AUTHORIZED_STAFF' } as never,
       );
     }

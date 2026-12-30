@@ -25,7 +25,7 @@ import {
 } from './dto/academic-publication-draft-assessments.dto';
 import { readGradeDraftAssessments } from './grade-draft-assessments.helper';
 
-/** The drafter's way into grade entry (feature 01, FR-022). */
+/** The drafter's way into grade entry (feature 01, FR-023). */
 @ApiTags('Academic Publication')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -39,7 +39,7 @@ export class AcademicPublicationDraftAssessmentsController {
   @SchoolCapability('BP-GRADE-DRAFT-001')
   @ApiOperation({
     summary:
-      "The assessments of the drafter's own current assignments (FR-022; no learner data)",
+      "The assessments of the drafter's own current assignments (FR-023; no learner data)",
   })
   @ApiOkResponse({ type: AcademicPublicationDraftAssessmentsPageDto })
   @ProjectResponseOnto(AcademicPublicationDraftAssessmentsPageDto)

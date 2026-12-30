@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
-/** Keyset page of the drafter's own assessments (FR-022). */
+/** Keyset page of the drafter's own assessments (FR-023). */
 export class AcademicPublicationDraftAssessmentsQueryDto {
   @ApiPropertyOptional({
     format: 'uuid',

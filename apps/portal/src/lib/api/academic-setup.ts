@@ -1,5 +1,5 @@
 /**
- * Feature 31 FR-001.a, FR-003.a and FR-005.b: what the academic set-up screens
+ * Feature 31 FR-001.a, FR-003.a and FR-005.d: what the academic set-up screens
  * pick from, the year they may create, and class teachers (FR-001.d).
  * Same-origin BFF through backendApi.
  */

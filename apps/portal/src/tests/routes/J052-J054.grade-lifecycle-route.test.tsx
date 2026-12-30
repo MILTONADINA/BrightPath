@@ -4,7 +4,7 @@
  * route element, guard, capability projection, page, workspace and dialogs are
  * the real ones; only the network and the signed-in session are stand-ins.
  *
- * FR-020-AC-004: the page offers Publish, Correct and Withdraw only while the
+ * FR-024-AC-004: the page offers Publish, Correct and Withdraw only while the
  * projection admits that operation. The server still decides: a grant revoked
  * after the projection was read is refused with 403, and the page says so.
  *
@@ -84,16 +84,6 @@ function publishedRows() {
   }];
 }
 
-/** The latest version, only while it is approved (FR-020). */
-function awaitingRows() {
-  const latest = versions[0];
-  if (latest?.state !== 'APPROVED') return [];
-  return [{
-    id: latest.id, assessment_id: ASSESSMENT, learner_id: LEARNER, version: latest.version,
-    state: 'APPROVED', value: latest.value, value_status: 'ENTERED', max_value: '100',
-  }];
-}
-
 function refused() {
   const config = { headers: new AxiosHeaders() };
   return new AxiosError('refused', 'ERR_BAD_REQUEST', config, {}, {
@@ -146,10 +136,6 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
         data: [{ id: LEARNER, first_name: 'Esi', last_name: 'Asante', admission_number: 'A-1' }],
         meta: { total: 1, page: 1, limit: 20, hasMore: false },
       });
-    }
-    if (url === `${BASE}/awaiting-publication`) {
-      if (!held.includes(PUBLISH)) return Promise.reject(refused());
-      return Promise.resolve({ data: { items: awaitingRows(), pagination: 'LIVE_KEYSET', next_cursor: null } });
     }
     if (url === `${BASE}/published`) {
       if (!held.includes(PUBLISH)) return Promise.reject(refused());
@@ -293,7 +279,7 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
     expect(await screen.findByTestId(`published-row-${LEARNER}`)).toHaveTextContent('70 / 100');
   }, SLOW);
 
-  it('J052 BP-GRADE-PUBLISH-001 FR-020: a user without the publish operation is offered no Publish button', async () => {
+  it('J052 BP-GRADE-PUBLISH-001 FR-024: a user without the publish operation is offered no Publish button', async () => {
     signIn('admin-without-publish', ['admin'], [WITHDRAW]);
     await openWorkspace();
     const panel = await openHistoryByLearner();
@@ -311,35 +297,6 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
     expect(versions.map((v) => v.state)).toEqual(['APPROVED']);
     expect(screen.queryByTestId('history-version-3')).toBeNull();
     expect(post).toHaveBeenCalledTimes(1);
-  }, SLOW);
-
-  it('J052 BP-GRADE-PUBLISH-001 FR-020: a publisher publishes a first version from the list without typing a learner id', async () => {
-    signIn('publisher-only', [], [PUBLISH]);
-    await openFromSidebar();
-    fireEvent.click(screen.getByRole('button', { name: 'Manage publication for Midterm' }));
-    fireEvent.click(await screen.findByRole('tab', { name: 'Awaiting publication' }));
-
-    const row = await screen.findByTestId(`awaiting-row-${LEARNER}`);
-    expect(row).toHaveTextContent('70 / 100');
-    fireEvent.click(within(row).getByRole('button', { name: 'Publish' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish to authorized staff' }));
-
-    expect(await screen.findByText('No approved grade on this assessment is waiting for publication.')).toBeInTheDocument();
-    expectOneWrite(`${BASE}/${VERSION_2}/publication`, { audience: 'AUTHORIZED_STAFF' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    fireEvent.click(screen.getByRole('tab', { name: 'Published' }));
-    expect(await screen.findByTestId(`published-row-${LEARNER}`)).toHaveTextContent('70 / 100');
-    expect(get.mock.calls.map(([url]) => url)).not.toContain(`${BASE}/history/${LEARNER}`);
-  }, SLOW);
-
-  it('J052 BP-GRADE-PUBLISH-001 FR-020: without the publish operation there is no awaiting-publication list', async () => {
-    signIn('admin-without-publish', ['admin'], [WITHDRAW]);
-    await openWorkspace();
-    await projectionAnswered();
-
-    expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Awaiting publication' })).toBeNull();
-    expect(get.mock.calls.map(([url]) => url)).not.toContain(`${BASE}/awaiting-publication`);
   }, SLOW);
 });
 
@@ -385,7 +342,7 @@ describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager'
     expect(screen.getByTestId('history-version-2')).toHaveTextContent('70 / 100');
   }, SLOW);
 
-  it('J053 BP-GRADE-CORRECT-001 FR-020: a user without the correct operation is offered no Correct button', async () => {
+  it('J053 BP-GRADE-CORRECT-001 FR-024: a user without the correct operation is offered no Correct button', async () => {
     signIn('without-correct', [], [PUBLISH, WITHDRAW]);
     await openWorkspace();
     const panel = await openHistoryFromPublished();
@@ -437,7 +394,7 @@ describe('J054 BP-GRADE-WITHDRAW-001 feature 01: withdraw through /grades/manage
     expect(await screen.findByText('No grade on this assessment is currently published.')).toBeInTheDocument();
   }, SLOW);
 
-  it('J054 BP-GRADE-WITHDRAW-001 FR-020: a user without the withdraw operation is offered no Withdraw button', async () => {
+  it('J054 BP-GRADE-WITHDRAW-001 FR-024: a user without the withdraw operation is offered no Withdraw button', async () => {
     signIn('without-withdraw', [], [PUBLISH, CORRECT]);
     await openWorkspace();
     const panel = await openHistoryFromPublished();

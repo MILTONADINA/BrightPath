@@ -32,6 +32,7 @@ import { useGrades } from "@/hooks/useGrades";
 import type { Assessment } from "@/lib/api/grades";
 import {
   CURRENT_APPEAL_STAGE_SIGNAL,
+  AwaitingPublicationPanel,
   GradeLifecycleWorkspace,
   isAppealStageEnabled,
 } from "@/components/grades/lifecycle-publication";
@@ -41,7 +42,7 @@ import { useIsOperationAdmitted } from "@/components/navigation/capability-proje
 
 import Box from "@mui/material/Box";
 
-type ManagerTab = "assessments" | "submitted" | "published" | "scale" | "gpa";
+type ManagerTab = "assessments" | "submitted" | "awaiting" | "published" | "scale" | "gpa";
 
 export default function GradesManager() {
   const [chosenTab, setTab] = useState<ManagerTab>("assessments");
@@ -51,7 +52,8 @@ export default function GradesManager() {
   const listAdmitted = useIsOperationAdmitted("BP-GRADE-PUBLISH-001");
   // FR-021: the approver's section.
   const reviewAdmitted = useIsOperationAdmitted("BP-GRADE-APPROVE-001");
-  const offered = (chosenTab !== "published" || listAdmitted) && (chosenTab !== "submitted" || reviewAdmitted);
+  const publisherTab = chosenTab === "awaiting" || chosenTab === "published";
+  const offered = (!publisherTab || listAdmitted) && (chosenTab !== "submitted" || reviewAdmitted);
   const tab = offered ? chosenTab : "assessments";
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -59,6 +61,7 @@ export default function GradesManager() {
       <Tabs value={tab} onChange={(_, value: ManagerTab) => { void leave(async () => setTab(value)); }} aria-label="Grades manager sections">
         <Tab value="assessments" label="Assessments" id="grades-tab-assessments" aria-controls="grades-panel-assessments" />
         {reviewAdmitted && <Tab value="submitted" label="Submitted grades" id="grades-tab-submitted" aria-controls="grades-panel-submitted" />}
+        {listAdmitted && <Tab value="awaiting" label="Awaiting publication" id="grades-tab-awaiting" aria-controls="grades-panel-awaiting" />}
         {listAdmitted && <Tab value="published" label="Published grades" id="grades-tab-published" aria-controls="grades-panel-published" />}
         <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
         <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
@@ -66,6 +69,7 @@ export default function GradesManager() {
       <Box role="tabpanel" id={`grades-panel-${tab}`} aria-labelledby={`grades-tab-${tab}`}>
         {tab === "assessments" && <AssessmentsOverview />}
         {tab === "submitted" && <SubmittedGradesPanel />}
+        {tab === "awaiting" && <AwaitingPublicationPanel />}
         {tab === "published" && <GradesTable searchQuery="" />}
         {tab === "scale" && <GradingScaleEditor />}
         {tab === "gpa" && (

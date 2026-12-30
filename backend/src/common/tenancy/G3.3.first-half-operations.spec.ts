@@ -124,6 +124,7 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
+import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -180,6 +181,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
+  SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -221,6 +223,12 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 38 FR-015: no role; the stored named grant alone admits.
+  SCHOOL_GRANT_DOOR: [
+    'transport.handover_authority.issue',
+    'transport.handover_authority.revoke',
+    'transport.handover_authority.list',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -308,6 +316,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
     'identity.invitation.issue',
@@ -405,12 +414,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ACADEMIC_READ: [
     'publication.grade.published.read',
     'publication.grade.history.read',
-    // Reason: the two reads of the grade chain member (76c8b93981), this one
-    // and the drafter read below. Ledger BM-172.
-    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
-    // supervisor ruling 2026-12-23, owner confirms before main
-    'publication.grade.awaiting.read',
   ],
+  // Reason: the draft assessment read of the grade chain member (76c8b93981).
+  // Ledger BM-172. Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
   PROGRESSION_POLICY: [

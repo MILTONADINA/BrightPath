@@ -1,5 +1,5 @@
 /**
- * Feature 31 FR-001.a, FR-003.a and FR-005.b: a grant-only school
+ * Feature 31 FR-001.a, FR-003.a and FR-005.d: a grant-only school
  * administrator sets up a year, a calendar version, a cohort and a teaching
  * assignment from the three routed screens, typing no id. The real route guard,
  * capability hook and projection store; only the signed-in user and the

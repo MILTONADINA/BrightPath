@@ -14,7 +14,7 @@
  * cap is refused, never silently shortened: a submission needs the complete
  * cohort.
  *
- * FR-022: an assessment is chosen from the teacher's own list, never by a typed
+ * FR-023: an assessment is chosen from the teacher's own list, never by a typed
  * identifier. The list also supplies the display name: the single assessment
  * read is admitted by role label only, so this page does not call it.
  */
@@ -42,9 +42,9 @@ import {
 export default function GradeEntry() {
   const [assessmentId, setAssessmentId] = useState('');
   const guardedLeave = useGuardedLeave();
-  // FR-022: the teacher's own list, whose names also label the entry. An
+  // FR-023: the teacher's own list, whose names also label the entry. An
   // operation missing from a ready projection may be the release or the grant,
-  // so the list read's own refusal says which (FR-022-AC-003).
+  // so the list read's own refusal says which (FR-023-AC-003).
   const projection = useCapabilityProjection();
   const listable = projection.status === 'ready';
   const notOffered =

@@ -1,14 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { AcademicPublicationReviewVersionDto } from './academic-publication-review-queue.dto';
 
-/** Keyset page of one assessment's approved, unpublished versions (FR-020). */
+/** Keyset page of the school's approved, unpublished grade versions (FR-022). */
 export class AcademicPublicationAwaitingQueryDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  assessment_id!: string;
-
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last learner id seen' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Last version id seen' })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -22,21 +19,20 @@ export class AcademicPublicationAwaitingQueryDto {
   limit?: number;
 }
 
-/** What a publisher may read of one version waiting for publication. */
-export class AcademicPublicationAwaitingRowDto {
-  @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ format: 'uuid' }) assessment_id!: string;
-  @ApiProperty({ format: 'uuid' }) learner_id!: string;
-  @ApiProperty() version!: number;
-  @ApiProperty({ enum: ['APPROVED'] }) state!: string;
-  @ApiProperty({ type: String, nullable: true }) value!: string | null;
-  @ApiProperty({ enum: ['NOT_ENTERED', 'ENTERED'] }) value_status!: string;
-  @ApiProperty() max_value!: string;
+export class AcademicPublicationAwaitingItemDto {
+  @ApiProperty({ type: String, nullable: true })
+  assessment_name!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  subject_name!: string | null;
+
+  @ApiProperty({ type: AcademicPublicationReviewVersionDto })
+  version!: AcademicPublicationReviewVersionDto;
 }
 
 export class AcademicPublicationAwaitingPageDto {
-  @ApiProperty({ type: [AcademicPublicationAwaitingRowDto] })
-  items!: AcademicPublicationAwaitingRowDto[];
+  @ApiProperty({ type: [AcademicPublicationAwaitingItemDto] })
+  items!: AcademicPublicationAwaitingItemDto[];
 
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   pagination!: 'LIVE_KEYSET';

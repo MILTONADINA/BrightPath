@@ -31,7 +31,7 @@ function targets(assignments: readonly EffectiveTeachingAssignment[]) {
 }
 
 /**
- * FR-022 (BP-GRADE-DRAFT-001): the assessments of the drafter's own current
+ * FR-023 (BP-GRADE-DRAFT-001): the assessments of the drafter's own current
  * assignments in the actor's school, the same relationship that draft and
  * submit enforce. Both kinds the draft routes accept are listed. Each table is
  * read by the same id keyset for limit + 1 rows, then the two pages are merged

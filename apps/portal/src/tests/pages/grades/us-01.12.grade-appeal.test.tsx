@@ -13,7 +13,7 @@ import type { ReactElement } from 'react';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
-// FR-020: this user is admitted for publish, correct and withdraw.
+// FR-024: this user is admitted for publish, correct and withdraw.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
 
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-publication';

@@ -1,5 +1,5 @@
 /**
- * FR-022 — the assessments of the signed-in teacher's own assignments, the way
+ * FR-023 — the assessments of the signed-in teacher's own assignments, the way
  * into grade entry without a carried identifier. The server decides the list.
  */
 import type { ReactNode } from 'react';

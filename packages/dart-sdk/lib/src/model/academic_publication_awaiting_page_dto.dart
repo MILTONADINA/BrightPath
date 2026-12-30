@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/academic_publication_awaiting_item_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/academic_publication_awaiting_row_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,7 +22,7 @@ abstract class AcademicPublicationAwaitingPageDto
         Built<AcademicPublicationAwaitingPageDto,
             AcademicPublicationAwaitingPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
-  BuiltList<AcademicPublicationAwaitingRowDto> get items;
+  BuiltList<AcademicPublicationAwaitingItemDto> get items;
 
   @BuiltValueField(wireName: r'pagination')
   AcademicPublicationAwaitingPageDtoPaginationEnum get pagination;
@@ -65,7 +65,7 @@ class _$AcademicPublicationAwaitingPageDtoSerializer
     yield serializers.serialize(
       object.items,
       specifiedType: const FullType(
-          BuiltList, [FullType(AcademicPublicationAwaitingRowDto)]),
+          BuiltList, [FullType(AcademicPublicationAwaitingItemDto)]),
     );
     yield r'pagination';
     yield serializers.serialize(
@@ -109,8 +109,8 @@ class _$AcademicPublicationAwaitingPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-                BuiltList, [FullType(AcademicPublicationAwaitingRowDto)]),
-          ) as BuiltList<AcademicPublicationAwaitingRowDto>;
+                BuiltList, [FullType(AcademicPublicationAwaitingItemDto)]),
+          ) as BuiltList<AcademicPublicationAwaitingItemDto>;
           result.items.replace(valueDes);
           break;
         case r'pagination':

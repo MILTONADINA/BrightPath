@@ -7,8 +7,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   CONTROL_PLANE_AUTHORITY,
   NAMED_APPROVER,
-  NoControlPlaneAuthority,
 } from './locale-policy-authority.ports';
+import { PlatformOperatorVariantAuthority } from './locale-policy-control-authority.service';
 import { liftHold } from './locale-policy-legal-hold.helper';
 import { mapLifecycleRace } from './locale-policy-lifecycle.helper';
 import { LocalePolicyLifecycleModule } from './locale-policy-lifecycle.module';
@@ -26,16 +26,23 @@ import {
 // [AC1], one writer per record table: INV-STRUCT-013 (Semgrep) and
 // locale-policy-lifecycle.repo-contract.test.ts (real writes).
 describe('feature 24 record lifecycles: wiring and lost races', () => {
-  it('[AC2] the control-plane port keeps its refusing default and a legal hold asks the school-named approver grant', async () => {
+  it('[AC2] the control-plane port asks the operator grant for variants only and a legal hold asks the school-named approver grant', async () => {
     const module = await Test.createTestingModule({
       imports: [LocalePolicyLifecycleModule],
     })
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
-    expect(module.get(CONTROL_PLANE_AUTHORITY)).toBeInstanceOf(
-      NoControlPlaneAuthority,
+    const control = module.get<PlatformOperatorVariantAuthority>(
+      CONTROL_PLANE_AUTHORITY,
     );
+    expect(control).toBeInstanceOf(PlatformOperatorVariantAuthority);
+    await expect(
+      control.mayDraft('jurisdiction_profiles', randomUUID()),
+    ).resolves.toBe(false);
+    await expect(
+      control.mayApprove('jurisdiction_profiles', randomUUID()),
+    ).resolves.toBe(false);
     await expect(module.resolve(NAMED_APPROVER)).resolves.toBeInstanceOf(
       NamedApproverService,
     );

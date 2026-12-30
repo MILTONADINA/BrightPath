@@ -298,7 +298,7 @@ function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
 // semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
 // grant of publish for the first read, of approve, correct OR withdraw for the
 // second, and of draft for the third (and for the drafter's own assessment
-// list, FR-022; it admits no other duty's read). Listing is not enabling: each
+// list, FR-023; it admits no other duty's read). Listing is not enabling: each
 // binding is served only when the active manifest admits its exact operation id,
 // and a route not listed here stays UNMAPPED and answers 404
 // RELEASE.OPERATION.DISABLED in a release-restricted runtime.
@@ -875,7 +875,76 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+/** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
+function handoverAuthorityEntry(
+  id: string,
+  binding: string,
+  writes: boolean,
+  purpose: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    acceptance_ids: ['BP-TRANSPORT-HANDOVER-AUTHORITY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request; revoke and issue anew, never rewrite history'
+      : 'repeat the read',
+    purpose,
+    resource_scope: 'one learner of a school the named grant covers',
+    duty_separation: 'holders of the named grant with a second factor only',
+    projection: writes
+      ? 'the one authority written'
+      : 'at most 100 authorities of one learner',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
+  handoverAuthorityEntry(
+    'transport.handover_authority.issue',
+    'POST /api/v1/transport/handover-authorities',
+    true,
+    'issue one dated handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.revoke',
+    'POST /api/v1/transport/handover-authorities/:id/revocation',
+    // Revocation is idempotent on the record itself.
+    true,
+    'end one handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.list',
+    'GET /api/v1/transport/handover-authorities',
+    false,
+    "list one learner's handover authorities",
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',
@@ -3308,21 +3377,21 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'published version rows and their state only; no rank, ability or risk field',
   }),
-  // FR-020 (provisional): part of the grade publication journey of list A row
-  // 33. Whether the first-release manifest names it is the owner's (BM-028).
+  // FR-022, DISABLED: BP-GRADE-PUBLICATION-LIST-001 is PENDING REGISTRATION
+  // (ledger BM-242) and on no release list; the publish row is on list A.
   academicPublicationRead({
     id: 'publication.grade.awaiting.read',
     binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
-    requirement: 'BP-GRADE-PUBLISH-001',
-    acceptanceIds: ['BP-GRADE-PUBLISH-AC-001'],
+    requirement: 'BP-GRADE-PUBLICATION-LIST-001',
+    acceptanceIds: ['BP-GRADE-PUBLICATION-LIST-AC-001'],
     purpose:
-      'read the approved, unpublished versions of one assessment that the publisher can publish',
+      'list the approved, unpublished grade versions the publisher may publish',
     resourceScope:
-      'the latest version of each learner, only while approved, inside the caller tenant and leaf school',
+      'newest approved version of each grade chain inside the caller tenant and leaf school',
     dutySeparation:
-      'read-only; approval puts a version in this list and only the publish duty takes it out',
+      'read-only; publishing stays its own operation and refuses the preparer',
     projection:
-      'version and learner identifiers, number, state, value and maximum; no reason, actor, review or history field',
+      'approved version rows with assessment and subject name; no learner name, rank, ability or risk field',
   }),
   academicPublicationRead({
     id: 'publication.grade.history.read',
@@ -3368,7 +3437,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
   }),
-  // FR-022 (provisional): the teacher's way into list A row 30. Whether the
+  // FR-023 (provisional): the teacher's way into list A row 30. Whether the
   // first-release manifest names it is the owner's (BM-028).
   academicPublicationRead({
     id: 'publication.grade.draft.assessments.read',

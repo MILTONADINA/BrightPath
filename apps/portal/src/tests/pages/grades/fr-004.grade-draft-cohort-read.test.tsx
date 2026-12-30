@@ -20,7 +20,7 @@ import GradeEntry from '@/pages/grades/GradeEntry';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
-// The teacher's own list (FR-022) is proven by its route test; here it only
+// The teacher's own list (FR-023) is proven by its route test; here it only
 // chooses the assessment the entry under test then opens.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: () => true,

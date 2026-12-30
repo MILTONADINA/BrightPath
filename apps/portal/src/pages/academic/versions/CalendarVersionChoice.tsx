@@ -1,6 +1,6 @@
 /**
  * The calendar version a cohort runs in, chosen as academic year then published
- * version (FR-005.b). No id is typed. The lists need the school calendar
+ * version (FR-005.d). No id is typed. The lists need the school calendar
  * capability.
  */
 import { useState } from 'react';

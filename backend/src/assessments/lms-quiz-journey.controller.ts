@@ -28,6 +28,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   LMS_QUIZ_STAFF_ROLES,
+  quizListRefused,
   requireLmsIdempotencyKey,
   type LmsQuizJourneyRequest,
 } from './lms-quiz-journey.helper';
@@ -59,6 +60,7 @@ export class LmsQuizJourneyController {
     private readonly staff: LmsQuizJourneyStaffService,
   ) {}
 
+  @AdmitsStaffByGrant(namedSchool, quizListRefused)
   @Get('quizzes')
   @ApiOperation(doc.LIST_QUIZZES_OPERATION)
   @ApiOkResponse(doc.LIST_QUIZZES_OK)

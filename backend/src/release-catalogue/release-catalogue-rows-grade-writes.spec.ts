@@ -82,13 +82,12 @@ const ENTRIES = [
   },
 ] as const;
 
-/** Further supporting reads a row holds beside its read-back (FR-020, FR-022). */
-// Reason: the two reads of the grade chain member (76c8b93981). Ledger BM-172.
+/** Further supporting reads a row holds beside its read-back (FR-023). */
+// Reason: the draft list read of the grade chain member (76c8b93981). Ledger BM-172.
 // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
 // supervisor ruling 2026-12-23, owner confirms before main
 const OTHER_READS: Readonly<Record<string, readonly string[]>> = {
   'BP-GRADE-DRAFT-001': ['publication.grade.draft.assessments.read'],
-  'BP-GRADE-PUBLISH-001': ['publication.grade.awaiting.read'],
 };
 
 /** Neighbouring routes on the same controllers that no list A row admits here. */

@@ -18,12 +18,10 @@ import type {
 import { AppealsPanel } from './AppealsPanel';
 import { GradeHistoryPanel } from './GradeHistoryPanel';
 import { PublishedGradesTable } from './PublishedGradesTable';
-import { awaitingPublicationKey, publishedGradesKey } from './PublishedGradesTable.helpers';
-import { AwaitingPublicationTable } from './AwaitingPublicationTable';
+import { publishedGradesKey } from './PublishedGradesTable.helpers';
 import { LearnerPicker } from './LearnerPicker';
-import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 
-type TabKey = 'published' | 'awaiting' | 'history' | 'appeals';
+type TabKey = 'published' | 'history' | 'appeals';
 
 interface Props {
   assessmentId: string;
@@ -38,12 +36,9 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [appealTarget, setAppealTarget] = useState<GradeVersionView | null>(null);
   const leave = useGuardedLeave();
-  // FR-020: the publisher's list is offered on the publish operation alone.
-  const mayPublish = useIsOperationAdmitted('BP-GRADE-PUBLISH-001');
 
   const invalidatePublished = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: publishedGradesKey(assessmentId) });
-    void queryClient.invalidateQueries({ queryKey: awaitingPublicationKey(assessmentId) });
     void queryClient.invalidateQueries({
       queryKey: ['academic-publication', 'history', assessmentId],
     });
@@ -55,10 +50,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
   };
 
   // The Appeals tab is ABSENT (not disabled) without a signed appeal stage.
-  const activeTab: TabKey =
-    (tab === 'appeals' && !appealStageEnabled) || (tab === 'awaiting' && !mayPublish)
-      ? 'published'
-      : tab;
+  const activeTab: TabKey = tab === 'appeals' && !appealStageEnabled ? 'published' : tab;
 
   return (
     <Box data-testid="grade-lifecycle-workspace">
@@ -69,7 +61,6 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
         sx={{ mb: 2 }}
       >
         <Tab value="published" label="Published" />
-        {mayPublish && <Tab value="awaiting" label="Awaiting publication" />}
         <Tab value="history" label="History" />
         {appealStageEnabled && <Tab value="appeals" label="Appeals" />}
       </Tabs>
@@ -79,14 +70,6 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
           assessmentId={assessmentId}
           learnerLabel={learnerLabel}
           onOpenHistory={openHistory}
-        />
-      )}
-
-      {activeTab === 'awaiting' && (
-        <AwaitingPublicationTable
-          assessmentId={assessmentId}
-          learnerLabel={learnerLabel}
-          onPublished={invalidatePublished}
         />
       )}
 
@@ -111,7 +94,8 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
           ) : (
             <Alert severity="info">
               Choose a learner from the Published tab or find one above to see the version
-              history, including approved versions waiting for publication.
+              history. Approved grades that are not published yet are listed under Awaiting
+              publication.
             </Alert>
           )}
         </Box>

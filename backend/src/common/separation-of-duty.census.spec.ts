@@ -427,6 +427,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'security.lockouts.read',
   // Grant-only teacher by-id assessment read: read-only; no second actor.
   'assessments.assessment.read',
+  // Supporting read of a screen: read-only; no second actor.
+  'assessments.assessment.list',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

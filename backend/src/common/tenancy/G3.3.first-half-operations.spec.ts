@@ -153,7 +153,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
+import {
+  proveAssessmentListRead,
+  proveTeacherGrantRead,
+} from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -214,6 +217,7 @@ const PROVERS = {
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
+  ASSESSMENT_LIST_READ: proveAssessmentListRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
@@ -338,6 +342,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
+  ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',

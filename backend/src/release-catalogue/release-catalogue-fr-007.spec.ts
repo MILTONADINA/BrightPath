@@ -331,6 +331,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/attendance/configured-sessions/:id/commit',
   // FR-039 catalogues the class list the marking screen reads first.
   'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
+  'assessments.assessment.list': 'GET /api/v1/assessments',
   'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
   'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
   'attendance.session.roster':

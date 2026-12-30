@@ -9,7 +9,7 @@
       "red": "ServiceUnavailableException: Not available until the institution supplies current approved evidence. (at publishedRegions, evidence-published.ts)",
       "green": "Tests: 8 passed, 8 total",
       "code": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts geographyWorld",
-      "cause": "aa5a5b237a (2026-12-23, wave c1) moved published geography cells from the publication's projection JSON to the typed columns region_codes and region_counts (evidence-stored-shape.ts) and did not update this spec's fixture, which still put the cells in projection. The reader found no region columns, so publishedRegions refused. It reached dev with wave c1: PR #1056 (train merge 566b752c78), in train PR #1071 (484bfc1aa3). Found from git history; the tree before aa5a5b237a was not run."
+      "cause": "2e572ac862 (2026-12-23, wave c1) removed the publication's projection JSON column and moved published geography cells to the typed columns region_codes and region_counts (evidence-stored-shape.ts) and did not update this spec's fixture, which still put the cells in projection. The reader found no region columns, so publishedRegions refused. It reached dev with wave c1: PR #1056 (train merge 566b752c78), in train PR #1071 (484bfc1aa3). Found from git history; the tree before 2e572ac862 was not run."
     },
     {
       "criterion": "BP-BLUEPRINT-0733-AC-001",
@@ -18,7 +18,7 @@
       "red": "ServiceUnavailableException: Not available until the institution supplies current approved evidence. (at publishedRegions, evidence-published.ts)",
       "green": "Tests: 8 passed, 8 total",
       "code": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts geographyWorld",
-      "cause": "aa5a5b237a (2026-12-23, wave c1) moved published geography cells from the publication's projection JSON to the typed columns region_codes and region_counts (evidence-stored-shape.ts) and did not update this spec's fixture, which still put the cells in projection. The reader found no region columns, so publishedRegions refused. It reached dev with wave c1: PR #1056 (train merge 566b752c78), in train PR #1071 (484bfc1aa3). Found from git history; the tree before aa5a5b237a was not run."
+      "cause": "2e572ac862 (2026-12-23, wave c1) removed the publication's projection JSON column and moved published geography cells to the typed columns region_codes and region_counts (evidence-stored-shape.ts) and did not update this spec's fixture, which still put the cells in projection. The reader found no region columns, so publishedRegions refused. It reached dev with wave c1: PR #1056 (train merge 566b752c78), in train PR #1071 (484bfc1aa3). Found from git history; the tree before 2e572ac862 was not run."
     }
   ],
   "ruled_out": {

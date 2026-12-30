@@ -30,6 +30,9 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
+import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
+import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -72,6 +75,9 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  // Roles only resolve the school; the service asks the school-named approver
+  // for that school in the writing transaction (feature-30 FR-022, FR-026).
+  | 'AssignmentNamedApprover'
   // The school administrator's live role grant at the path school (D17-HIRE-001).
   // The two hire routes (feature 17 D17-HIRE, PENDING REGISTRATION BM-070).
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
@@ -90,6 +96,11 @@ type Decider =
   // The three guardian diet-limit routes (feature-06 FR-014):
   | 'GuardianLinkHandler'; // findCurrentDietLimitGuardian in all three methods
 
+const ASSIGNMENT_CONTROLLERS: readonly unknown[] = [
+  BoardingWelfareAssignmentsController,
+  BoardingPlacementAssignmentsController,
+  HrStaffAssignmentsController,
+];
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
   SubjectAssignmentController,
@@ -156,6 +167,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'SectionLinkServiceAuthority';
+  if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
+    return 'AssignmentNamedApprover';
   if (
     r.controller === SchoolCapabilityGrantsController &&
     guards.includes(ApproverPathSchoolGuard)

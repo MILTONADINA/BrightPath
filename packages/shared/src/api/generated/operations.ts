@@ -3250,6 +3250,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/boarding/occupancy-observations',
     tags: ['Boarding'],
   },
+  BoardingPlacementAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  BoardingPlacementAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments',
+    tags: ['Boarding'],
+  },
   BoardingPlacementListController_listPlacements: {
     method: 'GET',
     path: '/api/v1/boarding/placements',
@@ -3353,6 +3363,16 @@ export const API_OPERATIONS = {
   BoardingWardenController_transitionAllocation: {
     method: 'PATCH',
     path: '/api/v1/boarding/warden/allocations/{id}',
+    tags: ['Boarding'],
+  },
+  BoardingWelfareAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  BoardingWelfareAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments',
     tags: ['Boarding'],
   },
   BoardingWelfareEventController_listWelfareEvents: {
@@ -7214,6 +7234,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/hod/grades/verify',
     tags: ['HOD'],
+  },
+  HrStaffAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  HrStaffAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments',
+    tags: ['Boarding'],
   },
   IctIntegrationChangesController_apply: {
     method: 'POST',

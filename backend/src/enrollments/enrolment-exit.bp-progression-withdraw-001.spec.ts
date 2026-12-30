@@ -192,6 +192,31 @@ describe('BP-PROGRESSION-WITHDRAW-001 enrolment withdrawal', () => {
     );
   });
 
+  it('AS-PR-AC11: the withdrawal vacates the bed without a boarding grant and records its actor', async () => {
+    const h = harness();
+    const boardingGrant = jest.fn().mockResolvedValue(null);
+    Object.assign(h.tx, {
+      boarding_placement_assignments: { findFirst: boardingGrant },
+    });
+
+    await h.service.withdraw(actor, ENROLMENT, dto);
+
+    expect(h.tx.bed_allocations.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'vacated' }),
+      }),
+    );
+    expect(boardingGrant).not.toHaveBeenCalled();
+    expect(h.exits).toEqual([expect.objectContaining({ actor_id: ACTOR })]);
+    expect(h.events).toContainEqual(
+      expect.objectContaining({
+        membership_kind: 'bed',
+        membership_id: 'bed-1',
+        exit_id: 'exit-1',
+      }),
+    );
+  });
+
   it('keeps bed and transport when another active enrolment remains', async () => {
     const h = harness({ otherActive: 1 });
     const view = await h.service.withdraw(actor, ENROLMENT, dto);

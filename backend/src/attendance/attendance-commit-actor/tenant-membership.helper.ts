@@ -8,13 +8,13 @@ import { latestStaffExitAt } from './staff-exit-instant.helper';
 const GRANT_PAGE = 100;
 
 /**
- * Is the person still in this tenant? The database's
- * profile_has_active_tenant_membership rule (a role row, or an ACTIVE grant in
- * effect now with no revocation fact; a grant-only member has no role row),
- * narrowed for a staff exit: the exit removes role rows but leaves grants, so a
- * grant already made when it took effect is not proof. A grant read that cannot
- * reach a live row answers no: no name is shown without proof. Every store is
- * read under the tenant predicate (service_role bypasses RLS).
+ * Is the person still in this tenant? A role row, or an ACTIVE role grant in
+ * effect now with no revocation fact (a grant-only member has no role row). A
+ * named grant, which holds one capability or approver duty and no role, is not
+ * membership. Narrowed for a staff exit: the exit removes role rows but leaves
+ * grants, so a grant already made when it took effect is not proof. A grant
+ * read that cannot reach a live row answers no: no name is shown without proof.
+ * Every store is read under the tenant predicate (service_role bypasses RLS).
  */
 export async function holdsTenantMembership(
   prisma: PrismaService,
@@ -36,6 +36,7 @@ export async function holdsTenantMembership(
           tenant_id: tenantId,
           principal_id: personId,
           status: 'ACTIVE',
+          role: { not: null },
           effective_from: { lte: now },
           OR: [{ effective_to: null }, { effective_to: { gt: now } }],
           ...(exitedAt ? { created_at: { gt: exitedAt } } : {}),

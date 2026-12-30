@@ -1,8 +1,18 @@
 {
-  "verdict": "PARTIAL",
-  "head": "798d0f516f49f1644ff3b83f1c1799a54559b5d5",
-  "in": ["alumni 954e199122"],
+  "verdict": "DONE",
+  "head": "af187974d52195300520775770d11865ec10090b",
+  "base": "origin/dev 78531b332b",
+  "in": ["alumni 954e199122 (merge 798d0f516f)", "enrolment screen J002 2b6ec3f942 (merge af187974d5)"],
   "out": [],
-  "pending": ["enrolment screen J002 2b6ec3f942"],
-  "hand_lines": []
+  "hand_lines": [],
+  "migrations_added": 0,
+  "checks": {
+    "backend_tsc": "no diagnostics, on each head",
+    "portal_typecheck": "0 errors (baseline 0) PASS, on the final head; not run on the alumni-only head, which changes no portal file",
+    "generators": "operation catalogue, shared projection, portal capability ids, census pins (--check): no file changed. Dart generators not run: openapi.json is byte-identical",
+    "not_run": "tests, gate sections and the unbounded-queries and god-files scripts (the brief says nothing else runs)"
+  },
+  "known_red": "FR-010.everyBoundScreenEntry, as the brief and the piece report state (not rerun here): /students/enrol needs an entry in apps/portal/src/release/enabled-screens.ts and docs/security/inventories/portal-release-calls.scope.json (join_steps in b1229-enrolment-screen-report.json). No test entry added.",
+  "base_issue": "node scripts/check-openapi-freshness.mjs does not build (TS2304 'jest': backend/src/auth/role-grants/guardian-routes.census.ts imports a spec-helper). Those files and the script are identical to origin/dev. openapi.json freshness was confirmed with a scratch copy of the script that also excludes src/**/*.census.ts.",
+  "note": "The head field is the last merge; this report commit sits on top of it."
 }

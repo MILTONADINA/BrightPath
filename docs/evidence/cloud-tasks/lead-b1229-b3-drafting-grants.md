@@ -8,15 +8,13 @@
 
 BUILD ONLY what each row below says is missing (a snapshot: some of it may be on dev or a branch by now; check, and record instead of rebuilding):
 
-- **J095** (row branch `origin/dev`, carrier none): Writer, routes and reads on dev; ACTIVITY_CAPABILITY_GRANTS is deny-all on every branch checked, so nobody can draft. Screen on build-record-screens-20261229.
-- **J098** (row branch `origin/dev`, carrier none): As J095: achievement drafting grant unbound (deny-all).
-- **J099** (row branch `origin/dev`, carrier none): As J095: certificate drafting grant unbound (deny-all).
 - **J116** (row branch `feature/cloud-fold-wave-f-20261222@199bad164c`, carrier none): Writer and routes exist, but canDraft() returns false so nobody can draft KCSE results (ACCEPT only for ancestor fd5bb9a436). Portal screen not written on any branch checked.
-- **J087** (row branch `origin/dev`, carrier none): Writer and route on dev; the drafter port is deny-all on every branch checked, so nobody can draft. Screen on build-record-screens-20261229.
 - **J088** (row branch `feature/q-j088-j104-20261223@80437719dc`, carrier none): TertiaryAccommodationGrants is bound deny-all, so nobody is admitted; join parked on red pins (ACCEPT only for earlier 3228a92707). Portal screen not written on any branch checked.
 - **J104** (row branch `feature/q-j088-j104-20261223@80437719dc`, carrier none): TertiaryAccommodationGrants is bound deny-all, so nobody is admitted; join parked on red pins (ACCEPT only for earlier 3228a92707). Portal screen not written on any branch checked.
 
 This is permission work: a stored grant the school itself can write by the product chain; the drafter never approves their own record. J116 starts from feature/cloud-fold-wave-f-20261222; J088 J104 from feature/q-j088-j104-20261223.
+
+J095 J096 J098 J099 J107 J087 J117 are NOT yours (a Mac agent has them).
 
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass

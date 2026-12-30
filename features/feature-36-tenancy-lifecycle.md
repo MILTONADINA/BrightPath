@@ -1051,6 +1051,17 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 
 ---
 
+### First-school activation by a grant-only operator (PROVISIONAL, CTO cloud rulings 2026-12-30)
+
+A platform operator holds only a stored PLATFORM grant and no role label. Until the owner confirms:
+
+1. **Offers.** The commercial-offer routes (list, draft, approve) also admit the holder of the stored operator-chain grant, for a session with a proven second factor. The roster source and the role door stay. Draft and approval stay two different people; draft and approval keep the purpose step-up. No support session is admitted.
+2. **Tenant name.** `GET /platform/tenants/:tenantId/activation-subject` returns only `id` and `name` of one tenant, admitted by the live `saas.activate` grant and a proven second factor. It returns 404 for an unknown tenant. It does not widen `GET /platform/tenants/:id`.
+3. **Second operators.** `GET /access/role-grants/platform/candidates` lists only `id` and display name of profiles the platform-grant issue would accept: no tenant, live, not the caller, holding no live operator grant. A live platform operator with a proven second factor reads it, at most 100 per keyset page. Listing grants nothing.
+4. **Catalogue.** BP-SAAS-CATALOG-001 stays off. The two new reads have catalogue rows with pending requirement ids, on no release list, so a release-restricted runtime refuses them until the owner registers them.
+
+---
+
 ## Masterpiece Conformance
 
 Guiding question: if this spec is followed strictly, does it produce the PRODUCTION-COMPLETE outcome defined in `docs/architecture/MASTERPIECE_WORKFLOW.md`? Answer: only for the rows the release profile enables and only through the evidence below; everything else stays honestly disabled.

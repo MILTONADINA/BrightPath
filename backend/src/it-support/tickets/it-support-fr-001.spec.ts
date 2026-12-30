@@ -39,7 +39,7 @@ const create = (
     priority: 'normal',
   });
 
-describe('FR-001 server-derived scope and uniform not-found', () => {
+describe('feature 20 BP-GLOBAL-AC-003 FR-001 server-derived scope and uniform not-found', () => {
   it('derives tenant and actor only from the verified principal', () => {
     expect(
       requireIctActor({ sub: REQUESTER, tenant_id: TENANT_A }, 'op'),

@@ -1,0 +1,18 @@
+{
+  "verdict": "DONE",
+  "head": "f2319a3814123e67cb0d72a6161a221d5eac9c67",
+  "base": "78531b332b5d65013c2f3a4b6dffdb4253a3e59c",
+  "in": [
+    "1077b3ef6e (institution levels P5-44)",
+    "81703bc3c3 (ICT support P5-39)"
+  ],
+  "out": [],
+  "hand_lines": [],
+  "migrations_added": 0,
+  "type_checks": "backend tsc exit 0 after each merge; portal typecheck PASS after the second (piece 1 touches no portal source)",
+  "not_run": "tests, gate sections, unbounded-queries and god-files (brief: nothing else runs); Dart client not regenerated",
+  "notes": [
+    "scripts/check-openapi-freshness.mjs could not build its export on the first merge tree (spec-helper pulled in by backend/src/auth/role-grants/guardian-routes.census.ts, not a file of either piece), so backend/openapi.json freshness is not confirmed",
+    "check-portal-release-calls --write reports its inventory CURRENT and exits 1 with 4637 findings"
+  ]
+}

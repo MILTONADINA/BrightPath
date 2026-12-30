@@ -18,6 +18,7 @@ import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { OperationDecisionModule } from './finance/operation-decisions/operation-decision.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
 import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
@@ -247,6 +248,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     UsersModule,
     AcademicModule,
     FinanceModule,
+    OperationDecisionModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,
     FinanceLedgerModule,

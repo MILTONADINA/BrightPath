@@ -38,6 +38,14 @@
       "red": "toHaveTextContent() failed (old copy, no retry)",
       "green": "Tests  2 passed (2)",
       "code": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx"
+    },
+    {
+      "criterion": "Repair F2: a read the release does not offer says so on the routed marking screen, with no retry",
+      "clause": "features/feature-31-record-boundaries.md FR-006, BM-229 sentence (2026-12-30); feature 41 FR-006",
+      "test": "apps/portal/src/tests/pages/attendance/BM-229.release-refusal.test.tsx",
+      "red": "Tests  4 failed | 5 passed (9) (the four RELEASE.OPERATION.DISABLED cases)",
+      "green": "Test Files  22 passed (22), Tests  114 passed (114) (folder run including this file)",
+      "code": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx NOT_IN_RELEASE"
     }
   ],
   "six_points_bm229": "Point 1: the screen component is rendered, not routed. Point 2: not proven with the real guard chain; the service spec is grant-based, but RolesGuard on markable-classes is unchanged and the grant-only case waits for staff admission on dev. No new holder, role, route or capability.",
@@ -49,7 +57,12 @@
   ],
   "commits": [
     "0f8f407526 backend",
-    "8667c0392c portal"
+    "8667c0392c portal",
+    "3a1c151cc9 docs(spec): the marking screen says a release refusal is not available (BM-229)",
+    "646c559e5b test(portal): a release refusal on the marking screen must say so (BM-229, red)",
+    "4053c5128c fix(portal): a release refusal on the marking screen says it is not available (BM-229)",
+    "4227ef196f docs(evidence): correct the BM-229 release claim and report the F1/F2 repair",
+    "b3524debe2 docs(attendance): remove the release-admission claim and keep the spec line numbers (BM-229)"
   ],
   "commands": {
     "jest src/attendance + cross-domain-query-dto-contracts + FR-004 journey (base)": "Tests: 1352 passed, 1352 total",
@@ -92,14 +105,11 @@
   ],
   "repair_20261230": {
     "verdict_repaired": "feature/cloud-verify-b1229-devred-portal-fcbd7d at head fcbd7d1236 (F1, F2; no HIGH)",
-    "F1": "Corrected causes[0].cause, design_choices[0] and the header of BM-229.class-names.test.tsx. No test: the finding is a false statement, not behaviour.",
+    "F1": "Corrected causes[0].cause, design_choices[0] and the header of BM-229.class-names.test.tsx. No test: the finding is a false statement, not behaviour. Also corrected the same claim in the attendance-markable-classes.service.ts comment.",
     "F2": {
-      "spec": "features/feature-31-record-boundaries.md, row under FR-006 (BM-229, 2026-12-30); no new id",
-      "test": "apps/portal/src/tests/pages/attendance/BM-229.release-refusal.test.tsx: both routed paths, both opening reads, both codes, grant-only portal principal (roles: []), plus one other coded failure",
-      "red": "Tests  4 failed | 5 passed (9): the four RELEASE.OPERATION.DISABLED cases showed 'Could not load'. The RELEASE_AUTHORITY_UNAVAILABLE cases and the other-failure case passed before the code; they are pins.",
-      "green": "included in: Test Files  22 passed (22), Tests  114 passed (114)",
-      "code": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx NOT_IN_RELEASE",
-      "limit": "Portal route with a stubbed transport and session; this is not the backend guard chain and no release runtime was run."
+      "spec": "appended to the FR-006 line of features/feature-31-record-boundaries.md (line count unchanged, so line citations hold); no new id",
+      "limit": "Portal route with a stubbed transport and session; this is not the backend guard chain and no release runtime was run.",
+      "cases": "both routed paths, both opening reads, both codes, grant-only portal principal (roles: []), plus one other coded failure. RELEASE_AUTHORITY_UNAVAILABLE and other-failure cases passed before the code; they are pins."
     },
     "changed_assertions": [],
     "commands": {
@@ -109,8 +119,11 @@
       "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
       "code-quality-subgates.py unbounded-queries": "PASS: 8516 backend files, 1754 findMany calls, zero unbounded",
       "code-quality-subgates.py god-files": "PASS: 8329 source files scanned with four per-tree floors",
-      "vitest src/tests/a11y": "Test Files  14 passed (14), Tests  109 passed (109)",
-      "vitest src/pages/attendance + FR-010.prototypeModulesAbsent": "Test Files  6 passed (6), Tests  30 passed (30)"
+      "vitest src/tests/a11y": "Test Files  14 passed (14), Tests  109 passed (109) (no base run; no test file there changed by this repair)",
+      "vitest src/pages/attendance + FR-010.prototypeModulesAbsent": "Test Files  6 passed (6), Tests  30 passed (30) (no base run; no test file there changed by this repair)",
+      "jest src/attendance (after the comment fix)": "Tests:       1340 passed, 1340 total; 164 suites (verifier's count on fcbd7d1236: the same)",
+      "node --test scripts/check-masterpiece-lifecycle.test.mjs (reads features/)": "pass 34, fail 0",
+      "backend tsc --noEmit --incremental false": "no output (clean)"
     },
     "observations": [
       "RELEASE.AUTHORITY.UNAVAILABLE still shows 'Could not load. Try again.' with a retry: feature 31 (O-53-4) calls it retryable."
@@ -121,9 +134,13 @@
       "Red-before lines of the earlier build not reproduced."
     ],
     "commits": [
-      "3a1c151cc9 spec",
-      "646c559e5b test (red)",
-      "4053c5128c fix"
-    ]
+      "3a1c151cc9 docs(spec): the marking screen says a release refusal is not available (BM-229)",
+      "646c559e5b test(portal): a release refusal on the marking screen must say so (BM-229, red)",
+      "4053c5128c fix(portal): a release refusal on the marking screen says it is not available (BM-229)",
+      "4227ef196f docs(evidence): correct the BM-229 release claim and report the F1/F2 repair",
+      "b3524debe2 docs(attendance): remove the release-admission claim and keep the spec line numbers (BM-229)"
+    ],
+    "verdict": "DONE (F1, F2). The builder piece stays PARTIAL (BM-209, grant-only case).",
+    "six_points_bm229": "Point 1 now holds for the routed screen (stubbed transport). Point 2 waits for staff admission on dev. Points 3-6 not re-checked."
   }
 }

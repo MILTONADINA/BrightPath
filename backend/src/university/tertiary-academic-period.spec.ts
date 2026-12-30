@@ -10,6 +10,8 @@ import type { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import request from 'supertest';
+import { AuditService } from '../audit/audit.service';
+import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
@@ -24,13 +26,17 @@ import {
   type GrantStoreFake,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { CreateAcademicPeriodVersionDto } from './dto/tertiary-academic-period.dto';
-import { TertiaryAcademicPeriodController } from './tertiary-academic-period.controller';
+import {
+  draftAcademicPeriod,
+  listAcademicPeriodDrafts,
+} from './university-academic-period-draft.helper';
+import { UniversityModule } from './university.module';
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 
 /*
  * FR-002 / BP-BLUEPRINT-0504-001 / US-88.2: effective-dated academic period
- * versions through the real routes, guard and services. Only SupabaseGuard is
+ * versions through the real module, routes, guard and services. Only SupabaseGuard is
  * replaced, to say who is signed in; SchoolCapabilityGuard reads stored
  * access_grants rows (no user_roles table exists here). One person drafts and
  * another publishes. The in-memory Prisma double implements only the calls
@@ -231,13 +237,11 @@ beforeEach(async () => {
     seedGrant(grants, { principal_id });
   }
   const module = await Test.createTestingModule({
-    controllers: [TertiaryAcademicPeriodController],
-    providers: [
-      UniversityAcademicPeriodService,
-      UniversityAcademicPeriodReadService,
-      { provide: PrismaService, useValue: buildPrisma(state, grants) },
-    ],
+    imports: [PrismaModule, UniversityModule],
   })
+    .useMocker((token) => (token === AuditService ? {} : undefined))
+    .overrideProvider(PrismaService)
+    .useValue(buildPrisma(state, grants))
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
@@ -424,8 +428,42 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
     const snapshot = JSON.stringify(state);
     const outside = semesterBody({ organization_id: SCHOOL_A2 });
 
-    await draft(outside).expect(404);
-    await release(outside).expect(404);
+    for (const response of [await draft(outside), await release(outside)]) {
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ message: 'School not found' });
+    }
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 service level: the services and draft helper refuse a scope that excludes the school', async () => {
+    const context = {
+      tenantId: TENANT,
+      userId: AUTHOR,
+      roleRows: [],
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: [SCHOOL_A2],
+      },
+    };
+    const dto = plainToInstance(CreateAcademicPeriodVersionDto, semesterBody());
+    const reads = app.get(UniversityAcademicPeriodReadService);
+    const query = { organization_id: SCHOOL, on: '2026-10-01' };
+    const snapshot = JSON.stringify(state);
+    const calls = [
+      () =>
+        app.get(UniversityAcademicPeriodService).createVersion(context, dto),
+      () => reads.listVersions(context, PERIOD, query),
+      () => reads.effectiveOn(context, PERIOD, query),
+      () => draftAcademicPeriod(app.get(PrismaService), context, dto),
+      async () =>
+        listAcademicPeriodDrafts(app.get(PrismaService), context, query),
+    ];
+
+    for (const call of calls) {
+      await expect(call()).rejects.toMatchObject({
+        response: { code: 'ACADEMIC_PERIOD_SCHOOL_SCOPE_REFUSED' },
+      });
+    }
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
@@ -497,7 +535,10 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
   it('FR-002 reports no version for a date before the first effective date', async () => {
     await publish();
 
-    await read('effective', '2026-06-01').expect(404);
+    const response = await read('effective', '2026-06-01').expect(404);
+    expect(response.body).toMatchObject({
+      code: 'ACADEMIC_PERIOD_NOT_EFFECTIVE',
+    });
   });
 
   it('FR-002 DTO rejects a date that is not a calendar day', () => {

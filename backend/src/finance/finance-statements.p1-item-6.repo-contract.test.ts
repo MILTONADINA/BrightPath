@@ -708,7 +708,8 @@ describe('P1 item 6: statements over the whole application', () => {
       `finance/students/${listedLearners[0].id}/statement`,
     );
     expectStatus(statement, 200);
-    expect(statement.body).toMatchObject({
+    const answered = data<{ data: object; meta: object }>(statement);
+    expect(answered).toMatchObject({
       data: {
         invoices: [
           {
@@ -736,7 +737,6 @@ describe('P1 item 6: statements over the whole application', () => {
       },
       meta: { invoiceCount: 1, authorization: { scope: 'school' } },
     });
-
     // ---- Refusal: signed in, grants of its own, none with the statement view.
     expect(await capabilityIds(admin.session)).not.toContain(STATEMENT_VIEW);
     for (const path of [

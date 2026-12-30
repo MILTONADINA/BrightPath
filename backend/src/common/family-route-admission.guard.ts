@@ -1,5 +1,16 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  type ActiveReleaseProfile,
+  UNSIGNED_EMPTY_RELEASE_PROFILE,
+} from './active-release-profile';
 import { FamilyRouteAdmissionMiddleware } from './family-route-admission.middleware';
 
 /**
@@ -7,11 +18,22 @@ import { FamilyRouteAdmissionMiddleware } from './family-route-admission.middlew
  * as a controller guard. A controller whose routes are typed catalogue bindings
  * lists it first, so the global release containment answers before it and the
  * check still runs before authentication and any domain read. Same decision,
- * same refusal, same log.
+ * same refusal, same log. With no profile provided it holds the unsigned, empty
+ * one, which admits nothing.
  */
 @Injectable()
 export class FamilyRouteAdmissionGuard implements CanActivate {
-  constructor(private readonly admission: FamilyRouteAdmissionMiddleware) {}
+  private readonly admission: FamilyRouteAdmissionMiddleware;
+
+  constructor(
+    @Optional()
+    @Inject(ACTIVE_RELEASE_PROFILE)
+    profile?: ActiveReleaseProfile,
+  ) {
+    this.admission = new FamilyRouteAdmissionMiddleware(
+      profile ?? UNSIGNED_EMPTY_RELEASE_PROFILE,
+    );
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const http = context.switchToHttp();

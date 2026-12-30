@@ -1,0 +1,102 @@
+{
+ "verdict": "PARTIAL",
+ "head": "8b3927d63f",
+ "branch": "feature/cloud-b1229-b3-boarding-hr-rest",
+ "base": "origin/feature/cloud-b1229-b3-boarding-hr-screens 3e964727f7, with origin/dev a562202298 merged (6e371e3917)",
+ "built": [
+  "J122: named approver staff picker list, GET /boarding/schools/:schoolId/welfare-assignments/staff-options; history shows names",
+  "J123: the same on placement-assignments/staff-options",
+  "J164: history carries staff_name and target_name; GET /hr/employments carries staff_name; the screen shows names",
+  "J090: GET /relationships/me/learners carries learner_name (guardian purpose only); the diet limits screen shows it"
+ ],
+ "spec_map": [
+  {
+   "criterion": "AS-BA-AC11",
+   "test": "boarding/assignment-routes.repo-contract.test.ts (grant-only holder, real RolesGuard); boarding/assignment-http.spec.ts (release refusal)",
+   "red": "Expected: 200 Received: 404",
+   "green": "35 passed; 160 passed",
+   "code": "backend/src/boarding/assignment-staff-options.helper.ts"
+  },
+  {
+   "criterion": "AS-BA-AC12, AS-HA-AC11",
+   "test": "assignment-routes.repo-contract.test.ts 'the history names the person and the target'",
+   "red": "- Expected - 2 + Received + 10",
+   "green": "35 passed",
+   "code": "backend/src/boarding/assignment-history-names.helper.ts"
+  },
+  {
+   "criterion": "AS-HA-AC12",
+   "test": "staff/employment-relationships-names.spec.ts",
+   "red": "1 failed, 1 passed",
+   "green": "69 suites, 534 passed",
+   "code": "backend/src/staff/employment-relationships-names.helper.ts"
+  },
+  {
+   "criterion": "AS-BA-AC13",
+   "test": "identity/identity-FR-018-FR-009-guardian-self-view.spec.ts",
+   "red": "not observed: code and test were written together",
+   "green": "src/identity 833 of 834 (the one red is on the base)",
+   "code": "backend/src/identity/learner-relationship-self-view.helper.ts"
+  },
+  {
+   "criterion": "screens (AS-BA-AC11, AS-HA-AC11, AS-HA-AC12)",
+   "test": "apps/portal/src/tests/components/duty-assignments/duty-assignment-names.test.tsx",
+   "red": "2 failed (2)",
+   "green": "2 passed (2)",
+   "code": "apps/portal/src/lib/api/duty-assignments.ts"
+  }
+ ],
+ "outside_lane": [
+  "backend/src/identity (learner_name) for J090, its own commit 5b90c21877"
+ ],
+ "missing": {
+  "J126_navigation_binding": "Not added. FR-010.prototypeModulesAbsent.test.ts compares NAV_OPERATION_BINDINGS with toEqual over an exact list, so any new binding fails it, and the brief allows the binding only if the reviewed tests accept it unchanged. A grant-only platform operator still cannot open /platform-admin/schema-variants.",
+  "institution_types_published_list": "Not built. The brief also says to change no variant screen or form; the form belongs to b3-schema-variant-screens, which had no branch on origin when this was checked.",
+  "J122_J123_dormitory_picker": "The staff list is served to any named approver, but the screen's Dormitory picker reads GET /boarding/dormitories, which admits only the boarding welfare read roles. A named approver outside those roles sees 'Could not load' there and cannot yet issue (read from code, not run).",
+  "J164_employment_access": "A named approver without employment read still cannot load the employment picker; no new approver-admitted employment read was added (the brief grants the picker list for J122 and J123 only).",
+  "J164_subject_picker": "Existing defect, not fixed: the screen offers /academic/subjects ids for kind=subject, but the server expects a subject_assignments id, so a subject assignment from the screen is refused HR_ASSIGNMENT_TARGET_NOT_AVAILABLE (read from code). It needs a subject-assignment list the approver may read.",
+  "admitting_case": "The two staff-options routes are proven with grant-only people in the assignment repo-contract test (not through the global release guards). GET /hr/employments names are proven at the service, not through the route. No screen was run in a browser."
+ },
+ "join_steps": [
+  "add boarding.welfare_assignments.staff_options and boarding.placement_assignments.staff_options to the read list of common/separation-of-duty.census.spec.ts (G1.6)",
+  "add the two staff-options bindings to the G3.3 rows: proveAssignmentApprover accepts handler names decide and list only; add staffOptions",
+  "node scripts/census-pins.mjs --write (G5.5, G3.3 pins) and the production-mode admission census matrix",
+  "regenerate both Dart clients (stale for the two routes, staff_name, target_name, learner_name); not run by order",
+  "node scripts/check-wire-contract-roundtrip.mjs --update and --write"
+ ],
+ "checks": {
+  "backend_tsc": "0 errors",
+  "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+  "unbounded_queries": "PASS: 8862 backend files, 1867 findMany calls, zero unbounded",
+  "god_files": "PASS: 8429 source files scanned with four per-tree floors",
+  "jest_whole_folders_head": "boarding 97/97 suites 1019 passed; staff 265/265, 1989; enrollments 75/75, 895; release-catalogue 2 failed of 608; identity 1 failed of 834; auth 6 failed of 5783; approver-grants 1 failed of 323; common 28 failed of 10474; production-mode census 1 failed of 3; repo-contract (release-catalogue, boarding, staff, identity) 182 passed",
+  "jest_base_6e371e3917": "same failing test names in release-catalogue, identity, auth, approver-grants, common and the census (boarding 1017 and staff 1987 passed). Inside two already-red census tests (G1.6, G3.3 enumeration) this build adds its two new ids: see join_steps",
+  "portal_vitest": "tests/pages/parent, tests/lib/api, tests/components/duty-assignments: 221 files, 3584 passed; packages/shared: 25 passed",
+  "persistence_contract": "exit 1: NEW findings on platform_* tables, which come from dev migrations; this build adds no migration or table",
+  "migration_rls": "output lists platform_* tables from dev; this build adds none",
+  "restore_notes": "FAIL: 292 notes, 20 problems; no migration added here; not compared with a base run",
+  "release_catalogue_check": "17 failures (unmapped platform pricing and conduct routes); none is a route of this build; not compared with a base run",
+  "wire_contract": "FAIL: floors, platform_school_offers.amount_minor (dev), hr_staff_assignments effective_from/to (base branch)",
+  "gate_36": "PASS",
+  "gate_43": "applied-schema deps: 0 unapplied; PASS",
+  "gate_44": "behavioural proofs PASS; cross-surface FAIL: boarding/placement-route-scope.repo-contract.test.ts 1 > 0, a base-branch file this build did not change",
+  "portal_release_calls": "inventory rewritten and CURRENT; exit 1 on 4647 retained findings"
+ },
+ "changed_assertions": [],
+ "changed_existing_tests": [
+  "staff/bp-employment-data-purpose-001.spec.ts and employment-relationships-read.service.cov.spec.ts: added a staff.findMany mock; assertions unchanged",
+  "release-catalogue-fr-007.spec.ts: two PINNED rows added",
+  "release-list-cites-registered-rows.repo-contract.test.ts: two PENDING_REGISTRATION rows added"
+ ],
+ "migrations_needed": 0,
+ "pending_requirement_ids": [
+  "BP-BOARDING-WELFARE-STAFF-LIST-001",
+  "BP-BOARDING-PLACE-STAFF-LIST-001"
+ ],
+ "questions": [
+  "QUESTION: may a named approver also read the school's dormitory names (and for J164 the employment, department, class and subject-assignment lists), so the duty screens work without an admin, principal or deputy role? Default taken: no, only the staff list.",
+  "QUESTION: which id should open /platform-admin/schema-variants for a grant-only operator, and who updates the exact binding list in FR-010?",
+  "QUESTION: who builds the published institution type list on the variant form: b3-schema-variant-screens?",
+  "PROVISIONAL: learner_name is returned only where the guardian purpose is live; a name with no record falls back to the staff number."
+ ]
+}

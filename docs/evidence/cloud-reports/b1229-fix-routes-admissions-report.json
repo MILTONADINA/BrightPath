@@ -137,7 +137,7 @@
   },
   "repair_after_verify_1f19db": {
     "verdict": "PARTIAL",
-    "verdict_reason": "The HIGH and the wave-j MEDIUM are repaired. The portal screen MEDIUM stays open. Route-piece checks are red on files a cloud lane may not edit.",
+    "verdict_reason": "The HIGH and the wave-j MEDIUM are repaired. The portal screen MEDIUM stays open. Some route-piece checks are red on files this round did not edit.",
     "verdict_repaired": "origin/feature/cloud-verify-b1229-routes-admissions-1f19db (head 1f19dbdcc0)",
     "code_head": "4d9bee26c09d0c7e0051e518a044f4f8dc084d23",
     "dev_merged": "none in this round (brief: verdict first)",
@@ -202,9 +202,10 @@
       "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION (evidence_provenance on admission_capacity_versions, admission_expiry_policy_versions, admission_policy_versions)",
       "migration_rls": "PASS: 1484 public tables in 755 migrations, 0 baselined violations",
       "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems (shown lines name this piece's admissions migrations)",
-      "release_catalogue": "entries=189 failures=0 unmapped_new=0",
+      "release_catalogue": "entries=189 failures=0 unmapped_new=0. NOT evidence about the new routes: the checker reads the committed backend/operation-catalogue.json, which is stale and holds none of the 12.",
       "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale; jest wire-contract-roundtrip 6 passed",
-      "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source; operation-catalogue.test 22 pass, 2 fail"
+      "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source; operation-catalogue.test 22 pass, 2 fail",
+      "note": "This round changed only tests and a spec helper, so these reds come from the head it started on (not re-run there). Where [72] registrations live was not looked up."
     },
     "owner_must_add": [
       "Join: register the three evidence_provenance JSON extensions for [72].",
@@ -213,16 +214,18 @@
     ],
     "correction": "The administrator's school grant is written by the operator through POST /access/role-grants, not POST /access/role-grants/platform as this report said above (that route writes only the platform operator grant). The specs seed it.",
     "owner_questions": [
-      "QUESTION: the portal screen for J118-J120 needs an OpenAPI export (generated file) and a decided BP-* capability id for a named person. Which signal should show it? Default taken: no screen, nobody new admitted."
+      "QUESTION: the portal screen for J118-J120 needs an OpenAPI export (generated file) and a decided BP-* capability id for a named person. Which signal should show it? Default taken: no screen, nobody new admitted.",
+      "QUESTION: BM-242 gives an operation with no catalogue row a disabled one, but FR-026 says these 12 routes MUST carry no catalogue entry. Default taken: no row (FR-026); the entries test keeps the fragment empty."
     ],
     "not_done": [
       "Portal screen, way in and capability gate for J118, J119, J120 (bar points 3 and 5).",
       "The route-piece reds above.",
-      "No PostgreSQL, Docker, full suite or lint run.",
+      "No PostgreSQL, Docker or full-suite run; lint only on the edited files.",
       "The two carried LOW findings."
     ],
     "commits": [
       "4d9bee26c0 test(admissions): repair the publication specs after the dev merge and assert the wave's policy routes"
-    ]
+    ],
+    "lint": "pnpm --filter backend exec eslint on the four edited files: no errors reported"
   }
 }

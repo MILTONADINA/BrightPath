@@ -112,5 +112,6 @@
     "THE BAR d for all three (see missing_bindings).",
     "No real PostgreSQL or full-application run of the routes; no eslint, gate sections, full suite or Docker verification (owner order: only the spec tests).",
     "Nothing admitted, enabled or activated."
-  ]
+  ],
+  "later_repairs": "docs/evidence/cloud-reports/b1229-fix-routes-admissions-report.json (latest section: repair_after_verify_1f19db, PARTIAL)"
 }

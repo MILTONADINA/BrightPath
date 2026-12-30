@@ -19,6 +19,33 @@ interface Family {
   projection: string;
 }
 
+// PENDING REGISTRATION (ledger BM-242): no register row yet, so each source
+// clause cites a new pending id of its own, on no release list.
+const PENDING_REQUIREMENT: Readonly<Record<string, string>> = {
+  'feature-55:GR-05': 'PROVIDER-CALLBACK-ACCOUNT',
+  'feature-55:GR-06': 'PLATFORM-RETENTION-POLICY',
+  'feature-55:GR-07': 'EVIDENCE-HOLD',
+  'feature-55:GR-08': 'OPERATION-CATALOGUE-ENTRY',
+  'feature-55:GR-09': 'NATIONAL-EXAM-RESULT',
+  'feature-66:FR-007': 'LMS-GOVERNANCE-RECORD',
+  'feature-66:FR-008': 'LMS-MEDIA-REPRESENTATION',
+  'feature-66:FR-009.b': 'LMS-ACCESS-GRANT',
+  'feature-67:FR-013': 'LMS-DISCUSSION-POLICY',
+  'feature-67:FR-013.a': 'LMS-GOVERNED-RECORD',
+  'feature-67:FR-013.b': 'LMS-DISCUSSION-RETENTION',
+  'feature-67:FR-014.a': 'LMS-COMPLETION-EVIDENCE',
+  'feature-69:FR-002.a': 'LMS-OFFLINE-QUIZ-PROOF',
+  'feature-85:FR-005': 'TERTIARY-ATTENDANCE-SESSION',
+  'feature-85:FR-006': 'TERTIARY-ATTENDANCE-RECORD',
+  'feature-85:FR-008': 'TERTIARY-SESSION-PUBLICATION',
+  'feature-85:FR-009': 'TERTIARY-BIOMETRIC',
+  'feature-85:FR-011': 'TERTIARY-QR-ATTENDANCE',
+  'feature-85:FR-012': 'TERTIARY-NFC',
+  'feature-85:SL-ENGAGE': 'TERTIARY-ENGAGEMENT',
+  'feature-85:SL-GRANT': 'TERTIARY-CAPABILITY-GRANT',
+  'feature-85:SL-RULE': 'TERTIARY-POLICY-RULE',
+};
+
 /** [id, method and path below /api/v1, purpose] */
 type Route = readonly [id: string, route: string, purpose: string];
 
@@ -31,8 +58,8 @@ function entry(family: Family, [id, route, purpose]: Route): CatalogueEntry {
     artifact_member: 'backend',
     binding: `${method} /api/v1/${path}`,
     client_versions: [],
-    requirement_id: family.requirement,
-    acceptance_ids: family.accepts,
+    requirement_id: `BP-${PENDING_REQUIREMENT[family.requirement]}-001`,
+    acceptance_ids: [`BP-${PENDING_REQUIREMENT[family.requirement]}-AC-001`],
     scope_kind: family.scope,
     authentication_class:
       family.scope === 'CONTROL_PLANE' ? 'CONTROL_PLANE' : 'USER',

@@ -25,6 +25,7 @@ import {
   decideCatalogueGate,
 } from './release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import { WAVE_F_PENDING_REGISTRATION } from './release-list-pending-wave-f.spec-helper';
 
 /**
  * Operations whose requirement has no register row yet (supervisor ruling on
@@ -112,6 +113,7 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
     ledger: 'BM-139',
   },
+  ...WAVE_F_PENDING_REGISTRATION,
 ] as const;
 
 const product = (path: string): string =>

@@ -8009,13 +8009,5 @@ function thesisCatalogueEntries(): CatalogueEntry[] {
       'thesis title, status, submission day and student name',
       ['dvc-role'],
     ),
-    entry(
-      'university.research_thesis.dvc_pending_list',
-      'BP-THESIS-DVC-PENDING-001',
-      'GET /api/v1/university/dvc/pending/thesis',
-      'page the theses that have no research result',
-      'thesis title, status, submission day and student name, paged',
-      ['dvc-role'],
-    ),
   ];
 }

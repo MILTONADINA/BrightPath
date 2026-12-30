@@ -1,23 +1,29 @@
-/** Feature 77 FR-032: the menu entry is shown only for the admitted operation. */
+/**
+ * Feature 77 FR-032: the student menu carries the entry, and like every other
+ * learner entry it names no capability: none is emitted for a learner.
+ */
 import { describe, expect, it } from 'vitest';
-import { opensRoute, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { operationIdOf } from '@/components/navigation/capability-projection/filterNavigation';
 import { ACADEMIC_ROLES } from '@/hooks/useCapabilities/roles-academic';
 import { addAcademicNavItems } from '@/hooks/useRoleNavigation/nav-academic';
-import type { AddItemFn } from '@/hooks/useRoleNavigation/types';
+import type { AddItemFn, NavItem } from '@/hooks/useRoleNavigation/types';
 
 const ROUTE = '/student/thesis';
 
+function studentItems(): NavItem[] {
+  const items: NavItem[] = [];
+  const add: AddItemFn = (item) => void items.push(item);
+  addAcademicNavItems(add, (path) => ACADEMIC_ROLES.student.routes.includes(path));
+  return items;
+}
+
 describe('student thesis menu entry', () => {
   it('is in the student menu', () => {
-    const hrefs: string[] = [];
-    const add: AddItemFn = (item) => void hrefs.push(item.href);
-    addAcademicNavItems(add, (path) => ACADEMIC_ROLES.student.routes.includes(path));
-    expect(hrefs).toContain(ROUTE);
+    expect(studentItems().map((item) => item.href)).toContain(ROUTE);
   });
 
-  it('opens only for an admitted thesis submission', () => {
-    const bound = NAV_OPERATION_BINDINGS[ROUTE];
-    expect(bound).toBe('BP-THESIS-SUBMIT-001');
-    expect(opensRoute(ROUTE, bound, new Set())).toBe(false);
+  it('names no capability the server cannot emit, so a projected menu hides it', () => {
+    const entry = studentItems().find((item) => item.href === ROUTE);
+    expect(entry && operationIdOf(entry)).toBeNull();
   });
 });

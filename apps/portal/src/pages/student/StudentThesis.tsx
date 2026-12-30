@@ -8,7 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Box, Button, CircularProgress, MenuItem, TextField, Typography } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { fetchOwnResearchProjects, fileDigest, submitThesis } from '@/lib/api/university/thesis-submission';
+import { submitThesis } from '@/lib/api/university/research-examination';
+import { fetchOwnResearchProjects, fileDigest } from '@/lib/api/university/thesis-submission';
 import { toExaminationFailure } from '@/pages/university/research-examination/examination-errors';
 import { useExaminationSubmit } from '@/pages/university/research-examination/useExaminationSubmit';
 

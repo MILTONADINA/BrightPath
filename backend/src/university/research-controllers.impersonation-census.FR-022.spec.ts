@@ -69,6 +69,7 @@ const RANK_3_OPEN = [
   'GET :id/proposal-versions/:version',
   'GET :id/reviews/:reviewId/corrections',
   'GET :id/reviews/:reviewId/feedback',
+  'GET own/projects',
   'GET supervision/assigned',
   'POST :id/calendar-intervals',
   'POST :id/corrections',

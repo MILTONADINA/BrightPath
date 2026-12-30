@@ -21,12 +21,6 @@ const ROWS = [
     'GET /api/v1/university/dvc/thesis',
     'NONE',
   ],
-  [
-    'university.research_thesis.dvc_pending_list',
-    'BP-THESIS-DVC-PENDING-001',
-    'GET /api/v1/university/dvc/pending/thesis',
-    'NONE',
-  ],
 ] as const;
 
 describe('thesis catalogue rows (FR-032)', () => {

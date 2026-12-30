@@ -875,6 +875,246 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+/**
+ * J173, J175 to J179 lifecycle routes (ledger BM-242). Each cites its own pending
+ * requirement id and is on no release list, so a release-restricted runtime
+ * refuses it.
+ */
+const BUILD_ALUMNI_OPERATIONS: readonly {
+  id: string;
+  binding: string;
+  requirement: string;
+  scope: 'TENANT_SCHOOL' | 'TENANT_SCHOOL_RESOURCE';
+  write: boolean;
+  purpose: string;
+}[] = [
+  {
+    id: 'alumni.quiet_hours_policy.draft',
+    binding: 'POST /api/v1/alumni/quiet-hours-policies',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'draft one quiet-hours version',
+  },
+  {
+    id: 'alumni.quiet_hours_policy.publish',
+    binding: 'POST /api/v1/alumni/quiet-hours-policies/:id/publish',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one drafted quiet-hours version',
+  },
+  {
+    id: 'alumni.quiet_hours_policy.list',
+    binding: 'GET /api/v1/alumni/quiet-hours-policies',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read quiet-hours drafts and publications',
+  },
+  {
+    id: 'alumni.quiet_hours_policy.current',
+    binding: 'GET /api/v1/alumni/quiet-hours-policies/current',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the quiet-hours policy in force',
+  },
+  {
+    id: 'alumni.event_feedback_grant.choose',
+    binding: 'POST /api/v1/alumni/events/:id/feedback-grant',
+    requirement: 'BP-ALUMNI-FEEDBACK-GRANT-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'give or withdraw my own feedback consent',
+  },
+  {
+    id: 'alumni.event_feedback_grant.read',
+    binding: 'GET /api/v1/alumni/events/:id/feedback-grant',
+    requirement: 'BP-ALUMNI-FEEDBACK-GRANT-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read my own feedback grant in force',
+  },
+  {
+    id: 'alumni.metric_values_evidence.submit',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'submit a verified evidence receipt for review',
+  },
+  {
+    id: 'alumni.metric_values_evidence.publish',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one submitted evidence receipt',
+  },
+  {
+    id: 'alumni.metric_values_evidence.list',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the evidence versions in force',
+  },
+  {
+    id: 'alumni.metric_values_evidence.read',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one evidence version in force',
+  },
+  {
+    id: 'alumni.geography_evidence.submit',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'submit a verified evidence receipt for review',
+  },
+  {
+    id: 'alumni.geography_evidence.publish',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one submitted evidence receipt',
+  },
+  {
+    id: 'alumni.geography_evidence.list',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the evidence versions in force',
+  },
+  {
+    id: 'alumni.geography_evidence.read',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one evidence version in force',
+  },
+  {
+    id: 'alumni.journey_evidence.submit',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'submit a verified evidence receipt for review',
+  },
+  {
+    id: 'alumni.journey_evidence.publish',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one submitted evidence receipt',
+  },
+  {
+    id: 'alumni.journey_evidence.list',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the evidence versions in force',
+  },
+  {
+    id: 'alumni.journey_evidence.read',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one evidence version in force',
+  },
+  {
+    id: 'finance.restricted_fund.draft',
+    binding: 'POST /api/v1/finance/restricted-funds',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'draft a restricted fund',
+  },
+  {
+    id: 'finance.restricted_fund.update',
+    binding: 'PATCH /api/v1/finance/restricted-funds/:id',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'edit my own draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.approve',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/approve',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'approve another person’s draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.close',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/close',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'close a fund to new allocations',
+  },
+  {
+    id: 'finance.restricted_fund.list',
+    binding: 'GET /api/v1/finance/restricted-funds',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list restricted funds',
+  },
+  {
+    id: 'finance.restricted_fund.read',
+    binding: 'GET /api/v1/finance/restricted-funds/:id',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one restricted fund',
+  },
+];
+
+const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  BUILD_ALUMNI_OPERATIONS.map((op) => ({
+    catalogue_operation_id: op.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: op.binding,
+    client_versions: [],
+    requirement_id: op.requirement,
+    acceptance_ids: [op.requirement.replace(/-001$/, '-AC-001')],
+    scope_kind: op.scope,
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: op.write
+      ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
+      : ['supabase-session', 'manifest-admission'],
+    audit_policy: op.write
+      ? 'mutation-and-denial-audited'
+      : 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: op.write
+      ? 'read the record, then repeat only if it did not change'
+      : 'repeat the read',
+    purpose: op.purpose,
+    resource_scope: 'the caller tenant and leaf school',
+    duty_separation: 'the author never approves their own record',
+    projection: 'the stored record only; lists at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${op.id}`,
+  }));
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -6579,6 +6819,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...progressionPolicyEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,
   ...WAVE_A2_CATALOGUE_ENTRIES,
+  ...BUILD_ALUMNI_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',

@@ -2,25 +2,7 @@
 import type { Prisma } from '@prisma/client';
 import { transitionConflict } from './cohort-profile-lifecycle.helper';
 import { writeControlAudit } from './control-plane-audit.helper';
-
-function text(value: Prisma.JsonValue | undefined): string | null {
-  return typeof value === 'string' ? value : null;
-}
-
-/** The cell rows of a stored draft; the DTO validated them on the way in. */
-function storedCells(cells: Prisma.JsonValue) {
-  return (Array.isArray(cells) ? cells : []).map((value) => {
-    const cell = value as Prisma.JsonObject;
-    return {
-      dimension: text(cell.dimension) ?? '',
-      subject: text(cell.subject) ?? '',
-      label: text(cell.label) ?? '',
-      status: text(cell.status) ?? '',
-      evidence_ref: text(cell.evidence_ref),
-      owner: text(cell.owner),
-    };
-  });
-}
+import type { StoredCell } from './profile-cell-draft.helper';
 
 export const CELL_PUBLICATION_SELECT = {
   id: true,
@@ -41,7 +23,8 @@ export interface CellPublicationRequest {
     profile_key: string;
     base_version: number;
     drafted_by: string;
-    cells: Prisma.JsonValue;
+    cell_count: number;
+    draft_cells: StoredCell[];
   };
   approverId: string;
   intentId: string;
@@ -92,6 +75,10 @@ export async function publishCellDraft(
   request: CellPublicationRequest,
 ) {
   const { draft } = request;
+  // A draft missing one of its rows is never published in part.
+  if (draft.draft_cells.length !== draft.cell_count) {
+    throw transitionConflict('INCOMPLETE_DRAFT');
+  }
   const published = await latestPublishedVersion(tx, draft.profile_key);
   if (published !== draft.base_version) {
     throw transitionConflict('STALE_BASE');
@@ -111,7 +98,7 @@ export async function publishCellDraft(
     },
     select: CELL_PUBLICATION_SELECT,
   });
-  const cells = storedCells(draft.cells);
+  const cells = draft.draft_cells;
   await tx.profile_cells.createMany({
     data: cells.map((cell) => ({
       profile_key: draft.profile_key,

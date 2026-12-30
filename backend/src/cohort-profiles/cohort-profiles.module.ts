@@ -21,7 +21,9 @@ import { OpsSignalsService } from './ops-signals.service';
 import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   DenyingCohortProfileLifecycleAuthority,
+  PROFILE_CELL_OPERATOR_AUTHORITY,
 } from './cohort-profile-lifecycle.port';
+import { RefusingDutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 import { ProfileCellsController } from './profile-cells.controller';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
@@ -75,6 +77,11 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
       // FR-010, FR-011: nobody is named until an owner act binds this.
       provide: COHORT_PROFILE_LIFECYCLE_AUTHORITY,
       useClass: DenyingCohortProfileLifecycleAuthority,
+    },
+    {
+      // No platform standing or step-up source is bound: both refuse.
+      provide: PROFILE_CELL_OPERATOR_AUTHORITY,
+      useClass: RefusingDutyRuleAuthority,
     },
     ProfileClaimsService,
     ProfileBudgetsService,

@@ -39,7 +39,28 @@ const draftRow = {
   profile_key: 'p',
   base_version: 0,
   drafted_by: DRAFTER,
-  cells: [{ dimension: 'locale', subject: 'en', label: 'English' }],
+  cell_count: 1,
+  draft_cells: [
+    {
+      dimension: 'locale',
+      subject: 'en',
+      label: 'English',
+      status: 'PLANNED',
+      evidence_ref: null,
+      owner: null,
+    },
+  ],
+};
+
+const person = (principalId: string) => ({
+  principalId,
+  sessionId: 's-1',
+  impersonated: false,
+});
+
+const operator = {
+  isPlatformOperator: () => Promise.resolve(true),
+  hasFreshStepUp: () => Promise.resolve(true),
 };
 
 const draftDto: CohortProfilesCellDraftDto = {
@@ -67,6 +88,7 @@ async function harness(authority = named) {
   const service = new ProfileCellLifecycleService(
     await injectedPrisma(prisma),
     authority,
+    operator,
   );
   return { prisma, service };
 }
@@ -77,18 +99,18 @@ describe('FR-010 profile cell lifecycle refusals', () => {
       new DenyingCohortProfileLifecycleAuthority(),
     );
     const denied = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
-    await expect(service.draft(DRAFTER, draftDto)).rejects.toMatchObject(
-      denied,
-    );
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.draft(person(DRAFTER), draftDto),
     ).rejects.toMatchObject(denied);
-    await expect(service.listDrafts(APPROVER, {})).rejects.toMatchObject(
-      denied,
-    );
-    await expect(service.listPublications(APPROVER, {})).rejects.toMatchObject(
-      denied,
-    );
+    await expect(
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      service.listDrafts(person(APPROVER), {}),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      service.listPublications(person(APPROVER), {}),
+    ).rejects.toMatchObject(denied);
     expect(prisma.profile_cell_drafts.findUnique).not.toHaveBeenCalled();
     expect(prisma.profile_cell_drafts.findMany).not.toHaveBeenCalled();
     expect(prisma.profile_cell_publications.findMany).not.toHaveBeenCalled();
@@ -97,7 +119,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
   it('refuses the drafter as publisher and writes nothing', async () => {
     const { prisma, service } = await harness();
     await expect(
-      service.publish(DRAFTER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(DRAFTER), DRAFT, { intent_id: 'i' }),
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.NOT_PERMITTED' });
     expect(prisma.profile_cell_publications.create).not.toHaveBeenCalled();
   });
@@ -106,7 +128,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
     const { prisma, service } = await harness();
     prisma.profile_cell_drafts.findUnique.mockResolvedValue(null);
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
   });
 
@@ -114,18 +136,22 @@ describe('FR-010 profile cell lifecycle refusals', () => {
     const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(unique());
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
-    await expect(service.draft(DRAFTER, draftDto)).rejects.toThrow('dup');
+    await expect(service.draft(person(DRAFTER), draftDto)).rejects.toThrow(
+      'dup',
+    );
   });
 
   it('propagates a fault that is not a duplicate', async () => {
     const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(new Error('pool down'));
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).rejects.toThrow('pool down');
-    await expect(service.draft(DRAFTER, draftDto)).rejects.toThrow('pool down');
+    await expect(service.draft(person(DRAFTER), draftDto)).rejects.toThrow(
+      'pool down',
+    );
   });
 
   it('refuses a replayed intent with another body', async () => {
@@ -134,7 +160,9 @@ describe('FR-010 profile cell lifecycle refusals', () => {
       ...draftRow,
       request_digest: 'other',
     });
-    await expect(service.draft(DRAFTER, draftDto)).rejects.toMatchObject({
+    await expect(
+      service.draft(person(DRAFTER), draftDto),
+    ).rejects.toMatchObject({
       code: 'PROFILE.INTENT.CONFLICT',
     });
   });
@@ -147,7 +175,7 @@ describe('FR-010 writes and lists', () => {
       profile_version: 4,
     });
     prisma.profile_cell_drafts.create.mockResolvedValue({ id: DRAFT });
-    await expect(service.draft(DRAFTER, draftDto)).resolves.toEqual({
+    await expect(service.draft(person(DRAFTER), draftDto)).resolves.toEqual({
       id: DRAFT,
     });
     expect(prisma.profile_cell_drafts.create).toHaveBeenCalledWith(
@@ -169,7 +197,7 @@ describe('FR-010 writes and lists', () => {
     });
     prisma.profile_cell_publications.create.mockResolvedValue({ id: 'pub' });
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).resolves.toEqual({ id: 'pub' });
     expect(prisma.profile_cells.createMany).toHaveBeenCalledWith({
       data: [
@@ -179,7 +207,7 @@ describe('FR-010 writes and lists', () => {
           dimension: 'locale',
           subject: 'en',
           label: 'English',
-          status: '',
+          status: 'PLANNED',
           evidence_ref: null,
           owner: null,
         },
@@ -187,24 +215,22 @@ describe('FR-010 writes and lists', () => {
     });
   });
 
-  it('writes no cell for a stored value that is not a list', async () => {
+  it('publishes nothing from a draft that is missing a cell row', async () => {
     const { prisma, service } = await harness();
     prisma.profile_cell_drafts.findUnique.mockImplementation(
       (args: { where: { id?: string } }) =>
-        Promise.resolve(args.where.id ? { ...draftRow, cells: null } : null),
+        Promise.resolve(args.where.id ? { ...draftRow, cell_count: 2 } : null),
     );
-    prisma.profile_cell_publications.create.mockResolvedValue({ id: 'pub' });
-    await service.publish(APPROVER, DRAFT, {
-      intent_id: 'i',
-      effective_from: '2999-01-01T00:00:00Z',
-    });
-    expect(prisma.profile_cells.createMany).toHaveBeenCalledWith({ data: [] });
+    await expect(
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
+    ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
+    expect(prisma.profile_cells.createMany).not.toHaveBeenCalled();
   });
 
   it('refuses a stale base and a backdated publication', async () => {
     const { prisma, service } = await harness();
     await expect(
-      service.publish(APPROVER, DRAFT, {
+      service.publish(person(APPROVER), DRAFT, {
         intent_id: 'i',
         effective_from: '2001-01-01T00:00:00Z',
       }),
@@ -213,7 +239,7 @@ describe('FR-010 writes and lists', () => {
       profile_version: 1,
     });
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
     expect(prisma.profile_cell_publications.create).not.toHaveBeenCalled();
   });
@@ -228,11 +254,11 @@ describe('FR-010 writes and lists', () => {
     prisma.profile_cell_drafts.findMany.mockResolvedValue(rows);
     prisma.profile_cell_publications.findMany.mockResolvedValue(rows);
     const first = { items: [{ id: 'a' }], next_cursor: 'a' };
-    await expect(service.listDrafts(APPROVER, { limit: 1 })).resolves.toEqual(
-      first,
-    );
     await expect(
-      service.listPublications(APPROVER, { limit: 1, cursor: DRAFT }),
+      service.listDrafts(person(APPROVER), { limit: 1 }),
+    ).resolves.toEqual(first);
+    await expect(
+      service.listPublications(person(APPROVER), { limit: 1, cursor: DRAFT }),
     ).resolves.toEqual(first);
     expect(prisma.profile_cell_publications.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 2, skip: 1, cursor: { id: DRAFT } }),
@@ -250,8 +276,8 @@ describe('FR-010 writes and lists', () => {
       prisma.profile_cell_publications,
     ];
     for (const table of tables) table.findMany.mockResolvedValue([]);
-    await service.listDrafts(APPROVER, query);
-    await service.listPublications(APPROVER, query);
+    await service.listDrafts(person(APPROVER), query);
+    await service.listPublications(person(APPROVER), query);
     for (const table of tables) {
       expect(table.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take }),
@@ -294,11 +320,13 @@ describe('FR-010 replays and the version in force', () => {
     prisma.profile_cell_publications.findUnique.mockResolvedValue(
       stored('profile.cells.publish', { draftId: DRAFT, actorId: APPROVER }),
     );
-    await expect(service.draft(DRAFTER, draftDto)).resolves.toMatchObject({
+    await expect(
+      service.draft(person(DRAFTER), draftDto),
+    ).resolves.toMatchObject({
       id: 'stored',
     });
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).resolves.toMatchObject({ id: 'stored' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -317,7 +345,9 @@ describe('FR-010 replays and the version in force', () => {
         actorId: DRAFTER,
       }),
     );
-    await expect(service.draft(DRAFTER, draftDto)).resolves.toMatchObject({
+    await expect(
+      service.draft(person(DRAFTER), draftDto),
+    ).resolves.toMatchObject({
       id: 'stored',
     });
     prisma.profile_cell_drafts.findUnique.mockImplementation(draftLookup);
@@ -325,7 +355,7 @@ describe('FR-010 replays and the version in force', () => {
       winner('profile.cells.publish', { draftId: DRAFT, actorId: APPROVER }),
     );
     await expect(
-      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+      service.publish(person(APPROVER), DRAFT, { intent_id: 'i' }),
     ).resolves.toMatchObject({ id: 'stored' });
   });
 
@@ -475,17 +505,19 @@ describe('FR-010 routes, DTOs and release refusal', () => {
       SupabaseGuard,
       [ProfileCellLifecycleService, service],
     );
-    const req = { user: { sub: APPROVER } };
+    const req = { user: { sub: APPROVER, sessionId: 's-1' } } as never;
     await controller.draft(req, draftDto);
     await controller.publish(req, { draftId: DRAFT }, { intent_id: 'i' });
     await controller.drafts(req, { limit: 5 });
     await controller.publications(req, {});
-    expect(service.draft).toHaveBeenCalledWith(APPROVER, draftDto);
-    expect(service.publish).toHaveBeenCalledWith(APPROVER, DRAFT, {
+    expect(service.draft).toHaveBeenCalledWith(person(APPROVER), draftDto);
+    expect(service.publish).toHaveBeenCalledWith(person(APPROVER), DRAFT, {
       intent_id: 'i',
     });
-    expect(service.listDrafts).toHaveBeenCalledWith(APPROVER, { limit: 5 });
-    expect(service.listPublications).toHaveBeenCalledWith(APPROVER, {});
+    expect(service.listDrafts).toHaveBeenCalledWith(person(APPROVER), {
+      limit: 5,
+    });
+    expect(service.listPublications).toHaveBeenCalledWith(person(APPROVER), {});
   });
 
   it.each(['draft', 'publish', 'drafts', 'publications'] as const)(

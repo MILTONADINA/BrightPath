@@ -93,7 +93,7 @@
 - **FR-007** (INV-TRUTH-028): A public product claim MUST be supported by the release profile; the marketing, privacy and terms text, pricing and in-product copy are checked against the profile cells, and an unsupported claim blocks release (LB-08-PUBLIC-TEXT).
 - **FR-008** (INV-SEC-005, LB-26): Operational signals, logs, audit facts and error reports MUST NOT carry raw email, phone, IP, user agent, credential, token, learner or payment data; only the approved transformed fields survive, with a seeded-canary test in the production artifact before any provider is enabled.
 - **FR-009** (INV-TENANCY-001, ADR-006): Profile, cohort and manifest reads and writes MUST carry explicit tenant (and, where school-scoped, leaf) predicates; cohort membership changes are control-plane transitions with their own authorization and receipt, never caller-selected scope.
-- **FR-010** (FR-001, FR-007, FR-009): Profile cells MUST be produced only by the governed cell-set lifecycle. A named drafter records an append-only draft (the whole cell set of one profile key, with a reason); a different named approver publishes it as the next profile version. Profile cells are CONTROL_PLANE data (platform scope, no tenant column).
+- **FR-010** (FR-001, FR-007, FR-009): Profile cells MUST be produced only by the governed cell-set lifecycle. A named drafter records an append-only draft (the whole cell set of one profile key, with a reason); a different named approver publishes it as the next profile version. Both also need a live platform-operator grant, a write needs a fresh step-up, and a support session is refused. Profile cells are CONTROL_PLANE data (platform scope, no tenant column).
   - Who: drafting and publishing pass the port `CohortProfileLifecycleAuthority` (family `release.profile_cells`), whose default refuses (`PROFILE.CAPABILITY.NOT_GRANTED`); no role name or rank grants either. The publisher MUST NOT be the drafter (`RELEASE.TRANSITION.NOT_PERMITTED`; the database refuses it too).
   - Versions: the server allocates the version above every version already held by the cells, the publications and the release manifests of that key, so a publication never fills a version a manifest already names. A correction or withdrawal is a new version; drafts, publications and published cells are never updated or deleted (the database refuses it). A draft whose base is no longer the latest publication is refused (`RELEASE.TRANSITION.CONFLICT`); so is publishing a draft twice. An unknown draft answers `RESOURCE.NOT_FOUND`.
   - Effect: a publication takes effect at `effective_from` (default: the publication time; never earlier). Readers use the latest publication in force at the read time; a version not yet in force is never read. With no publication in force a reader behaves as before the lifecycle existed. Publishing changes no manifest and enables no operation.
@@ -170,6 +170,19 @@ Scope discriminant: profile, cohort and manifest data are **control-plane** clas
 | Implementation | One control-plane scope helper for manifest/cohort operations and the existing organization/tenant helpers for settings; equivalent routes share authority (INV-AUTHZ-007, INV-AUTHZ-016). |
 
 ---
+
+### Closed catalogue class CONTROL_PLANE: `profile_cell_publications`
+
+Migration `20261229214500_08_profile_cell_lifecycle.sql`. `profile_cell_publications` has no
+`tenant_id`: it is the closed catalogue class `CONTROL_PLANE`. Owner: release authority (FR-010).
+Writers: the publication route only. It requires the named publisher, who is not the drafter, a live
+platform-operator grant and a fresh step-up, and it refuses a support session; all three authorities
+refuse everyone today. Readers: the publication list and the cell readers. Scope is the profile key;
+no caller-supplied tenant or school selects a row. RLS is on and denies `anon` and `authenticated`;
+`service_role` holds SELECT and INSERT only; triggers refuse update, delete and truncate.
+Review: `merge-receipts/review-platform-tables-35d2598f5e.md`. Provisional until the owner confirms.
+
+The cells of a draft are typed rows, one per numbered position, never a JSON value.
 
 ## Key Entities
 

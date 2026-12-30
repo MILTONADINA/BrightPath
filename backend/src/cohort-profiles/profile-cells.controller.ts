@@ -19,6 +19,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { dutyRuleActorOf } from '../auth/duty-conflicts/duty-rules-http.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   CohortProfilesCellDraftDto,
@@ -34,7 +36,11 @@ import {
 } from './dto/cohort-profiles-cells-response.dto';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 
-type IdentityRequest = { user?: { sub?: string | null } };
+/** The impersonation refusal, then the actor the authority path judges. */
+function actorOf(req: AuthenticatedRequest) {
+  requestGrantPrincipalId(req);
+  return dutyRuleActorOf(req);
+}
 
 /**
  * Profile cell lifecycle (feature 08 FR-010). Platform scope; the named
@@ -59,8 +65,11 @@ export class ProfileCellsController {
   })
   @ProjectedResponse(ProfileCellDraftView, { created: true })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
-  draft(@Req() req: IdentityRequest, @Body() dto: CohortProfilesCellDraftDto) {
-    return this.cells.draft(requestGrantPrincipalId(req), dto);
+  draft(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CohortProfilesCellDraftDto,
+  ) {
+    return this.cells.draft(actorOf(req), dto);
   }
 
   @Post('drafts/:draftId/publication')
@@ -75,25 +84,21 @@ export class ProfileCellsController {
     description: 'RELEASE.TRANSITION.CONFLICT or PROFILE.INTENT.CONFLICT',
   })
   publish(
-    @Req() req: IdentityRequest,
+    @Req() req: AuthenticatedRequest,
     @Param() params: CohortProfilesDraftIdParamDto,
     @Body() dto: CohortProfilesCellPublishDto,
   ) {
-    return this.cells.publish(
-      requestGrantPrincipalId(req),
-      params.draftId,
-      dto,
-    );
+    return this.cells.publish(actorOf(req), params.draftId, dto);
   }
 
   @Get('drafts')
   @ApiOperation({ summary: 'Cell drafts, newest first (max 100 per page)' })
   @ProjectedResponse(ProfileCellDraftPageView)
   drafts(
-    @Req() req: IdentityRequest,
+    @Req() req: AuthenticatedRequest,
     @Query() query: CohortProfilesCellListQueryDto,
   ) {
-    return this.cells.listDrafts(requestGrantPrincipalId(req), query);
+    return this.cells.listDrafts(actorOf(req), query);
   }
 
   @Get('publications')
@@ -102,9 +107,9 @@ export class ProfileCellsController {
   })
   @ProjectedResponse(ProfileCellPublicationPageView)
   publications(
-    @Req() req: IdentityRequest,
+    @Req() req: AuthenticatedRequest,
     @Query() query: CohortProfilesCellListQueryDto,
   ) {
-    return this.cells.listPublications(requestGrantPrincipalId(req), query);
+    return this.cells.listPublications(actorOf(req), query);
   }
 }

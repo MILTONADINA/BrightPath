@@ -12680,15 +12680,35 @@ model profile_cell_drafts {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profile_key    String   @db.VarChar(64)
   base_version   Int
-  cells          Json
+  cell_count     Int
   reason         String   @db.VarChar(500)
   intent_id      String   @unique(map: "profile_cell_drafts_intent_key") @db.VarChar(128)
   request_digest String   @db.Char(64)
   drafted_by     String   @db.Uuid
   created_at     DateTime @default(now()) @db.Timestamptz(6)
+  draft_cells    profile_cell_draft_cells[]
 
+  @@unique([id, cell_count], map: "profile_cell_drafts_cell_count_key")
   @@unique([id, profile_key, drafted_by], map: "profile_cell_drafts_author_key")
   @@index([profile_key, created_at(sort: Desc)], map: "idx_profile_cell_drafts_key_created")
+  @@schema("public")
+}
+
+/// One proposed cell of a draft (feature 08 FR-010).
+model profile_cell_draft_cells {
+  draft_id     String              @db.Uuid
+  cell_count   Int
+  position     Int
+  dimension    String              @db.VarChar(32)
+  subject      String              @db.VarChar(64)
+  label        String              @db.VarChar(128)
+  status       String              @db.VarChar(16)
+  evidence_ref String?             @db.VarChar(256)
+  owner        String?             @db.VarChar(128)
+  draft        profile_cell_drafts @relation(fields: [draft_id, cell_count], references: [id, cell_count], onDelete: Restrict, onUpdate: NoAction, map: "profile_cell_draft_cells_draft_fk")
+
+  @@id([draft_id, position], map: "profile_cell_draft_cells_pkey")
+  @@unique([draft_id, dimension, subject], map: "profile_cell_draft_cells_cell_key")
   @@schema("public")
 }
 
@@ -22320,14 +22340,30 @@ model access_duty_conflicts {
 model access_duty_platform_rule_drafts {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   base_version   Int
-  pairs          Json     @db.JsonB
+  pair_count     Int
   reason         String   @db.VarChar(500)
   drafted_by     String   @db.Uuid
   drafted_at     DateTime @default(now()) @db.Timestamptz(6)
   intent_id      String   @unique(map: "access_duty_platform_rule_drafts_intent_key") @db.Uuid
   request_digest String   @db.VarChar(64)
+  draft_pairs access_duty_platform_rule_draft_pairs[]
 
+  @@unique([id, pair_count], map: "access_duty_platform_rule_drafts_pair_count_key")
   @@unique([id, drafted_by], map: "access_duty_platform_rule_drafts_author_key")
+  @@schema("public")
+}
+
+/// One proposed duty pair of a draft (feature 82 FR-017).
+model access_duty_platform_rule_draft_pairs {
+  draft_id        String @db.Uuid
+  pair_count      Int
+  position        Int
+  operation_a     String @db.VarChar(100)
+  operation_b     String @db.VarChar(100)
+  draft           access_duty_platform_rule_drafts @relation(fields: [draft_id, pair_count], references: [id, pair_count], onDelete: NoAction, onUpdate: NoAction, map: "access_duty_platform_rule_draft_pairs_draft_fkey")
+
+  @@id([draft_id, position], map: "access_duty_platform_rule_draft_pairs_pkey")
+  @@unique([draft_id, operation_a, operation_b], map: "access_duty_platform_rule_draft_pairs_pair_key")
   @@schema("public")
 }
 
@@ -22364,16 +22400,34 @@ model access_duty_school_rule_drafts {
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
   base_version    Int
-  pairs           Json     @db.JsonB
+  pair_count      Int
   reason          String   @db.VarChar(500)
   drafted_by      String   @db.Uuid
   drafted_at      DateTime @default(now()) @db.Timestamptz(6)
   intent_id       String   @db.Uuid
   request_digest  String   @db.VarChar(64)
+  draft_pairs access_duty_school_rule_draft_pairs[]
 
+  @@unique([id, tenant_id, organization_id, pair_count], map: "access_duty_school_rule_drafts_pair_count_key")
   @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_drafts_intent_key")
   @@unique([id, tenant_id, organization_id, drafted_by], map: "access_duty_school_rule_drafts_author_key")
   @@index([tenant_id, organization_id, id], map: "idx_access_duty_school_rule_drafts_scope")
+  @@schema("public")
+}
+
+/// One proposed duty pair of a draft (feature 82 FR-017).
+model access_duty_school_rule_draft_pairs {
+  draft_id        String @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  pair_count      Int
+  position        Int
+  operation_a     String @db.VarChar(100)
+  operation_b     String @db.VarChar(100)
+  draft           access_duty_school_rule_drafts @relation(fields: [draft_id, tenant_id, organization_id, pair_count], references: [id, tenant_id, organization_id, pair_count], onDelete: NoAction, onUpdate: NoAction, map: "access_duty_school_rule_draft_pairs_draft_fkey")
+
+  @@id([draft_id, position], map: "access_duty_school_rule_draft_pairs_pkey")
+  @@unique([draft_id, operation_a, operation_b], map: "access_duty_school_rule_draft_pairs_pair_key")
   @@schema("public")
 }
 

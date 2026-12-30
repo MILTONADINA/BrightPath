@@ -126,6 +126,10 @@ describe('J168 duty-rule repositories', () => {
     await expect(
       service.repository(PLATFORM_SCOPE).scopeExists(),
     ).resolves.toBe(true);
-    expect(db.seen.map((q) => q.values)).toEqual([[ID], [TENANT, SCHOOL, ID]]);
+    // The static pair-row subquery is a fragment among the values, not an input.
+    const inputs = db.seen.map((q) =>
+      q.values.filter((value) => typeof value === 'string'),
+    );
+    expect(inputs).toEqual([[ID], [TENANT, SCHOOL, ID]]);
   });
 });

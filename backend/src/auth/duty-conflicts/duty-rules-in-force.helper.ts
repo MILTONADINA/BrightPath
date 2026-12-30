@@ -28,8 +28,14 @@ async function readPublished(
   tenantId: string,
   organizationId: string | null,
 ): Promise<DutyPair[]> {
+  // Typed pair rows only. Fewer rows than the draft declares give null, which
+  // pairsOf refuses: a rule is never dropped.
   const platform = await client.$queryRaw<{ pairs: unknown }[]>`
-    SELECT d.pairs
+    SELECT (SELECT CASE WHEN COUNT(*) = d.pair_count THEN COALESCE(json_agg(
+              json_build_object('operation_a', c.operation_a, 'operation_b', c.operation_b)
+              ORDER BY c.position), '[]'::json) END
+              FROM public.access_duty_platform_rule_draft_pairs c
+             WHERE c.draft_id = d.id) AS pairs
       FROM public.access_duty_platform_rule_publications p
       JOIN public.access_duty_platform_rule_drafts d ON d.id = p.draft_id
      WHERE p.effective_from <= transaction_timestamp()
@@ -37,7 +43,13 @@ async function readPublished(
      LIMIT 1`;
   const school = organizationId
     ? await client.$queryRaw<{ pairs: unknown }[]>`
-        SELECT d.pairs
+        SELECT (SELECT CASE WHEN COUNT(*) = d.pair_count THEN COALESCE(json_agg(
+                  json_build_object('operation_a', c.operation_a, 'operation_b', c.operation_b)
+                  ORDER BY c.position), '[]'::json) END
+                  FROM public.access_duty_school_rule_draft_pairs c
+                 WHERE c.tenant_id = d.tenant_id
+                   AND c.organization_id = d.organization_id
+                   AND c.draft_id = d.id) AS pairs
           FROM public.access_duty_school_rule_publications p
           JOIN public.access_duty_school_rule_drafts d
             ON d.id = p.draft_id

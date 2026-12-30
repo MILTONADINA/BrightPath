@@ -4,7 +4,9 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type {
   CohortProfileLifecycleAuthorityPort,
   CohortProfileLifecycleFamily,
+  ProfileCellOperatorAuthority,
 } from './cohort-profile-lifecycle.port';
+import type { DutyRuleActor } from '../auth/duty-conflicts/duty-rules.types';
 import {
   CONTROL_PAGE_DEFAULT,
   CONTROL_PAGE_MAX,
@@ -34,6 +36,29 @@ export async function requireApprover(
 ): Promise<void> {
   if (!(await authority.isNamedApprover('platform', family, actorId))) {
     throw notNamed();
+  }
+}
+
+/**
+ * Never a support session; a live platform operator; and, for a write, a fresh
+ * step-up of the acting session.
+ */
+export async function requireOperator(
+  authority: ProfileCellOperatorAuthority,
+  actor: DutyRuleActor,
+  step: 'read' | 'write',
+): Promise<void> {
+  if (
+    actor.impersonated ||
+    !(await authority.isPlatformOperator(actor.principalId))
+  ) {
+    throw notNamed();
+  }
+  if (step === 'write' && !(await authority.hasFreshStepUp(actor))) {
+    throw new DomainException(
+      ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
+      'Confirm your identity again to do this.',
+    );
   }
 }
 

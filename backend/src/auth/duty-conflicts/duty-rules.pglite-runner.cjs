@@ -2,6 +2,7 @@ require('ts-node/register/transpile-only');
 require('reflect-metadata');
 const { resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { Prisma } = require('@prisma/client');
 // stdout carries the one JSON result: a refusal's log line must not join it.
 require('@nestjs/common').Logger.overrideLogger(false);
 const { DutyRulesService } = require('./duty-rules.service');
@@ -20,13 +21,13 @@ const adapter = (conn) => ({
         values,
       )
       .then(() => 0),
-  $queryRaw:(parts, ...values) =>
-    conn
-      .query(
-        parts.reduce((sql, part, i) => `${sql}$${i}${part}`),
-        values,
-      )
-      .then((result) => result.rows),
+  // Composed as Prisma composes it, so a nested SQL fragment is inlined.
+  $queryRaw: (parts, ...values) => {
+    const query = Prisma.sql(parts, ...values);
+    return conn
+      .query(query.text, query.values)
+      .then((result) => result.rows);
+  },
   // Existing legacy rows: the same predicate the adapter sends Prisma.
   access_duty_conflicts: {
     findMany: ({ where }) =>
@@ -196,9 +197,9 @@ async function main() {
       ),
       schoolOfOtherTenant: await refused(
         `INSERT INTO public.access_duty_school_rule_drafts
-          (tenant_id, organization_id, base_version, pairs, reason, drafted_by,
+          (tenant_id, organization_id, base_version, pair_count, reason, drafted_by,
            intent_id, request_digest)
-          VALUES ($1, $2, 0, '[]', 'x', $3, gen_random_uuid(), repeat('a', 64))`,
+          VALUES ($1, $2, 0, 0, 'x', $3, gen_random_uuid(), repeat('a', 64))`,
         [tenant, foreign, drafter],
       ),
     };

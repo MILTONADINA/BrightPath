@@ -11,6 +11,7 @@ import {
   keysetTake,
   requireApprover,
   requireDrafter,
+  requireOperator,
   requireReader,
   transitionConflict,
   transitionNotPermitted,
@@ -19,7 +20,6 @@ import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   type CohortProfileLifecycleAuthorityPort,
 } from './cohort-profile-lifecycle.port';
-import { writeControlAudit } from './control-plane-audit.helper';
 import type {
   CohortProfilesCellDraftDto,
   CohortProfilesCellListQueryDto,
@@ -27,25 +27,23 @@ import type {
 } from './dto/cohort-profiles-cells.dto';
 import {
   CELL_PUBLICATION_SELECT,
-  latestPublishedVersion,
   publishCellDraft,
 } from './profile-cell-publish.helper';
+import {
+  createCellDraft,
+  DRAFT_SELECT,
+  draftView,
+} from './profile-cell-draft.helper';
+import {
+  PROFILE_CELL_OPERATOR_AUTHORITY,
+  type ProfileCellOperatorAuthority,
+} from './cohort-profile-lifecycle.port';
+import type { DutyRuleActor } from '../auth/duty-conflicts/duty-rules.types';
 
 export const PROFILE_CELL_LIFECYCLE_MIGRATION =
   '20261229214500_08_profile_cell_lifecycle.sql';
 const FEATURE = 'Profile cell lifecycle';
 const FAMILY = 'release.profile_cells';
-
-const DRAFT_SELECT = {
-  id: true,
-  profile_key: true,
-  base_version: true,
-  cells: true,
-  reason: true,
-  drafted_by: true,
-  request_digest: true,
-  created_at: true,
-} as const;
 
 /**
  * Profile cell sets (FR-010): a named drafter proposes, a different named
@@ -57,10 +55,14 @@ export class ProfileCellLifecycleService {
     private readonly prisma: PrismaService,
     @Inject(COHORT_PROFILE_LIFECYCLE_AUTHORITY)
     private readonly authority: CohortProfileLifecycleAuthorityPort,
+    @Inject(PROFILE_CELL_OPERATOR_AUTHORITY)
+    private readonly operator: ProfileCellOperatorAuthority,
   ) {}
 
-  async draft(actorId: string, dto: CohortProfilesCellDraftDto) {
+  async draft(actor: DutyRuleActor, dto: CohortProfilesCellDraftDto) {
+    const actorId = actor.principalId;
     await requireDrafter(this.authority, FAMILY, actorId);
+    await requireOperator(this.operator, actor, 'write');
     return this.applied(async () => {
       const digest = requestDigest('profile.cells.draft', {
         ...dto,
@@ -72,46 +74,28 @@ export class ProfileCellLifecycleService {
           select: DRAFT_SELECT,
         });
       const replay = replayOrConflict(await find(), digest);
-      if (replay) return replay;
+      if (replay) return draftView(replay);
       try {
-        return await this.prisma.$transaction(async (tx) => {
-          const row = await tx.profile_cell_drafts.create({
-            data: {
-              profile_key: dto.profile_key,
-              base_version: await latestPublishedVersion(tx, dto.profile_key),
-              cells: dto.cells.map((cell) => ({ ...cell })),
-              reason: dto.reason,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-              drafted_by: actorId,
-            },
-            select: DRAFT_SELECT,
-          });
-          await writeControlAudit(tx, {
-            action: 'profile.cells.drafted',
-            resource_type: 'profile_cell_draft',
-            resource_id: row.id,
-            outcome_code: 'DRAFTED',
-            actor_id: actorId,
-            details: { cell_count: dto.cells.length },
-          });
-          return row;
-        });
+        return await this.prisma.$transaction((tx) =>
+          createCellDraft(tx, { dto, actorId, digest }),
+        );
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         const winner = replayOrConflict(await find(), digest);
-        if (winner) return winner;
+        if (winner) return draftView(winner);
         throw error;
       }
     });
   }
 
   async publish(
-    actorId: string,
+    actor: DutyRuleActor,
     draftId: string,
     dto: CohortProfilesCellPublishDto,
   ) {
+    const actorId = actor.principalId;
     await requireApprover(this.authority, FAMILY, actorId);
+    await requireOperator(this.operator, actor, 'write');
     return this.applied(async () => {
       const digest = requestDigest('profile.cells.publish', {
         ...dto,
@@ -153,26 +137,29 @@ export class ProfileCellLifecycleService {
     });
   }
 
-  async listDrafts(actorId: string, query: CohortProfilesCellListQueryDto) {
-    await requireReader(this.authority, FAMILY, actorId);
-    return this.applied(async () =>
-      keysetPage(
-        await this.prisma.profile_cell_drafts.findMany({
-          where: { profile_key: query.profile_key },
-          select: DRAFT_SELECT,
-          ...keysetArgs(query),
-          take: keysetTake(query),
-        }),
-        query,
-      ),
-    );
+  async listDrafts(
+    actor: DutyRuleActor,
+    query: CohortProfilesCellListQueryDto,
+  ) {
+    await requireReader(this.authority, FAMILY, actor.principalId);
+    await requireOperator(this.operator, actor, 'read');
+    return this.applied(async () => {
+      const rows = await this.prisma.profile_cell_drafts.findMany({
+        where: { profile_key: query.profile_key },
+        select: DRAFT_SELECT,
+        ...keysetArgs(query),
+        take: keysetTake(query),
+      });
+      return keysetPage(rows.map(draftView), query);
+    });
   }
 
   async listPublications(
-    actorId: string,
+    actor: DutyRuleActor,
     query: CohortProfilesCellListQueryDto,
   ) {
-    await requireReader(this.authority, FAMILY, actorId);
+    await requireReader(this.authority, FAMILY, actor.principalId);
+    await requireOperator(this.operator, actor, 'read');
     return this.applied(async () =>
       keysetPage(
         await this.prisma.profile_cell_publications.findMany({

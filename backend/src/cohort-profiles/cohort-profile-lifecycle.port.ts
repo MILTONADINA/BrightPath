@@ -5,6 +5,20 @@
  * drafted or published until an owner act replaces it.
  */
 import { Injectable } from '@nestjs/common';
+import type { DutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
+
+/**
+ * Publishing profile cells is also a platform operator's act: a live operator
+ * grant for every step and a fresh step-up of the acting session for a write.
+ */
+export const PROFILE_CELL_OPERATOR_AUTHORITY = Symbol(
+  'PROFILE_CELL_OPERATOR_AUTHORITY',
+);
+
+export type ProfileCellOperatorAuthority = Pick<
+  DutyRuleAuthority,
+  'isPlatformOperator' | 'hasFreshStepUp'
+>;
 
 export const COHORT_PROFILE_LIFECYCLE_AUTHORITY = Symbol(
   'COHORT_PROFILE_LIFECYCLE_AUTHORITY',

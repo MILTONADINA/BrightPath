@@ -190,6 +190,18 @@ PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms be
 - **AS-CC2**: Each of these is refused and writes nothing: a teacher grant at A; no grant; an ended, scheduled or revoked grant; school B; an unknown school; no school; an impersonated session.
 - **AS-CC3**: The label path keeps its answers (`classes.controller.spec.ts`, `roles.guard.spec.ts`): a label administrator creates, a label teacher is refused.
 
+### Staff creation on a school grant (FR-096)
+
+PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms before main.
+
+- **FR-096 (staff create admission)**: Where the role gate would refuse `POST /staff`, a live school_administrator grant holding `BP-INVITATION-ISSUE-001` (the create invites an account) at the active leaf school named by `organizationId` MUST admit, and the school written MUST be exactly that school. No role label row is needed and no label lookup may answer for the caller on this path. A grant-admitted caller may name only the staff role `teacher`. Membership alone (a teacher or finance grant), a grant at another school or tenant, an ended, scheduled or revoked grant, an impersonated session and a missing or malformed school MUST be refused. Every other rule of the create (data class, hire date, seat, identity custody) is unchanged. The role-label path MUST be unchanged.
+- **Staff import**: `POST /import/bulk/*` is NOT admitted by any grant; it stays with the role label `admin` until its job routes can name a school (open).
+
+- **AS-SG1**: A person with no role label and a live administrator grant at school A passes admission on the real route; under the current release posture (no signed staff data-class profile) the create is then refused by the hire-date rule and writes nothing.
+- **AS-SG2**: With a profile admitting `employment_terms`, the same person creates a teacher's staff row at A.
+- **AS-SG3**: Each of these is refused and writes nothing: a teacher grant; no grant; an ended, scheduled or revoked grant; a grant in another tenant; school B; an unknown school; a school of another tenant; no school; two different schools in one request; a staff role other than teacher; an impersonated session.
+- **AS-SG4**: The label path keeps its answers: a label administrator creates, a label teacher is refused.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

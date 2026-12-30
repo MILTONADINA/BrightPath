@@ -1,0 +1,42 @@
+{
+  "verdict": "ACCEPT",
+  "head": "dabc46c49bfeb1f29a951a373cf00c0259cc1781",
+  "summary": "The repaired medium (verdict a974c0: non-current assignments counted) is closed on the three support cue routes. No HIGH or MEDIUM finding. The accept covers this repair; journeys J061 and J062 are still not at the six-point bar.",
+  "criteria": [
+    "Repaired finding, inactive or superseded (deactivated) timetable lesson: CLOSED (backend/src/analytics/teaching-now.helper.ts:44-57, is_active; spec cases inactive, successor, replay after deactivation).",
+    "Repaired finding, ended or future-dated timetable lesson: CLOSED (teaching-now.helper.ts:54-55, tenant-local day).",
+    "Repaired finding, ended class subject: CLOSED (teaching-now.helper.ts:28,64-65). class_subjects and class_teacher_id carry no start date or version column (prisma/schema.prisma), so neither can be future-dated or superseded.",
+    "Repaired finding, inactive section homeroom: CLOSED for the class teacher relation (teaching-now.helper.ts:35). The lesson and subject relations do not check section is_active (follow-up).",
+    "All three routes use the one function: both reads (support-cues-review-queue.helper.ts:32) and the review act, before the service and its replay (support-cues-review.controller.ts:119-127), through support-cue-audience.helper.ts:33.",
+    "Claim, unfiltered helper not reachable from the queue: HOLDS. No support-cue*.ts or stored-support-cue*.ts imports the participation stores or analytics-capability-student.helper; assignedSectionIds is removed.",
+    "Claim, no negative case dropped since a974c0d12d: HOLDS (git diff of the grant-holder spec adds negatives; the two inclusions now rest on one relation each).",
+    "Claim, code_head 354cf5d84f: HOLDS (only the evidence report differs from it to the head).",
+    "Claim, test counts: HOLDS on head. 4 folders 2127 passed, 2 failed, 2129 total; grant-holder spec 35 of 35; repo-contract spec 9 of 9. The two reds are a DenyAll inventory entry (platform-pricing/price-list-authority.ts) and an unpublished ProjectedResponse schema; neither is in this branch's diff against its merge base.",
+    "Claim, type check and both scripts: HOLDS (tsc exit 0; unbounded-queries PASS 8509 files; god-files PASS 8326 files).",
+    "Caller 1, analytics-capability-student.helper.ts:52 (recognition and recognition-audience controllers): leaks on dev: NO. Its routes require recognition capabilities (recognition.controller.ts:54,93; recognition-audience.controller.ts:56-60), refused by dev's deny-all source and by this branch's source. Unchanged from dev.",
+    "Caller 2, participation-contest-prisma.store.ts:116 (canRaiseFor, participation-contests.service.ts:104): leaks on dev: NO. Reached from the contest routes, which require analytics.participation.contest.raise (participation-contests.controller.ts:57; participation-indicator-contests.controller.ts:53), refused on both. Unchanged from dev.",
+    "Caller 3, participation-indicator-prisma.store.ts:47 (isStaffAssignedToClass, participation-indicators.service.ts:125): leaks on dev: NO. Its route requires analytics.participation.indicators.read (participation-indicators.controller.ts:43), refused on both. Unchanged from dev.",
+    "Tenant boundary: HOLDS. Every new read predicates the principal's tenant (teaching-now.helper.ts:19-66; support-cue-audience.helper.ts:44-50).",
+    "School boundary: HOLDS. Enrolments are predicated on the cue's school (support-cue-audience.helper.ts:49-51); the whole-leaf branch reads a live school_administrator grant at that school only (:25-31).",
+    "Sign-in and permission: impersonation refused (analytics-capability.guard.ts, requestGrantPrincipalId); only analytics.support_cue.review is bound (stored-support-cue-grant.source.ts:12-14). Compared with dev, stored grant holders are admitted where dev refuses all; this was directed by an earlier verdict and is recorded in the repair report.",
+    "Admitting cases: real route and real capability guard, access_grants rows only, user_roles asserted empty; SupabaseGuard is the only guard overridden (auth/role-grants/named-grant-route.spec-helper.ts:248). AnalyticsModule scope, so no global APP_GUARD ran; staff, class, timetable and enrolment rows are seeded.",
+    "Six-point bar, J061: 1 met at module scope; 2 met; 3 not met; 4 met by reading for the grant row only; 5 not met; 6 not met. J062: 1 to 6 not met."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "isStaffAssignedToSection (participation-assignment.helper.ts:8) has no currency rule. Latent on dev and here; fix before any capability of its three callers is bound.",
+    "The timetable and class subject relations do not require an active section or a current-year section (teaching-now.helper.ts:44-69). The canonical loadEffectiveTeachingAssignments does not either; enrolments are limited to the current year.",
+    "Published academic_assignment_versions are not read (builder's owner question). Not reading them admits nobody extra.",
+    "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (support-cues-review.controller.ts). Low.",
+    "origin/dev is at 85449e03ae. git merge-tree with this head is clean; dev's role-grant changes since the merge base concern platform authority. Not merged, not tested merged.",
+    "J061 menu way in, J062, and a product chain that produces a cue stay open."
+  ],
+  "not_done": [
+    "The repair's red-first runs and its base-side folder counts were not repeated.",
+    "The builder's 31 spec files outside the four folders were not rerun.",
+    "No mutants or probes (owner order: spec tests only).",
+    "Release-restricted refusal of these routes was not exercised.",
+    "The grant-only admitting case through the full application waits for staff admission on dev.",
+    "Gate sections [36], [43], [44] and the required-check scripts: not run."
+  ]
+}

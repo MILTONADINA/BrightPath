@@ -107,6 +107,8 @@ import { UniversityResearchExaminerService } from './university-research-examine
 import { UniversityResearchExaminerController } from './university-research-examiner.controller';
 import { UniversityResearchSubmissionService } from './university-research-submission.service';
 import { UniversityResearchSubmissionController } from './university-research-submission.controller';
+import { UniversityResearchOwnProjectsController } from './university-research-own-projects.controller';
+import { UniversityResearchOwnProjectsService } from './university-research-own-projects.service';
 import { UniversityResearchCorrectionService } from './university-research-correction.service';
 import { UniversityResearchCorrectionController } from './university-research-correction.controller';
 import { UniversityResearchDefenceService } from './university-research-defence.service';
@@ -160,6 +162,7 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchResultController,
   UniversityResearchExaminerController,
   UniversityResearchSubmissionController,
+  UniversityResearchOwnProjectsController,
   UniversityResearchCorrectionController,
   UniversityResearchDefenceController,
   UniversityResearchReviewReceiptController,
@@ -217,6 +220,7 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchResultService,
     UniversityResearchExaminerService,
     UniversityResearchSubmissionService,
+    UniversityResearchOwnProjectsService,
     UniversityResearchCorrectionService,
     UniversityResearchDefenceService,
     UniversityResearchDecisionService,

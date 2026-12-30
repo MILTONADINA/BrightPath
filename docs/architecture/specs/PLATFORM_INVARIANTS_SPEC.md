@@ -6480,6 +6480,8 @@ to its domain handler in a release-restricted runtime.
 **Why:** A Swagger response declaration alone does not bind runtime projection.
 Without that binding, undeclared service fields can reach clients; an incomplete
 nested DTO can instead discard legitimate alert fields or pagination metadata.
+The G5.5 census named below takes its compiled and typed counts from a pin file
+that `scripts/census-pins.mjs` writes (INV-VERIFY-240).
 
 **Enforced by:**
 `backend/src/assets/journeys/asj-fr-016-alerts.spec.ts` exercises the real service
@@ -14785,7 +14787,9 @@ and the file still carries the bytes that process published; rollback MUST NOT
 overwrite a concurrent change. Proposal/bootstrap commands MUST remain
 read-only. Every maintenance or proposal entry point, including helpers whose
 write mode is not spelled `--update`, MUST be registered with either the common
-fail-closed transition implementation or a blocking specialized hostile proof.
+fail-closed transition implementation or a blocking specialized hostile proof. A Semgrep finding or parse-error baseline MUST record the engine version that
+measured it, the workflow MUST pin that version, and the ratchet MUST refuse a
+different running engine before it scans.
 
 **Falsified by:** running a maintenance command on a newly introduced finding
 and observing exit zero plus a widened baseline; letting one improved counter
@@ -19482,9 +19486,9 @@ operator has neither a tenant nor a label, and the tenant redirect stopped it be
 any route guard ran.
 
 **Enforced by:**
-`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
+`apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
 and
-`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
+`apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
 collected by portal Vitest.
 
 ### INV-AUTHZ-344 — The platform projection MUST publish an operator route operation only from the release's own admission of that operation
@@ -20557,7 +20561,7 @@ a lost answer is indeterminate and retried only by the user under the same
 intent, a refusal is definitive and rotates the intent, and offline nothing is
 sent, queued, replayed or stored.
 
-**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
+**Enforced by:** `apps/portal/src/tests/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
 `apps/portal/src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx`.
 
 ### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly
@@ -20960,3 +20964,39 @@ SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
 `backend/src/users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts` (gate
 [84]) and `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
 discovered by backend Jest.
+
+### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
+
+**Applies to:** the compiled and typed binding counts of the G5.5 census
+(`backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json`) and the
+tenant route total and per-decider counts of the G3.3 census
+(`backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json`). Other fixed
+expectations written in those two specs are not pins under this clause.
+
+**Normative:** These pins MUST live in the two pin files, not as numbers in the specs.
+Each pin MUST equal the value measured by the spec's own measuring code, which the
+spec and the writer both call. The files MUST be written only by
+`scripts/census-pins.mjs`. Every pin is named-only, because no spec or clause names a
+direction: the writer MUST refuse to move a pin, up or down, unless it is called with
+that pin's name (`compiledBindings`, `typedCatalogueBindings`,
+`cataloguedTenantRoutes`, `deciderCounts.*`), a decider appearing or disappearing
+included, and one refused move MUST leave both files unchanged. It MUST refuse an
+unknown pin name, and a catalogued tenant route with no decider even when named. The
+optional, repeatable `--expect <pin>=<n>` names no pin: with it, `--write` MUST move
+the named pin only if the value it measures equals `n`, and otherwise MUST exit
+non-zero naming the measured and expected values and leave both files unchanged.
+
+**Falsified by:** a pin that differs from the measured value passing `--check`; `--write`
+moving a pin it was not called with, in either direction; `--write` succeeding when a
+measured value differs from its `--expect` value; a refused run changing either file; a
+route with no decider being written.
+
+**Why:** Counts typed into the specs were edited by hand by every piece that added a
+route, and collided at each join. A writer that accepts any measured value would turn
+the census into a record of whatever the tree holds. No gate can tell a hand edit that
+equals the measured value from a written one, so the direction rule binds the writer,
+and a pin file change still needs review.
+
+**Enforced by:** gate `[100]`: `scripts/census-pins.mjs` `--check` and
+`scripts/census-pins.test.mjs` (floor 14).
+

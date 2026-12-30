@@ -106,7 +106,7 @@ def evaluate(root: Path, policy_checker: Path) -> list[str]:
         failures,
     )
     require(
-        "image: returntocorp/semgrep:1.172.0" in semgrep_workflow,
+        "image: returntocorp/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402" in semgrep_workflow,
         "Semgrep image must stay aligned with the parser-error baseline",
         failures,
     )
@@ -319,7 +319,7 @@ jobs:
   semgrep:
     runs-on: ubuntu-latest
     container:
-      image: returntocorp/semgrep:1.172.0
+      image: returntocorp/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
     steps:
       - name: Run registry Semgrep scan
         run: |
@@ -446,7 +446,7 @@ CASES = (
      ["license workflow must not rely on license-checker's exact-match --failOn option"]),
     ("license step swallows policy failure", replace(SCAN, LICENSE_LINE, LICENSE_LINE + " || echo debt"),
      [FAIL_GPL]),
-    ("semgrep image drift", replace(SEC, "semgrep:1.172.0", "semgrep:1.100.0"),
+    ("semgrep image drift", replace(SEC, "semgrep:1.190.0", "semgrep:1.100.0"),
      ["Semgrep image must stay aligned with the parser-error baseline"]),
     ("semgrep error ratchet dropped",
      replace(SEC, "python3 scripts/check-semgrep-errors.py semgrep.json", "echo skipped"),

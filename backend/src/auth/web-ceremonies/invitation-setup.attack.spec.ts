@@ -228,7 +228,7 @@ describe('C17 invitation setup attacks (AUTH-011)', () => {
     await expect(
       deps.ceremony.complete({
         ...input,
-        contactEmail: 'Kim.invitee@school.example.test',
+        contactEmail: '\u212Aim.invitee@school.example.test',
       }),
     ).resolves.toBeUndefined();
     expect(deps.createEmailPasswordSubject).not.toHaveBeenCalled();

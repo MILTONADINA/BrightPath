@@ -178,8 +178,11 @@ describe.each(READS)('$name reads', ({ path, query, table }) => {
     await get(`${path}/versions`, { ...query, page: '2' }).expect(400);
     await get(`${path}/versions`, { ...query, after: '0' }).expect(400);
     await get(`${path}/versions`, { ...query, limit: '101' }).expect(400);
-    // The real role guard refuses a tenant that is not the session's.
-    await get(`${path}/versions`, { ...query, tenantId: SCHOOL }).expect(403);
+    // A role-gated read (governance) is refused by the real role guard, which
+    // answers a foreign tenant first; the others reach the validation pipe.
+    await get(`${path}/versions`, { ...query, tenantId: SCHOOL }).expect(
+      path.includes('/governance/') ? 403 : 400,
+    );
     await get(`${path}/current`, { ...query, schoolId: 'x' }).expect(400);
   });
 

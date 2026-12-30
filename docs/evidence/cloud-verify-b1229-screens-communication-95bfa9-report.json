@@ -1,0 +1,38 @@
+{
+  "verdict": "FIX",
+  "head": "95bfa928b3ebf5273bd95253c42f320bb2fc4356",
+  "criteria": [
+    "Finding J064 (medium) closed: NO. POST notifications/bulk keeps @Roles(ADMIN, PRINCIPAL) and the broadcast send guard (backend/src/notifications/notification-broadcast.controller.ts:54-59), its source is DenyAll (backend/src/notifications/notification.module.ts:53), and school-capability.catalogue.ts has no communication.broadcast.send. No route change, screen or test.",
+    "Finding FR-024 (medium) closed: NO. DenyAll is still bound at communication.module.ts:144, notification.module.ts:53, sms/sms.module.ts:45, messages/messages.module.ts:59 and hod/hod.module.ts:33; fetchCommCapabilities returns an empty set (apps/portal/src/lib/api/comm-safety.ts:121-127). No code or test.",
+    "Finding FR-022 (medium) closed: NO. No requirement id (features/feature-09-communication-moderation.md:97, :400) and the only title read for it is NOT_PROVEN, SMS only (backend/src/communication/sms/sms-channel-admission.spec.ts:77). No code or test.",
+    "Claim 'no product code, test, route or admission changed': UPHELD. git diff 484bfc1aa3 HEAD lists only docs/evidence/cloud-screens-communication-report.json and features/feature-09-communication-moderation.md; merge 8adbde4358 (dfb85c405a plus 484bfc1aa3) has an empty combined diff.",
+    "Claim 'the FR-024 binding waits on feature/cloud-b1229-join-comm-dept 57d95b3a15': UPHELD. That head binds StoredCommCapabilityGrants in the five modules above, its comm-stored-grants.ts refuses a check that names no school, and it is an ancestor of neither 484bfc1aa3 nor origin/dev f6c29506a5.",
+    "Claim 'dev has the school capability issue route and lists dispatch, message.send, moderation.* and emergency.*': UPHELD (backend/openapi.json:23698, backend/src/auth/role-grants/school-capability.catalogue.ts:141-154).",
+    "Claim 'GET /api/v1/communication/capabilities is not published': UPHELD at this head and at origin/dev f6c29506a5 (no match in backend/openapi.json).",
+    "Claim 'these checks name no school': UPHELD for the seven listed sites (moderation/comm-moderation.service.ts:190, moderation/comm-moderation-decision.helper.ts:42, moderation/comm-moderation-case-list.helper.ts:57, message-report.service.ts:50, user-block.service.ts:69 and :147, comm-preference.service.ts:66), but the list is INCOMPLETE: backend/src/communication/evidence-hold.service.ts:59 also passes organizationId null.",
+    "Claim 'the unpublished portal path is unchanged': UPHELD (apps/portal/src/lib/api/communication/integrations-and-workflows.ts:181).",
+    "Claims carried from the earlier builder report (composers mounted by no page, no writer of the dispatch audience tables, report and block render nothing without the capability, outbox.read asked by the status page): UPHELD (apps/portal/src/pages/communication/dispatch/DispatchComposer.tsx:30 and apps/portal/src/components/communication/MessageComposer.tsx:29 are imported by tests only; git grep for audience writes in backend/src non-spec files is empty; apps/portal/src/components/communication-safety/ThreadSafetyNotices.tsx; apps/portal/src/pages/communication/dispatch/DispatchStatusPage.tsx:75).",
+    "Tenant or school boundary crossed, or permission or sign-in check weaker than on dev: NONE from this branch. Against its dev parent 484bfc1aa3 it changes documents only; the added spec lines (features/feature-09-communication-moderation.md:517-529) admit nobody and only keep refusals.",
+    "Admitting cases over the real route with access_grants only: NONE exist. Nothing was built, so no holder is shown admitted and no point of the six-point bar is held for any item.",
+    "Spec tests: none named for J064, FR-022 or FR-024 by feature 09 or the repair. Type check: no package changed by this branch.",
+    "Required checks at the judged head: 'PASS: 8506 backend files, 1749 findMany calls, zero unbounded' and 'PASS: 8326 source files scanned with four per-tree floors'."
+  ],
+  "findings": [
+    { "severity": "MEDIUM", "title": "J064 bulk notification is not built: the route has no holder, its source refuses everyone and it still asks a role label; needs an owner answer (backend/src/notifications/notification-broadcast.controller.ts:54-59)" },
+    { "severity": "MEDIUM", "title": "FR-024 is not built at this head: five modules bind DenyAll and the portal capability set is empty (backend/src/communication/communication.module.ts:144, apps/portal/src/lib/api/comm-safety.ts:121)" },
+    { "severity": "MEDIUM", "title": "FR-022 is not proven: no requirement id and no proof beyond a NOT_PROVEN SMS title; needs an owner answer (features/feature-09-communication-moderation.md:97)" }
+  ],
+  "follow_ups": [
+    "LOW: add backend/src/communication/evidence-hold.service.ts:59 to the list of school-less checks. Its id, communication.evidence.read, was not found by name in the capability catalogue, so a stored-grant source alone does not open it.",
+    "LOW: origin/dev f6c29506a5 adds a sixth DenyAll binding (backend/src/notifications/report-card-email.module.ts:23) that join head 57d95b3a15 does not replace; whoever joins that piece should bind or name it.",
+    "LOW: apps/portal/src/lib/api/communication/integrations-and-workflows.ts:181 still posts to a path backend/openapi.json does not publish.",
+    "Owner questions in the repair report remain open: a holder for communication.broadcast.send, a binding for the own-right ids block, report and preference.set, and a requirement id for FR-022 and FR-024.",
+    "origin/dev moved from 484bfc1aa3 to f6c29506a5 after the repair's last commit, with product changes in communication and notification files. The pinned head did not move and was judged; dev was not merged."
+  ],
+  "not_done": [
+    "No test and no type check was run: the branch changes no compiled file and the spec names no test for these three items.",
+    "No dependency install, gate section, ratchet, check_specs, mutant or probe.",
+    "Not checked: the repair report's statement that no signed release profile makes GET /me/capabilities emit a communication id; the j063 capability projection branch; whether J064 is the right roadmap identification.",
+    "The merged result of this branch with current dev was not built or tested."
+  ]
+}

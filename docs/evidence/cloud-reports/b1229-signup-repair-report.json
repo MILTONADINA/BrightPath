@@ -387,7 +387,7 @@
     "verdict": "PARTIAL",
     "answers": "docs/evidence/cloud-verify-b1229-signup-f12-7b82b5-report.json (branch feature/cloud-verify-b1229-signup-f12-7b82b5)",
     "from_head": "7b82b5c406",
-    "head_before_this_report": "4d7b4f7a42",
+    "head_before_this_report": "a62c327c36",
     "dev_merged": "none (not required by a finding)",
     "findings": [
       {
@@ -416,7 +416,8 @@
           "no bearer 401",
           "no elevation 403 MFA_REQUIRED",
           "another school's founder reads only their own school",
-          "a member with no grant 403 SCHOOL_OFFER_NOT_PERMITTED"
+          "a member with no grant 403 SCHOOL_OFFER_NOT_PERMITTED",
+          "AppModule registers ReleaseAdmission, ReleaseOperation, BffIntakeGate, CredentialChannel, AuthorityField, MustChangePassword, AuthorityGeneration and LifecycleBoundary guards"
         ],
         "files": [
           "deploy/selfhost/practice/signup-integration/booted-app.mjs",
@@ -455,7 +456,10 @@
       "check-release-catalogue": "exit 1: entries=212 failures=6 unmapped_new=6 (platform pricing routes)",
       "check-wire-contract-roundtrip": "exit 1: FAIL: new unmapped field not in baseline: school_trial_payments.amount (also platform_school_offers.amount_minor, and the floor)",
       "unbounded-queries": "PASS: 8592 backend files, 1749 findMany calls, zero unbounded",
-      "god-files": "PASS: 8354 source files scanned with four per-tree floors"
+      "god-files": "PASS: 8354 source files scanned with four per-tree floors",
+      "jest repo-contract src/common signup-integration, this head": "Test Suites: 2 failed, 26 passed, 28 total; Tests: 2 failed, 89 passed, 91 total",
+      "the two failing repo-contract files on base 7b82b5c406": "Test Suites: 2 failed; Tests: 2 failed, 17 passed, 19 total (same two cases)",
+      "security-inventories.mjs --check, base and head": "security inventories: current"
     },
     "still_red_on_this_head": {
       "provider-key-census": "SELF_SIGNUP_HASH_KEY is in no census entry (sign-up piece; the census is an inventory with owner custody decisions: join step)",
@@ -463,7 +467,8 @@
       "fr-020-no-direct-secret-env": "names university/university-vc-stats-school-scope.repo-contract.test.ts, outside this piece",
       "graph-alumni-outcomes-international-acceptance": "outside this piece; fails the same on base",
       "SEC-F18.run-anchored-pattern": "timing budget on this machine; fails the same on base",
-      "release-authority (adr007-cohort-change, adr007-key-revocation, release-authority-control.controller)": "seen in a wider run on this head (jest.spyOn errors); folder not touched, not run on base"
+      "release-authority (adr007-cohort-change, adr007-key-revocation, release-authority-control.controller)": "seen in a wider run on this head (jest.spyOn errors); folder not touched, not run on base",
+      "repo-contract canonical-mount-inputs and surface-repo-conformance": "the same two cases fail on base; outside this repair"
     },
     "join_steps": [
       "Restore notes, after the final migration versions are set: run check-restore-note-dependencies.mjs --write --check, then add-migration-review-declarations.mjs. Today's additions: 20261110124426 += 20261223221800_signup_policy_founder_issuer; 20261110124452 += 20261223221700_school_trial_lifecycle; 20261110124517 += 20261223222000_commercial_policy_lifecycles; 20261110124528 += 20261223221700_school_trial_lifecycle and 20261223221800_signup_policy_founder_issuer (and drop its 'No later migration' sentence)",
@@ -475,6 +480,45 @@
       "restore notes not edited",
       "the founder over the portal BFF cookie in the booted application",
       "an admitting case for the offer on a screen (there is none)"
+    ],
+    "spec_map": [
+      {
+        "criterion": "the founder reads their school offer through the real global guard chain",
+        "clause": "clause id needed (backend/src/signup-integration/signup-school-offer.controller.ts)",
+        "test": "served-journey.test.mjs 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
+        "red": "none: passed on its first run",
+        "green": "# tests 19, # pass 19, # fail 0",
+        "code": "backend/src/signup-integration/signup-school-offer.service.ts (unchanged)"
+      }
+    ],
+    "commits": [
+      "d400287b38",
+      "4049d4d0ac",
+      "efb7fd779b",
+      "4d7b4f7a42",
+      "61fe58591f",
+      "a62c327c36"
+    ],
+    "out_of_lane_edits": [
+      "backend/src/common/separation-of-duty.census.spec.ts",
+      "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "backend/src/common/tenancy/G3.3.self-rows.spec-helper.ts"
+    ],
+    "owner_questions": [
+      "QUESTION: does the CTO mount the price list operator routes? Default taken: not mounted, no publishing route added; a running application keeps answering SCHOOL_TRIAL_OFFER_UNAVAILABLE",
+      "QUESTION: (chosen here, not ruled) signup.school-offer.read is classed single-actor (a read) in the separation-of-duty census and SELF_SCHOOL_OFFER in G3.3"
+    ],
+    "six_points_P8_61": {
+      "1": "holds: the real route",
+      "2": "holds in the practice runtime for the owner of record: booted AppModule, stored founder grant, no role label",
+      "3": "not applicable: no screen",
+      "4": "holds for the school and founder grant; price versions are written by the database functions, not a product route",
+      "5": "does not hold: no screen",
+      "6": "does not hold: no mounted route publishes a price version"
+    },
+    "session_notes": [
+      "No MCP tool or connector was called",
+      "Base runs used a temporary detached worktree in the scratchpad, removed afterwards"
     ]
   }
 }

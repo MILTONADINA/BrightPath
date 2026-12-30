@@ -1,0 +1,67 @@
+{
+  "verdict": "PARTIAL",
+  "head": "1fbf3f89a4eaf9421632c32e397daa9658745839",
+  "head_note": "head is the last code commit; this report is committed on top of it. Base origin/dev a562202298.",
+  "built": [
+    "P8-72 import census brought alone from 8244a63294 onto dev: platform-payment-separation.spec.ts and platform-payment-census.spec-helper.ts (helper byte-identical, blob b4d22d36df). 15 of 15 pass.",
+    "Mutation proof with untracked planted files, removed afterwards: platform file importing finance/manual-payment-create.helper -> 1 failed, 14 passed; after removal 15 passed. Fee writer importing platform-payments/planted -> 1 failed, 14 passed (\"finance/planted-fee-writer.ts -> platform-payments/planted.ts\"); after removal 15 passed."
+  ],
+  "missing": [
+    "clause id needed: the spec row. docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md on dev has no clause for this separation. The source branch carries it as a paragraph of INV-MONEY-271, which is not on dev; no clause or id was written here (join step). Proposed text: \"A school's fee collection from parents and what the school pays the platform MUST stay separate: no production file under backend/src/platform-payments imports or reaches a school fee writer, and no file outside it that writes a school fee table imports the platform path. Enforced by: backend/src/platform-payments/platform-payment-separation.spec.ts\".",
+    "On dev the platform-payments folder has no production file, so the real-tree case passes by absence; only the planted cases show the census can refuse.",
+    "Not brought because their subject is not on dev: the AC6 settlement-binding case, the planted settlement-binding import, and the adapter-boundary describe block (shared exported symbols, tables, ambient credentials). They are on origin/feature/cloud-platform-payments-r11-fix2-20261222. Restore them, and the platformFiles >= 10 floor, when platform-payments lands.",
+    "No behaviour test (platform collection writes no fee table and the reverse): the brief asks for the import census alone.",
+    "Menu entry and real-route admit/refuse case do not apply: no route and no screen."
+  ],
+  "questions": [
+    "PROVISIONAL default taken: separation is NOT claimed for the subscription payment code already on dev under backend/src/finance. The census boundary is platform-payments/ only, with no exception entry. Should the boundary also cover that legacy path? It would be red today, as follows.",
+    "finance/mobile-money-settlement.queries.ts holds both settleFeePaymentInTransaction (writes payments, invoices, payment_allocations) and settleSubscriptionPaymentInTransaction (writes subscription_payments, subscription_invoices).",
+    "finance/stripe-settlement.queries.ts likewise writes both payments/invoices/payment_allocations and subscription_payments/subscription_invoices.",
+    "Fee-side files import platform writers: mobile-money-settlement.queries.ts -> paid-plan-checkout-activation.helper.ts (writes tenant_subscription); stripe-settlement.queries.ts -> paid-plan-checkout-activation.helper.ts and subscription-collection-reservation.helper.ts.",
+    "A platform-side file reaches fee writers: finance/payment-cleanup-subscriptions.helper.ts -> mobile-money-settlement.queries.ts and stripe-settlement.queries.ts -> captured-cash-quarantine / refund-allocation-reversal / refund-invoice-reversal / credit-invoice."
+  ],
+  "already_on_branch": [
+    "The brief's 'exists only on r11-fix2' is out of date. The census with the whole platform-payments folder is also on feature/cloud-b1229-b3-payment-journal-columns (898964d1e7, an expanded spec), feature/q-integration-8e-20261229 (07ed008869), 8e2 (2b71d2f6c0) and cloud-platform-payments-r11b-fix2 (3c79bed841). Joining any of them with this branch gives an add/add conflict on the spec: keep theirs, which has the platform files to read."
+  ],
+  "spec_map": [
+    {
+      "criterion": "P8-72 import census",
+      "clause": "clause id needed",
+      "test": "backend/src/platform-payments/platform-payment-separation.spec.ts 'P8-72 neither side imports the other side writers' and 'the census refuses %s'",
+      "red": "the unchanged source spec on dev: Tests: 6 failed, 12 passed (platformFiles Expected >= 10, Received 0)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/platform-payments/platform-payment-census.spec-helper.ts"
+    }
+  ],
+  "changed_assertions": [
+    "expect(platformFiles.length >= 10) -> removed (0 production files on dev)",
+    "AC6 (bound.length >= 3, not fee writers, not platform files) -> removed",
+    "planted 'a platform file importing the settlement binding' -> removed; transitive reach stays covered by 'reaching a fee writer through another file'",
+    "planted cases -> the map now also plants platform-payments/platform-payment-helper.ts so the import of the platform path resolves",
+    "describe 'platform adapter versus school-fee domain boundary' (production.length >= 6 and its source checks) -> removed",
+    "test names no longer cite INV-MONEY-271, which is not on dev"
+  ],
+  "checks": {
+    "census": "Tests: 15 passed, 15 total",
+    "backend_tsc": "exit 0",
+    "eslint_platform_payments": "exit 0",
+    "gate36_portal_orphan_tests": "exit 0",
+    "gate43": "PASS",
+    "gate44": "both scripts exit 0",
+    "unbounded_queries": "PASS: 8822 backend files, 1845 findMany calls, zero unbounded",
+    "god_files": "PASS: 8405 source files scanned with four per-tree floors",
+    "persistence_contract": "exit 1, the same 15 NEW findings on untouched dev (platform pricing tables); this branch adds no table",
+    "migration_rls": "exit 1, the same 6 unclassified-no-tenant-id violations on untouched dev",
+    "release_catalogue_and_admission_census": "Tests: 2 failed, 609 passed, 611 total; same on untouched dev (FR-007 one per binding; rows 15-22 contiguous block)"
+  },
+  "commits": [
+    "1fbf3f89a4 test(platform-payments): make the P8-72 census true of dev",
+    "1ddbed85c4 test(platform-payments): bring the P8-72 import census onto dev as it stood"
+  ],
+  "owner_must_add": [
+    "The invariant clause (id and text) named under missing."
+  ],
+  "not_done": [
+    "The spec row."
+  ]
+}

@@ -184,32 +184,48 @@ export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueCo
   ];
 
 /**
- * Platform duty-rule approvals and publications (feature 82) and profile cell
- * publications (feature 08). An independent reviewer that wrote none of the
- * code judged class, scope and grants; the draft tables were refused there and
- * wait for a second look. Supervisor ruling, owner confirms before main.
+ * Platform duty-rule tables (feature 82) and profile cell tables (feature 08),
+ * drafts and their typed rows included. An independent reviewer that wrote none
+ * of the code judged class, scope and grants of each. Label, owner and reason
+ * are free text. Supervisor ruling, owner confirms before main.
  */
 export const PLATFORM_RULE_AND_CELL_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
   [
     [
+      'access_duty_platform_rule_drafts',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
+      'access_duty_platform_rule_draft_pairs',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
       'access_duty_platform_rule_approvals',
-      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-approvals-and-publications',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
     ],
     [
       'access_duty_platform_rule_publications',
-      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-approvals-and-publications',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
+      'profile_cell_drafts',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile-cell-tables',
+    ],
+    [
+      'profile_cell_draft_cells',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile-cell-tables',
     ],
     [
       'profile_cell_publications',
-      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile_cell_publications',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile-cell-tables',
     ],
   ].map(([table, contract]) => ({
     table,
     scopeClass: 'CONTROL_PLANE' as const,
     contract,
     reviewedBy:
-      'merge-receipts/review-platform-tables-35d2598f5e.md (profile cell publications: also review-platform-tables-1230b.md)',
-    reviewedOn: '2026-12-29',
+      'merge-receipts/review-platform-tables-35d2598f5e.md and review-platform-tables-1230b.md',
+    reviewedOn: '2026-12-30',
   }));
 
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */

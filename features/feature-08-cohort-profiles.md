@@ -171,18 +171,22 @@ Scope discriminant: profile, cohort and manifest data are **control-plane** clas
 
 ---
 
-### Closed catalogue class CONTROL_PLANE: `profile_cell_publications`
+### Closed catalogue class CONTROL_PLANE: profile cell tables
 
-Migration `20261229230000_08_profile_cell_lifecycle.sql`. `profile_cell_publications` has no
-`tenant_id`: it is the closed catalogue class `CONTROL_PLANE`. Owner: release authority (FR-010).
-Writers: the publication route only. It requires the named publisher, who is not the drafter, a live
-platform-operator grant and a fresh step-up, and it refuses a support session; all three authorities
-refuse everyone today. Readers: the publication list and the cell readers. Scope is the profile key;
-no caller-supplied tenant or school selects a row. RLS is on and denies `anon` and `authenticated`;
-`service_role` holds SELECT and INSERT only; triggers refuse update, delete and truncate.
-Review: `merge-receipts/review-platform-tables-35d2598f5e.md`. Provisional until the owner confirms.
+Migration `20261229230000_08_profile_cell_lifecycle.sql`. `profile_cell_drafts`,
+`profile_cell_draft_cells` and `profile_cell_publications` have no `tenant_id`: they are the closed
+catalogue class `CONTROL_PLANE`. Owner: release authority (FR-010). Writers: the draft and
+publication routes only. A draft requires the named drafter and a publication the named publisher,
+who is not the drafter; both require a live platform-operator grant and a fresh step-up and refuse a
+support session; every one of these authorities refuses everyone today. Readers: the draft and
+publication lists and the cell readers. Scope is the profile key; no caller-supplied tenant or school
+selects a row. RLS is on and denies `anon` and `authenticated`; `service_role` holds SELECT and
+INSERT only; triggers refuse update, delete and truncate.
+Review: `merge-receipts/review-platform-tables-35d2598f5e.md` and `review-platform-tables-1230b.md`.
+Provisional until the owner confirms.
 
-The cells of a draft are typed rows, one per numbered position, never a JSON value.
+The cells of a draft are typed rows, one per numbered position, never a JSON value. The database
+refuses at commit a draft that does not hold every cell it declares.
 
 ## Key Entities
 

@@ -238,6 +238,48 @@ CREATE TRIGGER access_duty_school_rule_draft_pairs_no_truncate
   BEFORE TRUNCATE ON public.access_duty_school_rule_draft_pairs
   FOR EACH STATEMENT EXECUTE FUNCTION public.bp_domain_persistence_append_only_guard();
 
+-- A draft is saved whole: at commit it holds every row it declares. A short
+-- published draft would otherwise be unreadable to whoever applies it.
+CREATE OR REPLACE FUNCTION public.bp_access_duty_rule_draft_complete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  declared integer;
+  held bigint;
+BEGIN
+  IF TG_TABLE_NAME = 'access_duty_platform_rule_drafts' THEN
+    declared := NEW.pair_count;
+    SELECT count(*) INTO held FROM public.access_duty_platform_rule_draft_pairs c
+     WHERE c.draft_id = NEW.id;
+  ELSE
+    declared := NEW.pair_count;
+    SELECT count(*) INTO held FROM public.access_duty_school_rule_draft_pairs c
+     WHERE c.tenant_id = NEW.tenant_id AND c.organization_id = NEW.organization_id
+       AND c.draft_id = NEW.id;
+  END IF;
+  IF held <> declared THEN
+    RAISE EXCEPTION 'incomplete draft: % of % rows saved', held, declared
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bp_access_duty_rule_draft_complete() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS access_duty_platform_rule_drafts_complete ON public.access_duty_platform_rule_drafts;
+CREATE CONSTRAINT TRIGGER access_duty_platform_rule_drafts_complete
+  AFTER INSERT ON public.access_duty_platform_rule_drafts
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.bp_access_duty_rule_draft_complete();
+
+DROP TRIGGER IF EXISTS access_duty_school_rule_drafts_complete ON public.access_duty_school_rule_drafts;
+CREATE CONSTRAINT TRIGGER access_duty_school_rule_drafts_complete
+  AFTER INSERT ON public.access_duty_school_rule_drafts
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.bp_access_duty_rule_draft_complete();
+
 ALTER TABLE public.access_duty_platform_rule_drafts ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS access_duty_platform_rule_drafts_deny_direct ON public.access_duty_platform_rule_drafts;
 CREATE POLICY access_duty_platform_rule_drafts_deny_direct ON public.access_duty_platform_rule_drafts

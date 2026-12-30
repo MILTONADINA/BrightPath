@@ -93,6 +93,35 @@ CREATE TRIGGER profile_cell_draft_cells_no_truncate
   BEFORE TRUNCATE ON public.profile_cell_draft_cells
   FOR EACH STATEMENT EXECUTE FUNCTION public.cohort_profiles_append_only_guard();
 
+-- A draft is saved whole: at commit it holds every row it declares. A short
+-- published draft would otherwise be unreadable to whoever applies it.
+CREATE OR REPLACE FUNCTION public.bp_profile_cell_draft_complete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  declared integer;
+  held bigint;
+BEGIN
+  declared := NEW.cell_count;
+  SELECT count(*) INTO held FROM public.profile_cell_draft_cells c
+   WHERE c.draft_id = NEW.id;
+  IF held <> declared THEN
+    RAISE EXCEPTION 'incomplete draft: % of % rows saved', held, declared
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bp_profile_cell_draft_complete() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS profile_cell_drafts_complete ON public.profile_cell_drafts;
+CREATE CONSTRAINT TRIGGER profile_cell_drafts_complete
+  AFTER INSERT ON public.profile_cell_drafts
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.bp_profile_cell_draft_complete();
+
 DROP TRIGGER IF EXISTS profile_cell_publications_append_only ON public.profile_cell_publications;
 CREATE TRIGGER profile_cell_publications_append_only
   BEFORE UPDATE OR DELETE ON public.profile_cell_publications

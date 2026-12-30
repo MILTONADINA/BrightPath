@@ -82,8 +82,11 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // (20261229230000_08_profile_cell_lifecycle.sql); no tenant data, deny-direct, anon/authenticated revoked.
 // Review merge-receipts/review-platform-tables-35d2598f5e.md, those three ENTRY OK; PROVISIONAL, owner
 // confirms before main -> 131. The profile_cell_publications reason is the one in review-platform-tables-1230b.md.
-export const ALLOWLIST_SIZE = 131;
-export const ALLOWLIST_SHA256 = '83511379f8b40e75bf02c6b744c8aaeb0ab77b5c4472497c743569555230a70e';
+// 2026-12-30: +4 PLATFORM_CONTROL_PLANE entries for the draft tables of the same two migrations
+// (access_duty_platform_rule_drafts and _draft_pairs, profile_cell_drafts and _draft_cells), all four ENTRY OK in the
+// second round of review-platform-tables-1230b.md with these reason texts; PROVISIONAL, owner confirms before main -> 135.
+export const ALLOWLIST_SIZE = 135;
+export const ALLOWLIST_SHA256 = '92810c8401199ee9fe9dd7779cc4d73f844b0cf11c200275974fdf06c54ce769';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

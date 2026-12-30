@@ -161,9 +161,10 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
-### Closed catalogue class CONTROL_PLANE: platform duty-rule approvals and publications
+### Closed catalogue class CONTROL_PLANE: platform duty-rule tables
 
-Migration `20261229225800_access_duty_rule_versions.sql`. `access_duty_platform_rule_approvals` and
+Migration `20261229225800_access_duty_rule_versions.sql`. `access_duty_platform_rule_drafts`,
+`access_duty_platform_rule_draft_pairs`, `access_duty_platform_rule_approvals` and
 `access_duty_platform_rule_publications` have no `tenant_id`: they are the closed catalogue class
 `CONTROL_PLANE`. Owner: platform operations (FR-015 to FR-017). Writers: the platform duty-rule
 routes only, for a platform operator with a fresh step-up; the authority port refuses everyone today.
@@ -171,9 +172,11 @@ The approver is not the drafter and the publisher is not the approver. Readers: 
 the grant check, which applies the version in force to every school. Scope is server-derived; no
 caller-supplied tenant or school selects a row. RLS is on and denies `anon` and `authenticated`;
 `service_role` holds SELECT and INSERT only; triggers refuse update, delete and truncate.
-Review: `merge-receipts/review-platform-tables-35d2598f5e.md`. Provisional until the owner confirms.
+Review: `merge-receipts/review-platform-tables-35d2598f5e.md` and `review-platform-tables-1230b.md`.
+Provisional until the owner confirms.
 
-The pairs of a draft are typed rows, one per numbered position, never a JSON value.
+The pairs of a draft are typed rows, one per numbered position, never a JSON value. The database
+refuses at commit a draft, platform or school, that does not hold every pair it declares.
 
 ## Key Entities
 

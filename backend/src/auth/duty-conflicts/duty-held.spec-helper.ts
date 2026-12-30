@@ -139,8 +139,13 @@ export function database(
       return Promise.resolve(pairs ? [{ pairs }] : []);
     }),
     $executeRaw: jest.fn(
-      (_parts: TemplateStringsArray, ...values: unknown[]) => {
-        calls.push(`lock:${String(values[0])}`);
+      (
+        query: TemplateStringsArray | { values: unknown[] },
+        ...values: unknown[]
+      ) => {
+        // The person lock is sent as a Prisma.sql value, the held read's as a tag.
+        const [key] = 'raw' in query ? values : query.values;
+        calls.push(`lock:${String(key)}`);
         return Promise.resolve(0);
       },
     ),

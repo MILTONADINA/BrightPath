@@ -162,6 +162,20 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
     await reconnect(db);
   });
 
+  it('refuses at commit a draft that does not hold every row it declares', async () => {
+    for (const statement of [
+      `INSERT INTO public.profile_cell_drafts
+         (profile_key, base_version, cell_count, reason, drafted_by, intent_id, request_digest)
+       VALUES ('p.short', 0, 1, 'x', '${DRAFTER}', 'intent-short', repeat('a', 64))`,
+      `INSERT INTO public.access_duty_platform_rule_drafts
+         (base_version, pair_count, reason, drafted_by, intent_id, request_digest)
+       VALUES (0, 1, 'x', '${DRAFTER}', gen_random_uuid(), repeat('a', 64))`,
+    ]) {
+      await expect(sql(statement)).rejects.toThrow(/incomplete draft: 0 of 1/);
+      await reconnect(db);
+    }
+  });
+
   it('applies a replayed write once', async () => {
     const dto: CohortProfilesCellDraftDto = {
       intent_id: randomUUID(),

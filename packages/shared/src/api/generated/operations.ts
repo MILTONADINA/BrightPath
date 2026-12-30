@@ -11275,6 +11275,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
   },
+  PriceListController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions/{draftId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions/in-force',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
   PrincipalAccessController_check: {
     method: 'POST',
     path: '/api/v1/access/permissions/check',
@@ -12577,6 +12597,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/school-topology',
     tags: ['Organization'],
   },
+  SchoolOfferController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/school-offers/{offerId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  SchoolOfferController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/schools/{schoolId}/offers',
+    tags: ['Platform Pricing'],
+  },
   SchoolRenameController_rename: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/name-versions',
@@ -13195,6 +13225,11 @@ export const API_OPERATIONS = {
   SignupPersonBffController_school: {
     method: 'POST',
     path: '/api/v1/practice/signup/school',
+    tags: ['Practice signup'],
+  },
+  SignupSchoolOfferController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-offer',
     tags: ['Practice signup'],
   },
   SlugClaimController_confirm: {

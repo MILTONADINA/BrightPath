@@ -23042,6 +23042,64 @@
         ]
       }
     },
+    "/api/v1/practice/school-offer": {
+      "get": {
+        "operationId": "SignupSchoolOfferController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupSchoolOfferDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "This school trial terms and price, for its owner of record",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
     "/api/v1/access/grants/delegable": {
       "get": {
         "operationId": "PrincipalCapabilitiesController_delegable",
@@ -232521,6 +232579,87 @@
           "daysLeft",
           "trialEndsAt",
           "mayWrite"
+        ]
+      },
+      "SignupSchoolPriceDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "enum": [
+              "KENYA",
+              "AFRICA",
+              "WORLD"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KES",
+              "USD"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "term",
+              "month"
+            ]
+          },
+          "unit_minor": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "maxLength": 30
+          },
+          "minimum_minor": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "maxLength": 30
+          },
+          "price_list_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region_map_version_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "region",
+          "currency",
+          "period",
+          "unit_minor",
+          "minimum_minor",
+          "price_list_version_id",
+          "region_map_version_id"
+        ]
+      },
+      "SignupSchoolOfferDto": {
+        "type": "object",
+        "properties": {
+          "school_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trial_days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 366
+          },
+          "trial_terms_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "price": {
+            "$ref": "#/components/schemas/SignupSchoolPriceDto"
+          }
+        },
+        "required": [
+          "school_ref",
+          "trial_days",
+          "trial_terms_ref",
+          "price"
         ]
       },
       "PrincipalDelegableOperationView": {

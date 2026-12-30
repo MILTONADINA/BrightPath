@@ -144,6 +144,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // P8-61 (PROVISIONAL): the founder's own school offer. The read is GET
+  // /practice/school-offer, which admits only the sign-up founder; the entry
+  // uses an operation that founder's grant holds. Appended last: no grant home moves.
+  '/school-plan': 'BP-INVITATION-ISSUE-001',
 });
 
 /**

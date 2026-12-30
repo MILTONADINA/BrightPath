@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:f07a89036a528bf01b82aac3fd967c5dd4570b9643fa291447149f8fbdec4771",
+  "count": 3382,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16149,6 +16149,43 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-admin.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/practice/school-offer",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/practice/school-offer",
+      "owning_module": "signup-integration",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/signup-integration/signup-school-offer.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/practice/school-standing",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/practice/school-standing",
+      "owning_module": "school-standing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-standing/school-standing.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/practice/signup/resume",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/practice/signup/resume",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/pricing-rules",
@@ -39125,6 +39162,50 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/bootstrap",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/bootstrap",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/confirm",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/register",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/register",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/school",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/school",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/preprimary/students/:studentId/daily-report",

@@ -1044,6 +1044,20 @@ describe('feature 32: processing stops once the applicant withdraws (BP-EMPLOYME
     expect(abandoned.state).toBe('abandoned');
     expect(accepted.store.employments()).toHaveLength(0);
   });
+
+  it('accepts and converts as before an offer row that names no application', async () => {
+    const { offers, conversions, store, actor, application } =
+      withApplication();
+    const offer = await issuedOffer(offers, actor);
+    Object.assign(store.offers()[0], { application_id: null });
+    application.status = 'withdrawn';
+
+    await offers.accept(actor, offer.id, acceptBody(offer.digest));
+    await conversions.complete(actor, offer.id, { intent_id: COMPLETE_INTENT });
+
+    expect(store.offers()[0].state).toBe('accepted');
+    expect(store.employments()).toHaveLength(1);
+  });
 });
 
 /** The offer terms as the service digests them (the body without intent_id). */

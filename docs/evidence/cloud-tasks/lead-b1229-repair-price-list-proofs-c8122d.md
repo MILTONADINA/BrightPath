@@ -12,3 +12,5 @@ The verdict to repair: `git show origin/feature/cloud-verify-b1229-price-list-ga
 alter stored rows, a money rule, or a gate script, baseline, workflow or protected file: do not do that part, say `QUESTION:` with it in the report
 and do the rest. The repository is public: name weaknesses by id and file, never with exploit steps. Append to the branch's builder report. Your
 final message is one line starting with DONE or PARTIAL.
+
+MONEY proof suites: move `platform-price-list-repair` and `platform-price-list-persistence` to the typed columns with EVERY earlier assertion kept or stronger (list any changed one, old and new); never delete or skip a case. Also run every other `docs/evidence/platform-price-list-*` suite and paste its count beside dev's. Keep the earlier CTO rulings (`lead-b1229-repair-price-list-dev-gates-2.md`): no edit of a merged migration.

@@ -1,0 +1,191 @@
+{
+  "verdict": "PARTIAL",
+  "date": "2026-12-23",
+  "base": "78382c48b9913dd802a61687c928bec2ff8ba912",
+  "branch": "feature/cloud-item-p6-51-20261222",
+  "head": "a99d0cdbbd0 is the last code commit; only report commits follow it",
+  "ledger_source": "The full ledger is private. Used: docs/security/FINDINGS_LEDGER_SUMMARY.md (2026-12-10) and docs/evidence/ledger-recount-F-92b7e80ed9.json (2026-12-14, 123 findings), each open row then checked against the base. Findings raised after SEC-124 cannot be enumerated from the repository.",
+  "items": [
+    {
+      "id": "SEC-028",
+      "state": "fixed here",
+      "note": "The four wire codes of the two global guards had no registry binding."
+    },
+    {
+      "id": "SEC-105",
+      "state": "fixed here, ceilings provisional",
+      "note": "Source and global ceremony counts had no maximum."
+    },
+    {
+      "id": "SEC-120",
+      "state": "fixed here",
+      "note": "Recovery of one subaddressed account lifted the ceiling its siblings share."
+    },
+    {
+      "id": "SEC-095",
+      "state": "already on base",
+      "note": "Repair present (backend/src/staff/employment-exit-fence.helper.ts, d4c7d411), covered by backend/src/staff/feature-16-exit-fence-row.spec.ts, feature-16-exit-replay-row.spec.ts and feature-16-exit-transition-rows.spec.ts. Not re-run here; no spec is named for SEC-095 itself."
+    },
+    {
+      "id": "SEC-114",
+      "state": "already on base",
+      "note": "learner-number-commit-opacity.SEC-114.spec.ts (d4c7d411). Not re-run."
+    },
+    {
+      "id": "SEC-115",
+      "state": "already on base",
+      "note": "e787665a; finance-user-organization.SEC-115.http.spec.ts. Not re-run."
+    },
+    {
+      "id": "SEC-116",
+      "state": "already on base",
+      "note": "e787665a; feature-flags-overrides.SEC-116.http.spec.ts. Not re-run."
+    },
+    {
+      "id": "SEC-117 and SEC-118",
+      "state": "already on base",
+      "note": "3ed83c27. Not re-run."
+    },
+    {
+      "id": "SEC-119",
+      "state": "already on base",
+      "note": "4844265d; finance-settlement-custody-holder.SEC-119.spec.ts. The round-3 record (PARTIAL) was followed by sec-119-proof-rerun-20261222.md: custody PostgreSQL spec 19 passed, ledger headroom 12 passed. b85-sec119-harness-report.json notes its new runner block never ran against PostgreSQL. Not re-run here."
+    },
+    {
+      "id": "SEC-121",
+      "state": "already on base",
+      "note": "legacy-receipt-reference.SEC-121.repo-contract.test.ts (d4c7d411). Not re-run."
+    },
+    {
+      "id": "SEC-124",
+      "state": "already on base",
+      "note": "6f22b342; platform-grant-race.SEC-124.spec.ts. Not re-run."
+    },
+    {
+      "id": "SEC-051",
+      "state": "open, not changed",
+      "note": "The ledger row asks for a combined Swagger and detailed-health refusal. The repository keeps GET /health/detailed public on purpose; the intended behaviour is only in the private ledger."
+    },
+    {
+      "id": "SEC-053",
+      "state": "open, not changed",
+      "note": "The remaining staged object routes are not identified in the repository."
+    },
+    {
+      "id": "SEC-054",
+      "state": "open, not changed",
+      "note": "Self-erasure has no recent re-authentication (backend/src/gdpr/gdpr-me.controller.ts, data-erasure). See owner_questions."
+    },
+    {
+      "id": "SEC-108",
+      "state": "open, not changed",
+      "note": "Needs a design for a late provider password change after a committed grant, proved against a real provider."
+    },
+    {
+      "id": "SEC-113",
+      "state": "open, not changed",
+      "note": "Owner question."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 SEC-028: each global-guard wire code resolves to a registered entry of its own status; the code is not renamed",
+      "clause": "features/feature-25-native-offline-journeys.md FR-002",
+      "test": "backend/src/auth/global-guard-error-codes.SEC-028.http.spec.ts: '[SEC-028] %s keeps its code and status and is registered' (4 codes)",
+      "red": "Received: null ([SEC-028] MFA_REQUIRED ...) | Tests:       4 failed, 4 total",
+      "green": "Tests:       4 passed, 4 total",
+      "code": "backend/src/common/errors/error-contract.registry.ts:331-336"
+    },
+    {
+      "criterion": "AC2 SEC-105: source and global ceremony counts refuse anything above their ceiling, by variable name",
+      "clause": "features/feature-05-auth-ceremonies.md FR-013",
+      "test": "backend/src/auth-ceremonies/ceremony-source-global-ceilings.SEC-105.spec.ts: '[SEC-105] %s accepts its ceiling and refuses anything above by name'",
+      "red": "[SEC-105] AUTH_CEREMONY_SOURCE_LIMIT accepts its ceiling ... | Tests:       2 failed, 2 total",
+      "green": "Tests:       2 passed, 2 total",
+      "code": "backend/src/auth-ceremonies/ceremony-lifetimes.config.ts:60-61,120-121"
+    },
+    {
+      "criterion": "AC3 SEC-120: a completed recovery lifts the ceiling only when no other live account shares the folded identifier (both directions; sole-account controls)",
+      "clause": "features/feature-05-auth-ceremonies.md FR-002",
+      "test": "backend/src/common/session-custody/login-ceiling-lift.SEC-120.spec.ts (the helper's SQL on PGlite)",
+      "red": "[SEC-120] keeps the ceiling when a tagged sibling recovers | Tests:       5 failed, 2 passed, 7 total (the 2 passing are the positive controls)",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/common/session-custody/login-ceiling-lift.helper.ts:45-72"
+    }
+  ],
+  "checks": {
+    "backend_typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (no output)",
+    "operation_catalogue": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check (exit 0; no route changed)",
+    "unbounded_queries": "PASS: 8290 backend files, 1704 findMany calls, zero unbounded",
+    "god_files": "PASS: 8273 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "SEC-028: MFA_REQUIRED aliases AUTH.MFA.REQUIRED; FORCE_PASSWORD_CHANGE aliases OPERATION.NOT_PERMITTED (as FEATURE_NOT_ENTITLED does); both policy-unavailable 503 codes alias AUTHORITY.GENERATION.UNAVAILABLE, an existing row that is never auto-retried. No new ErrorCode.",
+    "SEC-105: ceilings 10000 (source) and 100000 (global) per window, far above the 500 and 5000 of the approved test fixture and below duration-sized values. Kept local to the native reader.",
+    "SEC-120: one statement returns the address and whether another live account folds to it; the SQL form of normalizeBudgetIdentifier avoids LIKE on an address. No migration and no index: each completed password recovery scans auth.users once."
+  ],
+  "behaviour_changes": [
+    "A deployment with AUTH_CEREMONY_SOURCE_LIMIT above 10000 or AUTH_CEREMONY_GLOBAL_LIMIT above 100000 now has its native ceremony configuration refused. Check the deployed values before release.",
+    "An account with a live subaddressed sibling no longer has its unfamiliar-address ceiling lifted by recovery. Familiar addresses are unaffected; the ceiling ages out by its own rolling window.",
+    "The four SEC-028 codes are now registered, so their typed details are filtered to each row's allowlist instead of passing through; the two guards send no details. Retryability and client transition are unchanged (never, unavailable); only message_key differs."
+  ],
+  "owner_questions": [
+    {
+      "question": "SEC-105: approve 10000 per source and 100000 platform-wide per window, or give other ceilings?",
+      "default_taken": "10000 and 100000, refusing and never clamping."
+    },
+    {
+      "question": "SEC-054: which step-up does self-erasure need? The portal step-up is password plus TOTP for a database-checked purpose; none fits, and users without TOTP could no longer request erasure.",
+      "default_taken": "No change. The request only opens a review case; the ledger defers this past launch."
+    },
+    {
+      "question": "SEC-113: may a staff-delivered setup link create a subject with email_confirm true when nothing proves control of the mailbox (backend/src/auth/web-ceremonies/gotrue-ceremony-provider.helper.ts, createEmailPasswordSubject)?",
+      "default_taken": "No change."
+    },
+    {
+      "question": "SEC-051: should anonymous GET /health/detailed be refused in production? Monitoring and the release boot policy list it as public.",
+      "default_taken": "No change."
+    }
+  ],
+  "changed_assertions": [],
+  "lane": [
+    "features/feature-05-auth-ceremonies.md",
+    "features/feature-25-native-offline-journeys.md",
+    "backend/src/common/errors/error-contract.registry.ts",
+    "backend/src/auth/global-guard-error-codes.SEC-028.http.spec.ts",
+    "backend/src/auth-ceremonies/ceremony-lifetimes.config.ts",
+    "backend/src/auth-ceremonies/ceremony-source-global-ceilings.SEC-105.spec.ts",
+    "backend/src/common/session-custody/login-ceiling-lift.helper.ts",
+    "backend/src/common/session-custody/login-ceiling-lift.SEC-120.spec.ts",
+    "backend/src/common/session-custody/login-ceiling-lift.pglite-runner.mjs",
+    "docs/evidence/cloud-item-p6-51-report.json"
+  ],
+  "waits_on": [
+    "Join step: regenerate the file manifests (scripts/masterpiece/reachable_files.json) for the four new files. No hash pin or baseline on a changed file was found; the two feature-spec edits add no lines, so line references hold."
+  ],
+  "commits": [
+    "a9190a71 fix(errors): register the global guards' wire codes (SEC-028)",
+    "f101aa2f fix(auth): cap the ceremony source and global counts (SEC-105)",
+    "a99d0cdb fix(auth): keep a shared sign-in ceiling on recovery (SEC-120)",
+    "docs(evidence): the report commits that follow a99d0cdb (this file only)"
+  ],
+  "owner_must_add": [
+    "PLATFORM_INVARIANTS_SPEC INV-SEC-252 ('Recovery completion keeps lifting the account ceiling'): add 'unless another live account shares the folded identifier (SEC-120)'.",
+    "PLATFORM_INVARIANTS_SPEC INV-SEC-232: add the native source and global count maxima (SEC-105).",
+    "docs/deployment/DEPLOYMENT_GUIDE.md: state the two maxima beside AUTH_CEREMONY_SOURCE_LIMIT and AUTH_CEREMONY_GLOBAL_LIMIT.",
+    "Findings ledger: record SEC-028, SEC-105 and SEC-120 as fixed only after review and merge."
+  ],
+  "outside_this_piece": [
+    "AUTH_PASSWORD_LOGIN_SOURCE_LIMIT and AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT have a relative rule but no absolute maximum; not changed."
+  ],
+  "not_done": [
+    "Not run, by the 05:45 owner order: ci-local-gates sections [36], [43] and [44]; features/check_specs.py; every existing spec, including those that import the changed files (recovery-lifts-login-ceiling.spec.ts, b76-patrol-count-ceilings.spec.ts, the error-contract specs).",
+    "SEC-051, SEC-053, SEC-054, SEC-108, SEC-113: open, see items.",
+    "Retest needs Docker or a real identity provider: SEC-058, 059, 060, 062, 063, 065, 087, 088, 099, 102.",
+    "Retest needs a browser run: SEC-071, 097.",
+    "Retest or proof needs another environment: SEC-061 (direct-provider refresh replay), 064 (provider TOTP reuse; no closing proof located), 072 (production build canary), 080 and 081 (dependency scanner rerun), 096 (iOS native), 103 (signer key-file tests).",
+    "Not closable by code here: SEC-082b (accepted residual), SEC-094 (owner act).",
+    "Staging retest on a rebuilt production-mode stack still owed, as of the 2026-12-14 recount: SEC-001, 002, 003, 005, 007, 008, 009, 011, 012, 013, 014, 015, 016, 018, 019, 020, 021, 022, 024, 025, 026, 027, 029, 031, 032, 034, 035, 036, 040, 041, 042, 043, 044, 047, 048, 050, 052, 055, 073, 074, 075, 076, 077, 078, 079, 083, 085, 086, 089, 090, 091, 092, 098, 100, 101, 104, 106, 107, 109, 110, 111, 112, 122, 123.",
+    "SEC-028, SEC-105 and SEC-120 have no staging retest."
+  ]
+}

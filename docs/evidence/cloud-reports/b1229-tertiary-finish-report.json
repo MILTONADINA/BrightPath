@@ -1,13 +1,15 @@
 {
   "verdict": "DONE",
-  "head": "ebc5f1e61bd73d07907d1a2a0b4f44618f7211d5",
+  "head": "f8faa43cbe260a78ddff8774eee0f15563443c4f",
   "fix_commit": "0cb07dbd5d42d83c0c660e2fa89258be5994b77c",
   "merge_commit": "9d4088856f09dcf2ad4c29bc2e2754899813659e",
   "dev_head_merged": "78531b332b5d65013c2f3a4b6dffdb4253a3e59c",
   "commits": [
     "9d4088856f merge origin/dev",
     "0cb07dbd5d fix (F1): the two academic period specs",
-    "ebc5f1e61b controller under 150 lines and a draft list test (outside the fix commit)"
+    "ebc5f1e61b controller under 150 lines and a draft list test (outside the fix commit)",
+    "fcfd00f567 first report",
+    "f8faa43cbe spec: real UniversityModule (family fence included), service-level scope refusal"
   ],
   "spec_map": [
     {
@@ -15,7 +17,7 @@
       "clause": "FR-002 / BP-BLUEPRINT-0504-001",
       "test": "backend/src/university/tertiary-academic-period.spec.ts; tertiary-academic-period.controller.response-shape.spec.ts",
       "red": "Tests: 12 failed, 2 passed, 14 total; response-shape: 1 failed, 1 total (ForbiddenException: Academic period context is missing)",
-      "green": "Tests: 20 passed, 20 total; response-shape: 1 passed, 1 total",
+      "green": "Tests: 21 passed, 21 total; response-shape: 1 passed, 1 total",
       "code": "backend/src/university/tertiary-academic-period.spec.ts"
     }
   ],
@@ -24,7 +26,7 @@
     "Exception class assertions -> HTTP status plus body code (422, 409, 403, 404).",
     "Publication now drafts as one person and publishes as another; 'writes nothing' snapshots are taken after the draft.",
     "Audit rows: [version_published] -> [version_drafted by author, version_published by publisher].",
-    "School outside the caller scope: service ForbiddenException (403) -> guard's opaque 404. ACADEMIC_PERIOD_SCHOOL_SCOPE_REFUSED is no longer reached by this spec.",
+    "School outside the caller scope: service ForbiddenException (403) -> guard's opaque 404. The 404 body message is pinned; ACADEMIC_PERIOD_SCHOOL_SCOPE_REFUSED is asserted by a separate service-level case (direct calls, refusal only, zero writes).",
     "Added: no grant, revoked grant, other-tenant grant, no draft, values differing from draft, self-publication, draft list.",
     "Response-shape spec: request now carries tenantId and organizationScope and a stored draft by another person."
   ],
@@ -41,11 +43,14 @@
     "openapi freshness could not be built: TS2304 'Cannot find name jest' in common/testing/app-module-routes.spec-helper.ts, reached from auth/role-grants/guardian-routes.census.ts; both files are unchanged from dev. The textually merged backend/openapi.json is therefore unverified.",
     "scripts/check-migration-rls.mjs fails on platform_pricing tables from 20261223231700_platform_pricing.sql (a dev migration, not this piece's); not fixed.",
     "Other restart checks (gate [72], restore-note, release catalogue, wire contract) and whole jest folders not run: the brief limits runs to the specs concerned and the type check.",
-    "The FR-002 spec mounts the controller alone, so it does not pass through UniversityModule's FamilyRouteAdmissionMiddleware or app-level guards. The response-shape spec still calls the controller directly.",
     "Grant-only admission through real sign-in waits for staff admission on dev.",
-    "Verifier findings F2 to F5 (LOW) not addressed: the brief says fix only the spec."
+    "Verifier findings F2 to F5 (LOW) not addressed: the brief says fix only the spec.",
+    "The FR-002 spec imports the real UniversityModule (family fence included) but not the app-level guards of AppModule, and has no release-restricted case. The response-shape spec still calls the controller directly."
   ],
-  "questions": [],
+  "questions": [
+    "The god-files repair changed the controller and draft helper outside fix_commit (ebc5f1e61b). No behaviour change intended; the operation catalogue digest is unchanged. Should the delta verifier's scope include it? Default taken: yes, judge the range."
+  ],
   "owner_must_add": [],
-  "not_done": []
+  "not_done": [],
+  "judge_range": "9d4088856f..f8faa43cbe (the fix is no longer in fix_commit alone)"
 }

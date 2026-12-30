@@ -414,6 +414,21 @@ const PROFILE_WRITERS: Array<[string, number, string]> = [
   ['src/organization/organization-init.steps.ts', 1, 'tenant: the new one'],
   ['src/staff/staff-identity-attachment.helper.ts', 1, "tenant: the caller's"],
   ['src/users/users-create-school.helper.ts', 1, "tenant: the caller's"],
+  [
+    'scripts/bootstrap-hosted-operator.mjs',
+    1,
+    'tenant-less: refuses while any platform grant exists',
+  ],
+  [
+    'scripts/verify_roles.ts',
+    1,
+    'developer script, run by hand: writes a tenant on create and update',
+  ],
+  [
+    'prisma/fix.ts',
+    1,
+    'developer script, run by hand: writes a tenant on create, none on update',
+  ],
 ];
 
 function writerFiles(dir: string): string[] {

@@ -132,7 +132,9 @@ const GENERIC_SYNC_BINDINGS = 5;
 // Then 171 -> 187: the sixteen wave c1 routes (pull request 1071).
 // Integration 6 (pull requests 983 and 1070, derived legacy rows), measured on the built artifact of
 // the joined tree: typed 187 -> 192; non-catalogued 2751 -> 2750. Generic sync and probes unchanged.
-const TYPED_CATALOGUE_BINDINGS = 192;
+// Integration 6 on dev 0359a2d4a9, measured on the built artifact (wave a1 added typed routes without
+// this pin): typed 192 -> 206; non-catalogued, generic sync and probes unchanged.
+const TYPED_CATALOGUE_BINDINGS = 206;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

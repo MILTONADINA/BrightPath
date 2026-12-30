@@ -24,6 +24,7 @@ export type CohortChoice = 'all_grades' | 'grade_level';
 
 export interface FeeDraftForm {
   name: string;
+  organization_id: string;
   academic_year_id: string;
   cohort: CohortChoice;
   cohort_grade_level_id: string;
@@ -31,7 +32,7 @@ export interface FeeDraftForm {
   due_rule: FeePolicyDueRule | '';
   due_offset: string;
   discount_precedence: string;
-  fee_structure_ids: string;
+  fee_structure_ids: string[];
 }
 
 export type FeeDraftField = keyof FeeDraftForm;
@@ -49,6 +50,7 @@ export function splitList(raw: string): string[] {
 export function initialFeeDraftForm(draft: FeePolicyVersion | null): FeeDraftForm {
   return {
     name: draft?.name ?? '',
+    organization_id: draft?.organization_id ?? '',
     academic_year_id: draft?.academic_year_id ?? '',
     cohort:
       draft && !draft.cohort_all_grades && draft.cohort_grade_level_id
@@ -62,14 +64,14 @@ export function initialFeeDraftForm(draft: FeePolicyVersion | null): FeeDraftFor
         ? ''
         : String(draft.due_offset),
     discount_precedence: draft?.discount_precedence.join(', ') ?? '',
-    fee_structure_ids: draft?.fee_structure_ids.join(', ') ?? '',
+    fee_structure_ids: draft?.fee_structure_ids ?? [],
   };
 }
 
-function uuidListError(raw: string): string | null {
-  const entries = splitList(raw);
+function structureError(entries: string[]): string | null {
   if (entries.length === 0) return 'List at least one fee structure.';
-  return entries.every(isUuid) ? null : 'Enter each fee structure as a UUID.';
+  if (entries.length > 100) return 'Choose at most 100 fee structures.';
+  return entries.every(isUuid) ? null : 'Choose available fee structures.';
 }
 
 function pathError(raw: string): string | null {
@@ -111,14 +113,14 @@ export function validateFeeDraftForm(
     if (!form.academic_year_id.trim()) {
       errors.academic_year_id = 'Academic year is required.';
     } else if (!isUuid(form.academic_year_id)) {
-      errors.academic_year_id = 'Enter the academic year as a UUID.';
+      errors.academic_year_id = 'Choose an available academic year.';
     }
   }
   if (form.cohort === 'grade_level') {
     if (!form.cohort_grade_level_id.trim()) {
       errors.cohort_grade_level_id = 'Grade level is required.';
     } else if (!isUuid(form.cohort_grade_level_id)) {
-      errors.cohort_grade_level_id = 'Enter the grade level as a UUID.';
+      errors.cohort_grade_level_id = 'Choose an available grade level.';
     }
   }
   if (!form.currency.trim()) {
@@ -130,7 +132,7 @@ export function validateFeeDraftForm(
   if (dueOffset) errors.due_offset = dueOffset;
   const discount = pathError(form.discount_precedence);
   if (discount) errors.discount_precedence = discount;
-  const structures = uuidListError(form.fee_structure_ids);
+  const structures = structureError(form.fee_structure_ids);
   if (structures) errors.fee_structure_ids = structures;
   return errors;
 }
@@ -149,7 +151,7 @@ function draftFields(form: FeeDraftForm) {
           due_offset: Number.parseInt(form.due_offset.trim(), 10),
         }),
     discount_precedence: splitList(form.discount_precedence),
-    fee_structure_ids: splitList(form.fee_structure_ids),
+    fee_structure_ids: form.fee_structure_ids,
   };
 }
 
@@ -158,6 +160,7 @@ export function toCreateInput(form: FeeDraftForm): FeePolicyCreateInput {
   return {
     name: form.name.trim(),
     academic_year_id: form.academic_year_id.trim(),
+    ...(form.organization_id ? { organization_id: form.organization_id } : {}),
     ...draftFields(form),
   };
 }

@@ -24,6 +24,20 @@ import { FeeDraftEditor } from './FeeDraftEditor';
 const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
 const GRADE = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
 
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ grantSchools: [GRADE] }) }));
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: { get: async () => ({ data: { id: GRADE, name: 'Hill School' } }) },
+}));
+vi.mock('@/lib/api/academic-list-pages', () => ({
+  fetchAcademicYearRows: async () => [{ id: UUID, name: '2026' }],
+  fetchAcademicListPages: async () => [{ id: GRADE, name: 'Grade 7', organization_id: GRADE, is_active: true }],
+}));
+vi.mock('@/lib/api/financial/fee-structure-pages', () => ({
+  fetchAllFeeStructures: async () => [
+    { id: UUID, name: 'Tuition', amount: '50.00' }, { id: GRADE, name: 'Books', amount: '20.00' },
+  ].map((fee) => ({ ...fee, organization_id: GRADE, academic_year_id: UUID, is_active: true })),
+}));
+
 const row = {
   id: 'd1',
   tenant_id: 't1',
@@ -31,8 +45,8 @@ const row = {
   status: 'draft' as const,
   revision: 3,
   version_no: null,
-  organization_id: 'org-1',
-  academic_year_id: '2026',
+  organization_id: GRADE,
+  academic_year_id: UUID,
   name: 'Tuition',
   cohort_grade_level_id: null,
   cohort_all_grades: true,
@@ -68,12 +82,13 @@ describe('FR-015 fee draft editor request body', () => {
     render(<FeeDraftEditor draft={null} onSaved={onSaved} onCancel={() => undefined} />);
 
     await userEvent.type(screen.getByLabelText(/Fee name/), 'Tuition');
-    await userEvent.type(screen.getByLabelText(/Academic year \(UUID\)/), UUID);
+    await userEvent.selectOptions(screen.getByLabelText(/^Academic year/), '2026');
     await userEvent.type(screen.getByLabelText(/Currency code \(3 letters\)/), 'KES');
     await choose(/Due rule/, 'Days after the issue date (1-366)');
     await userEvent.type(screen.getByLabelText(/Due offset/), '14');
     await userEvent.type(screen.getByLabelText(/Discount order/), 'sibling, staff');
-    await userEvent.type(screen.getByLabelText(/Fee structure IDs/), `${UUID}, ${GRADE}`);
+    await choose(/^Fee structures/, 'Tuition · 50.00');
+    await choose(/^Fee structures/, 'Books · 20.00');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(api.createFeeDraft).toHaveBeenCalledTimes(1);
@@ -126,14 +141,14 @@ describe('FR-015 fee draft editor request body', () => {
     render(<FeeDraftEditor draft={null} onSaved={() => undefined} onCancel={() => undefined} />);
 
     await userEvent.type(screen.getByLabelText(/Fee name/), 'Tuition');
-    await userEvent.type(screen.getByLabelText(/Academic year \(UUID\)/), UUID);
+    await userEvent.selectOptions(screen.getByLabelText(/^Academic year/), '2026');
     await userEvent.type(screen.getByLabelText(/Currency code \(3 letters\)/), 'KES');
     await choose(/Learner group/, 'One grade level');
-    await userEvent.type(screen.getByLabelText(/Grade level \(UUID\)/), GRADE);
+    await userEvent.selectOptions(screen.getByLabelText(/^Grade level/), 'Grade 7');
     await choose(/Due rule/, 'Day of the month (1-31)');
     await userEvent.type(screen.getByLabelText(/Due offset/), '5');
     await userEvent.type(screen.getByLabelText(/Discount order/), 'sibling');
-    await userEvent.type(screen.getByLabelText(/Fee structure IDs/), UUID);
+    await choose(/^Fee structures/, 'Tuition · 50.00');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 
     const body = api.createFeeDraft.mock.calls[0][1];

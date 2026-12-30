@@ -28,6 +28,17 @@ const SCHOOL = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
 const YEAR = '7a2b3c4d-5e6f-4a1b-8c9d-0e1f2a3b4c5d';
 const GRADE = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
 
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ grantSchools: [SCHOOL] }) }));
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: { get: async () => ({ data: { id: SCHOOL, name: 'Hill School' } }) },
+}));
+vi.mock('@/lib/api/academic-list-pages', () => ({
+  fetchAcademicYearRows: async () => [{ id: YEAR, name: '2026' }],
+  fetchAcademicListPages: async (path: string) => path === '/academic/terms' ? [] : [
+    { id: GRADE, name: 'Grade 7', organization_id: SCHOOL, is_active: true },
+  ],
+}));
+
 const saved = { id: 'fi-1', name: 'Lab levy', version: 1, amount: '1500.00', currency: 'KES' };
 
 const networkDrop = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
@@ -56,9 +67,9 @@ async function fillAndSave() {
   await chooseDueRule('Day of the month (1-31)');
   await userEvent.type(screen.getByLabelText(/^Due offset/), '10');
   await userEvent.type(screen.getByLabelText(/^Currency code/), 'KES');
-  await userEvent.type(screen.getByLabelText(/^School \(UUID\)/), SCHOOL);
-  await userEvent.type(screen.getByLabelText(/^Academic year \(UUID\)/), YEAR);
-  await userEvent.type(screen.getByLabelText(/^Grade level \(UUID\)/), GRADE);
+  expect(screen.getByDisplayValue('Hill School')).toBeDisabled();
+  await userEvent.selectOptions(screen.getByLabelText(/^Academic year/), '2026');
+  await userEvent.selectOptions(screen.getByLabelText(/^Grade level/), 'Grade 7');
   await userEvent.click(screen.getByRole('button', { name: 'Save fee item' }));
 }
 

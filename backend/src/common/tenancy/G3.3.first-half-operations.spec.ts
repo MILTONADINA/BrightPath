@@ -321,6 +321,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
     'identity.invitation.issue',

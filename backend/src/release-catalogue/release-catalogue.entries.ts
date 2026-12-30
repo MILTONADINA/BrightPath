@@ -3308,6 +3308,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'published version rows and their state only; no rank, ability or risk field',
   }),
+  // FR-022, DISABLED: BP-GRADE-PUBLICATION-LIST-001 is PENDING REGISTRATION
+  // (ledger BM-242) and on no release list; the publish row is on list A.
+  academicPublicationRead({
+    id: 'publication.grade.awaiting.read',
+    binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
+    requirement: 'BP-GRADE-PUBLICATION-LIST-001',
+    acceptanceIds: ['BP-GRADE-PUBLICATION-LIST-AC-001'],
+    purpose:
+      'list the approved, unpublished grade versions the publisher may publish',
+    resourceScope:
+      'newest approved version of each grade chain inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; publishing stays its own operation and refuses the preparer',
+    projection:
+      'approved version rows with assessment and subject name; no learner name, rank, ability or risk field',
+  }),
   academicPublicationRead({
     id: 'publication.grade.history.read',
     binding: 'GET /api/v1/academic-publication/grades/history/:learnerId',

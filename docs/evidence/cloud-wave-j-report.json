@@ -1,0 +1,144 @@
+{
+  "verdict": "DONE",
+  "branch": "feature/cloud-wave-j-20261222",
+  "base": "feature/b86-base-admissions-20261222 @ ed000d007e3cb2c1ddb4899f08a5c95d287efafc",
+  "merges": "The two authorised --no-ff merges (origin/chore/b85-cloud-base-20261222, origin/feature/approver-grants-20261222) both answered 'Already up to date': the base already holds them, including 97bfc55314. No merge commit was created and no file conflicted.",
+  "base_tests_before_any_change": "admissions-policy-publication 65/65, publication-provenance 10/10, capacity-publication-boundary 4/4, fr-010 20/20, fr-005 10/10, capacity cov 2/2, capacity response-shape 1/1; all passed",
+  "items": {
+    "J118": "Connected. Still open: no HTTP route or screen, so no production caller can reach publication or authorship (NamedApproverService answers only inside an authenticated request, backend/src/approver-grants/named-approver.service.ts:50,67); no release catalogue entry (backend/src/release-catalogue/fragments/wave-j.entries.ts:10, no route to bind); no second factor is demanded although the registry metadata says MFA REQUIRED (backend/src/common/capabilities/admissions.capabilities.ts, ADMISSIONS_PUBLICATION_OPERATIONS).",
+    "J119": "Connected. Still open: no HTTP route or screen, so no production caller can reach publication or authorship (NamedApproverService answers only inside an authenticated request, backend/src/approver-grants/named-approver.service.ts:50,67); no release catalogue entry (backend/src/release-catalogue/fragments/wave-j.entries.ts:10, no route to bind); no second factor is demanded although the registry metadata says MFA REQUIRED (backend/src/common/capabilities/admissions.capabilities.ts, ADMISSIONS_PUBLICATION_OPERATIONS).",
+    "J120": "Connected. Still open: no HTTP route or screen, so no production caller can reach publication or authorship (NamedApproverService answers only inside an authenticated request, backend/src/approver-grants/named-approver.service.ts:50,67); no release catalogue entry (backend/src/release-catalogue/fragments/wave-j.entries.ts:10, no route to bind); no second factor is demanded although the registry metadata says MFA REQUIRED (backend/src/common/capabilities/admissions.capabilities.ts, ADMISSIONS_PUBLICATION_OPERATIONS)."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-010, FR-018",
+      "test": "pnpm --filter backend exec jest <9 wave test files> --maxWorkers=2 (named-publication, policy-publication, publication-provenance, capacity-publication-boundary, fr-010, fr-005, capacity cov, capacity response-shape, wave-j.wiring)",
+      "red": "admissions-policy-publication.spec.ts after the authority change, before its harness was updated: 'Publication not found'",
+      "green": "Test Suites: 9 passed, 9 total / Tests: 157 passed, 157 total (before the last authorship fix added 3 tests); final run of src/admissions, src/wiring, src/app.module.spec.ts: Test Suites: 78 passed, 78 total / Tests: 581 passed, 581 total",
+      "code": "backend/src/admissions/admissions-policy-publication.service.ts:47"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "features/feature-04-admissions.md FR-022, FR-024",
+      "test": "backend/src/wiring/wave-j.wiring.spec.ts: 'AppModule imports the wave j aggregate', 'compiles with its real providers and resolves them for a request', 'composes the publisher operations into the shared grant metadata registry'",
+      "red": "Expected value: [Function WaveJWiringModule] / Received array: [...]; skeleton module run: Tests: 5 failed, 1 passed, 6 total",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "backend/src/wiring/wave-j.wiring.module.ts:14; backend/src/app.module.ts:285"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024",
+      "test": "backend/src/admissions/admissions-named-publication.spec.ts (all four stores' kinds, through the DI container)",
+      "red": "Tests: 35 failed, 4 passed, 39 total ('Received promise resolved instead of rejected'); not-configured mutation: Tests: 4 failed, 35 skipped, 39 total; staff-only author: Tests: 3 failed, 39 passed, 42 total",
+      "green": "Tests: 42 passed, 42 total",
+      "code": "backend/src/admissions/admissions-policy-publication.service.ts:56,68,93; backend/src/admissions/admissions-publication-authorship.service.ts:35,57; supabase/migrations/20261223060300_admission_publication_authorship.sql"
+    },
+    {
+      "criterion": "AC3 (real PostgreSQL, database guards and contention)",
+      "clause": "features/feature-04-admissions.md FR-023; feature 30 FR-026, FR-028",
+      "test": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs (hand-run; flags --mutate=authorship, --mutate=family)",
+      "red": "both mutations: AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "green": "PASS wave j persistence: 15 authorship rows, 47 audit rows (739 migrations replayed, 0 failures)",
+      "code": "supabase/migrations/20261222104000_admission_policy_publication.sql; supabase/migrations/20261223060300_admission_publication_authorship.sql"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "features/feature-04-admissions.md FR-017, FR-024",
+      "test": "backend/src/wiring/wave-j.wiring.spec.ts: 'this wave has no HTTP route', 'would find a planted route, and a planted admitted entry would open it'. THIS WAVE HAS NO HTTP ROUTE.",
+      "red": "mutation (controller added to the aggregate): + \"POST /api/v1/wave-j-mutant\" / Tests: 1 failed, 5 skipped, 6 total",
+      "green": "Tests: 6 passed, 6 total; the no-route test passed both before and after the fragment existed",
+      "code": "backend/src/wiring/wave-j.wiring.module.ts:11"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "features/feature-04-admissions.md FR-024",
+      "test": "backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts (jest.repo-contract.config.js; it reads docs/, INV-VERIFY-097)",
+      "red": "Cannot find module './wave-j.entries' (the fragment did not exist)",
+      "green": "Tests: 7 passed, 7 total (with the criteria map test)",
+      "code": "backend/src/release-catalogue/fragments/wave-j.entries.ts:10"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024",
+      "test": "backend/src/wiring/wave-j.criteria-map.repo-contract.test.ts",
+      "red": "'names every item of the wave once' against an empty map; mutation (J120 dropped, one file renamed): Tests: 2 failed, 1 passed, 3 total",
+      "green": "Tests: 7 passed, 7 total (with the fragment test)",
+      "code": "docs/evidence/b86-wave-j-criteria-map.json"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+      "test": "registers only an internal publisher provider, not a publishing route",
+      "old": "AdmissionsModule providers contain the publisher; AdmissionsModule has no controllers",
+      "new": "AdmissionsPolicyPublicationModule providers contain the publisher and it has no controllers; AdmissionsModule providers do not contain it"
+    },
+    {
+      "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+      "test": "publishes an immutable version and its fact in one transaction with an explicit grant",
+      "old": "operations: { has: PUBLICATION_CAPABILITIES[kind] }",
+      "new": "operations: { equals: ['school.named_approver.<PUBLICATION_FAMILIES[kind]>'] }"
+    },
+    {
+      "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+      "test": "refuses another school or tenant, including a replay",
+      "old": "sibling school: rejects.toThrow('Publication not found')",
+      "new": "sibling school: rejects.toMatchObject({ response: { code: 'APPROVER_NOT_NAMED' } }); the tenant case is unchanged"
+    }
+  ],
+  "commits": [
+    "05b9c98a docs(admissions): specify school-named publication, recorded authorship and not-configured refusals (FR-022..FR-024)",
+    "e186e527 feat(admissions): publish policies only through the school-named approver with server-recorded authorship",
+    "9e757b41 feat(admissions): add the wave j aggregate module and compose the publisher grant metadata",
+    "bbdd8636 test(admissions): add the empty wave j release fragment and its checks",
+    "d1b36044 docs(admissions): map wave j items to their tests and stated gaps",
+    "19ff9d47 feat(admissions): connect the wave j aggregate to the application",
+    "f6479c3c fix(admissions): declare the authorship migration's forward recovery note in the reviewed form",
+    "d17a6161 test(admissions): build the dependent services through the container instead of casting",
+    "df257ae4 fix(admissions): only a staff role at the school can author policy values",
+    "(this report) docs(admissions): record the wave j report"
+  ],
+  "owner_must_add": [
+    "Inherited red, file not changed here: `node scripts/scan-unbounded-materialization.mjs` -> 'FAIL: unbounded materialisation sites 1 > baseline 0' (backend/src/approver-grants/approver-grants-ending.helper.ts:104).",
+    "Out of lane, now broken by this branch: `TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/module-admissions-publication-persistence.mjs` -> \"TypeError: Cannot read properties of undefined (reading 'user')\". It builds the publisher with the old constructor and grants the old publish operations. Retire it in favour of docs/evidence/b86-wave-j-persistence.mjs, or rewrite it with nominations and a request context.",
+    "Optional, out of lane: replace the runtime composition with a static spread of ADMISSIONS_PUBLICATION_OPERATIONS at backend/src/common/capabilities/principal-capabilities.capabilities.ts:114-117, then delete backend/src/wiring/wave-j.grant-metadata.ts and its call.",
+    "Loader change for later: backend/src/release-catalogue/release-catalogue.entries.ts does not load fragments/wave-j.entries.ts and scripts/check-release-catalogue.mjs refuses a runtime import there. Nothing is needed while the fragment is empty; the check calls no route of this wave unmapped (unmapped_new=0)."
+  ],
+  "checks_run_and_green": [
+    "tsc --noEmit --incremental false: exit 0 (re-run after the last source change)",
+    "eslint on changed TypeScript files: exit 0",
+    "check-openapi-freshness: PASS",
+    "generate-operation-catalogue --check: exit 0",
+    "check-release-catalogue: failures=0 unmapped_new=0",
+    "check-migration-review: PASS",
+    "check-migration-rls: PASS",
+    "check-tenancy-invariants: exit 0",
+    "security-inventories --check: current",
+    "semgrep-invariants-ratchet (semgrep 1.172.0 in a scratch venv): 0 findings",
+    "check-backend-jest-mount-scope: PASS",
+    "check-role-rank-gates: PASS",
+    "final tree: source and schema census specs plus specs loading AppModule or changed files, 214 suites / 3556 tests; related repo-contract specs, 20 suites / 86 tests"
+  ],
+  "picks_for_the_owner": [
+    "Who may author policy values: chosen, an active, non-impersonated person holding a known staff role at that exact school (school-wide staff roles, teacher, class teacher); learners, guardians and unknown roles are refused. That list includes support staff, and a platform or vendor role that holds a membership in the school. Narrow it if only leadership should author.",
+    "The two-person rule rests on who records the values: an approver who drafted them can still ask a colleague to record them. No server can see who drafted; decide whether that is enough.",
+    "MFA: the publish operations' metadata says MFA REQUIRED but a school-named nomination is issued with mfa NONE, so the publisher demands no second factor. Decide before any route exists."
+  ],
+  "design_choices": [
+    "Publisher authority is the school-named approver nomination (grant_id names it), replacing the explicit admissions.*_publish capability grant, which nothing could issue. This follows PREDECESSOR-ANSWERED and FR-022.",
+    "Authors come from a new append-only authorship record written from the author's own request (feature 30 FR-028 forbids caller-supplied authors). Matching covers the policy values, not the approval provenance.",
+    "Publishers moved into AdmissionsPolicyPublicationModule so that the aggregate is what connects them.",
+    "Lock order: approver grant lock first, then the school row, matching naming and withdrawal.",
+    "Metadata is composed into PRINCIPAL_OPERATION_METADATA at module init because the registry file is out of lane; delegable is false, and a differing existing entry is refused."
+  ],
+  "stored_data": "One additive table (admission_publication_authorships) with row security, plus INSERT guards. Migration 20261222104000, unmerged and this branch's own, was corrected in place to check the nomination grant. No existing row changes.",
+  "not_done": [
+    "Canonical backend verification (Docker) not run. Full backend suite and scripts/ci-local-gates.sh not run.",
+    "No HTTP route, portal or app screen; no production caller can reach publication or authorship.",
+    "Nothing admitted, enabled or activated; lead policies (J121) and public lead capture stay closed.",
+    "packages/** freshness not checked; this branch changes no route or DTO in backend/openapi.json.",
+    "Deviation: related specs were run in grouped jest commands, not one file per command.",
+    "Deviation: the one-line app.module.ts commit (19ff9d47) is its own commit but not the branch's last: fixes and this report follow, and the rules forbid rebasing."
+  ]
+}

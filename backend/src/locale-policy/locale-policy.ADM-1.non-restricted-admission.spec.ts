@@ -20,6 +20,10 @@ const LEVEL_OPERATIONS: LocalePolicyOperationId[] = [
   'LOCALE_LEVEL_STRUCTURE_SUPERSEDE',
   'LOCALE_LEVEL_STRUCTURE_READ',
   'LOCALE_POLICY_READ',
+  // Feature 24 SV-1: the variant routes are mounted (platform operators only).
+  'LOCALE_VARIANT_DRAFT',
+  'LOCALE_VARIANT_PUBLISH',
+  'LOCALE_VARIANT_VERSION_READ',
 ];
 
 function admits(op: LocalePolicyOperationId): boolean {

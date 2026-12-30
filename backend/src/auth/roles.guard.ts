@@ -11,6 +11,10 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import {
+  admitByNamedGrant,
+  NAMED_GRANT_ADMITS_KEY,
+} from './named-grant-admits.helper';
 import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { authzDenialLogLine } from './authz-denial-log.helper';
@@ -80,6 +84,8 @@ export interface RoleScopedRequest extends AuthenticatedRequest {
   roleRows?: ActorRoleRow[];
   /** Assigned rows whose own role authorizes this route. */
   authorizedRoleRows?: ActorRoleRow[];
+  /** Set only when a named grant, not a label, admitted (Feature 30 FR-073). */
+  namedGrantAdmitted?: boolean;
   /** The schools the route-authorizing rows grant authority in. */
   organizationScope?: ActorOrganizationScope;
   /**
@@ -274,8 +280,25 @@ export class RolesGuard implements CanActivate {
     // The diagnostic "any roles in this tenant" lookup used the same tenant
     // predicate as the role read, so an empty snapshot row set is exactly the
     // "no roles assigned" outcome; no second, cross-tenant read is issued.
+    // Feature 30 FR-073: a route that opts in reads the named grant, and only
+    // after the labels have refused.
+    const byGrant = () =>
+      admitByNamedGrant(
+        this.prisma,
+        request,
+        {
+          capability: this.reflector.getAllAndOverride<string>(
+            NAMED_GRANT_ADMITS_KEY,
+            [context.getHandler(), context.getClass()],
+          ),
+          tenantId,
+          actorId: userId,
+          labels: userRoles,
+        },
+        this.logger,
+      );
     if (userRoles.length === 0) {
-      if (await admittedOtherwise()) return true;
+      if ((await byGrant()) || (await admittedOtherwise())) return true;
       throw roleRefusal('No roles assigned to this user');
     }
 
@@ -334,7 +357,7 @@ export class RolesGuard implements CanActivate {
       ? snapshotAdmitsRoute(snapshot, now)
       : authorizedRoleRows.length > 0;
     if (!admitted) {
-      if (await admittedOtherwise()) return true;
+      if ((await byGrant()) || (await admittedOtherwise())) return true;
       // INV-SEC-005 (feature 34): one denial line, route template + reason + request id only.
       this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
       throw roleRefusal(

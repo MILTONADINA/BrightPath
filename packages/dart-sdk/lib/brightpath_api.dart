@@ -1521,6 +1521,9 @@ export 'package:brightpath_api/src/model/conduct_restoration_recorded_view.dart'
 export 'package:brightpath_api/src/model/conduct_restoration_status_view.dart';
 export 'package:brightpath_api/src/model/conduct_retention_controller_learner_status200_response.dart';
 export 'package:brightpath_api/src/model/conduct_retention_controller_place_hold201_response.dart';
+export 'package:brightpath_api/src/model/conduct_safety_assignment_page_dto.dart';
+export 'package:brightpath_api/src/model/conduct_safety_assignment_read_controller_list200_response.dart';
+export 'package:brightpath_api/src/model/conduct_safety_assignment_row_dto.dart';
 export 'package:brightpath_api/src/model/conduct_witness_statement_controller_list_witness_statements200_response.dart';
 export 'package:brightpath_api/src/model/conduct_witness_statement_item_dto.dart';
 export 'package:brightpath_api/src/model/conduct_witness_statement_page_dto.dart';

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:8bee154ff05810a746ed0e20e6be540f299d09bff7f8402efc4443af506e2b6a",
-  "count": 3383,
+  "digest": "sha256:658f6852d0a5baaa905e8f3e5d523cd5c60b152e86fb334f2deaa96121f6cb27",
+  "count": 3384,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7025,6 +7025,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/disciplinary/conduct/conduct-witness-statement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/disciplinary/counseling",

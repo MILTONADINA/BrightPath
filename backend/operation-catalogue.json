@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7be6fed823b3bad4a8cc3386009cb437feabe54014eadece3ed419578dc361b7",
-  "count": 3406,
+  "digest": "sha256:49609eaf2be60fc7d229fb2528c49a9284cbb69b1ab49469adf0f85dc66cc98e",
+  "count": 3407,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20270,6 +20270,20 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/transport/handover-authorities",
+      "owning_module": "transport",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/transport/transport-handover-authorities.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/transport/handover-authorities/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/transport/handover-authorities/learners",
       "owning_module": "transport",
       "auth_class": "supabase-session",
       "guards": [

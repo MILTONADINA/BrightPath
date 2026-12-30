@@ -34,6 +34,11 @@ import {
   ListHandoverAuthoritiesQueryDto,
   RevokeHandoverAuthorityDto,
 } from './dto/transport-handover-authorities.dto';
+import {
+  HandoverLearnerPageDto,
+  ListHandoverLearnersQueryDto,
+} from './dto/transport-handover-learners.dto';
+import { TransportHandoverLearnersService } from './transport-handover-learners.service';
 import { TransportErrorResponseDto } from './dto/transport-error-response.dto';
 import { TransportHandoverAuthoritiesService } from './transport-handover-authorities.service';
 import { transportActorOf } from './transport-request-actor';
@@ -54,7 +59,21 @@ const schoolsOf = (req: RoleScopedRequest) =>
 @Controller('transport/handover-authorities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportHandoverAuthoritiesController {
-  constructor(private readonly service: TransportHandoverAuthoritiesService) {}
+  constructor(
+    private readonly service: TransportHandoverAuthoritiesService,
+    private readonly learnerList: TransportHandoverLearnersService,
+  ) {}
+
+  @Get('learners')
+  @AdmitsSchoolGrant(CAPABILITY)
+  @ApiOperation({ summary: 'Learners the holder may issue an authority for' })
+  @ApiOkResponse({ type: HandoverLearnerPageDto })
+  learners(
+    @Req() req: RoleScopedRequest,
+    @Query() query: ListHandoverLearnersQueryDto,
+  ) {
+    return this.learnerList.list(transportActorOf(req), schoolsOf(req), query);
+  }
 
   @Post()
   @AdmitsSchoolGrant(CAPABILITY)

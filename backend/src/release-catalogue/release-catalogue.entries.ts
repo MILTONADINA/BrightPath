@@ -941,6 +941,19 @@ const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
     false,
     "list one learner's handover authorities",
   ),
+  // FR-015.a: the learner list of the page; it cites its own id (pending).
+  {
+    ...handoverAuthorityEntry(
+      'transport.handover_authority.learner.list',
+      'GET /api/v1/transport/handover-authorities/learners',
+      false,
+      'list the learners a handover authority may be issued for',
+    ),
+    requirement_id: 'transport.handover_authority.learner.list',
+    acceptance_ids: ['transport.handover_authority.learner.list'],
+    resource_scope: 'learners of the schools the named grant covers',
+    projection: 'at most 100 learners: id, name and admission number',
+  },
 ];
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [

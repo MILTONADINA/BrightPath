@@ -21,6 +21,7 @@ import { TransportCreationController } from './transport-creation.controller';
 import { TransportVehicleRecordsController } from './transport-vehicle-records.controller';
 import { TransportHandoverAuthoritiesController } from './transport-handover-authorities.controller';
 import { TransportHandoverAuthoritiesService } from './transport-handover-authorities.service';
+import { TransportHandoverLearnersService } from './transport-handover-learners.service';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 
 /**
@@ -59,6 +60,7 @@ export const TRANSPORT_CONTROLLERS = familyControllersInBuild(
     TransportAssignmentsService,
     TransportIncidentsService,
     TransportHandoverAuthoritiesService,
+    TransportHandoverLearnersService,
   ],
   exports: [TransportService],
 })

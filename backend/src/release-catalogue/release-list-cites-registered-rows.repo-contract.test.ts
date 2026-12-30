@@ -338,6 +338,15 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the learner list of the handover-authority page
+  // (feature 38 FR-015.a). Reason: no register row names this read.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'transport.handover_authority.learner.list',
+    requirement: 'transport.handover_authority.learner.list',
+    binding: 'GET /api/v1/transport/handover-authorities/learners',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

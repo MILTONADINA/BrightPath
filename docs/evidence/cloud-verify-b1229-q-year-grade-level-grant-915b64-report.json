@@ -1,0 +1,55 @@
+{
+  "verdict": "FIX",
+  "head": "915b6437c2",
+  "compared_with": "origin/dev 2fd083dc0f, merge base 76dd5762a5 (git diff origin/dev...HEAD: one spec file, one builder report, ten lines in feature-30; no product code, route, migration or operation id)",
+  "answers": {
+    "1_act_or_read_without_grant_or_outside_tenant_or_school": "No new way. The diff changes no product code. The route it tests takes the grant guard (backend/src/academic-versions/academic-year-create.controller.ts:28-31), needs a current grant (backend/src/auth/role-grants/school-capability.guard.ts:96-112) and writes under the session tenant after a tenant and school root check (backend/src/academic/academic-year-create-intent.helper.ts:49-58, 79-83). The new test shows 201 with the grant and 403 without it or with a teacher grant (backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts:92-106).",
+    "2_money": "No. No money value or money route is in the diff.",
+    "3_second_person_or_state_check_skipped": "No. Nothing in the diff ends, approves or revokes.",
+    "4_secret_stand_in_or_weakened_check": "No secret and no existing check changed. The test stands in only the session guard and persistence (backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts:29-32, 63-71)."
+  },
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "id": "V1",
+      "title": "The handoff says the portal calls only the /classes grade-level pair. That is false: it also calls /academic/grade-levels, and the grade-level create screen and the class section tab use that pair. No screen imports the /classes create hook. The join steps and the spec's 'Not built' list are built on the /classes pair, so following them leaves a grant-only administrator unable to create a grade level from the product.",
+      "file_line": [
+        "docs/evidence/cloud-reports/b1229-year-grade-level-grant-report.json:43 (join_steps: 'the portal calls only the /classes pair')",
+        "features/feature-30-principal-capabilities.md:181 (omits POST and GET /academic/grade-levels)",
+        "apps/portal/src/hooks/useGradeLevels.ts:39,63 (calls /academic/grade-levels)",
+        "apps/portal/src/pages/admin/GradeLevelManagement.tsx:38 (create screen, routed at apps/portal/src/routes/admin.routes.tsx:199)",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:35",
+        "backend/src/academic-grade-levels.controller.ts:43-44 (label-only create)",
+        "apps/portal/src/hooks/queries/useGradeLevels.ts:28 (useCreateGradeLevel, the /classes create, has no importer)"
+      ],
+      "repair": "Text only: list the /academic pair as not built in feature-30, and correct join_steps so the route the screens call is the one that gets the grant."
+    },
+    {
+      "severity": "LOW",
+      "id": "V2",
+      "title": "The admitting case does not mount the application's global guards and seeds the grant row directly, and it passed without any code change. The builder report says all three. It is not proof of admission in the composed application.",
+      "file_line": [
+        "backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts:52-72, 88-90"
+      ]
+    },
+    {
+      "severity": "LOW",
+      "id": "V3",
+      "title": "Stale since the branch was cut: the builder report says the staff grant admission hook is not on dev. origin/dev 2fd083dc0f has backend/src/auth/role-grants/staff-grant-route.ts and its census, so the join order it gives needs re-reading against current dev.",
+      "file_line": [
+        "docs/evidence/cloud-reports/b1229-year-grade-level-grant-report.json:39"
+      ]
+    }
+  ],
+  "tests_run": {
+    "command": "pnpm --filter backend exec jest src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+    "on": "branch head 915b6437c2",
+    "result": "Test Suites: 42 passed, 42 total; Tests: 537 passed, 537 total"
+  },
+  "operation_ids": "No new operation id in the diff, so the three-segment check has nothing new to check.",
+  "not_done": [
+    "No type check, lint, gate section, ratchet or size script (the brief allows only the named tests).",
+    "Not run on a merge with current origin/dev.",
+    "GET /settings/academic-years and the pickers the builder report names were not checked."
+  ]
+}

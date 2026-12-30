@@ -33,6 +33,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { mkdtempSync } from '../../test/temp-root';
 import { configureApp } from '../app-setup';
+import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.guard';
+import { AcademicPublicationPolicyController } from './academic-publication-policy.controller';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { issuePlatformAdministratorInvitation } from '../identity/platform-administrator-invitation.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -67,7 +69,11 @@ const JWT_SECRET = secret();
 
 const TENANT = randomUUID();
 const SCHOOL = randomUUID();
-const POLICY = 'BP-ASSESSMENT-POLICY-001';
+/** The capability id the policy routes themselves declare. */
+const [POLICY] = Reflect.getMetadata(
+  SCHOOL_CAPABILITY_KEY,
+  AcademicPublicationPolicyController,
+) as string[];
 const DECLARED = 'academic-publication/policy';
 
 /** The provider's accounts: id, address and password, generated per run. */
@@ -479,9 +485,12 @@ describe('P1 58: publication policy screen over the whole application', () => {
   async function capabilitiesOf(who: Browser): Promise<string[]> {
     const response = await who.get('me/capabilities?surface=portal&limit=100');
     expect(response.status).toBe(200);
-    return data<{ items: Array<{ operation_id: string }> }>(response).items.map(
-      (item) => item.operation_id,
-    );
+    const { items, meta } = data<{
+      items: Array<{ operation_id: string }>;
+      meta: { complete: boolean };
+    }>(response);
+    expect(meta.complete).toBe(true);
+    return items.map((item) => item.operation_id);
   }
 
   /** The school the screen selects: GET auth/roles, `grant_schools`. */

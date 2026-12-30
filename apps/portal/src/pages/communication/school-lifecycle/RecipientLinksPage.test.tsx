@@ -26,6 +26,8 @@ function mount() {
   render(<QueryClientProvider client={cache}><RecipientLinksPage /></QueryClientProvider>);
 }
 async function pick(field: RegExp, option: string) {
+  // The guardian select stays disabled until the learner's guardians are read.
+  await waitFor(() => expect(screen.getByRole('combobox', { name: field })).not.toHaveAttribute('aria-disabled', 'true'));
   fireEvent.mouseDown(screen.getByRole('combobox', { name: field }));
   fireEvent.click(await screen.findByRole('option', { name: option }));
 }

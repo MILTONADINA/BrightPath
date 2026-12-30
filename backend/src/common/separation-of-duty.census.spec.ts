@@ -73,6 +73,10 @@ const ROLE_GRANT_PROOFS = [
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
+// AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
+const ASSIGNMENT_PROOFS = [
+  'src/boarding/assignment-routes.repo-contract.test.ts',
+] as const;
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
@@ -240,6 +244,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Feature 30 FR-028: the assigned person cannot decide their own assignment
+  // (ASSIGNMENT_SELF_APPROVAL_REFUSED, under any spelling of their id).
+  { id: 'boarding.welfare_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  { id: 'boarding.placement_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  { id: 'staff.hr_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
   {
     id: 'progression.policy.version.approve',
     proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
@@ -481,6 +492,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave c2 assignment history: reads by the school-named approver.
+  'boarding.welfare_assignments.history',
+  'boarding.placement_assignments.history',
+  'staff.hr_assignments.history',
   // Wave a1: one actor drafts or reads.
   'staffing.department_membership.version.draft',
   'staffing.department_membership.version.list',

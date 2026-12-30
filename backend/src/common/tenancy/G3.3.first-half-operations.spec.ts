@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
@@ -171,6 +172,7 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  ASSIGNMENT_APPROVER: proveAssignmentApprover,
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
@@ -408,6 +410,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.read',
     'access.named_approver.issue',
     'access.named_approver.withdraw',
+  ],
+  ASSIGNMENT_APPROVER: [
+    'boarding.welfare_assignments.decide',
+    'boarding.welfare_assignments.history',
+    'boarding.placement_assignments.decide',
+    'boarding.placement_assignments.history',
+    'staff.hr_assignments.decide',
+    'staff.hr_assignments.history',
   ],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',

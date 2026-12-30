@@ -33,6 +33,18 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
+  // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
+  // of unpublished versions; the publish row is on list A and would grow it.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-grade-first-publish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'publication.grade.awaiting.read',
+    requirement: 'BP-GRADE-PUBLICATION-LIST-001',
+    binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
+    ledger: 'BM-242',
+  },
   {
     operation: 'identity.invitation.reissue',
     requirement: 'BP-INVITATION-REISSUE-001',
@@ -114,6 +126,41 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-PROGRESSION-POLICY-001',
     binding: 'GET /api/v1/progression/policy-versions/:id',
     ledger: 'BM-111',
+  },
+  // PENDING REGISTRATION: the cohort-to-section link (feature 96 FR-013.a), one
+  // requirement. Reason:
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+  // Ledger BM-147 (the selector finding), which replaces the ruling in BM-133:
+  // no release selector reads a disabled marker, so a list A requirement would
+  // enable these rows.
+  {
+    operation: 'enrolment.cohort_section_link.draft',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+    ledger: 'BM-147',
+  },
+  {
+    operation: 'enrolment.cohort_section_link.publish',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
+    ledger: 'BM-147',
+  },
+  {
+    operation: 'enrolment.cohort_section_link.list',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+    ledger: 'BM-147',
+  },
+  {
+    operation: 'enrolment.cohort_section_link.section_options',
+    requirement: 'BP-ENROLMENT-SECTION-LINK-001',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
+    ledger: 'BM-147',
   },
   // PENDING REGISTRATION: naming an approver and granting a school capability
   // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:
@@ -268,6 +315,44 @@ const PENDING_REGISTRATION = [
     requirement: 'FR-011',
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
+  // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
+  // BM-242; no verifier report yet (built-not-verified.tsv,
+  // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    operation: 'transport.handover_authority.issue',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.revoke',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities/:id/revocation',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.list',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'GET /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
   },
 ] as const;
 

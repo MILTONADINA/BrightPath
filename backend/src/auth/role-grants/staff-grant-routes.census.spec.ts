@@ -94,4 +94,12 @@ describe('FR-073 the staff grant admission census', () => {
       ),
     ).toEqual([]);
   });
+
+  it('only the quiz list rests on a relationship in place of a capability', () => {
+    expect(
+      Object.entries(STAFF_GRANT_ROUTES)
+        .filter(([, listed]) => listed.checkedBy === 'relationship')
+        .map(([binding]) => binding),
+    ).toEqual(['GET /api/v1/lms/quizzes']);
+  });
 });

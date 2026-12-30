@@ -33,7 +33,7 @@ function query(result: QueryResult) {
 }
 
 function clientFor(
-  reportTable: "students" | "grades",
+  reportTable: "students" | "grades" | "attendance_entries",
   reportResult: QueryResult,
 ) {
   const results: Record<string, QueryResult[]> = {
@@ -59,7 +59,7 @@ function clientFor(
   };
 }
 
-function request(type: "student_list" | "grades") {
+function request(type: "student_list" | "grades" | "attendance") {
   return new Request("https://example.test/generate-pdf-report", {
     method: "POST",
     headers: {
@@ -71,7 +71,7 @@ function request(type: "student_list" | "grades") {
 }
 
 function handler(
-  table: "students" | "grades",
+  table: "students" | "grades" | "attendance_entries",
   reportResult: QueryResult,
 ) {
   const client = clientFor(table, reportResult);
@@ -214,4 +214,28 @@ Deno.test("INV-TIME-001 renders the official stamp in the tenant IANA timezone",
     ),
     "23/08/2026, 00:30:00 (Africa/Nairobi)",
   );
+});
+
+Deno.test("BP-ATTENDANCE-CORRECT-001: the attendance report prints the corrected mark", async () => {
+  const response = await handler("attendance_entries", {
+    data: [{
+      id: "attendance-corrected",
+      status: "absent",
+      organization_id: "school-tagged",
+      attendance_entry_corrections: [
+        { status: "present", version_no: 2, organization_id: "school-tagged" },
+      ],
+      student: { first_name: "Amina", last_name: "Tagged" },
+      attendance_record: { date: "2026-08-03" },
+    }],
+    error: null,
+  })(request("attendance"));
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertEquals(body.data, [{
+    student: "Amina Tagged",
+    status: "present",
+    date: "2026-08-03",
+  }]);
 });

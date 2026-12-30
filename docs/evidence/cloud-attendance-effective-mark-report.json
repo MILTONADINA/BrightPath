@@ -1,0 +1,680 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: every backend and edge reader reports the effective mark and its own tests pass; [36], [43], [44] green on the judged head; inherited catalogue census specs stay red until the joiner updates their pins, and no portal screen names the original mark.",
+  "base": "d3a378682f93495fe3a07b3ab8bf55bc7d53a4c8 (matched)",
+  "branch": "feature/cloud-attendance-effective-mark-20261222",
+  "lane": "Readers and writers of an attendance mark: backend attendance, analytics, report cards, owner, GDPR export, offline and sync; the three report edge functions; feature 31 rules 10-14; the regenerated OpenAPI file and operation catalogue (done-means-registered). Outside a reader file, inside the attendance commit rather than its own: two relation lines in backend/prisma/schema.prisma mirroring the existing foreign key (no DDL).",
+  "spec_map": [
+    {
+      "criterion": "AC0 spec first",
+      "clause": "feature 31 rules 10-14",
+      "test": "none (specification)",
+      "red": "n/a",
+      "green": "committed before the tests",
+      "code": "features/feature-31-record-boundaries.md:149-153"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: record list and single record read",
+      "red": "expect(received).toEqual(expected) // deep equality | -     \"present\", | -     \"absent\", | -     \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-record-read.helper.ts:67,169; attendance-entries-include.ts:13,27"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: a learner record read",
+      "red": "expect(received).toEqual(expected) // deep equality | -     \"original_status\": \"present\", | -     \"status\": \"late\", | +     \"status\": \"present\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-record-read.helper.ts:133,143"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: session list and session read",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"late\", | -   \"present\", | +   \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-sessions.service.ts:129; attendance-session-read.helper.ts:66,104; attendance-session-mapper.ts:28"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: weekly summary",
+      "red": "expect(received).resolves.toEqual(expected) // deep equality | -   \"attendanceRate\": 75, | -   \"totalAbsent\": 0, | -   \"totalLate\": 1,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-weekly-summary.helper.ts:56-58"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: daily trends",
+      "red": "expect(received).toMatchObject(expected) | -   \"absent\": 0, | -   \"attendanceRate\": 75, | -   \"present\": 3,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-trends.service.ts:78"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: school, class and learner statistics",
+      "red": "expect(received).toMatchObject(expected) | -   \"absent\": 0, | -   \"late\": 1, | -   \"present\": 3,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-stats-labelled.helper.ts:56-57"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: teacher statistics",
+      "red": "expect(received).toMatchObject(expected) | -   \"attendanceRate\": 75, | +   \"attendanceRate\": 50, | expect(received).toEqual(expected) // deep equality",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-teacher-stats.helper.ts:77"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: report card attendance",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"late\", | -   \"present\", | +   \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:135,142"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: owner analytics rate",
+      "red": "expect(received).toBe(expected) // Object.is equality | Expected: 75 | Received: 50 | expect(received).toMatchObject(expected)",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/owner/owner-analytics.service.ts:55,57"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: learner data export carries the effective mark and every version",
+      "red": "expect(received).toMatchObject(expected) | -   \"original_status\": \"present\", | -   \"status\": \"late\", | +   \"status\": \"present\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/gdpr/gdpr-export-attendance.helper.ts:48"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: offline preload",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"late\", | -   \"present\", | +   \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/offline/offline-preload-attendance.util.ts:55,64"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: sync dataset page",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"late\", | -   \"present\", | +   \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/sync/sync-dataset-page.helper.ts (attendancePage)"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: sync conflict record reads",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"late\", | -   \"present\", | +   \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/sync/sync-attendance-entries.ts:34,40; sync-conflict-read.service.ts; sync-operation-base.helper.ts"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: a stale sync push answers with the effective marks",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"late\", | -   \"present\", | +   \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/sync/sync-upsert.runners.ts via readSyncRegister"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: report dataset",
+      "red": "expect(received).toMatchObject(expected) | -   \"absentCount\": 0, | -   \"lateCount\": 1, | -   \"presentCount\": 3,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/attendance-report-dataset.helper.ts:135,141"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: attendance summary",
+      "red": "expect(received).toMatchObject(expected) | -   \"absentToday\": 0, | -   \"chronicAbsence\": 1, | -   \"lateArrivals\": 1,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/attendance-summary.service.ts:74,89"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: dashboard trends",
+      "red": "expect(received).toMatchObject(expected) | -   \"absent\": 0, | -   \"late\": 1, | -   \"present\": 3,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/stats-trends.service.ts:57,73"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: attendance by class",
+      "red": "expect(received).toEqual(expected) // deep equality | -   ObjectContaining { | -     \"presentCount\": 3, | -     \"rate\": 75,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/stats-tenant-analytics.service.ts:60"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: attendance breakdown",
+      "red": "expect(received).not.toContain(expected) // indexOf | Expected substring: not \"absent\" | Received string:        \"[{\\\"status\\\":\\\"present\\\",\\\"label\\\":\\\"present\\\",\\\"count\\\":2,\\\"percentage\\\":50},{\\\"status\\\":\\\"absent\\\",\\\"label\\\":\\\"absent\\\",\\\"co",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/attendance-breakdown.service.ts:71,73"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: advanced overview, engagement and dashboard rates",
+      "red": "expect(received).toBe(expected) // Object.is equality | Expected: 75 | Received: 50 | expect(received).toEqual(expected) // deep equality",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/advanced-analytics-overview.helper.ts:60,63; advanced-engagement.service.ts:124,126; analytics-dashboard-stats.helper.ts:114,116"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: at-risk scan",
+      "red": "expect(received).toEqual(expected) // deep equality | -   \"70000000-0000-4000-8000-000000000001\", | +   \"70000000-0000-4000-8000-000000000002\", | +   \"70000000-0000-4000-8000-000000000003\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/advanced-engagement-risk.helper.ts:128,130"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: grade level overview",
+      "red": "expect(received).toMatchObject(expected) | -   \"avgAttendance\": 75, | +   \"avgAttendance\": 50, | expect(received).toMatchObject(expected)",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/stats-grade-levels.service.ts:175"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark",
+      "clause": "rules 10-11",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: insights snapshot",
+      "red": "expect(received).toMatchObject(expected) | -   \"attendanceRate\": 75, | -   \"totalAbsent\": 0, | -   \"totalPresent\": 3,",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/analytics/insights-tenant-data.helper.ts:77,79"
+    },
+    {
+      "criterion": "AC3 writers leave a corrected mark alone",
+      "clause": "rule 13",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: a sync replay carrying the effective marks is not a change and rewrites nothing",
+      "red": "expect(received).resolves.toMatchObject() | Received promise rejected instead of resolved | ConflictException: This register is committed: changing an existing mark is a correction and needs a correction_reason | expect(received).rejects.to",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:58-112; attendance-record-version.helper.ts:95-137; backend/src/sync/sync-attendance-entries.ts:140-153"
+    },
+    {
+      "criterion": "AC3 writers leave a corrected mark alone",
+      "clause": "rule 13",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: a sync replay of the original marks of a corrected register is a conflict",
+      "red": "expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | expect(received).not.toBe(expected) // Object.is equality | Expected: not \"174ed94c9d18876795407789813d323e\"",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:58-112; attendance-record-version.helper.ts:95-137; backend/src/sync/sync-attendance-entries.ts:140-153"
+    },
+    {
+      "criterion": "AC3 writers leave a corrected mark alone",
+      "clause": "rule 13",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: an in-place edit echoing the effective mark leaves the stored entry",
+      "red": "ConflictException: This register is committed: changing an existing mark is a correction and needs a correction_reason | expect(received).rejects.toMatchObject(expected) | -   \"code\": \"ATTENDANCE_CORRECTION_CONFLICT\", | +   \"code\": \"P2039\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:58-112; attendance-record-version.helper.ts:95-137; backend/src/sync/sync-attendance-entries.ts:140-153"
+    },
+    {
+      "criterion": "AC3 writers leave a corrected mark alone",
+      "clause": "rule 13",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: an in-place edit of a corrected mark is a typed conflict",
+      "red": "expect(received).rejects.toMatchObject(expected) | -   \"code\": \"ATTENDANCE_CORRECTION_CONFLICT\", | +   \"code\": \"P2039\", | TypeError: Cannot read properties of null (reading '_count')",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:58-112; attendance-record-version.helper.ts:95-137; backend/src/sync/sync-attendance-entries.ts:140-153"
+    },
+    {
+      "criterion": "AC2 copies learn of a correction",
+      "clause": "rule 10",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: a later correction changes the dataset version a phone syncs from",
+      "red": "expect(received).not.toBe(expected) // Object.is equality | Expected: not \"174ed94c9d18876795407789813d323e\" | expect(received).toEqual(expected) // deep equality | -     \"present\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/sync/sync-dataset-page.helper.ts (source version)"
+    },
+    {
+      "criterion": "AC2 approval and correction after approval",
+      "clause": "rules 2 and 12",
+      "test": "backend/src/attendance/attendance-effective-mark.readers.repo-contract.test.ts :: approval records the corrected marks; a later correction is refused",
+      "red": "expect(received).toEqual(expected) // deep equality | -     \"present\", | -     \"absent\", | -     \"absent\",",
+      "green": "passes; suite: 29 passed, 29 total",
+      "code": "backend/src/attendance/attendance-effective-mark.helper.ts (effectiveRegister); backend/src/attendance/attendance-register-correction-write.helper.ts:82"
+    },
+    {
+      "criterion": "AC5 fail closed without the corrections",
+      "clause": "rule 14, INV-CONTRACT-008",
+      "test": "backend/src/attendance/attendance-effective-mark.helper.spec.ts :: answers the named 503, never the stored mark, without the corrections",
+      "red": "expect(received).rejects.toBeInstanceOf() | Received promise resolved instead of rejected (run from the reader suite, where the case began; it moved here because a missing table drops the test database connection)",
+      "green": "passes; helper and census specs: 9 passed, 9 total",
+      "code": "backend/src/attendance/attendance-effective-mark.helper.ts (REGISTER_CORRECTIONS, requireAppliedSchema)"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark (edge: student report)",
+      "clause": "rules 10-11",
+      "test": "supabase/functions/generate-student-report/attendance-entries_test.ts :: BP-ATTENDANCE-CORRECT-001: the student report counts the corrected mark",
+      "red": "- \"absent\" + \"present\"",
+      "green": "ok | 9 passed | 0 failed",
+      "code": "supabase/functions/generate-student-report/attendance-entries.ts:139"
+    },
+    {
+      "criterion": "AC5 tenant predicate on the correction read (edge)",
+      "clause": "rule 10",
+      "test": "same file :: INV-CONTRACT-006: a term-scoped report bounds attendance by the term's days",
+      "red": "missing [\"eq\",\"attendance_entry_corrections.tenant_id\",\"tenant-1\"]",
+      "green": "ok | 9 passed | 0 failed",
+      "code": "supabase/functions/generate-student-report/attendance-entries.ts (studentAttendancePage)"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark (edge: class report)",
+      "clause": "rules 10-11",
+      "test": "supabase/functions/get-attendance-report/handler_test.ts :: BP-ATTENDANCE-CORRECT-001: the class report counts the corrected mark",
+      "red": "- presentCount: 0 + presentCount: 1",
+      "green": "ok | 17 passed | 0 failed",
+      "code": "supabase/functions/get-attendance-report/index.ts:306"
+    },
+    {
+      "criterion": "AC2 reader returns the corrected mark (edge: PDF report)",
+      "clause": "rules 10-11",
+      "test": "supabase/functions/generate-pdf-report/handler_test.ts :: BP-ATTENDANCE-CORRECT-001: the attendance report prints the corrected mark",
+      "red": "- status: \"absent\" + status: \"present\"",
+      "green": "ok | 9 passed | 0 failed",
+      "code": "supabase/functions/generate-pdf-report/index.ts:351"
+    },
+    {
+      "criterion": "AC4 census of mark readers",
+      "clause": "rule 10",
+      "test": "backend/src/attendance/attendance-effective-mark.census.spec.ts :: every mark reader imports the effective-mark helper",
+      "red": "listed the three edge functions as reading without the helper (1 failed, 1 passed)",
+      "green": "2 passed, 2 total",
+      "code": "backend/src/attendance/attendance-effective-mark.census.spec.ts"
+    }
+  ],
+  "readers": [
+    {
+      "reader": "sessions service",
+      "at": "backend/src/attendance/attendance-sessions.service.ts:129",
+      "status": "done"
+    },
+    {
+      "reader": "entries include",
+      "at": "backend/src/attendance/attendance-entries-include.ts:13,27",
+      "status": "done"
+    },
+    {
+      "reader": "trends",
+      "at": "backend/src/attendance/attendance-trends.service.ts:78",
+      "status": "done"
+    },
+    {
+      "reader": "session mapper",
+      "at": "backend/src/attendance/attendance-session-mapper.ts:28",
+      "status": "done"
+    },
+    {
+      "reader": "record read",
+      "at": "backend/src/attendance/attendance-record-read.helper.ts:67,133,143,169,186,193",
+      "status": "done"
+    },
+    {
+      "reader": "records service",
+      "at": "backend/src/attendance/attendance-records.service.ts:142 (findUpdatedAttendanceRecord)",
+      "status": "done"
+    },
+    {
+      "reader": "session read",
+      "at": "backend/src/attendance/attendance-session-read.helper.ts:66,104",
+      "status": "done"
+    },
+    {
+      "reader": "weekly summary",
+      "at": "backend/src/attendance/attendance-weekly-summary.helper.ts:56-58",
+      "status": "done"
+    },
+    {
+      "reader": "teacher stats",
+      "at": "backend/src/attendance/attendance-teacher-stats.helper.ts:77",
+      "status": "done"
+    },
+    {
+      "reader": "stats",
+      "at": "backend/src/attendance/attendance-stats-labelled.helper.ts:56-57",
+      "status": "done"
+    },
+    {
+      "reader": "entry transaction (writer)",
+      "at": "backend/src/attendance/attendance-entry-transaction.helper.ts:58,65,74,112",
+      "status": "done"
+    },
+    {
+      "reader": "record version (writer)",
+      "at": "backend/src/attendance/attendance-record-version.helper.ts:95-101,137",
+      "status": "done"
+    },
+    {
+      "reader": "correction write",
+      "at": "backend/src/attendance/attendance-register-correction-write.helper.ts:82",
+      "status": "done"
+    },
+    {
+      "reader": "mark transaction",
+      "at": "backend/src/attendance/attendance-mark-transaction.helper.ts:93,117",
+      "status": "not wired: a bulk mark refuses any learner already marked, so it never reads a prior mark"
+    },
+    {
+      "reader": "register update",
+      "at": "backend/src/attendance/attendance-register-update.helper.ts:36",
+      "status": "not wired: selects student_id only"
+    },
+    {
+      "reader": "report-card read",
+      "at": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:135,142",
+      "status": "done"
+    },
+    {
+      "reader": "admin cost metrics",
+      "at": "backend/src/admin/admin-cost-metrics.service.ts:95",
+      "status": "not wired: a row count, no mark"
+    },
+    {
+      "reader": "owner analytics",
+      "at": "backend/src/owner/owner-analytics.service.ts:55,57",
+      "status": "done"
+    },
+    {
+      "reader": "GDPR export",
+      "at": "backend/src/gdpr/gdpr-export-attendance.helper.ts:48 (called from gdpr-data.service.ts:88)",
+      "status": "done"
+    },
+    {
+      "reader": "offline preload",
+      "at": "backend/src/offline/offline-preload-attendance.util.ts:55,64",
+      "status": "done"
+    },
+    {
+      "reader": "sync dataset page and source version",
+      "at": "backend/src/sync/sync-dataset-page.helper.ts",
+      "status": "done"
+    },
+    {
+      "reader": "sync register reads and writes",
+      "at": "backend/src/sync/sync-attendance-entries.ts:34,40,140,153",
+      "status": "done"
+    },
+    {
+      "reader": "sync conflict reads",
+      "at": "backend/src/sync/sync-conflict-read.service.ts; sync-operation-base.helper.ts; sync-upsert.runners.ts",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: advanced overview",
+      "at": "backend/src/analytics/advanced-analytics-overview.helper.ts:60,63",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: at-risk scan",
+      "at": "backend/src/analytics/advanced-engagement-risk.helper.ts:128,130",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: engagement",
+      "at": "backend/src/analytics/advanced-engagement.service.ts:124,126",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: dashboard stats",
+      "at": "backend/src/analytics/analytics-dashboard-stats.helper.ts:114,116",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: breakdown",
+      "at": "backend/src/analytics/attendance-breakdown.service.ts:71,73",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: report dataset",
+      "at": "backend/src/analytics/attendance-report-dataset.helper.ts:135,141",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: attendance summary",
+      "at": "backend/src/analytics/attendance-summary.service.ts:74,89",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: insights",
+      "at": "backend/src/analytics/insights-tenant-data.helper.ts:77,79,80",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: grade levels",
+      "at": "backend/src/analytics/stats-grade-levels.service.ts:175",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: by class",
+      "at": "backend/src/analytics/stats-tenant-analytics.service.ts:60",
+      "status": "done"
+    },
+    {
+      "reader": "analytics: dashboard trends",
+      "at": "backend/src/analytics/stats-trends.service.ts:57,73",
+      "status": "done"
+    },
+    {
+      "reader": "report dataset disclosure",
+      "at": "backend/src/analytics/report-dataset-disclosure.helper.ts:77-78",
+      "status": "not wired: names relation paths, reads nothing"
+    },
+    {
+      "reader": "test-data cleanup",
+      "at": "backend/src/admin/admin-test-data.controller.ts:94",
+      "status": "not wired: deletes rows (the database refuses corrected ones; inherited)"
+    },
+    {
+      "reader": "backup guard",
+      "at": "backend/src/backup/backup-restore-guard.helper.ts:51",
+      "status": "not wired: a table name list"
+    },
+    {
+      "reader": "DTO properties",
+      "at": "backend/src/attendance/dto/attendance-record-response.dto.ts:56; backend/src/sync/dto/sync-push-attendance.dto.ts:68",
+      "status": "not wired: declarations only"
+    },
+    {
+      "reader": "edge: generate-student-report",
+      "at": "supabase/functions/generate-student-report/attendance-entries.ts:139; index.ts (select)",
+      "status": "done"
+    },
+    {
+      "reader": "edge: get-attendance-report",
+      "at": "supabase/functions/get-attendance-report/index.ts:306",
+      "status": "done"
+    },
+    {
+      "reader": "edge: generate-pdf-report",
+      "at": "supabase/functions/generate-pdf-report/index.ts:351",
+      "status": "done"
+    },
+    {
+      "reader": "portal report data and export",
+      "at": "apps/portal/src/components/attendance/attendance-report-data.ts:55",
+      "status": "done without a change: shows the status the API returns, which is the effective mark"
+    },
+    {
+      "reader": "portal sessions tab",
+      "at": "apps/portal/src/components/attendance/AttendanceSessionsTab.tsx:100",
+      "status": "done without a change: shows the status the API returns, which is the effective mark"
+    },
+    {
+      "reader": "portal heatmap",
+      "at": "apps/portal/src/components/attendance/AttendanceHeatmap.tsx:96-107",
+      "status": "done without a change: shows the status the API returns, which is the effective mark"
+    },
+    {
+      "reader": "portal tracker",
+      "at": "apps/portal/src/pages/attendance/AttendanceTracker.tsx:44,96",
+      "status": "done without a change: shows the status the API returns, which is the effective mark"
+    },
+    {
+      "reader": "portal session list and detail",
+      "at": "apps/portal/src/pages/attendance/AttendanceSessionsList.tsx; AttendanceSessionDetail.tsx",
+      "status": "done without a change: shows the status the API returns, which is the effective mark"
+    },
+    {
+      "reader": "portal conflict resolution",
+      "at": "apps/portal/src/hooks/useAttendanceConflicts.ts:213",
+      "status": "done without a change: shows the status the API returns, which is the effective mark; echoing it back is a no-op (rule 13)"
+    },
+    {
+      "reader": "portal learner and parent views",
+      "at": "apps/portal/src/pages/student/StudentAttendance.records.ts:76; pages/parent/ChildAttendance.tsx:74",
+      "status": "done without a change: shows the status the API returns, which is the effective mark"
+    }
+  ],
+  "catalogue_entries": [
+    {
+      "id": "attendance.register.mark.correct",
+      "binding": "POST /api/v1/attendance/records/:id/corrections",
+      "at": "backend/src/release-catalogue/fragments/attendance-register-correction.entries.ts:75-76; release-catalogue.entries.ts:548-549",
+      "state": "typed entry, refused as RELEASE.OPERATION.DISABLED / NOT_ADMITTED (attendance-register-correction.entries.spec.ts); no release list or profile names it. Unchanged here."
+    },
+    {
+      "id": "attendance.register.reopen",
+      "binding": "POST /api/v1/attendance/records/:id/reopen",
+      "at": "backend/src/release-catalogue/fragments/attendance-register-correction.entries.ts:91-92; release-catalogue.entries.ts:564-565",
+      "state": "same as above. Unchanged here."
+    },
+    {
+      "id": null,
+      "binding": "PATCH /api/v1/attendance/records/:id (approval)",
+      "at": "backend/operation-catalogue.json (inventory row only; guards RolesGuard, SupabaseGuard)",
+      "state": "ABSENT: no typed release-catalogue entry. The joiner must confirm whether approval gets one."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "A PATCH can still return a register with corrections from submitted to draft, where the correction route does not apply. What should editing a corrected mark do then?",
+      "default_taken": "A typed 409 (ATTENDANCE_CORRECTION_CONFLICT). No stored mark is rewritten and no version is removed."
+    },
+    {
+      "question": "Should the learner's data export name who made each correction?",
+      "default_taken": "No: corrected_by is another person's identifier. Version number, mark, previous mark, reason and time are exported; adding the name later needs no data change."
+    },
+    {
+      "question": "Should the approval route have its own release-catalogue entry, and should the school administrator be able to approve again after reopening? (The base found that approval needs a capture grant the administrator role does not hold.)",
+      "default_taken": "No change: nothing admitted, no grant widened."
+    },
+    {
+      "question": "Should a portal screen show the original mark next to a corrected one?",
+      "default_taken": "Not built. The API names it (original_status); the correction operations are disabled."
+    }
+  ],
+  "design_choices": [
+    "Responses keep `status` as the effective mark, so existing clients need no change; entry reads add `original_status`. No DTO or OpenAPI shape was added for it.",
+    "Rule 11 was narrowed during the work to say what is built: entry reads and the learner export name the original; counts, rates, report rows and session summaries carry the effective mark only.",
+    "A version counts only when it matches the entry's own tenant and school. An entry's school, not the register's parent lookup, decides.",
+    "An in-place edit or sync replay that carries the effective mark leaves the stored entry; another mark is a typed conflict (rule 13).",
+    "A reader that cannot read the corrections fails: the backend answers the named 503 (INV-CONTRACT-008); the three edge functions use their existing 500 path. Neither falls back to the stored mark.",
+    "The edge functions carry their own copy of the rule (supabase/functions/_shared/attendance-effective-mark.ts) because they cannot import backend code.",
+    "The census spec carries the INV-VERIFY-024-CLASS marker: it reads source to enumerate a corpus; behaviour is proved by the reader tests."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/attendance/attendance.service.spec.ts",
+      "old": "include: { attendance_entries: ATTENDANCE_ENTRIES_INCLUDE }",
+      "new": "include: { attendance_entries: attendanceEntriesInclude('tenant-1') }"
+    },
+    {
+      "file": "backend/src/academic/report-cards/report-cards.service.spec.ts",
+      "old": "four attendance findMany expectations without an include",
+      "new": "each gains include: { attendance_entry_corrections: latestCorrection('t1') }"
+    },
+    {
+      "file": "backend/src/sync/sync-attendance-entries.spec.ts",
+      "old": "select: { id: true, student_id: true }",
+      "new": "select: { id, student_id, status, attendance_entry_corrections: latestCorrection('tenant-1') }"
+    },
+    {
+      "file": "backend/src/sync/sync-conflict-read.service.spec.ts",
+      "old": "attendance entry select without corrections",
+      "new": "gains attendance_entry_corrections: latestCorrection('tenant-a')"
+    },
+    {
+      "file": "backend/src/analytics/analytics-authorization-scope.spec.ts",
+      "old": "queryRaw.mock.calls[0][2]",
+      "new": "queryRaw.mock.calls[0][3] (the effective-mark fragment precedes it)"
+    },
+    {
+      "file": "supabase/functions/generate-student-report/attendance-entries_test.ts",
+      "old": "predicate list without a correction filter",
+      "new": "gains [\"eq\", \"attendance_entry_corrections.tenant_id\", \"tenant-1\"]"
+    },
+    {
+      "file": "other older specs (see `git diff d3a37868 -- '*.spec.ts'`)",
+      "old": "Prisma mocks without the correction read",
+      "new": "mock lines only (an empty findMany or collection); no assertion changed"
+    }
+  ],
+  "commits": [
+    "26cceb2e docs(attendance): every reader and the approval use the effective mark (BP-ATTENDANCE-CORRECT-001)",
+    "f983b3cf chore(release): regenerate the OpenAPI file and operation catalogue for the two register correction routes",
+    "09500d3d test(attendance): every reader reports the effective mark, failing first (BP-ATTENDANCE-CORRECT-001)",
+    "239a1ac7 fix(attendance): the attendance module reads and writes the effective mark (BP-ATTENDANCE-CORRECT-001)",
+    "900962fc fix(analytics): report cards, analytics and owner figures count the effective mark (BP-ATTENDANCE-CORRECT-001)",
+    "cdb34b56 fix(sync): offline copies, sync conflicts and the learner export carry the effective mark (BP-ATTENDANCE-CORRECT-001)",
+    "135720bf test(attendance): correct the expected values of four reader cases",
+    "5a8282c0 fix(attendance): match versions on the entry's own school and pass through a register with no entries loaded",
+    "291ac7f6 test(attendance): mocks and query expectations of older specs include the correction read",
+    "50532331 fix(edge): student, class and PDF attendance reports count the effective mark (BP-ATTENDANCE-CORRECT-001)",
+    "3664d4e2 docs: feature 31 rule 11 names which reads carry the original mark",
+    "3fd8ba5b fix(sync): keep a literal take on the dataset reads and mark the reader census as a corpus check",
+    "c5c03d54 fix(attendance): no raw SQL splicing or unsafe raw call in the effective-mark code"
+  ],
+  "owner_must_add": [
+    "Apply migration 20261223120000_attendance_register_corrections.sql BEFORE this code is deployed. This changes what the base left true: attendance mark reads and in-place writes now depend on the migration (backend answers 503 without it, the three report functions answer 500), even while both correction operations stay disabled.",
+    "Update the census pins listed in inherited_red (they count the base's two new routes).",
+    "Run the three projection generators the base did not run: node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write.",
+    "Deploy the three edge functions together with the backend, so reports and screens agree."
+  ],
+  "not_done": [
+    "No portal screen shows original_status (see owner_questions).",
+    "The edge functions' embedded read and its embedded tenant filter were tested with fake clients, not against a real PostgREST.",
+    "The reader tests run on PGlite (the migration chain replayed in process), not on a PostgreSQL server.",
+    "Not run: Docker canonical backend verification, the whole scripts/ci-local-gates.sh, the semgrep ratchet (semgrep is not installed here), Flutter and portal tests (no file there changed).",
+    "Inherited from the base and unchanged: hard deletes that reach a corrected entry are refused by the database, including the dev/test cleanup route."
+  ],
+  "judged_head": "c5c03d54 (the commit that adds this report changes no code)",
+  "gates_on_head": "green: [36, 43, 44 behavioural proofs, 44 cross-surface proofs, unbounded-queries, god-files]; [17], [60] not run (no migration); [32] not run (no portal guard touched)",
+  "subgate_last_lines": {
+    "unbounded-queries": "PASS: 8284 backend files, 1696 findMany calls, zero unbounded",
+    "god-files": "PASS: 8233 source files scanned with four per-tree floors",
+    "generate-operation-catalogue --check": "sha256:3803999cff44294914d03f502d3c2f2acee82bed1d692893fbe66bfbc8602599 count=3328 unclassified=67 check"
+  },
+  "tests_on_head": {
+    "reader tests (PGlite)": "Tests: 29 passed, 29 total",
+    "neighbouring repo-contract tests": "Test Suites: 10 passed; Tests: 72 passed (run before the last commit; the reader suite was rerun after it)",
+    "edge tests reaching the three functions": "ok | 238 passed | 0 failed",
+    "backend tsc --noEmit": "clean",
+    "whole backend jest suite": "Test Suites: 13 failed, 7069 passed, 7082 total; Tests: 18 failed, 75030 passed, 75048 total. All 18 also fail on the base; the base fails one more (academic.year.create), fixed by the catalogue regeneration. Run beyond the merge bar to find the source-scanning specs that reach the changed files."
+  },
+  "inherited_red": [
+    "G3.3.catalogue-scope-census: CATALOGUED_TENANT_ROUTES expects 119, gets 121; SchoolCapabilityGuard 42 -> 44",
+    "G3.3.first-half-operations: expects 73, gets 74",
+    "release-operation-disabled.census.G5.5: compiled bindings 3241 -> 3243; typed 164 -> 166; disabled-answer count 3236 -> 3238",
+    "separation-of-duty.census: add attendance.register.mark.correct and attendance.register.reopen to SINGLE_ACTOR_ENTRIES",
+    "production-mode-admission-census: committed matrix lacks the two new routes",
+    "release-catalogue-rows23-28: row 27 expected list lacks the two ids",
+    "release-catalogue-fr-007: the id-to-binding list lacks the two ids",
+    "FR-004.attendance-journey-denied: attendance-register-correction.controller.ts is not in the journey list",
+    "role-grant-rebinding: the same controller is not in the label-gated list",
+    "response-projection-route-wide: 3153 unprojected routes against a ceiling of 3151",
+    "dto-invariants: CorrectRegisterMarkDto.base_version_no has no upper bound (attendance/dto/attendance-register-correction.dto.ts). A product fix in the base piece, not a pin",
+    "v1-effect-fence.G2-6: expects one compiled handler, finds none; fails the same on the base, cause not investigated",
+    "SEC-F18.run-anchored-pattern: a timing bound (< 250 ms) exceeded in this container on both heads"
+  ]
+}

@@ -16,7 +16,7 @@ const LEAD_MS = 4_000;
 
 /** An administrator of school A, and the people who can be named there. */
 export async function seedNominator(prisma: PrismaService, people: string[]) {
-  await prisma.$executeRawUnsafe("SET session_replication_role = 'replica'");
+  await prisma.$executeRaw`SET session_replication_role = 'replica'`;
   await prisma.public_users.create({
     data: {
       id: ADMIN,
@@ -60,7 +60,7 @@ export async function seedNominator(prisma: PrismaService, people: string[]) {
       grant_key: 'synthetic-administrator',
     },
   });
-  await prisma.$executeRawUnsafe("SET session_replication_role = 'origin'");
+  await prisma.$executeRaw`SET session_replication_role = 'origin'`;
 }
 
 async function databaseMillis(prisma: PrismaService): Promise<number> {

@@ -201,7 +201,7 @@ async function seedVersion(
 }
 
 export async function seedMessageReaders(prisma: PrismaService) {
-  await prisma.$executeRawUnsafe("SET session_replication_role = 'replica'");
+  await prisma.$executeRaw`SET session_replication_role = 'replica'`;
   await seedWorld(prisma);
   await seedPerson(prisma, HOD_USER, 'Head', 'hod', W.schoolA);
   await prisma.hod_assignments.create({
@@ -240,7 +240,7 @@ export async function seedMessageReaders(prisma: PrismaService) {
       },
     });
   }
-  await prisma.$executeRawUnsafe("SET session_replication_role = 'origin'");
+  await prisma.$executeRaw`SET session_replication_role = 'origin'`;
 
   await prisma.staff_subject_assignments.create({
     data: {
@@ -391,7 +391,7 @@ async function seedGoverned(
 /** Call after `seedMessageReaders`. */
 export async function seedForeignRows(prisma: PrismaService) {
   const { sharedRoll, foreignSubject } = foreign;
-  await prisma.$executeRawUnsafe("SET session_replication_role = 'replica'");
+  await prisma.$executeRaw`SET session_replication_role = 'replica'`;
   for (const [id, tenant_id, department_id] of [
     [sharedRoll.otherSubject, W.tenant, W.deptLegacy],
     [foreignSubject.subject, W.otherTenant, W.deptA],
@@ -433,5 +433,5 @@ export async function seedForeignRows(prisma: PrismaService) {
     });
     await seedFamily(prisma, n, guardian, { school: W.schoolA, sectionId });
   }
-  await prisma.$executeRawUnsafe("SET session_replication_role = 'origin'");
+  await prisma.$executeRaw`SET session_replication_role = 'origin'`;
 }

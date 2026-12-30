@@ -64,7 +64,7 @@ export class LearnerRecordListDto {
   @ApiProperty({ type: StudentRecordPageMetaDto })
   meta!: StudentRecordPageMetaDto;
 
-  // INV-VERIFY-202: an id keyset over live rows.
+  // INV-VERIFY-202: a cursor over live rows ordered by drafted_at, then id.
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   pagination!: 'LIVE_KEYSET';
 }

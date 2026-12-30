@@ -146,6 +146,9 @@ export async function canonicalErasureSurvivor(
       AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
         WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)
       AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r WHERE r.grant_id = g.id)
+      -- INV-AUTHZ-355: a platform row is no membership of a tenant's account.
+      AND NOT (g.scope_kind = 'PLATFORM' AND EXISTS (SELECT 1 FROM public.profiles p
+        WHERE p.id = g.principal_id AND p.tenant_id IS NOT NULL))
     ORDER BY g.id LIMIT 1
   `);
   return rows[0] ?? null;

@@ -94,6 +94,7 @@ function setup(
   const db: InvitationSetupDeps['db'] = Object.assign(Object.create(null), {
     identity_invitations: { findUnique },
     profiles: { upsert },
+    access_grants: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: queryRaw,
   });
   const ceremony = new InvitationSetupCeremony({

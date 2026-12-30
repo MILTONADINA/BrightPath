@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
+import { endInertPlatformGrants } from '../auth/role-grants/platform-grant-ending.helper';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { revokeBffSessionsForScope } from '../auth/web-credentials/bff-revocation.helper';
 import {
@@ -39,6 +40,12 @@ export async function eraseIdentityAccess(
   await tx.$queryRaw(Prisma.sql`
     SELECT id FROM auth.users WHERE id = ${userId}::uuid FOR UPDATE
   `);
+  // INV-AUTHZ-355: before anything changes the profile's tenant.
+  await endInertPlatformGrants(tx, {
+    userId,
+    actorId: actorUserId ?? userId,
+    reason: 'gdpr_erasure',
+  });
   const roles = await tx.user_roles.deleteMany({
     where: { user_id: userId, tenant_id: tenantId },
   });

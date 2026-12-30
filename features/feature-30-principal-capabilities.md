@@ -179,6 +179,15 @@ PROVISIONAL (roadmap item 43, 2026-12-29; safest default on each open point; the
 - **Route door**: on a route that declares a school-grant capability, a signed-in person whom the role door refuses MAY pass when the reader holds that capability for them at one or more schools; the request's school scope is exactly those schools, a named school outside them answers not found, and every other check of the role door (session, tenant, impersonation) still applies. A route that declares none is unchanged.
 - **AS-SC8**: Over the real route a person with `access_grants` rows only (no `user_roles` row) is admitted by a live named grant at the school.
 - **AS-SC9**: The same request is refused for a sibling school, after revocation, with no named grant, and, for a second-factor capability, without an elevated session.
+### Class section creation on a school grant (FR-095)
+
+PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms before main.
+
+- **FR-095 (class create admission)**: Where the role gate would refuse `POST /classes`, a live school_administrator grant holding `BP-ACADEMIC-COHORT-001` at the active leaf school named by `organization_id` MUST admit, and the request school scope MUST be exactly that school. No role label row is needed. Membership alone (a teacher or finance grant), a grant at another school, an ended, scheduled or revoked grant, an impersonated session and a missing or malformed school MUST be refused as before. The role-label path MUST be unchanged, and no other route admits by this declaration.
+
+- **AS-CC1**: A person with no role label and a live administrator grant at school A creates a class at A; its default section is one the learner batch options of A offer.
+- **AS-CC2**: Each of these is refused and writes nothing: a teacher grant at A; no grant; an ended, scheduled or revoked grant; school B; an unknown school; no school; an impersonated session.
+- **AS-CC3**: The label path keeps its answers (`classes.controller.spec.ts`, `roles.guard.spec.ts`): a label administrator creates, a label teacher is refused.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

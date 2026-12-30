@@ -304,6 +304,24 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the two enrolment reads (feature 31 FR-041/FR-042).
+  // Reason: no register row names either read, and BP-ENROLMENT-CREATE-001 is on
+  // list A, so citing it would let a release root admit them under the create
+  // rule. Each row cites its own operation id and is on no release list.
+  // Ledger BM-224. Cloud verdict on 639d3e1383 (FIX, one HIGH).
+  // CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'enrolment.prerequisite-policy.read',
+    requirement: 'enrolment.prerequisite-policy.read',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'enrolment.membership.list',
+    requirement: 'enrolment.membership.list',
+    binding: 'GET /api/v1/enrolment-memberships',
+    ledger: 'BM-224',
+  },
 ] as const;
 
 const product = (path: string): string =>

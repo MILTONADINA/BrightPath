@@ -25,7 +25,10 @@
   ],
   "test_run": {
     "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/finance/finance-governed-publication.repo-contract.test.ts --maxWorkers=2",
-    "last_lines": ["Test Suites: 1 passed, 1 total", "Tests:       2 passed, 2 total"]
+    "last_lines": [
+      "Test Suites: 1 passed, 1 total",
+      "Tests:       2 passed, 2 total"
+    ]
   },
   "type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
   "checks": {
@@ -58,5 +61,53 @@
   "not_done": [
     "The real module: after the join, point the runner at the registration in FinanceModule (or keep the local module and accept that registration is covered by the tip's finance.module.spec.ts). The test was not run against the tip.",
     "The unbounded-queries check stays red on this branch until e0154eaf (or the whole tip) is joined."
-  ]
+  ],
+  "repair_b1229_grant_issue": {
+    "verdict": "DONE",
+    "scope": "MEDIUM 1 of docs/evidence/cloud-verify-b1229-recheck-finance-route-tests-824bcf-report.json only. MEDIUM 2 and 3 are join steps and are unchanged. origin/dev not merged.",
+    "base_head": "824bcf42e1eaf635eb6469a44716f1e955f6c286",
+    "test_head": "76da70413fd87300a04dbc8d47f984d86af9ad60",
+    "test": "backend/src/finance/finance-governed-publication.repo-contract.test.ts (J175 and J196, FR-035-AC-1/AC-6)",
+    "chain": "runBootstrapCli (--principal) -> operator BFF login, TOTP, bound PLATFORM_ROLE_GRANT step-up -> POST platform/tenants/:tenantId/administrator-invitations -> login and POST identity/invitations/accept -> TOTP, ROLE_GRANT step-up -> POST identity/invitations per staff member -> accept -> POST access/schools/:organizationId/capabilities -> TOTP -> finance/governance drafts and publications",
+    "real": "AppModule with every global and route guard, PrismaService over the whole migration chain in PGlite, browser sessions, second factor and step-up over product routes. No guard overridden. No grant, elevation or reauthentication row seeded.",
+    "doubled": [
+      "identity provider HTTP API at the fetch boundary",
+      "SearchService (.overrideProvider, external engine, admits nobody)"
+    ],
+    "grep": {
+      "grantCapability(": 0,
+      "seedGrant(": 0,
+      "overrideGuard(": 0,
+      ".overrideProvider(": "2: PrismaService (the same class bound to the embedded database) and SearchService; neither admits anyone"
+    },
+    "six_points": {
+      "1": "HTTP through AppModule; FinanceGovernanceController and FinanceGovernanceService are added by the test because no product module registers them (MEDIUM 2)",
+      "2": "holds in that wiring: stored grants, no guard overridden",
+      "3": "GET /me/capabilities answers each holder exactly the finance.governance ids granted (asserted). The ids sent in the grant requests are read from the SCHOOL_CAPABILITIES catalogue, because no route lists what an administrator may grant",
+      "4": "holds: every school grant is written by the product chain above",
+      "5": "not held: no screen or menu entry calls these routes; none built",
+      "6": "the policy the publication needs is published on the same chain. School, person, draft and policy ids in requests come from real answers except as listed under seeded"
+    },
+    "seeded": "Not grants: tenant, billing row, school (ids generated per run; the platform invitation takes the seeded tenant and school ids, later requests use the school id GET auth/roles answers), accounts, a throwaway signed staging manifest admitting the two invitation requirements, and one finance role label for the person who must be refused.",
+    "changed_assertions": [
+      "finance-governed-publication.pglite-runner.mjs is removed; its proofs are in the .repo-contract.test.ts with the same J175/J196 titles.",
+      "Refusal: was answer.body.code/message; now the same code and message under body.error (the application's envelope).",
+      "Draft list: was meta.total == 2 on a per-item database; now asserts both new draft ids are listed, because both items share one database.",
+      "Grant-only holder: was 'no user_roles row'; still asserted, plus each holder has exactly one teacher role grant and two named grants, all granted_by the invited administrator."
+    ],
+    "red": "No product code changed, so there is no red before code. The control in the same run: 403 OPERATION.NOT_PERMITTED before the grant, 403 SECURITY.STEP_UP.REQUIRED with the grant and no second factor.",
+    "runs": {
+      "repo_contract_src_finance": "9 suites passed, 15 tests passed (same counts as the verdict on 824bcf42e1)",
+      "unit_src_finance": "549 suites: 546 passed, 3 failed; 6932 tests: 6925 passed, 7 failed; same counts as the verdict, which records these 7 failing on dev 9b8518a900",
+      "tsc": "backend tsc --noEmit --incremental false: exit 0",
+      "gate_36": "PASS: 7318 backend suites, 0 orphans",
+      "unbounded_queries": "PASS: 8438 backend files, 1745 findMany calls, zero unbounded",
+      "god_files": "PASS: 8310 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "MEDIUM 2 (controller mounted in no module, release catalogue check red) and MEDIUM 3 (gate [72], wire contract): join steps.",
+      "J109/J110 route admitting case: outside this repair."
+    ],
+    "owner_questions": []
+  }
 }

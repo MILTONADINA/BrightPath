@@ -506,6 +506,13 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
       EVENT_FEED_CURSOR_SECRET: 'test-only-cursor-secret-32-characters',
       FRONTEND_URL: 'http://localhost:8080', CRON_SECRET: 'c'.repeat(48) } });
     t.after(() => booted.close());
+    // The global guards the booted application registers, by class name.
+    const registered = (Reflect.getMetadata('providers', load('app.module.ts').AppModule) ?? [])
+      .filter((p) => p.provide === APP_GUARD).map((p) => p.useClass.name);
+    for (const name of ['ReleaseAdmissionGuard', 'ReleaseOperationGuard', 'BffIntakeGate',
+      'CredentialChannelGuard', 'AuthorityFieldGuard', 'MustChangePasswordGuard',
+      'AuthorityGenerationGuard', 'LifecycleBoundaryGuard'])
+      assert.ok(registered.includes(name), `${name} is not registered`);
     const signedIn = (subject) => {
       const session = randomUUID();
       const token = sign({ sub: subject, role: 'authenticated', session_id: session }, jwtSecret,

@@ -1,0 +1,52 @@
+{
+  "verdict": "ACCEPT",
+  "head": "71a9d47017462187acd09de8ee3c6405fef6e1c3",
+  "base_branch": "feature/cloud-b1229-signup-repair",
+  "repaired_verdict": "docs/evidence/cloud-verify-b1229-signup-f12-7b82b5-report.json (branch feature/cloud-verify-b1229-signup-f12-7b82b5)",
+  "verdict_reason": "The three MEDIUM findings are closed or open by CTO ruling. 7b82b5c406..71a9d47017 changes specs, a spec helper, practice test files and evidence only; no product code. The runs below match the builder's counts. Sign-up refuses everyone until BM-244.",
+  "criteria": [
+    "Finding 1, pricing module not mounted: OPEN by CTO ruling BM-244, not a finding. Sign-up refuses everyone until BM-244 (backend/src/signup-integration/signup-integration.module.ts:65-68 binds the price list; no mounted route publishes one).",
+    "Finding 2, offer read through the real global chain: CLOSED. deploy/selfhost/practice/signup-integration/booted-app.mjs:36-39 boots the whole AppModule and replaces only the release boot source and the search client; no guard is overridden. served-journey.test.mjs, case 'F1 AC3 booted application', passes (401 without bearer, 403 MFA_REQUIRED, 200, another school's founder reads only their own, member without a grant 403, no user_roles row).",
+    "Booted chain, what decides and what passes through: SupabaseGuard and MfaPolicyGuard decide (shown by the 401, 403 and 200). ReleaseAdmissionGuard passes because the runtime is not release restricted (backend/src/common/guards/release-admission.guard.ts:89); ReleaseOperationGuard is report-only there (release-operation.guard.ts:106-108), so the boot fixture does not admit anything. Neither is specific to NODE_ENV=test as against development. The restricted refusal is pinned separately (signup-release-refusal spec, in the folder run). The case asserts eight guards are registered (served-journey.test.mjs, after bootApplication); it does not show each one deciding.",
+    "Booted chain stand-ins: a bearer signed with a test secret for the session, and a second factor written as an auth.mfa_factors row then elevated by public.auth_mfa_elevate; both are reported by the builder. The portal cookie path is not exercised.",
+    "Finding 3, restore notes: CLOSED by the alternative the finding offered (listed as a join step). The six sign-up lines from check-restore-note-dependencies.mjs match the listed additions (20261110124426, 124452, 124517, 124528). The other five lines name tvet and platform school offer migrations that are on origin/dev.",
+    "Claim, served journey 19/19 and journey 2/2: CONFIRMED.",
+    "Claim, jest src/common src/signup-integration 6 suites and 7 tests failed, 10318 passed: CONFIRMED, same counts. The failures are the ones named (FR-008 schema, G3.6, FR-020, FR-023 SELF_SIGNUP_HASH_KEY, graph-alumni acceptance, SEC-F18 timing).",
+    "Claim, G3.6 red is stale openapi.json: CONFIRMED by reading. The census resolves handlers through openapi.json (backend/src/common/validation/g36-release-route-census.spec-helper.ts:189-193), which has no /practice/school-offer path; the catalogue binding matches backend/src/signup-integration/signup-school-offer.controller.ts.",
+    "Claim, repo-contract run 2 suites and 2 tests failed, 89 passed: CONFIRMED (canonical-mount-inputs, surface-repo-conformance).",
+    "Claim, tsc exit 0, unbounded-queries and god-files pass, [36] [43] [44] pass with selftests, security inventories current: CONFIRMED.",
+    "Claim, persistence contract, migration RLS, release catalogue (6 unmapped), wire contract and restore-note checks exit 1: CONFIRMED on this head.",
+    "Claim, separation-of-duty and G3.3 additions: PASS. backend/src/common/separation-of-duty.census.spec.ts:385-386 classes a read as single actor; G3.3.self-rows.spec-helper.ts proveSelfSchoolOffer runs the real controller and service over a query double. No assertion was removed or weakened. No hash pin on either file was found in scripts or workflows.",
+    "Tenant and school scope of the offer read: PASS. backend/src/signup-integration/signup-school-offer.service.ts takes tenant and subject from the session and predicates founder authorization, live unrevoked grant, lifecycle school and offer tenant; signup-school-offer.controller.ts accepts no identifier and reads no role label.",
+    "No permission or sign-in check weaker than on dev: PASS for guards against merge base 608fe21afb. release-admission.guard.ts only adds a refusal; the two relaxations are the designed ones (feature-entitlement.guard.ts marked export, subscription.guard.ts trial-standing reads).",
+    "Admitting case over the real route with access_grants only: PASS. The founder has no user_roles row; founder, grant and authorization rows come from the served sign-up route.",
+    "Six points for P8-61: 1 holds; 2 holds in the practice runtime; 3 not applicable (no screen); 4 holds for school and founder grant, price versions are written by database functions and not a product route; 5 does not hold (no screen); 6 does not hold (nothing publishes a price version)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The builder report does not carry the CTO's sentence 'sign-up refuses everyone until BM-244' and cites BM-215 only. Its repair section says the running application keeps answering SCHOOL_TRIAL_OFFER_UNAVAILABLE. The ruling was committed to the briefs branch minutes before the repair's first commit.",
+    "Join steps still open: restore notes; SELF_SIGNUP_HASH_KEY in the provider key census; openapi.json and projections for GET /practice/school-offer; control-plane classification of sign-up tables (persistence contract, RLS); wire contract mappings and floor; six unmapped pricing routes.",
+    "FR-020 names backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts, outside this piece.",
+    "The offer route has no clause id, no portal screen or menu entry, and no case refusing a revoked or expired founder grant.",
+    "origin/dev is now 9552fc3fe6; not merged."
+  ],
+  "runs": [
+    "node --test served-journey.test.mjs: # tests 19 # pass 19 # fail 0",
+    "node --test journey.test.mjs: # pass 2 # fail 0",
+    "jest src/common src/signup-integration: Test Suites: 6 failed, 695 passed, 701 total; Tests: 7 failed, 10318 passed, 10325 total",
+    "jest -c jest.repo-contract.config.js src/common signup-integration: Test Suites: 2 failed, 26 passed, 28 total; Tests: 2 failed, 89 passed, 91 total",
+    "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries: PASS: 8592 backend files, 1749 findMany calls, zero unbounded",
+    "god-files: PASS: 8354 source files scanned with four per-tree floors",
+    "[36] [43] [44] selftests and checks: PASS",
+    "security-inventories.mjs --check: security inventories: current",
+    "check-domain-persistence-contract, check-migration-rls, check-release-catalogue (failures=6), check-wire-contract-roundtrip, check-restore-note-dependencies (292 notes, 11 problems): exit 1"
+  ],
+  "not_done": [
+    "Base runs were not repeated: the builder's base counts (7b82b5c406) and 'fails the same on base' claims are not independently confirmed.",
+    "The release-authority failures the builder saw in a wider run were not run.",
+    "Only the repair commits, the offer read and the guard changes were judged; the rest of the branch diff against dev was not re-read.",
+    "No Docker, gate script, whole suite, portal or Flutter run. No package outside backend changed in the repair, so no other type check.",
+    "No MCP tool or connector called."
+  ]
+}

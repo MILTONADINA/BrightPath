@@ -82,5 +82,45 @@
     "Gate sections, including [36], [43], [44], were not run: the owner order of 05:45 and this brief's 'What to run' say no gate sections.",
     "Not merged with or tested against origin/dev (76dd5762).",
     "No real PostgreSQL run."
-  ]
+  ],
+  "repair_3": {
+    "verdict": "PARTIAL",
+    "base": "6ab2277e0847f61252c2c47b838dcf6b8fcb71bd",
+    "dev_merged": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+    "head_checked": "663725b56b555cfbe23bb4fbbcd227b9d4c0978a",
+    "scope": "HIGH and MEDIUM findings of the verify report (no HIGH; one MEDIUM, F3). F2 is low and outside this scope.",
+    "findings": [
+      {
+        "id": "F3",
+        "severity": "medium",
+        "status": "not repaired",
+        "last_line": "reachability.py --check after merging dev: expected 12925 paths but recorded 12924; missing backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts"
+      }
+    ],
+    "questions": [
+      "QUESTION: F3 needs `python3 scripts/masterpiece/reachability.py --write` and a commit of scripts/masterpiece/reachable_files.json, a generated inventory read by a check. This session may not write it. Should the joiner do it on the joined tree?"
+    ],
+    "merge": {
+      "conflict": "backend/src/gdpr/gdpr-canonical-membership.helper.ts: both sides added a module-level helper; both kept.",
+      "semantic_break": "dev's erasure now ends approver nominations (an access_grants.findMany read). The branch's legal-hold test double lacked it: Tests: 11 failed, 22 passed, 33 total. The double now holds no nomination; no assertion changed.",
+      "read_only_note": "By reading the code, the nominations dev ends are a subset of the grants whose schools the hold check already reads (ACTIVE and unrevoked). No test with a held nomination was added."
+    },
+    "changed_assertions": [],
+    "checks": [
+      "jest src/gdpr/gdpr-erasure-legal-hold.spec.ts: Tests: 33 passed, 33 total",
+      "jest src/gdpr/gdpr-erasure.service.spec.ts: Tests: 31 passed, 31 total",
+      "jest src/gdpr/gdpr.service.spec.ts: Tests: 27 passed, 27 total",
+      "jest src/gdpr/gdpr-subject-organization.guard.spec.ts: Tests: 8 passed, 8 total",
+      "jest -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-legal-hold.repo-contract.test.ts: Tests: 11 passed, 11 total (PGlite)",
+      "tsc --noEmit --incremental false: exit 0",
+      "unbounded-queries: PASS: 8506 backend files, 1754 findMany calls, zero unbounded",
+      "god-files: PASS: 8326 source files scanned with four per-tree floors"
+    ],
+    "not_done": [
+      "F3 (see questions).",
+      "F2 (low): its file is now on this branch through the dev merge, so join step 1 in owner_must_add can be done.",
+      "Gate sections and both required-check scripts beyond the two above: not run (owner order of 05:45).",
+      "No real PostgreSQL, Docker or hosted run. The advisor reviewer was rate-limited, so this repair had no second review."
+    ]
+  }
 }

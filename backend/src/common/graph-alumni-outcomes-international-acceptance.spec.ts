@@ -20,6 +20,7 @@ import { AlumniGeographyService } from '../alumni-outcomes/alumni-geography.serv
 import { AlumniChaptersService } from '../alumni-outcomes/alumni-chapters.service';
 import { AlumniJourneysService } from '../alumni-outcomes/alumni-journeys.service';
 import { GovernedAlumniEvidenceService } from '../alumni-outcomes/governed-evidence/governed-alumni-evidence.service';
+import { frozenValues } from '../alumni-outcomes/governed-evidence/evidence-stored-shape';
 import { AlumniWiresService } from '../alumni-outcomes/alumni-wires.service';
 import { AlumniRegulatorSubmissionsService } from '../alumni-outcomes/alumni-regulator-submissions.service';
 import { memberDigest } from '../alumni-outcomes/alumni-outcome-cohort.helper';
@@ -234,9 +235,15 @@ function geographyWorld(
   rows: { region_code: string; count: number }[],
   subjectKey = 'COUNTRY:',
 ) {
+  // The cells are stored as the publish step stores them: typed columns.
   const prisma = prismaDouble({
     alumni_evidence_publications: publications([
-      version('GEOGRAPHY', subjectKey, 'geo-1', { regions: rows }),
+      {
+        ...version('GEOGRAPHY', subjectKey, 'geo-1'),
+        ...frozenValues('GEOGRAPHY', {
+          regions: rows.map((row) => ({ ...row })),
+        }),
+      },
     ]),
   });
   return {

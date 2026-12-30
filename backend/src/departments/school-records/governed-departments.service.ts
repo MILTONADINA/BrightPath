@@ -28,6 +28,8 @@ export class GovernedDepartmentsService extends DepartmentsService {
     const stats = await super.getStats(id, scope);
     const governed = await governedMemberships(this.records, {
       tenantId: scope.tenantId,
+      // Feature 30 FR-073: no sibling-school member is counted.
+      schoolIds: scope.organizationIds,
       departmentId: id,
     });
     // Not counted again when the staff row already names this department.

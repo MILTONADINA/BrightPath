@@ -1,5 +1,6 @@
 /** Feature 01 portal: grade publication, correction, withdrawal, history and appeals. */
 export { GradeLifecycleWorkspace } from './GradeLifecycleWorkspace';
+export { AwaitingPublicationPanel } from './AwaitingPublicationPanel';
 export { PublishedGradesTable } from './PublishedGradesTable';
 export { PUBLISHED_COLUMNS } from './PublishedGradesTable.helpers';
 export { GradeHistoryPanel } from './GradeHistoryPanel';

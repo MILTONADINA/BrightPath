@@ -1,0 +1,57 @@
+import { Prisma } from '@prisma/client';
+import type { AcademicActor } from './academic-publication-actor.helper';
+import { versionScope } from './grade-version-store.helper';
+
+export interface AssessmentNames {
+  assessment_name: string | null;
+  subject_name: string | null;
+}
+
+/**
+ * Display names of the listed assessments: a defined assessment (its
+ * component key) or an older assessment record, inside the actor's tenant and
+ * school. Names are display only; no authority is read from them.
+ */
+export async function loadAssessmentNames(
+  db: Prisma.TransactionClient,
+  actor: AcademicActor,
+  assessmentIds: string[],
+): Promise<Map<string, AssessmentNames>> {
+  if (assessmentIds.length === 0) return new Map();
+  const where = { ...versionScope(actor), id: { in: assessmentIds } };
+  const defined = await db.assessment_definitions.findMany({
+    where,
+    select: { id: true, component_key: true, subject_id: true },
+    take: assessmentIds.length,
+  });
+  const records = await db.assessments.findMany({
+    where,
+    select: { id: true, name: true, subject_id: true },
+    take: assessmentIds.length,
+  });
+  const found = [
+    // A definition wins over a record of the same id, as the publish path does.
+    ...records.map((r) => ({ id: r.id, name: r.name, subject: r.subject_id })),
+    ...defined.map((d) => ({
+      id: d.id,
+      name: d.component_key,
+      subject: d.subject_id,
+    })),
+  ];
+  const subjectIds = found.flatMap((f) => (f.subject ? [f.subject] : []));
+  const subjects = await db.subjects.findMany({
+    where: { tenant_id: actor.tenantId, id: { in: subjectIds } },
+    select: { id: true, name: true },
+    take: assessmentIds.length * 2,
+  });
+  const subjectName = new Map(subjects.map((s) => [s.id, s.name]));
+  return new Map(
+    found.map((f) => [
+      f.id,
+      {
+        assessment_name: f.name,
+        subject_name: (f.subject && subjectName.get(f.subject)) || null,
+      },
+    ]),
+  );
+}

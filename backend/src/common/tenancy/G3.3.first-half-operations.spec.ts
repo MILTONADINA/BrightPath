@@ -164,6 +164,7 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveGradeConfigRead } from './G3.3.grade-config-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
@@ -206,6 +207,7 @@ const PROVERS = {
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
+  GRADE_CONFIG_READ: proveGradeConfigRead,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
 } satisfies Record<string, Prover>;
 
@@ -482,6 +484,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSET_ALERTS: ['asset.alert.list'],
   ASSET_LOT: ['asset.stock.lot.quarantine_expired'],
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
+  // Feature 90 FR-029: school role labels only; tenant-wide configuration.
+  GRADE_CONFIG_READ: [
+    'grading.scale_version.current.read',
+    'grading.gpa_rule.current.read',
+  ],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
   SELF_PROFILE: ['identity.self.profile.read'],

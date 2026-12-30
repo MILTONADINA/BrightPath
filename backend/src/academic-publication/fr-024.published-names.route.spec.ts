@@ -33,9 +33,11 @@ import {
   LEARNER_B,
   seedSchool,
 } from './academic-publication.spec-helper';
+import { loadClassName } from './grade-awaiting-publication-names.helper';
 
 const NOBODY = '2b000000-0000-4000-8000-0000000000cc';
 const GONE = '66666666-6666-4666-8666-666666666663';
+const NO_PROFILE = '66666666-6666-4666-8666-666666666664';
 const PATH = '/academic-publication/grades/published';
 
 const PEOPLE: [string, string, string[]][] = [
@@ -111,13 +113,21 @@ function seed() {
     organizations: grants.organizations,
     profiles: grants.profiles,
   });
-  const published = [LEARNER_A, LEARNER_B, GONE].map(publishedGrade);
+  const published = [LEARNER_A, LEARNER_B, GONE, NO_PROFILE].map(
+    publishedGrade,
+  );
   db.tables.grade_versions = published.map((p) => p.version);
   db.tables.grade_current_projections = published.map((p) => p.projection);
   db.tables.students = [
     learner(LEARNER_A, SCHOOL_A, 'Amina Otieno'),
     learner(LEARNER_B, SCHOOL_A2, 'Sibling School Learner'),
     learner(GONE, SCHOOL_A, 'Removed Learner', true),
+    {
+      ...learner(NO_PROFILE, SCHOOL_A, ''),
+      profiles: null,
+      first_name: 'Baraka',
+      last_name: 'Mwangi',
+    },
   ];
   db.tables.classes = [
     {
@@ -191,11 +201,10 @@ describe('BP-GRADE-PUBLISH-001 FR-024 published grades name the learner and clas
     expect(names.get(LEARNER_A)).toBe('Amina Otieno');
     expect(names.get(LEARNER_B)).toBeNull();
     expect(names.get(GONE)).toBeNull();
-    expect(body.items.map((i) => i.class_name)).toEqual([
-      'Form 2 East',
-      'Form 2 East',
-      'Form 2 East',
-    ]);
+    expect(names.get(NO_PROFILE)).toBe('Baraka Mwangi');
+    expect(body.items.map((i) => i.class_name)).toEqual(
+      Array(4).fill('Form 2 East'),
+    );
   });
 
   it.each([
@@ -211,5 +220,22 @@ describe('BP-GRADE-PUBLISH-001 FR-024 published grades name the learner and clas
     const res = await read(ADMIN_2);
     expect([403, 404]).toContain(res.status);
     expect(JSON.stringify(res.body)).not.toContain('Amina');
+  });
+});
+
+// The store double ignores OR and relation filters, so the query itself is pinned.
+it('FR-024-AC-001 the class name query is bound to the school and the assessment class', async () => {
+  const findFirst = jest.fn().mockResolvedValue(null);
+  const actor = { tenantId: TENANT_A, organizationId: SCHOOL_A };
+  await loadClassName(
+    { classes: { findFirst } } as never,
+    actor as never,
+    CLASS,
+  );
+  const [[{ where }]] = findFirst.mock.calls as [[{ where: object }]];
+  expect(where).toEqual({
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    OR: [{ id: CLASS }, { class_sections: { some: { id: CLASS } } }],
   });
 });

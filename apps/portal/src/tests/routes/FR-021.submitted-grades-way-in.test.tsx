@@ -49,6 +49,9 @@ const submitted = {
   reason: null, acted_by: 'teacher-3', acted_at: '2026-11-01T08:00:00.000Z',
 };
 
+/** The queue's signed policy; FR-025 turns the moderation stage on. */
+let moderationRequired = false;
+
 function signIn(operations: string[], failing: string[] = []) {
   const id = `approver-${operations.length}-${failing.length}`;
   session.auth = {
@@ -84,7 +87,7 @@ function signIn(operations: string[], failing: string[] = []) {
     if (url === '/assessments') return Promise.resolve({ data: [] });
     if (url === QUEUE) {
       return Promise.resolve({ data: {
-        policy: { id: 'p1', version: 2, moderation_required: false },
+        policy: { id: 'p1', version: 2, moderation_required: moderationRequired },
         items: [{ learner_name: 'Yaw Darko', actor_is_preparer: false, reviews: [], version: submitted }],
         pagination: 'LIVE_KEYSET', next_cursor: null,
       } });
@@ -123,6 +126,7 @@ beforeEach(() => {
   get.mockReset();
   post.mockReset();
   __resetProjectionStoreForTests();
+  moderationRequired = false;
 });
 afterEach(cleanup);
 
@@ -187,4 +191,17 @@ describe('BP-GRADE-APPROVE-001 FR-021 the way in to submitted grade versions', (
     },
     60_000,
   );
+
+  it('BP-BLUEPRINT-0004-R02 FR-025 FR-025-AC-001: a policy with a moderation stage offers no moderation action and says so', async () => {
+    moderationRequired = true;
+    signIn([PUBLISH, APPROVE, DEFINE]);
+    open('/grades/manager');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Submitted grades' }, WAIT));
+    await choose(/Academic period/, 'Term 1');
+    await choose(/^Assessment/, /Mathematics - Form 1: midterm/);
+
+    expect(await screen.findByText("Moderation is not available in your school's release.", {}, WAIT)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /record moderation outcome/i })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, 60_000);
 });

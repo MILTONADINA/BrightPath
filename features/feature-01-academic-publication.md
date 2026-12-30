@@ -250,7 +250,7 @@
   - Acceptance `FR-024-AC-002`: on the routed `/grades/manager`, the History tab offers the learners by name and class, opens the chosen history with no text entry, and the page shows no learner id (`apps/portal/src/tests/routes/J052-J054.grade-lifecycle-route.test.tsx`).
   - Acceptance `FR-024-AC-003`: a failed list read shows "Could not load. Try again." with a retry and never an empty list (same file).
 - **FR-025** (BP-BLUEPRINT-0004-R02, FR-007, FR-023; PROVISIONAL b1230): An act on the grade screens that no release row and stored grant admits MUST NOT be offered. Moderation is not offered on `/grades/manager` or the assessment detail (the row says it is not available in the school's release); grading scale activation, GPA rule activation and GPA projections are not offered on `/grades/manager` (the scale and rule in force stay readable); the Appeals tab stays absent (FR-012). Each returns when its operation has a catalogue row and a grant test.
-  - Acceptance `FR-025-AC-001`: on the routed `/grades/manager`, none of the moderation, scale activation, GPA rule activation or projection controls exists (`apps/portal/src/tests/routes/FR-025.grade-acts-hidden.test.tsx`).
+  - Acceptance `FR-025-AC-001`: on the routed `/grades/manager`, none of the moderation, scale activation, GPA rule activation or projection controls exists (`apps/portal/src/tests/routes/FR-025.grade-acts-hidden.test.tsx`; moderation in `FR-021.submitted-grades-way-in.test.tsx`).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

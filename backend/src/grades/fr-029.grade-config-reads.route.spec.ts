@@ -11,6 +11,7 @@ import {
   ADMIN,
   STAFF,
   TENANT_A,
+  TENANT_B,
   grantStoreFake,
   seedGrant,
   SCHOOL_A,
@@ -25,6 +26,7 @@ import { GpaRuleService } from './gpa-rule.service';
 import { GradingScaleVersionController } from './grading-scale-version.controller';
 import { GradingScaleVersionService } from './grading-scale-version.service';
 
+const OUTSIDER = '2b000000-0000-4000-8000-0000000000dd';
 const NOBODY = '2b000000-0000-4000-8000-0000000000cc';
 const PATHS = ['/grades/scale-versions/current', '/grades/gpa-rules/current'];
 const scales = { currentVersion: jest.fn() };
@@ -35,7 +37,10 @@ beforeEach(async () => {
   scales.currentVersion.mockReset().mockResolvedValue({ version_no: 1 });
   rules.getCurrentRule.mockReset().mockResolvedValue({ version_no: 1 });
   const grants = grantStoreFake();
-  grants.profiles.rows.push({ id: NOBODY, tenant_id: TENANT_A });
+  grants.profiles.rows.push(
+    { id: NOBODY, tenant_id: TENANT_A },
+    { id: OUTSIDER, tenant_id: TENANT_A },
+  );
   seedGrant(grants, {
     principal_id: ADMIN,
     organization_id: SCHOOL_A,
@@ -44,7 +49,10 @@ beforeEach(async () => {
   const prisma = liveSnapshotPrisma(TENANT_A, {
     ...grants,
     user_roles: table(
-      [{ user_id: STAFF, tenant_id: TENANT_A, role: 'admin' }],
+      [
+        { user_id: STAFF, tenant_id: TENANT_A, role: 'admin' },
+        { user_id: OUTSIDER, tenant_id: TENANT_B, role: 'admin' },
+      ],
       [],
     ),
   });
@@ -95,6 +103,7 @@ describe.each(PATHS)('FR-029-AC-002 GET %s', (path) => {
   it.each([
     ['a person with no grant and no role', NOBODY],
     ['a holder of only a stored grant', ADMIN],
+    ['a role held in another tenant', OUTSIDER],
   ])('refuses %s', async (_name, principal) => {
     await read(path, principal).expect(403);
     expect(scales.currentVersion).not.toHaveBeenCalled();

@@ -1,0 +1,50 @@
+{
+  "verdict": "ACCEPT",
+  "head": "898964d1e7",
+  "base_compared": "origin/dev (merge base 78531b332b)",
+  "answers": {
+    "1": "No path found. The diff adds no controller, module, route, catalogue row or operation id, so there is no operation id to check for three segments. Nothing outside the two new folders imports them (the settlement binding imports platform-payments and existing finance code). Journal reads and writes carry tenant, school and payment (backend/src/platform-payments/platform-payment-postgres.ts HISTORY and APPEND; backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts:23). The two cross-scope reference lookups (platform-payment-postgres.ts:222 locate, mpesa-platform-callback-postgres.ts locate) are reached only after the callback is authenticated (platform-payment.service.ts:155; mpesa-platform-callback.ts receive calls authenticateCallback first). The four tables have RLS, client roles revoked and a restrictive deny policy. No stored-grant admission exists to judge: the host that would admit a caller is not built.",
+    "2": "No MEDIUM or HIGH found. Amounts are numeric(64,0) minor units and text or BigInt in code; the amount owed is read from the quote only; a reserved row must equal the quote (platform-payment-postgres.ts assertQuoted, application code since the retype). One claim, dispatch, binding and release per payment are unique indexes on the typed columns. Each JSON-path predicate replaced by the retype has a typed-column counterpart in the final trigger definitions that were read. Settlement locks the pending row, excludes contradicted attempts and moves reference and money in one serializable transaction.",
+    "3": "No feature text read asks for a second person. A retire is a single recorded operator decision (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:2078-2081): the provider is asked first (platform-payment-operator.ts), and the database requires actor, evidence, 24 hours, no sign of money, and no bound card (supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql:124-130). Cancel is refused once claimed. Who may call either is left to a host that does not exist.",
+    "4": "No secret-shaped literal, credentialed database URL, private key, as any, as unknown as, eslint-disable, ts-ignore, skip or only found in the added lines searched. The sandbox initiations refuse outside practice and sandbox custody. The school-finance Stripe key check is unchanged for existing callers: the new custodyLivemode argument (backend/src/finance/stripe-settlement.queries.ts:915) is passed only by the platform apply step, as a server constant."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "Join step open: the new unmatched-callback table has no tenant column and is not yet on the RLS control-plane allowlist or the reviewed closed-catalogue contracts. The builder reports check-migration-rls and gate [72] red for it (not re-run here).",
+      "file": "supabase/migrations/20261222203000_platform_payment_callback_receipts.sql (platform_payment_callback_unmatched); docs/evidence/cloud-reports/b1229-payment-journal-columns-report.json"
+    },
+    {
+      "severity": "LOW",
+      "title": "The new outbound-census entry cites a review file (merge-receipts/verifier-egress-platform-payment-transport.json) that is not tracked in this repository, so the citation could not be verified.",
+      "file": "scripts/lib/outbound-site-census.mjs:194-198"
+    },
+    {
+      "severity": "LOW",
+      "title": "The migration header says 20261222191000 is unchanged, but the retype rewrote it in place (none of these files is on dev).",
+      "file": "supabase/migrations/20261222215000_platform_payment_journal_scope.sql:3"
+    },
+    {
+      "severity": "LOW",
+      "title": "Operator actor and evidence are checked only for non-empty text; a blank of spaces passes. No route reaches this yet.",
+      "file": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql:117-129"
+    },
+    {
+      "severity": "LOW",
+      "title": "Committed evidence scripts still name the removed entry column (builder states this too).",
+      "file": "docs/evidence/platform-payments-*.mjs and *.py"
+    }
+  ],
+  "test_runs": {
+    "backend src/release-catalogue folder plus src/release-authority/production-mode-admission-census.spec.ts": "Test Suites: 49 passed, 49 total; Tests: 570 passed, 570 total",
+    "branch spec files (src/platform-payments, src/platform-payment-settlement, the two finance provider helper specs; run in one command)": "Test Suites: 17 passed, 17 total; Tests: 473 passed, 473 total",
+    "branch repo-contract files (jest.repo-contract.config.js platform-payment)": "Test Suites: 4 passed, 4 total; Tests: 92 passed, 92 total",
+    "unbounded-queries": "PASS: 8787 backend files, 1812 findMany calls, zero unbounded",
+    "god-files": "PASS: 8368 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Not read: the platform spec files and spec helpers, the four PGlite runners and the money harness (they were run, and load supabase/migrations by path), docs/evidence prose, reports and scripts, the security inventories, platform-payment-contract.ts, the Prisma schema diff, and the PLATFORM_INVARIANTS_SPEC diff outside INV-MONEY-271.",
+    "Not run, per the brief: type check, lint, gate sections, ratchets, migration and wire-contract checks, whole finance or repo-contract folders.",
+    "Not tried against a real PostgreSQL or any provider."
+  ]
+}

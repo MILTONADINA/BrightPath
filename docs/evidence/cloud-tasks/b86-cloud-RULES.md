@@ -168,3 +168,8 @@ Commit the JSON file your brief names, on your branch:
   "not_done": []
 }
 ```
+
+## Whole folders, verdict first (CTO, 2026-12-29 19:10 CST; overrides earlier text where they differ)
+- Before your final line run the WHOLE jest (or vitest) folder of every folder your diff touches, and the repo-contract tests that read those
+  folders, not only the specs you wrote; a changed component runs every spec that renders it. Paste the counts beside a run on the base.
+- Verdict first: do not merge `origin/dev` again just to be current. A join is a separate later step, ordered by the CTO.

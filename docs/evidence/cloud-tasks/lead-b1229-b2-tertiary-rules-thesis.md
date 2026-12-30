@@ -11,12 +11,9 @@ BUILD these items:
 - **J101** (Not started): Supply the governed thesis_submissions lifecycle
   What is missing: no code on any branch
   Audit note (unreviewed): thesis_submissions is read at backend/src/university/university-dvc-dashboard.helper.ts:47, but no non-test/non-seed runtime, edge or migration DML writer was detected; this is an unreviewed candidate, not proof of missing production data.
-- **J152** (Half-coded): Supply the governed tertiary_workload_rule_versions lifecycle
-  What is missing: wiring, catalogue entry, generated clients and the criteria-to-test map
-  Audit note (unreviewed): tertiary_workload_rule_versions is read at backend/src/university/university-lecturer-assignment.helper.ts:19, but no non-test/non-seed runtime, edge or migration DML writer was detected; this is an unreviewed candidate, not proof of missing production data.
-- **J153** (Not started): Supply the governed tertiary_section_policies lifecycle
-  What is missing: no code on any branch
-  Audit note (unreviewed): tertiary_section_policies is read at backend/src/university/university-registration-draft.service.ts:100, but no non-test/non-seed runtime, edge or migration DML writer was detected; this is an unreviewed candidate, not proof of missing production data.
+
+## Staff records
+Staff admission is pushed: `origin/feature/q-integration-7-20261229` (f9847a390d). If an item needs a staff record or a staff grant, base your branch on it, not on dev, and name it.
 
 HOW. For each item: read origin/dev and the pushed branches first; if a branch already builds it, do not build a second one: record branch and
 head and go on. Continue from a partial branch by a plain merge. Write the code, make the type check pass (backend `tsc --noEmit`; the portal or

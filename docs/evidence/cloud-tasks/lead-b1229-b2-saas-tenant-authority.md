@@ -32,6 +32,9 @@ BUILD these items:
 
 NOTE: A sibling session (operator-and-release-authority) builds the signed operator roster source; use it, do not build a second.
 
+## Staff records
+Staff admission is pushed: `origin/feature/q-integration-7-20261229` (f9847a390d). If an item needs a staff record or a staff grant, base your branch on it, not on dev, and name it.
+
 HOW. For each item: read origin/dev and the pushed branches first; if a branch already builds it, do not build a second one: record branch and
 head and go on. Continue from a partial branch by a plain merge. Write the code, make the type check pass (backend `tsc --noEmit`; the portal or
 package you touched too), commit and push after EACH item, take the next one. An item's feature-spec line may be added where none exists; decide

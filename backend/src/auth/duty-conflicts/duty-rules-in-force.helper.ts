@@ -3,7 +3,7 @@ import { requireAppliedSchema } from '../../common/pending-schema.helper';
 import { type DutyPair } from './duty-rules.types';
 
 export const DUTY_RULES_MIGRATION =
-  '20261222234500_access_duty_rule_versions.sql';
+  '20261229214300_access_duty_rule_versions.sql';
 
 /**
  * The published rules in force for a tenant and school at the database

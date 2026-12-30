@@ -32,7 +32,7 @@ import {
 } from './profile-cell-publish.helper';
 
 export const PROFILE_CELL_LIFECYCLE_MIGRATION =
-  '20261222235500_08_profile_cell_lifecycle.sql';
+  '20261229214500_08_profile_cell_lifecycle.sql';
 const FEATURE = 'Profile cell lifecycle';
 const FAMILY = 'release.profile_cells';
 

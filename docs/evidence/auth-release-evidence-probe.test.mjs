@@ -3,14 +3,14 @@
 // recording service does. Run from the repository root:
 //   node --test docs/evidence/auth-release-evidence-probe.test.mjs
 // Mutations that must turn it red:
-//   PROBE_UPTO=20261222234999_before.sql   (the chain without the lifecycle file)
+//   PROBE_UPTO=20261229214359_before.sql   (the chain without the lifecycle file)
 //   PROBE_MUTATE=drop_guards               (the append-only and lineage triggers removed)
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../scripts/lib/pglite-whole-chain-replay.mjs';
 
-const MIGRATION = '20261222235000_release_evidence_lifecycle.sql';
+const MIGRATION = '20261229214400_release_evidence_lifecycle.sql';
 const RELEASE = '1'.repeat(64);
 const ARTIFACT = 'a'.repeat(64);
 const PRODUCER = '55555555-5555-4555-8555-555555555555';

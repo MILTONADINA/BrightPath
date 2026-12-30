@@ -1,4 +1,5 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import { requireTenantId } from '../../common/require-tenant-id';
 import type {
   AlumniPolicyPorts,
@@ -14,7 +15,13 @@ import type {
 } from './governed-policy.dto';
 
 export interface PolicyRequest {
-  user?: { tenant_id?: string | null; sub?: string; userId?: string } | null;
+  user?: {
+    tenant_id?: string | null;
+    sub?: string;
+    userId?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
 }
 
 /** Tenant and person come from the token, the school from the grant port. */
@@ -23,6 +30,12 @@ export async function policyActorFrom(
   ports: AlumniPolicyPorts,
   family: PolicyFamily,
 ): Promise<PolicyActor> {
+  // `sub` is the impersonated person; their grants are never read.
+  if (isImpersonatedRequest(req))
+    throw new ForbiddenException({
+      code: 'ALUMNI_POLICY_SCHOOL_NOT_GRANTED',
+      message: 'This operation is not granted to the caller',
+    });
   const userId = req.user?.sub ?? req.user?.userId;
   if (!userId) throw new UnauthorizedException();
   const tenantId = requireTenantId(req.user?.tenant_id);

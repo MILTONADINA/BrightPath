@@ -54,7 +54,8 @@ ALTER TABLE public.finance_obligation_batch_items
       'student_out_of_scope',
       'existing_obligation',
       'no_applicable_fee',
-      'unrecorded_fee_replacement'
+      'unrecorded_fee_replacement',
+      'withdrawn_membership_old_row_enrolled'
     )
   );
 

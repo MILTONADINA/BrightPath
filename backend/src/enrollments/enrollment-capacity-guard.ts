@@ -14,6 +14,7 @@ import {
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
+import { refuseDerivedSection } from './enrollment-derived-section.guard';
 
 type EnrollmentInput = {
   student_id: string;
@@ -43,9 +44,10 @@ export async function assertSectionHasCapacity(
 ): Promise<void> {
   const section = await tx.class_sections.findFirst({
     where: { id: classSectionId, tenant_id: tenantId, is_active: true },
-    select: { capacity: true },
+    select: { capacity: true, source_cohort_key: true },
   });
   if (!section) throw new NotFoundException('Target class section not found');
+  refuseDerivedSection(section.source_cohort_key);
   if (section.capacity == null) return; // null capacity = unlimited
   const active = await tx.student_enrollments.count({
     where: {

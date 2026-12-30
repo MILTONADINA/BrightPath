@@ -16,6 +16,8 @@ const REFUSALS: Record<string, string> = {
   unrecorded_fee_replacement: 'Not issued: a fee may replace one already billed.',
   existing_obligation: 'Not issued: this learner already has this obligation.',
   no_applicable_fee: 'Not issued: no fee in this version applies to this learner.',
+  withdrawn_membership_old_row_enrolled:
+    'Not issued: this learner was withdrawn, but an older enrolment record still says enrolled.',
 };
 
 function outcomeText(item: ObligationBatchItem): string {

@@ -14,6 +14,13 @@ import {
   FINANCE_CURRENCY_PATTERN,
   FINANCE_EXACT_MONEY_PATTERN,
 } from '../finance-collection-intent.helper';
+import {
+  billableMemberships,
+  feeRoster,
+  unspokenFor,
+  withdrawnStillEnrolled,
+} from '../../enrolment-read/fee-roster.helper';
+import { excludingSuperseded } from '../../enrolment-read/superseded.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -304,6 +311,29 @@ export interface CohortMember {
   grade_level_id: string | null;
 }
 
+/** The legacy rows a run of this version and term reads as enrolled. */
+export function legacyCohortWhere(
+  tenantId: string,
+  version: PublishedVersion,
+  termId: string | null,
+): Prisma.student_enrollmentsWhereInput {
+  return {
+    tenant_id: tenantId,
+    academic_year_id: version.academicYearId,
+    ...(termId ? { term_id: termId } : {}),
+    ...(version.cohortAllGrades
+      ? {}
+      : { grade_level_id: version.cohortGradeLevelId ?? undefined }),
+    status: { in: ENROLLED_STATUSES },
+    deleted_at: null,
+    students: {
+      tenant_id: tenantId,
+      organization_id: version.organizationId,
+      deleted_at: null,
+    },
+  };
+}
+
 /**
  * Freeze the cohort at capture: the live enrolments of the version's school,
  * year, optional term and cohort grade. A learner with more than one matching
@@ -316,25 +346,19 @@ export async function captureCohort(
   version: PublishedVersion,
   termId: string | null,
 ): Promise<CohortMember[]> {
+  const members = await feeRoster(tx, {
+    tenantId,
+    organizationId: version.organizationId,
+    academicYearId: version.academicYearId,
+    gradeLevelId: version.cohortAllGrades ? null : version.cohortGradeLevelId,
+    termId,
+  });
+  const legacy = legacyCohortWhere(tenantId, version, termId);
   const rows = await readCompleteSet(
     'obligation cohort enrolments',
     (take, cursorId) =>
       tx.student_enrollments.findMany({
-        where: {
-          tenant_id: tenantId,
-          academic_year_id: version.academicYearId,
-          ...(termId ? { term_id: termId } : {}),
-          ...(version.cohortAllGrades
-            ? {}
-            : { grade_level_id: version.cohortGradeLevelId ?? undefined }),
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-          students: {
-            tenant_id: tenantId,
-            organization_id: version.organizationId,
-            deleted_at: null,
-          },
-        },
+        where: excludingSuperseded(legacy, members.superseded),
         select: { id: true, student_id: true, grade_level_id: true },
         orderBy: { id: 'asc' },
         take,
@@ -348,13 +372,54 @@ export async function captureCohort(
     list.push(row);
     byStudent.set(row.student_id, list);
   }
-  return [...byStudent.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([student_id, held]) => ({
+  // A superseded learner-year has no legacy row above, so no learner is in
+  // both maps and each is captured once. A membership takes its grade from
+  // the section it places the learner in (FR-019.a item lines).
+  const membershipGrades = new Map(
+    members.placed.map((m) => [m.membershipId, m.gradeLevelId]),
+  );
+  const captured: CohortMember[] = [
+    ...[...byStudent.entries()].map(([student_id, held]) => ({
       student_id,
       enrollment_id: held.length === 1 ? held[0].id : null,
       grade_level_id: held.length === 1 ? held[0].grade_level_id : null,
-    }));
+    })),
+    ...[...billableMemberships(members.placed)].map(([student_id, id]) => ({
+      student_id,
+      enrollment_id: id,
+      grade_level_id: (id && membershipGrades.get(id)) || null,
+    })),
+  ];
+  // Withdrawn members whose legacy row still says enrolled: listed, so issue
+  // records why they are not billed.
+  const withdrawn = await withdrawnStillEnrolled(tx, legacy, members.withdrawn);
+  captured.push(
+    ...[...withdrawn].map(([student_id, enrollment_id]) => ({
+      student_id,
+      enrollment_id,
+      grade_level_id: null,
+    })),
+  );
+  // Members no section can be named for and no legacy row speaks for: captured
+  // with no enrolment, so issue records a visible refusal for each.
+  const unplaced = await unspokenFor(
+    tx,
+    {
+      tenantId,
+      organizationId: version.organizationId,
+      academicYearId: version.academicYearId,
+    },
+    members.unplaced,
+    new Set(captured.map((m) => m.student_id)),
+  );
+  return [
+    ...captured,
+    ...unplaced.map((student_id) => ({
+      student_id,
+      enrollment_id: null,
+      grade_level_id: null,
+    })),
+  ].sort((a, b) => a.student_id.localeCompare(b.student_id));
 }
 
 export function cohortDigest(members: readonly CohortMember[]): string {

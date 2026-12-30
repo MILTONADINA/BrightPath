@@ -1,0 +1,109 @@
+{
+  "job": "bld-portal-enrolment-1222",
+  "verdict": "DONE",
+  "read_first": "A learner enrolled through the new screen is on no attendance roster, grade sheet, fee run or student list, and cannot be withdrawn (docs/evidence/portal-enrolment-store-decision.md). Recommendation: do not route or admit the screen for a school using those journeys until slice 1 of that record lands.",
+  "items": {
+    "J002": "FULLY CODED in lane (not yet routed: see routes_needed). Trace: no portal binding existed.",
+    "J003": "FULLY CODED in lane, as the first panel of the same page. Trace: no portal binding existed; EnrolmentPolicyPanel calls only the policy draft and publish operations.",
+    "J001": "Decision record written; no code by design; waits for the owner's choice."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-013, features/feature-96-workflow-identity-enrolment.md",
+      "test": "trace (git grep over apps/portal/src and packages/shared/src), not a test",
+      "red": "before: the only portal hits were the generated Supabase types and apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:76,102 (policy operations); neither POST enrolment-memberships nor POST enrolment-prerequisites was bound (generated table packages/shared/src/api/generated/operations.ts:4918,4943)",
+      "green": "after: apps/portal/src/lib/api/enrolment-memberships/operations.ts binds both; membership 39 passed, prerequisite 21 passed, path scan 1 passed",
+      "code": "apps/portal/src/lib/api/enrolment-memberships/operations.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-013, features/feature-96-workflow-identity-enrolment.md",
+      "test": "apps/portal/src/tests/enrolment-memberships/membership.test.tsx :: BP-ENROLMENT-CREATE-001 FR-013 sends exactly the DTO fields with one intent id as Idempotency-Key and changes nothing before the answer (and the state, refusal, list-admission and guard tests in the same file)",
+      "red": "before code: Error: Failed to resolve import \"@/pages/academic/enrolment-memberships/EnrolmentMembershipPage\". Mutants: unpublished path -> + \"GET /api/v1/academic/classes-unpublished\"; admission check disabled -> 'is not available and calls nothing' failed; header renamed -> received X-Intent; refused intent not renewed -> intent ids equal; class-list gate dropped -> GET /academic/cohorts called; no-school return removed -> 'no current school' not found; date/record guard removed, typed-id shape check removed, offline guard removed -> each posted and failed",
+      "green": "Tests  39 passed (39)",
+      "code": "apps/portal/src/pages/academic/enrolment-memberships/MembershipPanel.tsx"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-014, features/feature-96-workflow-identity-enrolment.md",
+      "test": "apps/portal/src/tests/enrolment-memberships/prerequisite.test.tsx :: BP-ENROLMENT-CREATE-001 FR-014 sends exactly the DTO fields with one intent id, waits for the answer, then hands the record over (and the state, refusal, admission, guard and school-switch tests)",
+      "red": "before code: Error: Failed to resolve import. School-switch defect: Expected the element to have value: '' Received: 44444444-4444-4444-8444-444444444444. Mutants: header renamed; learner-list gate dropped -> GET /students called; offline, typed-id and kind guards removed -> each posted and failed",
+      "green": "Tests  21 passed (21)",
+      "code": "apps/portal/src/pages/academic/enrolment-memberships/PrerequisitePanel.tsx"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-013 and FR-014 screen behaviour, features/feature-96-workflow-identity-enrolment.md",
+      "test": "membership.test.tsx and prerequisite.test.tsx :: names every control (plus the keyboard-order and error-description tests)",
+      "red": "with the Start date label removed, and separately the Prerequisite kind label removed: Expected element to have accessible name",
+      "green": "39 passed and 21 passed",
+      "code": "apps/portal/src/pages/academic/enrolment-memberships/"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "audit item J001",
+      "test": "document, no test",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "docs/evidence/portal-enrolment-store-decision.md"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief",
+      "test": "this report, no test",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "docs/evidence/portal-enrolment-report.json"
+    }
+  ],
+  "checks": {
+    "vitest, one file at a time": "membership 39 passed; prerequisite 21 passed; published-paths 1 passed",
+    "eslint (the three new folders, --max-warnings=0)": "exit 0, no output",
+    "bash scripts/portal-typecheck-ratchet.sh": "PASS (earlier runs FAIL 0 -> 2 and 0 -> 1, fixed in cf10cd0500)",
+    "node scripts/check-portal-release-calls.mjs --check-fresh": "portal_release_calls_exit 0 (freshness only): none",
+    "census tests (mutation ordering, enabled screens, semantic tokens)": "Tests  81 passed (81)",
+    "boundary scans (BFF route, provider custody, offline queue, cross-origin, identity, credential custody), run before f10c8e20d7": "Tests  30 passed (30)",
+    "features/check_specs.py": "19 problems before and after the spec edits (the six it prints are other features')"
+  },
+  "commits": ["54d7969bd3", "1e9060acb2", "cf10cd0500", "c73264e5ae", "5dd7f44f30", "f10c8e20d7", "7e3e00131d", "followed by the commit that carries this report"],
+  "routes_needed": [
+    "apps/portal/src/routes (owner of route registration): /academic/enrolment-memberships -> default export of pages/academic/enrolment-memberships/EnrolmentMembershipPage.tsx",
+    "navigation entry, and navOperationBindings.ts: '/academic/enrolment-memberships': 'BP-ENROLMENT-CREATE-001'",
+    "after routing: regenerate docs/security/inventories/portal-release-calls with scripts/check-portal-release-calls.mjs --write; GET /students and GET /academic/cohorts will show UNCATALOGUED for this screen as they already do for /students and /students/onboard"
+  ],
+  "enabled_screens_needed": [
+    {"route": "/academic/enrolment-memberships", "symbol": "EnrolmentMembershipPage", "file": "the route module that mounts it", "requirements": ["BP-ENROLMENT-CREATE-001", "BP-LEARNER-ONBOARD-BATCH-001", "BP-ACADEMIC-COHORT-001", "BP-LEARNER-ONBOARD-001"]}
+  ],
+  "backend_operations_needed": [
+    "release catalogue entries for GET /students and GET /academic/cohorts: no binding for either was found in release-catalogue.entries.ts",
+    "list a learner's unconsumed prerequisite records (the record id is typed by hand today unless authorized on the same page)",
+    "read the school's published enrolment-prerequisite policy kinds (the kind is typed by hand today)",
+    "let a BP-ENROLMENT-CREATE-001 holder read the learner list and the class list (today other capabilities; the screen falls back to typed ids)",
+    "end or withdraw an enrolment membership (none exists; the table is append-only)",
+    "J001 slice 1: cohort-to-section link and one 'current enrolments' read used by attendance, grades, fees, student list and withdrawal"
+  ],
+  "picks_for_the_owner": [
+    {"audit_question": "J002: None", "pick": "One page, two panels (authorize, then enrol); the authorization fills the enrolment form."},
+    {"audit_question": "J003: None", "pick": "Screen shown only when the projection admits BP-ENROLMENT-CREATE-001; policy kind typed against the DTO pattern; no kind list invented (standing answer A1)."},
+    {"audit_question": "J001: None", "pick": "Target one store, enrolment_memberships, in slices; no stored row moved without a separate decision; keep the screen unrouted until slice 1."},
+    {"audit_question": "none (found while building)", "pick": "After a definite refusal the next send takes a new intent id, because the server marks a thrown handler's key indeterminate unless it carries the proven-no-effect marker (idempotency.interceptor.ts settleHandlerError); no enrolment path sets it."}
+  ],
+  "proposed_invariant_clause": "A client that sends Idempotency-Key MUST take a new key for the next send after a definite refusal (the server releases a key only on a proven no-effect marker), and MUST keep the key while the outcome is unknown.",
+  "ports": [],
+  "not_done": [
+    "route, navigation, enabled-screen and release-catalogue registration (other owners)",
+    "no browser or end-to-end run: the page is not routed",
+    "real-PostgreSQL regression: not applicable, no migration or query changed",
+    "lesson lines not appended to roadmap/agent-lessons.jsonl (outside the one checkout this job may change); they are in the lessons field",
+    "no sweep of other portal writes for the refused-key behaviour (outside this lane)"
+  ],
+  "lessons": [
+    {"at": "2026-12-22 13:40 CST", "agent": "portal enrolment builder", "anomaly": "vitest passed while the type check had 3 errors, found only after commits", "instance_fix": "cf10cd0500", "tool_cause": "vitest does not type check; the brief places the type check once at the very end", "class_check": "scripts/portal-typecheck-ratchet.sh before the first commit of a portal job", "proof": "FAIL 0 -> 2, FAIL 0 -> 1, then PASS"},
+    {"at": "2026-12-22 13:40 CST", "agent": "portal enrolment builder", "anomaly": "a record authorized before a school change filled the new school's form", "instance_fix": "handoff carries the organization id and is dropped on mismatch", "tool_cause": "page state outlived the school-keyed panels (EnrolmentMembershipPage.tsx)", "class_check": "in-flight school-switch test in prerequisite.test.tsx", "proof": "red with the record id, then green"},
+    {"at": "2026-12-22 13:48 CST", "agent": "portal enrolment builder", "anomaly": "'expect(post).not.toHaveBeenCalled()' passed with the validation guard removed, because a react-query mutation starts on a later tick", "instance_fix": "settle() before every negative assertion (f10c8e20d7)", "tool_cause": "useMutation calls mutationFn asynchronously; a synchronous negative assertion cannot fail", "class_check": "mutate each guard and require the test to fail", "proof": "two mutants survived before settle(), all failed after"},
+    {"at": "2026-12-22 13:49 CST", "agent": "portal enrolment builder", "anomaly": "a mutant stayed in the source because its restore edit was not re-checked", "instance_fix": "guard restored before commit", "tool_cause": "chained mutants on one line; a later restore targeted text an earlier mutant had removed", "class_check": "git diff of the mutated files against HEAD after a mutation series, before staging", "proof": "diff showed the removed guard line; after the fix only the intended hunks"},
+    {"at": "2026-12-22 13:44 CST", "agent": "portal enrolment builder", "anomaly": "list reads were made without checking their own admission", "instance_fix": "useListAdmission gates both queries (f10c8e20d7)", "tool_cause": "fixtures admitted only the write capability and the list mocks answered anyway", "class_check": "a test per screen with only the write capability asserting zero GETs", "proof": "red with GET /students and GET /academic/cohorts, then green"},
+    {"at": "2026-12-22 13:40 CST", "agent": "portal enrolment builder", "anomaly": "features/check_specs.py reads any first argument as the repository root (--help crashed with a path under the main checkout)", "instance_fix": "ran it with the checkout path", "tool_cause": "features/check_specs.py ROOT from argv; outside this lane", "class_check": "proposed: refuse a first argument that is not a directory", "proof": "FileNotFoundError on .../BrightPath/--help/docs/..."}
+  ]
+}

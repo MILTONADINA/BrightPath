@@ -131,6 +131,7 @@ export type ObligationRefusalReason =
   | 'student_out_of_scope'
   | 'existing_obligation'
   | 'no_applicable_fee'
+  | 'withdrawn_membership_old_row_enrolled'
   | string;
 
 /**

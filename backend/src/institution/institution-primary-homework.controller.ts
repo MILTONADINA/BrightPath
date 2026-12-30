@@ -9,9 +9,13 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  grantedSchoolScope,
+  InstitutionLevelRead,
+} from './institution-level-grant';
 import { InstitutionPrimaryHomeworkService } from './services/institution-primary-homework.service';
 import { CreatePrimaryHomeworkDto } from './dto/create-primary-homework.dto';
 
@@ -25,13 +29,19 @@ export class InstitutionPrimaryHomeworkController {
 
   @Get('primary/homework')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @InstitutionLevelRead('primary')
   @ApiOperation({ summary: 'List primary homework assignments' })
   listHomework(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query('classId') classId?: string,
     @Query('status') status?: string,
   ) {
-    return this.service.listHomework(req.user.sub, classId, status);
+    return this.service.listHomework(
+      req.user.sub,
+      classId,
+      status,
+      ...grantedSchoolScope(req),
+    );
   }
 
   @Post('primary/homework')

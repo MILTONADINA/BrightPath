@@ -6347,6 +6347,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "organization_id",
+            "required": false,
+            "in": "query",
+            "description": "List one school only. It must be a school the caller may read; it narrows the list and never widens it.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -54936,6 +54946,384 @@
         ]
       }
     },
+    "/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options": {
+      "get": {
+        "operationId": "CohortSectionLinkController_sectionOptions",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: id of the last item of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cohort_version_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortSectionOptionPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Sections of the school a cohort version may be linked to",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
+    "/api/v1/enrolment/schools/{organizationId}/cohort-section-links": {
+      "post": {
+        "operationId": "CohortSectionLinkController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftCohortSectionLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortSectionLinkViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found"
+          },
+          "409": {
+            "description": "ENROLMENT_SECTION_LINK_TARGET_INVALID"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a cohort-to-section link; a repeat returns the same open draft",
+        "tags": [
+          "Enrolment"
+        ]
+      },
+      "get": {
+        "operationId": "CohortSectionLinkController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: id of the last item of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortSectionLinkPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the links of one school, for a drafter or the named approver",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
+    "/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/publication": {
+      "post": {
+        "operationId": "CohortSectionLinkController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishCohortSectionLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortSectionLinkViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Section link not found"
+          },
+          "409": {
+            "description": "ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED, ENROLMENT_SECTION_LINK_NOT_DRAFT or ENROLMENT_SECTION_LINK_TARGET_INVALID"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted link: the school-named approver, never its drafter",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/enrolment-memberships": {
       "post": {
         "operationId": "EnrolmentCreateController_create",
@@ -55008,6 +55396,157 @@
           }
         ],
         "summary": "Create one learner-school-period-cohort membership from an authorized prerequisite (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      },
+      "get": {
+        "operationId": "EnrolmentMembershipListController_list",
+        "parameters": [
+          {
+            "name": "cohort_version_id",
+            "required": true,
+            "in": "query",
+            "description": "A published or superseded version of the cohort to list",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentMembershipPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found at this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the memberships of one cohort, across its versions",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
+    "/api/v1/enrolment-prerequisite-policies/published": {
+      "get": {
+        "operationId": "EnrolmentPolicyController_published",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The published version, or a null policy when there is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedEnrolmentPolicyView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the school's current published prerequisite policy",
         "tags": [
           "Enrolment"
         ]
@@ -55236,6 +55775,103 @@
           }
         ],
         "summary": "Authorize one prerequisite record for a learner at a school, against its published policy (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      },
+      "get": {
+        "operationId": "EnrolmentPrerequisiteRecordReadsController_list",
+        "parameters": [
+          {
+            "name": "learner_id",
+            "required": true,
+            "in": "query",
+            "description": "Learner (student) id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "maxLength": 220,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentPrerequisiteRecordPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, or ENROLMENT_PREREQUISITE_NOT_AUTHORIZED when the learner status permits no membership."
+          },
+          "422": {
+            "description": "Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision; ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a learner’s unused prerequisite records at a school that enrolment would accept now (keyset, at most 100)",
         "tags": [
           "Enrolment"
         ]
@@ -58477,7 +59113,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "ACADEMIC_VERSION_STALE, ACADEMIC_VERSION_INTENT_REUSED, ACADEMIC_PERIOD_NOT_PUBLISHED or ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE"
+            "description": "ACADEMIC_VERSION_STALE, ACADEMIC_VERSION_INTENT_REUSED, ACADEMIC_PERIOD_NOT_PUBLISHED, ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE or ACADEMIC.COHORT.GRADE_LEVEL_MISSING"
           },
           "422": {
             "description": "ACADEMIC_COHORT_LEVEL_INVALID"
@@ -58647,7 +59283,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "ACADEMIC_VERSION_STALE, ACADEMIC_VERSION_INTENT_REUSED, ACADEMIC_PERIOD_NOT_PUBLISHED or ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE"
+            "description": "ACADEMIC_VERSION_STALE, ACADEMIC_VERSION_INTENT_REUSED, ACADEMIC_PERIOD_NOT_PUBLISHED, ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE or ACADEMIC.COHORT.GRADE_LEVEL_MISSING"
           },
           "422": {
             "description": "ACADEMIC_COHORT_LEVEL_INVALID or ACADEMIC_COHORT_CAPACITY_BELOW_MEMBERS"
@@ -90448,6 +91084,350 @@
         "summary": "Record a fuel log",
         "tags": [
           "Transport"
+        ]
+      }
+    },
+    "/api/v1/transport/handover-authorities": {
+      "post": {
+        "operationId": "TransportHandoverAuthoritiesController_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueHandoverAuthorityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HandoverAuthorityDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue a dated handover authority (by intent_id)",
+        "tags": [
+          "Transport handover authorities"
+        ]
+      },
+      "get": {
+        "operationId": "TransportHandoverAuthoritiesController_list",
+        "parameters": [
+          {
+            "name": "student_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HandoverAuthorityPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "One learner's handover authorities, newest first",
+        "tags": [
+          "Transport handover authorities"
+        ]
+      }
+    },
+    "/api/v1/transport/handover-authorities/{id}/revocation": {
+      "post": {
+        "operationId": "TransportHandoverAuthoritiesController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeHandoverAuthorityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HandoverAuthorityDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke a handover authority (history is kept)",
+        "tags": [
+          "Transport handover authorities"
         ]
       }
     },
@@ -160209,6 +161189,278 @@
         ]
       }
     },
+    "/api/v1/university/research-catalogue/{organizationId}/activations": {
+      "get": {
+        "operationId": "ResearchCatalogueController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueActivationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "404": {
+            "description": "Page cursor not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Research family activation history of a school",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "ResearchCatalogueController_activate",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCatalogueActivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Activate a research family for a school",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke": {
+      "post": {
+        "operationId": "ResearchCatalogueController_revoke",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "activationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCatalogueRevokeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "404": {
+            "description": "Activation not found"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke an activation by appending a revocation",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/progression/decisions": {
       "post": {
         "operationId": "ProgressionDecisionsController_record",
@@ -180971,6 +182223,95 @@
         "summary": "Validate a learner roster batch (no effect)",
         "tags": [
           "Enrollments"
+        ]
+      },
+      "get": {
+        "operationId": "LearnerBatchListController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 220,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerBatchListDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No such school in your grants"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A school's onboarding batches, newest first",
+        "tags": [
+          "Learner batches"
         ]
       }
     },
@@ -215833,6 +217174,70 @@
         ]
       }
     },
+    "/api/v1/enrolment-prerequisite-policies/published-kinds": {
+      "get": {
+        "operationId": "EnrolmentPrerequisiteKindReadsController_published",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedPrerequisiteKindsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED."
+          },
+          "422": {
+            "description": "Coded refusal: ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the prerequisite kinds of the school’s published enrolment-prerequisite policy",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/admin/test-data/cleanup": {
       "delete": {
         "operationId": "AdminController_cleanupTestData",
@@ -245361,7 +246766,8 @@
               "student_out_of_scope",
               "existing_obligation",
               "no_applicable_fee",
-              "unrecorded_fee_replacement"
+              "unrecorded_fee_replacement",
+              "withdrawn_membership_old_row_enrolled"
             ],
             "nullable": true
           },
@@ -252027,6 +253433,272 @@
           "meta"
         ]
       },
+      "CohortSectionOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "class_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "class_name"
+        ]
+      },
+      "CohortSectionLinkPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "CohortSectionOptionPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CohortSectionOptionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CohortSectionLinkPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "DraftCohortSectionLinkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Cohort version of the school"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Class section of the school, in the cohort version’s year"
+          }
+        },
+        "required": [
+          "intent_id",
+          "cohort_version_id",
+          "class_section_id"
+        ]
+      },
+      "CohortSectionLinkViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "superseded"
+            ]
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "drafted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "cohort_version_id",
+          "class_section_id",
+          "version_no",
+          "status",
+          "drafted_by",
+          "drafted_at",
+          "published_by",
+          "published_at"
+        ]
+      },
+      "PublishCohortSectionLinkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "CohortSectionLinkListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "superseded"
+            ]
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "drafted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cohort_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "class_section_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "cohort_version_id",
+          "class_section_id",
+          "version_no",
+          "status",
+          "drafted_by",
+          "drafted_at",
+          "published_by",
+          "published_at",
+          "cohort_name",
+          "class_section_name"
+        ]
+      },
+      "CohortSectionLinkPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CohortSectionLinkListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CohortSectionLinkPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
       "CreateEnrolmentMembershipDto": {
         "type": "object",
         "properties": {
@@ -252126,34 +253798,98 @@
           "created_at"
         ]
       },
-      "CreateEnrolmentPolicyDraftDto": {
+      "EnrolmentMembershipListItem": {
         "type": "object",
         "properties": {
-          "organization_id": {
+          "id": {
             "type": "string",
-            "description": "School (organization) the policy version belongs to",
             "format": "uuid"
           },
-          "prerequisite_kinds": {
-            "description": "Prerequisite kinds that count as an authorized basis for enrolment (school-supplied; no default)",
-            "example": [
-              "ACCEPTED_OFFER"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "intent_id": {
+          "learner_id": {
             "type": "string",
-            "description": "Client intent id. A retry with the same intent returns the same draft; reusing it for different content is refused.",
             "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "ended_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "required": [
-          "organization_id",
-          "prerequisite_kinds",
-          "intent_id"
+          "id",
+          "learner_id",
+          "cohort_version_id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "effective_from",
+          "ended_on"
+        ]
+      },
+      "EnrolmentMembershipPageMeta": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "EnrolmentMembershipPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentMembershipListItem"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/EnrolmentMembershipPageMeta"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
         ]
       },
       "EnrolmentPolicyVersionView": {
@@ -252202,6 +253938,53 @@
           "prerequisite_kinds",
           "published_at",
           "created_at"
+        ]
+      },
+      "PublishedEnrolmentPolicyView": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrolmentPolicyVersionView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "policy"
+        ]
+      },
+      "CreateEnrolmentPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy version belongs to",
+            "format": "uuid"
+          },
+          "prerequisite_kinds": {
+            "description": "Prerequisite kinds that count as an authorized basis for enrolment (school-supplied; no default)",
+            "example": [
+              "ACCEPTED_OFFER"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id. A retry with the same intent returns the same draft; reusing it for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "prerequisite_kinds",
+          "intent_id"
         ]
       },
       "PublishEnrolmentPolicyDto": {
@@ -254959,6 +256742,15 @@
           },
           "published_at": {
             "type": "string"
+          },
+          "class_derivation": {
+            "type": "string",
+            "enum": [
+              "DERIVED",
+              "SKIPPED_NO_ACTIVE_GRADE_LEVEL",
+              "NONE"
+            ],
+            "description": "DERIVED: the class of this cohort and academic year exists. SKIPPED_NO_ACTIVE_GRADE_LEVEL: answered by the publication that derived none. NONE: a read found no class"
           }
         },
         "required": [
@@ -254970,7 +256762,8 @@
           "level_code",
           "capacity",
           "status",
-          "published_at"
+          "published_at",
+          "class_derivation"
         ]
       },
       "RecordBoundaryCohortSupersedeDto": {
@@ -278249,6 +280042,137 @@
           "date",
           "liters",
           "cost"
+        ]
+      },
+      "IssueHandoverAuthorityDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_ref": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The reference the scanner presents for this recipient"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verification_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Where the school's check of the recipient is recorded"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "recipient_ref",
+          "valid_from",
+          "valid_to",
+          "verification_ref",
+          "reason"
+        ]
+      },
+      "HandoverAuthorityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_ref": {
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "recipient_ref",
+          "valid_from",
+          "valid_to",
+          "revoked_at",
+          "created_by",
+          "created_at"
+        ]
+      },
+      "RevokeHandoverAuthorityDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "HandoverAuthorityPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverAuthorityDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor"
         ]
       },
       "UxJourneysCapabilityItemDto": {
@@ -328443,6 +330367,147 @@
           "reserved"
         ]
       },
+      "ResearchCatalogueActivationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "BP-RESEARCH-001",
+              "BP-TVET-COMPETENCY-001"
+            ]
+          },
+          "profile_version": {
+            "type": "string"
+          },
+          "activated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "activated_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revoked_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "revoke_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "live": {
+            "type": "boolean",
+            "description": "False once revoked"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "profile_version",
+          "activated_at",
+          "activated_by",
+          "reason",
+          "revoked_at",
+          "revoked_by",
+          "revoke_reason",
+          "live"
+        ]
+      },
+      "ResearchCatalogueActivationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "limit",
+          "next_cursor"
+        ]
+      },
+      "ResearchCatalogueActivateDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "BP-RESEARCH-001",
+              "BP-TVET-COMPETENCY-001"
+            ]
+          },
+          "profile_version": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "2027.1"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "family",
+          "profile_version",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ResearchCatalogueRevokeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "intent_id"
+        ]
+      },
       "LearnerMembershipEvidenceComponentDto": {
         "type": "object",
         "properties": {
@@ -341282,6 +343347,101 @@
           "intent_id"
         ]
       },
+      "LearnerBatchListCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Learners the batch created"
+          },
+          "placed": {
+            "type": "number",
+            "description": "Of those, holding an open membership"
+          },
+          "unplaced": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "placed",
+          "unplaced"
+        ]
+      },
+      "LearnerBatchListRowDto": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/LearnerBatchListCountsDto"
+          }
+        },
+        "required": [
+          "batch_id",
+          "created_at",
+          "created_by_name",
+          "state",
+          "counts"
+        ]
+      },
+      "LearnerBatchListMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "LearnerBatchListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBatchListRowDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LearnerBatchListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ]
+      },
       "EnrolmentBatchItemDto": {
         "type": "object",
         "properties": {
@@ -341299,14 +343459,14 @@
           },
           "prerequisite_record_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Omit to authorize the existing learner record at commit; the published policy must list EXISTING_LEARNER_RECORD"
           }
         },
         "required": [
           "item_id",
           "learner_id",
-          "learner_number",
-          "prerequisite_record_id"
+          "learner_number"
         ]
       },
       "EnrolmentBatchCreateDto": {
@@ -342651,6 +344811,11 @@
           "enrolment_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "ended_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The civil day the membership ended; present when a membership was withdrawn"
           },
           "effective_at": {
             "type": "string",
@@ -365973,6 +368138,62 @@
           "pagination",
           "data",
           "meta"
+        ]
+      },
+      "EnrolmentPrerequisiteRecordPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentPrerequisiteRecordView"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "PublishedPrerequisiteKindsView": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prerequisite_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "policy_version_id",
+          "prerequisite_kinds"
         ]
       },
       "BrightPathResponseMeta": {

@@ -41,6 +41,8 @@ const baseSchema = `
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
   CREATE TABLE public.grade_levels (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
+  CREATE TABLE public.fee_structures (
+    id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
   CREATE TABLE public.invoices (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants(id),

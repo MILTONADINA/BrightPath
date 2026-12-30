@@ -35,6 +35,7 @@ export const FINANCE_OBLIGATION_REFUSAL_REASONS = [
   'existing_obligation',
   'no_applicable_fee',
   'unrecorded_fee_replacement',
+  'withdrawn_membership_old_row_enrolled',
 ] as const;
 export type FinanceObligationRefusalReason =
   (typeof FINANCE_OBLIGATION_REFUSAL_REASONS)[number];

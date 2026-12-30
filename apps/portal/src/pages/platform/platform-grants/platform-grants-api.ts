@@ -23,6 +23,19 @@ export function platformGrantAdmission(projection: CapabilityProjection) {
   };
 }
 
+/** PlatformOperatorCandidatesResponseDto (platform-operator-candidates.dto.ts). */
+export interface PlatformOperatorCandidates {
+  items: Array<{ id: string; display_name: string | null }>;
+  next_cursor: string | null;
+}
+
+export async function listPlatformOperatorCandidates(cursor: string | null): Promise<PlatformOperatorCandidates> {
+  const { data } = await backendApi.get<PlatformOperatorCandidates>('/access/role-grants/platform/candidates', {
+    params: { limit: 100, ...(cursor ? { cursor } : {}) },
+  });
+  return data;
+}
+
 export async function sendPlatformGrantRequest(request: PlatformGrantRequest): Promise<GrantView> {
   const url = request.kind === 'issue' ? '/access/role-grants/platform'
     : `/access/role-grants/platform/${encodeURIComponent(request.id)}/revocations`;

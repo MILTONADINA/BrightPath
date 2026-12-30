@@ -52,7 +52,7 @@ export default function PlatformTenantLifecyclePage() {
     enabled: validId,
     retry: false,
     queryFn: async () => {
-      const response = await backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`);
+      const response = await backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}/activation-subject`);
       return response.data;
     },
   });

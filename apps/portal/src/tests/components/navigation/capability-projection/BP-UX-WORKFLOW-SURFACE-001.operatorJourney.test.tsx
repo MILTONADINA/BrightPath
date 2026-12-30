@@ -155,7 +155,7 @@ function openScreens(path: string) {
 function serves(ids: string[]) {
   state.get.mockImplementation(async (url: string) => {
     if (url === '/me/capabilities') return projection(ids);
-    if (url === `/platform/tenants/${TENANT}`) return { data: { id: TENANT, name: 'Amani School' } };
+    if (url === `/platform/tenants/${TENANT}/activation-subject`) return { data: { id: TENANT, name: 'Amani School' } };
     if (url === `/platform/tenants/${TENANT}/lifecycle`) return { data: { items: [], next_cursor: null } };
     throw new Error(`unexpected ${url}`);
   });

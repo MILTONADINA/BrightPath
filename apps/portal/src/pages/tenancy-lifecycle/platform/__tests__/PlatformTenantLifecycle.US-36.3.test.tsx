@@ -26,7 +26,7 @@ function entry(source: string, id: string, subject: string, transition: string) 
 function routeGet(lifecyclePages: unknown[]) {
   let page = 0;
   mockGet.mockImplementation((path: string) => {
-    if (path === `/platform/tenants/${TENANT_ID}`) return Promise.resolve({ data: { id: TENANT_ID, name: TENANT_NAME } });
+    if (path === `/platform/tenants/${TENANT_ID}/activation-subject`) return Promise.resolve({ data: { id: TENANT_ID, name: TENANT_NAME } });
     if (path === `/platform/tenants/${TENANT_ID}/lifecycle`) return Promise.resolve({ data: lifecyclePages[page++] });
     return Promise.reject(refusal('RESOURCE.NOT_FOUND', 404));
   });

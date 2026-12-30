@@ -1,0 +1,43 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-b1229-verify-devred-checkers-7d9368 (ledger BM-239)",
+  "head": "7d936808ec2511793e56cf1dc8f3967a96a1c752",
+  "compared_with": "base fcefc26e39 (pull request 1092); origin/dev 9552fc3fe6, which now contains pull request 1092",
+  "criteria": [
+    "Repaired findings, PASS (the repair brief names checker reds, not a verdict file). Semgrep: school-capability-grants.repo-contract.test.ts:56 starts unassigned and sync-conflict-content.interceptor.ts:31 uses requireTenantId; semgrep 1.190.0 ratchet run here: 0 findings / 0 fingerprints, PASS.",
+    "Repaired findings, PASS. Tenancy: check-tenancy-invariants.mjs exits 0 (111 current / 111 recorded identities); --selftest holds 38 cases. The new read is closed in code (role-grant.resolver.ts:235, platform-grant-ending.helper.ts:68, profile read removed from invitation-setup.helper.ts:277); no triage row or baseline entry added.",
+    "Repaired findings, PASS. The two stale identities left the baseline by shrink only: the queries carry tenant_id null at finance/credit-note-apply.helper.ts:132 and platform/platform-hod-audit.service.ts:56.",
+    "Ruling condition 1, PASS: with line numbers stripped, scripts/tenancy-blindspot-triage.md is identical at fcefc26e39 and head (417 lines, 298 parsed rows). Three rows changed, four numbers (line 334 carries its number twice). 155cd7afe5 is its own commit: that file and scripts/check-tenancy-invariants.mjs only.",
+    "Ruling condition 2, PASS: invitation-setup.helper.ts:278 is the same profiles.upsert where id (pre-1092 :273); organization-init-authz.guard.ts:86 the same profiles.findUnique where id (pre-1092 :82); :50 the same user_roles.findFirst where user_id and role in TENANT_OWNING_ROLES (pre-1092 :46). No predicate changed; no row added, removed or reclassified.",
+    "Ruling condition 3, PASS: sha256 of JSON.stringify(parseBlindspotTriage(file)) recomputed here is 912ce39d6a257bd5a2abdf8e62af96dd7b0888d17f70d845ce67fdc2e5231750 at head, equal to the pin; the same method gives the previous pin 51d580c7... at fcefc26e39.",
+    "Ruling condition 4, PASS: the comment above TRIAGE_SHA256 (scripts/check-tenancy-invariants.mjs:772 onward) names ledger BM-239, this report path and branch, and 'supervisor ruling 2026-12-23, owner confirms before main'. Later commits 8730e75f42 and 91c1e551d5 change only comment lines in that script.",
+    "No boundary weaker, PASS: role-grant.resolver.ts:235 adds tenant_id null to a read whose result was already refused unless tenant-less.",
+    "No boundary weaker, PASS: platform-grant-ending.helper.ts:68 adds tenant_id null to a PLATFORM grant read; constraint access_grants_scope_shape (migration 20261209110100, lines 14-20) requires that for PLATFORM rows, so it matches the same rows.",
+    "No boundary weaker, PASS: invitation-setup.helper.ts:277 returns for any operator-named account; the only case that differs from dev is an existing profile, where dev ran an upsert with update {}. Both callers ignore the return value.",
+    "No boundary weaker, PASS (stricter): sync-conflict-content.interceptor.ts:31 refuses a tenant-less caller with 403 where dev coerced the tenant to an empty string.",
+    "Admitting case, PASS: users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts:313-325 runs the real AppModule and guards (only PrismaService and ThrottlerStorage are overridden); the operator holds an access_grants row and no user_roles row and is admitted on GET /api/v1/ops/signals/attendance. Coverage run here: platformOperatorAuthorityRead 20 calls, namesOperatorGrant 2.",
+    "Claims checked and holding: the five named cause commits and their pull requests; two new spec files 4/4; tsc exit 0; eslint and prettier clean on the seven backend files; ratchet-maintenance policy PASS (31 paths); both code-quality subgates PASS; the two reds_left specs are red at head and neither file is touched by the diff."
+  ],
+  "findings": [],
+  "commands": {
+    "jest platform-operator-scope + sync-conflict-content specs": "Test Suites: 2 passed, 2 total; Tests: 4 passed, 4 total",
+    "jest repo-contract: users/platform-departure + school-capability-grants": "Test Suites: 2 passed, 2 total; Tests: 35 passed, 35 total",
+    "jest role-grant-rebinding + supabase-token-call-sites": "Test Suites: 2 failed, 2 total; Tests: 2 failed, 13 passed, 15 total",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "check-tenancy-invariants --selftest": "selftest OK: 38 probe and ratchet cases hold",
+    "semgrep-invariants-ratchet.sh": "PASS",
+    "code-quality-subgates unbounded-queries": "PASS: 8519 backend files, 1750 findMany calls, zero unbounded",
+    "code-quality-subgates god-files": "PASS: 8329 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "Pull request 1092 is now on dev with the old citations and pin. The triage file, gate script, init-authz guard and web-ceremonies are unchanged on dev since fcefc26e39 and git merge-tree of dev and head is conflict-free; the gates were not run on a merged tree.",
+    "auth/supabase-token-call-sites.spec.ts is red at head because it counts the platform-departure repo-contract test; that file came with pull request 1092, so expect the same red on dev (not run there).",
+    "auth/role-grants/role-grant-rebinding.spec.ts is red at head (platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority missing from the inventory); the diff does not touch it.",
+    "The pin comment cites this report, which exists only on the verify branch: the join should carry it, or the citation points at nothing."
+  ],
+  "not_done": [
+    "Whole-folder jest counts in the repair report (492 and 486 suites, 14 repo-contract suites) not re-run.",
+    "The red-before-code lines in the repair report not reproduced.",
+    "Sections [36], [43], [44] and the two required-check scripts not run; dev not merged."
+  ]
+}

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none outside the closed site list reads a platform operator grant.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { ExecutionContext } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { AuditSearchSnapshotController } from '../../audit/audit-search-snapshot
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { assertProvisioningOperator } from '../../domain-persistence/tenant-provisioning-operator.helper';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
+import { OperatorGrantPriceListAuthority } from '../../platform-pricing/price-list-authority';
 import { platformOperatorOperations } from '../../ux-journeys/platform-operator-operations.helper';
 import { withoutUnprovenPlatformLabels } from '../platform-operator-authority.helper';
 import {
@@ -106,6 +108,16 @@ const DECISIONS: Array<
         new PlatformOperatorGrantGuard(asPrisma(db)).canActivate({
           switchToHttp: () => ({ getRequest: () => ({ user: { sub: id } }) }),
         } as unknown as ExecutionContext),
+      ),
+  ],
+  [
+    'the price list authority',
+    (id, db) =>
+      passes(
+        new OperatorGrantPriceListAuthority(asPrisma(db)).assert(
+          id,
+          'saas.catalog.manage',
+        ),
       ),
   ],
   [

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -18,11 +19,11 @@ import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { useStableTenantDay } from '@/hooks/useStableTenantDay';
-import { fetchClasses } from '@/lib/api/classes';
 import {
   type AttendancePolicyVersion,
   getCurrentPolicy,
-  listMarkableCohortIds,
+  listMarkableCohorts,
+  readAttendanceRefusal,
 } from '@/lib/api/attendance-configured';
 import { SessionPicker, type CohortOption } from './configured/SessionPicker';
 import { RosterMarkList } from './configured/RosterMarkList';
@@ -31,18 +32,11 @@ import { CommittedMarksCorrection } from './configured/CommittedMarksCorrection'
 import { useConfiguredMarking } from './configured/useConfiguredMarking';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
-type LoadState = 'loading' | 'ready' | 'failed';
+type LoadState = 'loading' | 'ready' | 'failed' | 'unavailable';
 
-/** Cohort ids the caller may mark, labelled by class name when it can be read. */
+/** Classes the caller may mark; the one read that also names them (BM-229). */
 async function loadCohorts(): Promise<CohortOption[]> {
-  const ids = await listMarkableCohortIds();
-  const names = new Map<string, string>();
-  try {
-    for (const c of await fetchClasses()) names.set(c.id, c.name);
-  } catch {
-    // Names are a convenience; marking authority comes from markable-classes.
-  }
-  return ids.map((id) => ({ id, label: names.get(id) ?? id.slice(0, 8) }));
+  return (await listMarkableCohorts()).map(({ id, name }) => ({ id, label: name }));
 }
 
 export default function ConfiguredSessionMark() {
@@ -53,6 +47,7 @@ export default function ConfiguredSessionMark() {
   const [policy, setPolicy] = useState<AttendancePolicyVersion | null>(null);
   const [cohorts, setCohorts] = useState<CohortOption[]>([]);
   const [load, setLoad] = useState<LoadState>('loading');
+  const [attempt, setAttempt] = useState(0);
   const { state, open, setMark, commit, reload } = useConfiguredMarking();
   // Marks the teacher set and has not committed. Server statuses are only read after a commit.
   useUnsavedInputGuard(
@@ -72,11 +67,15 @@ export default function ConfiguredSessionMark() {
         setCohorts(options);
         setLoad('ready');
       })
-      .catch(() => live && setLoad('failed'));
+      .catch((error: unknown) => {
+        if (!live) return;
+        const refused = readAttendanceRefusal(error)?.code === 'RELEASE_AUTHORITY_UNAVAILABLE';
+        setLoad(refused ? 'unavailable' : 'failed');
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   const configuredSessionIds = useMemo(
     () => policy?.configuration?.sessions.map((s) => s.id) ?? [],
@@ -94,7 +93,27 @@ export default function ConfiguredSessionMark() {
       />
       {load === 'loading' && <CircularProgress aria-label="Loading" />}
       {load === 'failed' && (
-        <Alert severity="error">The attendance policy or your classes could not be loaded.</Alert>
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <Button
+              color="inherit"
+              sx={{ minHeight: 48 }}
+              onClick={() => {
+                setLoad('loading');
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Could not load. Try again.
+        </Alert>
+      )}
+      {load === 'unavailable' && (
+        <Alert severity="info">This is not available in your school&apos;s release.</Alert>
       )}
       {load === 'ready' && !policy && (
         <Alert severity="warning" data-testid="no-policy">

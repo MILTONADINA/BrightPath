@@ -13,6 +13,7 @@
     "0f7c0dbd80 feature text": "features/feature-02-academic-structure.md STRUCT-PROG-004 still says the writer is not changed to call the lookup.",
     "STRUCT-PROG-003 on the DVC thesis list": "withProgrammeNamesInForce has no production caller. The FR-025 list returns no programme, and the schema shows no link from programs (the research enrolment's programme) to academic_programs."
   },
+  "commit_note": "a5ea2c7b25 and 76dfa09389 do not type-check on their own: the spec double edits landed in 40960c7726. Do not pin or bisect to them.",
   "merge_resolutions": [
     "origin/dev: release-catalogue.entries.ts keeps both waveDEntries() and hireExistingMemberEntries().",
     "origin/dev: G5.5 census pins set to 3320 and 251; node scripts/census-pins.mjs --check passed on that merge.",

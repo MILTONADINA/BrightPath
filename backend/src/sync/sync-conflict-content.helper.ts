@@ -79,7 +79,8 @@ export async function readConflictRowAsCaller(
   id: unknown,
   reader: ConflictReader,
 ): Promise<Row | null> {
-  if (!table || typeof id !== 'string' || !(table in NORMAL_READS)) return null;
+  if (!table || typeof id !== 'string') return null;
+  if (!Object.prototype.hasOwnProperty.call(NORMAL_READS, table)) return null;
   try {
     const row = await NORMAL_READS[table](reader, id);
     return isRow(row) ? row : null;

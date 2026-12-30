@@ -32,11 +32,13 @@ import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helpe
 import { PrismaService } from '../prisma/prisma.service';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
+import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
 import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
+import { SyncModule } from './sync.module';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { SyncOperationController } from './sync-operation.controller';
@@ -169,7 +171,12 @@ const registerConflict = (row: Row): Row => ({
   conflict_class: 'ATTENDANCE_REGISTER',
 });
 
-function world(conflict: Row | null, history: Row[] = [], stored: Row = {}) {
+function world(
+  conflict: Row | null,
+  history: Row[] = [],
+  stored: Row = {},
+  role = 'teacher',
+) {
   const grades = [grade(stored), otherGrade()];
   const find = ({ where }: { where: Row }) =>
     Promise.resolve(grades.find((row) => matches(row, where)) ?? null);
@@ -220,7 +227,11 @@ function world(conflict: Row | null, history: Row[] = [], stored: Row = {}) {
       }),
       timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      classes: one({ id: ID.class, organization_id: SCHOOL }),
+      classes: one({
+        id: ID.class,
+        organization_id: SCHOOL,
+        updated_at: SERVER,
+      }),
       class_sections: one({
         id: ID.section,
         classes: { organization_id: SCHOOL },
@@ -249,7 +260,7 @@ function world(conflict: Row | null, history: Row[] = [], stored: Row = {}) {
       subjects: one({ id: ID.subject }),
       terms: one({ id: ID.term }),
     },
-    [{ role: 'teacher', organization_id: SCHOOL }],
+    [{ role, organization_id: SCHOOL }],
   );
   const models = requestSnapshotPrisma(TENANT, {
     ...db,
@@ -279,8 +290,9 @@ async function serve(
   conflict: Row | null = null,
   history: Row[] = [],
   stored: Row = {},
+  role = 'teacher',
 ) {
-  const prisma = world(conflict, history, stored);
+  const prisma = world(conflict, history, stored, role);
   const audit = new AuditService(prisma);
   jest.spyOn(audit, 'log').mockImplementation(() => undefined);
   const upsert = new SyncUpsertService(prisma, audit);
@@ -651,20 +663,68 @@ const PLACES: [
   [
     'DELETE /sync/record/:table/:id',
     (http, table) =>
-      http.delete(`/sync/record/${table}/${ID.other}?base=${STALE}`),
+      http.delete(
+        `/sync/record/${table}/${ID.other}?_base_updated_at=${STALE}`,
+      ),
   ],
 ];
 
+/**
+ * The answer each cell ends in, in PLACES order, so a cell cannot pass by
+ * being refused somewhere unplanned. 200, 201 and 409 are answers built about
+ * a stored row; the rest refuse before any conflict.
+ */
+const ENDS: Record<SyncableTable, number[]> = {
+  attendance_records: [200, 201, 200, 409, 409, 409, 409],
+  grades: [200, 201, 403, 409, 409, 409, 403],
+  security_rounds: [200, 201, 400, 403, 403, 403, 403],
+  students: [404, 404, 400, 400, 400, 400, 404],
+  classes: [404, 404, 400, 400, 400, 400, 409],
+};
+
+/** A reached answer still names the conflict and version, without the row. */
+function expectIdsOnly(status: number, body: Row) {
+  if (status === 409) {
+    const details = (body.error as { details: Row }).details;
+    expect(details.server_updated_at).toEqual(expect.any(String));
+    expect(details).not.toHaveProperty('server_record');
+    expect(details.server_version ?? null).toBeNull();
+    expect(details.conflict_id ?? details.server_id).toEqual(
+      expect.any(String),
+    );
+  } else if (status === 201 || 'conflict_id' in body) {
+    expect(body.conflict_id).toBe(ID.conflict);
+    expect(body.server_version).toBeNull();
+    expect(body.authored_version).toEqual({});
+  } else {
+    expect(Object.keys(body).sort()).toEqual(['id', 'updated_at']);
+  }
+}
+
 describe('FR-032 census: no table gives a caller content it cannot read', () => {
   const cells = ALLOWED_SYNC_TABLES.flatMap((table) =>
-    PLACES.map(([place, call]) => [table, place, call] as const),
+    PLACES.map(
+      ([place, call], index) =>
+        [table, place, call, ENDS[table][index]] as const,
+    ),
   );
 
-  it.each(cells)('%s: %s', async (table, _place, call) => {
-    const http = await serve(censusConflict(table), [], { remarks: 'x' });
+  it.each(cells)('%s: %s', async (table, _place, call, status) => {
+    // A teacher of another class; where no teacher reaches the route, an admin.
+    const role =
+      table === 'attendance_records' || table === 'grades'
+        ? 'teacher'
+        : 'admin';
+    const http = await serve(censusConflict(table), [], { remarks: 'x' }, role);
 
-    const res = (await call(http, table)) as { text: string };
+    const res = (await call(http, table)) as {
+      status: number;
+      text: string;
+      body: Row;
+    };
 
+    expect(res.status).toBe(status);
+    if ([200, 201, 409].includes(status)) expectIdsOnly(status, res.body);
     expect(res.text).not.toContain(SENTINEL);
     expect(res.text).not.toContain(HIDDEN);
   });
@@ -759,16 +819,38 @@ describe('FR-032 census: an admitted caller gets exactly the normal read', () =>
   });
 });
 
-/** Every non-spec .ts file under backend/src. */
+/** Every product .ts file under backend/src. */
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return sources(path);
-    return /\.ts$/.test(entry.name) && !/spec|test/.test(entry.name)
+    return /\.ts$/.test(entry.name) &&
+      !/(\.spec|\.test|\.spec-helper)\.ts$/.test(entry.name)
       ? [path]
       : [];
   });
 }
+
+/**
+ * Every controller of SyncModule: true when its answers can carry a stored row
+ * of a sync conflict, so it must use the interceptor. The others: offline pack
+ * and preload are pulls under their own scope (SyncHelperService is used there
+ * for queryTableSafe and resolvePullScope only); the retained report and repair
+ * advisory read their own records; the typed operation intake and the native
+ * journeys answer receipts; POST /sync/:table is disabled.
+ */
+const CONTROLLERS: Record<string, boolean> = {
+  SyncConflictReadController: true,
+  SyncRecordController: true,
+  SyncOperationController: true,
+  SyncOfflineController: false,
+  SyncDatasetPreloadController: false,
+  SyncRetainedReportController: false,
+  SyncRepairAdvisoryController: false,
+  TypedOperationIntakeController: false,
+  NativeOfflineJourneysController: false,
+  SyncController: false,
+};
 
 describe('FR-032 census: one way to build a conflict answer', () => {
   const root = join(__dirname, '..');
@@ -776,14 +858,14 @@ describe('FR-032 census: one way to build a conflict answer', () => {
     name: relative(root, path),
     text: readFileSync(path, 'utf8'),
   }));
-  const naming = (pattern: RegExp) =>
-    files
-      .filter((file) => pattern.test(file.text))
+
+  it('only these files name a server row in a conflict', () => {
+    const naming = files
+      .filter((file) => /\bserver_(record|version)\b/.test(file.text))
       .map((file) => file.name)
       .sort();
 
-  it('only these files name a server row in a conflict', () => {
-    expect(naming(/\bserver_(record|version)\b/)).toEqual([
+    expect(naming).toEqual([
       'common/errors/error-contract.redaction.ts',
       'common/errors/error-contract.registry.ts',
       'sync/dto/sync-response.dto.ts',
@@ -798,22 +880,29 @@ describe('FR-032 census: one way to build a conflict answer', () => {
     ]);
   });
 
-  it('every controller that can answer a conflict uses the interceptor', () => {
-    const answering = files.filter(
-      (file) =>
-        file.name.endsWith('.controller.ts') &&
-        /\bSync(Upsert|Operation|OperationBatch|ConflictResolution|ConflictRead)Service\b/.test(
-          file.text,
-        ),
+  it('every SyncModule controller is classified and wired', () => {
+    const registered = Reflect.getMetadata('controllers', SyncModule) as {
+      name: string;
+    }[];
+    expect(registered.map((c) => c.name).sort()).toEqual(
+      Object.keys(CONTROLLERS).sort(),
     );
-    expect(answering.length).toBeGreaterThanOrEqual(3);
-    for (const file of answering) {
-      expect([file.name, file.text]).toEqual([
-        file.name,
-        expect.stringContaining(
-          '@UseInterceptors(SyncConflictContentInterceptor)',
-        ),
+    for (const controller of registered) {
+      const wired = (
+        (Reflect.getMetadata('__interceptors__', controller) ?? []) as unknown[]
+      ).includes(SyncConflictContentInterceptor);
+      expect([controller.name, wired]).toEqual([
+        controller.name,
+        CONTROLLERS[controller.name],
       ]);
     }
+  });
+
+  it('the raw row conflict read builds its row through the helper', () => {
+    const service = files.find(
+      (file) => file.name === 'sync/sync-conflict-read.service.ts',
+    );
+
+    expect(service?.text).toContain('readConflictRowAsCaller(');
   });
 });

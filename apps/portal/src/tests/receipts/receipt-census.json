@@ -6,6 +6,9 @@
         "components/academic-publication-policy/PublicationPolicySection.test.tsx"
       ]
     },
+    "pages/academic/enrolment-memberships/useEnrolmentWrite.ts": {
+      "suites": ["tests/pages/academic/g52-enrolment-receipt.test.tsx"]
+    },
     "pages/identity/AdministratorInvitationPage.tsx": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
     },

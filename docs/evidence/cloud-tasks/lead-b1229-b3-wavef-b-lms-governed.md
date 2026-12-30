@@ -24,3 +24,6 @@ The repository is public: no secret or personal data; never read .env or setting
 receipt, gate, baseline, workflow or protected file edit; no `as any`. Services 200 lines or fewer, controllers 150, portal files 300.
 Report `docs/evidence/cloud-reports/b1229-wavef-b-lms-governed-report.json`: `verdict` (DONE or PARTIAL), `head`, `tables` (old to new), `missing`, `questions`.
 Your final message is one line starting DONE or PARTIAL.
+
+ALWAYS (CTO 12-30): run the whole `backend/src/release-catalogue` folder and `backend/src/release-authority/production-mode-admission-census.spec.ts`,
+and check that every new operation id has at least three segments. A two-part id stops the production backend from starting.

@@ -15,3 +15,6 @@ services and migrations first and list in `not_done` what you did not read; an u
 only on a finding, never on doubt: say what was not read. The repository is public: name weaknesses by id and file, never with exploit steps.
 Report fields: `verdict`, `head` (`163dc950c7`), `answers` (1-4), `findings` (severity, title, file:line), `not_done`. Your final message is one line
 starting with the verdict.
+
+ALWAYS (CTO 12-30): run the whole `backend/src/release-catalogue` folder and `backend/src/release-authority/production-mode-admission-census.spec.ts`,
+and check that every new operation id has at least three segments. A two-part id stops the production backend from starting.

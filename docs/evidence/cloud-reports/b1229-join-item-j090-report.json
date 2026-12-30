@@ -60,6 +60,7 @@
     "Apply migration 20261229202100. The other owner items in docs/evidence/cloud-item-j090-report.json still stand."
   ],
   "not_done": [
+    "dev moved again to f6c29506a5 (13 commits, a notification-list change that touches backend/openapi.json) after the last join; it was not chased.",
     "The five red checks above are dev's platform pricing work, outside this piece; no baseline was edited.",
     "No Dart or Flutter test was run. The Dart generators were not run with --check.",
     "Product gaps listed in the J090 build report (no guardian screen yet, and others) are unchanged."

@@ -1,106 +1,197 @@
 {
+ "verdict": "DONE",
+ "brief": "lead-build-route-tests-j147-j148.md: one successful write through the route for J147 and J148",
+ "base": "e6a74c638adff7d4c3b5d3fb912debf86aa27fde (feature/cloud-wave-f-route-tests-20261222)",
+ "merged": "897a851405dde1ed51924da2549cdcd9dc429136 (origin/dev), merge commit 266fc5f35c61ba1348a0d7e382fb640d8cf03729, no conflicts",
+ "branch": "feature/cloud-route-tests-j147-j148-20261222",
+ "head": "7d507c2a (last code commit; only this report changes after it)",
+ "spec_map": [
+  {
+   "criterion": "J147 route test: a successful write through the real wiring",
+   "clause": "features/feature-85 SL-GRANT",
+   "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts: J147 a stored nomination admits its holder, who grants another person one capability",
+   "red": "on the base head e6a74c638, before the dev merge: Expected: 201 / Received: 409 (spec line 242)",
+   "green": "Tests:       2 passed, 2 total",
+   "code": "backend/src/attendance/tertiary-capability-grants.controller.ts:83; backend/src/attendance/tertiary-grant-lifecycle.service.ts:44-121; backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35; backend/src/approver-grants/approver-families.ts:87"
+  },
+  {
+   "criterion": "J148 route test: a successful write through the real wiring",
+   "clause": "features/feature-85 SL-RULE",
+   "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts: J148 a stored nomination admits its holder, who records a numbered rule draft",
+   "red": "on the base head e6a74c638, before the dev merge: Expected: 201 / Received: 409 (spec line 291)",
+   "green": "Tests:       2 passed, 2 total",
+   "code": "backend/src/attendance/tertiary-policy-rules.controller.ts:78; backend/src/attendance/tertiary-rule-lifecycle.service.ts:41-95; backend/src/approver-grants/approver-families.ts:88"
+  }
+ ],
+ "missing_bindings": [],
+ "changed_assertions": [],
+ "commits": [
+  "266fc5f35c61ba1348a0d7e382fb640d8cf03729 Merge remote-tracking branch 'origin/dev'",
+  "7d507c2a test(wave-f): J147 grant and J148 rule draft through the real routes",
+  "the report commit that follows"
+ ],
+ "checks": {
+  "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+  "unbounded_queries": "PASS: 8472 backend files, 1739 findMany calls, zero unbounded",
+  "god_files": "PASS: 8330 source files scanned with four per-tree floors"
+ },
+ "design_choices": [
+  "One new spec file holds both tests, so no existing spec is edited and the database double is written once.",
+  "Only PrismaService is replaced. The feature 86 module, its guards, SupabaseStrategy, SchoolNamedAttendanceApprovers and NamedApproverService are the product ones.",
+  "The admitting record is one seeded access_grants row (school scope, active, the family's single operation). Each test first gets 409 TERTIARY.POLICY.MISSING with nothing stored, then 201 once that row is stored.",
+  "For J148 the successful write is the draft. Publication needs a second named person and is not sent."
+ ],
+ "limits": [
+  "The nomination row is seeded, not created through the nomination route.",
+  "The database is a double: raw SQL is not executed. The clock, isolation level, school lock and membership statements get fixed or stored answers, and the advisory locks do nothing.",
+  "The app-wide guards and interceptors registered in AppModule (release admission, subscription, MFA, throttling and the rest) are not mounted. The controllers' own guards and configureApp are.",
+  "The routes answer only where the runtime names itself development or test (TertiaryLifecycleRuntimeGuard); nothing here admits them anywhere else.",
+  "Rule publication (POST policy-rules/:ruleId/publication) has no route test here.",
+  "The sign-in reads (profile, tenant, the role row RolesGuard reads, session and MFA state) are fixed fixture answers, not stored rows judged by their WHERE.",
+  "The type check does not cover the new spec: backend/tsconfig.json excludes **/*.spec.ts, and Jest only transpiles."
+ ],
+ "outside_this_piece": [
+  "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:13-14: the comment still says no attendance family is on the closed list; both of these now are. Not edited (the brief changes no product code)."
+ ],
+ "owner_questions": [],
+ "owner_must_add": [],
+ "not_done": [],
+ "repair_of_verdict_eda95f": {
   "verdict": "DONE",
-  "brief": "lead-build-route-tests-j147-j148.md: one successful write through the route for J147 and J148",
-  "base": "e6a74c638adff7d4c3b5d3fb912debf86aa27fde (feature/cloud-wave-f-route-tests-20261222)",
-  "merged": "897a851405dde1ed51924da2549cdcd9dc429136 (origin/dev), merge commit 266fc5f35c61ba1348a0d7e382fb640d8cf03729, no conflicts",
-  "branch": "feature/cloud-route-tests-j147-j148-20261222",
-  "head": "7d507c2a (last code commit; only this report changes after it)",
+  "brief": "lead-b1229-repair-route-tests-j147-j148-eda95f.md",
+  "head": "2958fa2b6dddd59a44c2a1fd0f6303eb6d8bf312 (last merge of origin/dev; after it only this report and the restored test title, rerun: 12 passed)",
+  "merged_dev": "484bfc1aa3",
   "spec_map": [
-    {
-      "criterion": "J147 route test: a successful write through the real wiring",
-      "clause": "features/feature-85 SL-GRANT",
-      "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts: J147 a stored nomination admits its holder, who grants another person one capability",
-      "red": "on the base head e6a74c638, before the dev merge: Expected: 201 / Received: 409 (spec line 242)",
-      "green": "Tests:       2 passed, 2 total",
-      "code": "backend/src/attendance/tertiary-capability-grants.controller.ts:83; backend/src/attendance/tertiary-grant-lifecycle.service.ts:44-121; backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35; backend/src/approver-grants/approver-families.ts:87"
-    },
-    {
-      "criterion": "J148 route test: a successful write through the real wiring",
-      "clause": "features/feature-85 SL-RULE",
-      "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts: J148 a stored nomination admits its holder, who records a numbered rule draft",
-      "red": "on the base head e6a74c638, before the dev merge: Expected: 201 / Received: 409 (spec line 291)",
-      "green": "Tests:       2 passed, 2 total",
-      "code": "backend/src/attendance/tertiary-policy-rules.controller.ts:78; backend/src/attendance/tertiary-rule-lifecycle.service.ts:41-95; backend/src/approver-grants/approver-families.ts:88"
-    }
+   {
+    "criterion": "M1 (MEDIUM): a grant-only staff member can be named as the J147 grantee",
+    "clause": "features/feature-85 SL-GRANT; features/feature-30 FR-022 and FR-072 staff membership",
+    "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts J147",
+    "red": "before the code: Expected: 201 / Received: 404",
+    "green": "Tests: 2 passed, 2 total",
+    "code": "backend/src/attendance/tertiary-grant-lifecycle.service.ts (schoolMember inside the granting transaction)"
+   }
   ],
-  "missing_bindings": [],
-  "changed_assertions": [],
+  "changed_assertions": [
+   "tertiary-grant-and-rule.route.spec.ts: the seeded user_roles row for the grantee is removed; J147 now asserts 404 for a grantee with no membership, then 201 once the grantee holds a teacher role grant.",
+   "tertiary-grant-lifecycle.service.spec.ts: 'a person with no role in this school cannot be granted' keeps its title (the wave f criteria map cites it) and its NOT_FOUND assertion; the role row read now returns null instead of an empty raw statement.",
+   "tertiary-lifecycle-fake.spec-helper.ts: the membership answer moved from a raw user_roles statement to the user_roles, organizations and profiles reads of the shared reader."
+  ],
+  "merge_repairs": [
+   "backend/prisma/schema.prisma: both sides added models at the end of the file; both kept.",
+   "origin/dev gave RolesGuard a private admitByGrant (FR-072c), which broke the type check of TertiaryNamedRouteGuard; the subclass method is renamed admitNamedRoute. No behaviour change."
+  ],
   "commits": [
-    "266fc5f35c61ba1348a0d7e382fb640d8cf03729 Merge remote-tracking branch 'origin/dev'",
-    "7d507c2a test(wave-f): J147 grant and J148 rule draft through the real routes",
-    "the report commit that follows"
+   "9f21dd1be0 Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222",
+   "46589a3025 spec(feature-85): a capability grantee is judged by school membership",
+   "3cb1304b6b test(wave-f): J147 grants to a grant-only staff member",
+   "9c23c5b350 fix(wave-f): rename the named route admission, dev's RolesGuard now owns that name",
+   "98e2662804 fix(wave-f): judge a capability grantee by school membership (M1)",
+   "2958fa2b6d Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222"
   ],
   "checks": {
-    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
-    "unbounded_queries": "PASS: 8472 backend files, 1739 findMany calls, zero unbounded",
-    "god_files": "PASS: 8330 source files scanned with four per-tree floors"
+   "tests": "6 suites, 35 tests passed (route, grant service, refusals, two controllers, approver binding); rule, engagement and dependent-write suites also passed before the last dev merge",
+   "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+   "section_36": "PASS: 673 Flutter test files \u2014 0 orphans",
+   "section_43": "PASS",
+   "section_44": "behavioural proofs: PASS; cross-surface source proofs: PASS",
+   "unbounded_queries": "PASS: 8662 backend files, 1776 findMany calls, zero unbounded",
+   "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+  },
+  "six_points": "J147 points 1 and 2 hold, and point 6 no longer fails for a grant-only grantee. Points 4 and 6 stay partial: grants and nominations are seeded by the spec, not written through their routes.",
+  "owner_questions": [],
+  "not_done": [
+   "The verdict's follow-ups (below MEDIUM) are unchanged: guard admits any school role grant; a grant-only person with an unrelated role row is judged by RolesGuard; other decision routes use RolesGuard; wave f catalogue rows name the gate role-guard."
+  ]
+ },
+ "repair_of_verdict_b1229_whole": {
+  "verdict": "PARTIAL",
+  "brief": "lead-b1229-repair-j147-j148-6e92ee.md",
+  "started_at_head": "6e92ee96f7",
+  "code_head": "0334d4067f",
+  "dev_merged": "none (verdict first); origin/dev was not merged",
+  "spec_map": [
+   {
+    "criterion": "H1",
+    "clause": "feature-66 FR-003 (sentence added)",
+    "test": "backend/src/lms/lms-guardian-read-revocation.route.spec.ts (5 tests, real content route, real RolesGuard and capability guard, ROLE-LABEL parent; ceremony ports test-bound)",
+    "red": "a revoked, expired or undecided grant: expected 404 got 200; a narrowed grant served the wider projection",
+    "green": "5 passed",
+    "code": "backend/src/lms/lms-guardian-grant.helper.ts; backend/src/lms/access-grants/decision-receipt.ts currentGuardianGrant (shared with guardian-read.ts)"
+   },
+   {
+    "criterion": "M3",
+    "clause": "feature-55 GR-09 (sentence added)",
+    "test": "backend/src/analytics/governed-kcse-results.spec.ts 'upper-case learner or subject id' (real draft and publication routes; the memory tables were made case-blind for uuid lookups)",
+    "red": "Expected G1 Received OLD",
+    "green": "src/analytics: 1277 passed",
+    "code": "governed-kcse-rows.helper.ts examResultKey; governed-kcse-results.service.ts draft"
+   },
+   {
+    "criterion": "M1",
+    "clause": "INV-AUTHZ-566; ledger BM-242",
+    "test": "release-list-cites-registered-rows.repo-contract.test.ts",
+    "red": "76 entries cite an unregistered requirement id",
+    "green": "entries rule passes; each of the 76 is refused in a release-restricted runtime",
+    "code": "release-catalogue.entries.ts, fragments/wave-f.entries.ts, release-list-pending-wave-f.spec-helper.ts"
+   },
+   {
+    "criterion": "M2 (test and fixture defects only)",
+    "clause": "none",
+    "test": "fr-016-report-rows, messages-sanitized-send, sec019-future-clock, lms-approver-transaction, lms-evidence-approver-handoff, lms-governed-routes",
+    "red": "as listed in the verdict",
+    "green": "7 suites, 37 passed",
+    "code": "specs only"
+   }
+  ],
+  "changed_assertions": [
+   "lms-material-content.service, lms-material-access.helper, lms-material-access.truth004, lms-reads.service, lms-reads.controller, feature-66-rows specs: a legacy grant row alone admitted; the mocks now also store the current decision (new lms-guardian-decision.spec-helper.ts), assertions unchanged",
+   "lms-approver-transaction: school lock taken once -> twice (adapter and named-approver read)",
+   "lms-evidence-approver-handoff: order [lock, approved, lock] -> [lock, lock, approved, lock]",
+   "lms-governed-routes: refusal APPROVER_FAMILY_UNKNOWN -> APPROVER_NOT_NAMED (the families are now listed); test title updated",
+   "tertiary-approver-binding: fixture expires_at 2027-04-01 -> 2099-04-01",
+   "fr-016-report-rows, messages-sanitized-send: doubles gained $queryRaw"
+  ],
+  "commits": [
+   "1ccb90204d spec(feature-66, feature-55): guardian reads decide from the ledger; exam result ids ignore case",
+   "506cfbd2f6 fix(lms): guardian reads decide from the latest grant decision (b1229 H1)",
+   "1e85f1f013 fix(analytics): key governed exam results without regard to id case (b1229 M3)",
+   "d24e5b6853 fix(release-catalogue): wave f rows cite pending requirement ids, ledger BM-242 (b1229 M1)",
+   "b9aeae37c4 test: align stale doubles, fixture date and lock sentinels with the merged behaviour (b1229 M2)",
+   "0334d4067f fix(lms): type the guardian chain input so the build compiles (b1229 H1)"
+  ],
+  "checks": {
+   "typecheck_backend": "tsc --noEmit --incremental false: exit 0",
+   "unbounded_queries": "PASS: 8664 backend files, 1777 findMany calls, zero unbounded",
+   "god_files": "PASS: 8374 source files scanned with four per-tree floors",
+   "folders_head_vs_6e92ee96f7": {
+    "lms analytics release-catalogue communication messages attendance": "head 2 failed / 7968 tests; base 10 failed / 7962",
+    "common approver-grants": "head 16 failed / 10681; base 16 failed / 10681 (same names)",
+    "repo-contract (all)": "head 2 failed / 876; base 3 failed / 800; no new failure",
+    "release-authority with release-catalogue": "56 failed on both (mostly ADR007 suites; the verdict did not list them)"
+   },
+   "check_migration_rls": "red: platform_record_drafts and platform_record_publications unclassified (plus two platform tables that the verdict marks as dev's)",
+   "check_release_catalogue": "failures=82 on both head and 6e92ee96f7 (verdict: 6 on dev)"
   },
   "design_choices": [
-    "One new spec file holds both tests, so no existing spec is edited and the database double is written once.",
-    "Only PrismaService is replaced. The feature 86 module, its guards, SupabaseStrategy, SchoolNamedAttendanceApprovers and NamedApproverService are the product ones.",
-    "The admitting record is one seeded access_grants row (school scope, active, the family's single operation). Each test first gets 409 TERTIARY.POLICY.MISSING with nothing stored, then 201 once that row is stored.",
-    "For J148 the successful write is the draft. Publication needs a second named person and is not sent."
+   "H1: the reads decide from the latest ledger decision rather than setting revoked_at, which could not cover expiry or narrowing. The grant row only nominates.",
+   "H1: the legacy list, content and query reads do not ask the access admission port (it refuses everyone); the decision could only be written through it.",
+   "M1: one new pending requirement id per source clause (22 ids) with one criterion each, shared by that clause's operations (BM-139 precedent); acceptance_ids now name the new criterion instead of the clause."
   ],
-  "limits": [
-    "The nomination row is seeded, not created through the nomination route.",
-    "The database is a double: raw SQL is not executed. The clock, isolation level, school lock and membership statements get fixed or stored answers, and the advisory locks do nothing.",
-    "The app-wide guards and interceptors registered in AppModule (release admission, subscription, MFA, throttling and the rest) are not mounted. The controllers' own guards and configureApp are.",
-    "The routes answer only where the runtime names itself development or test (TertiaryLifecycleRuntimeGuard); nothing here admits them anywhere else.",
-    "Rule publication (POST policy-rules/:ruleId/publication) has no route test here.",
-    "The sign-in reads (profile, tenant, the role row RolesGuard reads, session and MFA state) are fixed fixture answers, not stored rows judged by their WHERE.",
-    "The type check does not cover the new spec: backend/tsconfig.json excludes **/*.spec.ts, and Jest only transpiles."
+  "owner_questions": [
+   "PROVISIONAL: a guardian grant row with no recorded decision is denied.",
+   "QUESTION: is one pending id per clause acceptable, or must each of the 76 operations have its own?"
   ],
-  "outside_this_piece": [
-    "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:13-14: the comment still says no attendance family is on the closed list; both of these now are. Not edited (the brief changes no product code)."
-  ],
-  "owner_questions": [],
-  "owner_must_add": [],
-  "not_done": [],
-  "repair_of_verdict_eda95f": {
-    "verdict": "DONE",
-    "brief": "lead-b1229-repair-route-tests-j147-j148-eda95f.md",
-    "head": "2958fa2b6dddd59a44c2a1fd0f6303eb6d8bf312 (last merge of origin/dev; after it only this report and the restored test title, rerun: 12 passed)",
-    "merged_dev": "484bfc1aa3",
-    "spec_map": [
-      {
-        "criterion": "M1 (MEDIUM): a grant-only staff member can be named as the J147 grantee",
-        "clause": "features/feature-85 SL-GRANT; features/feature-30 FR-022 and FR-072 staff membership",
-        "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts J147",
-        "red": "before the code: Expected: 201 / Received: 404",
-        "green": "Tests: 2 passed, 2 total",
-        "code": "backend/src/attendance/tertiary-grant-lifecycle.service.ts (schoolMember inside the granting transaction)"
-      }
-    ],
-    "changed_assertions": [
-      "tertiary-grant-and-rule.route.spec.ts: the seeded user_roles row for the grantee is removed; J147 now asserts 404 for a grantee with no membership, then 201 once the grantee holds a teacher role grant.",
-      "tertiary-grant-lifecycle.service.spec.ts: 'a person with no role in this school cannot be granted' keeps its title (the wave f criteria map cites it) and its NOT_FOUND assertion; the role row read now returns null instead of an empty raw statement.",
-      "tertiary-lifecycle-fake.spec-helper.ts: the membership answer moved from a raw user_roles statement to the user_roles, organizations and profiles reads of the shared reader."
-    ],
-    "merge_repairs": [
-      "backend/prisma/schema.prisma: both sides added models at the end of the file; both kept.",
-      "origin/dev gave RolesGuard a private admitByGrant (FR-072c), which broke the type check of TertiaryNamedRouteGuard; the subclass method is renamed admitNamedRoute. No behaviour change."
-    ],
-    "commits": [
-      "9f21dd1be0 Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222",
-      "46589a3025 spec(feature-85): a capability grantee is judged by school membership",
-      "3cb1304b6b test(wave-f): J147 grants to a grant-only staff member",
-      "9c23c5b350 fix(wave-f): rename the named route admission, dev's RolesGuard now owns that name",
-      "98e2662804 fix(wave-f): judge a capability grantee by school membership (M1)",
-      "2958fa2b6d Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222"
-    ],
-    "checks": {
-      "tests": "6 suites, 35 tests passed (route, grant service, refusals, two controllers, approver binding); rule, engagement and dependent-write suites also passed before the last dev merge",
-      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
-      "section_36": "PASS: 673 Flutter test files — 0 orphans",
-      "section_43": "PASS",
-      "section_44": "behavioural proofs: PASS; cross-surface source proofs: PASS",
-      "unbounded_queries": "PASS: 8662 backend files, 1776 findMany calls, zero unbounded",
-      "god_files": "PASS: 8374 source files scanned with four per-tree floors"
-    },
-    "six_points": "J147 points 1 and 2 hold, and point 6 no longer fails for a grant-only grantee. Points 4 and 6 stay partial: grants and nominations are seeded by the spec, not written through their routes.",
-    "owner_questions": [],
-    "not_done": [
-      "The verdict's follow-ups (below MEDIUM) are unchanged: guard admits any school role grant; a grant-only person with an unrelated role row is judged by RolesGuard; other decision routes use RolesGuard; wave f catalogue rows name the gate role-guard."
-    ]
-  }
+  "not_done": [
+   "QUESTION: M2 stays red on generated files and pinned inventories, not edited. Join steps: (1) node scripts/generate-operation-catalogue.mjs, then cd backend && npm run swagger:export, then the shared and dart projections. In a scratch worktree, (1) without the projections turned G3.6 and the list-paging census green (28 passed).",
+   "(2) release-catalogue-fr-007.spec.ts: add the 76 operation ids and bindings to the pinned map.",
+   "(3) common/separation-of-duty.census.spec.ts: classify the 76 ids.",
+   "(4) G3.3 catalogue-scope-census (137 -> 201 routes; 66 routes outside the current-grant partition, not proven one by one) and G3.3 first-half-operations (78 rows).",
+   "(5) G5.5 census count pins: compiled 3270 -> 3331, typed 193 -> 269.",
+   "(6) validation/dto-invariants: reviewed entries for the school or tenant id DTO fields it names.",
+   "(7) approver-grants/approver-family-census: 22 LMS call sites pass adapter family names.",
+   "(8) check-migration-rls: classify platform_record_drafts and platform_record_publications.",
+   "No grant-only admitting case for the guardian read; the reader is a role-label case.",
+   "LOW follow-ups of the verdict were not addressed. No mutant, Docker or real database run."
+  ]
+ }
 }

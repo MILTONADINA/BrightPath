@@ -16,8 +16,9 @@
       "limit": "The custody reference is recorded on the job only: CohortExportArtifactStore.put never receives it, and artifact rows are shared by (tenant, digest), so nothing ties stored bytes to the named arrangement."
     }
   },
-  "verifier_reports": "None on origin for this piece.",
+  "verifier_reports": "origin/feature/cloud-verify-b1229-p5-38-20a67f: FIX (repaired 12-29). origin/feature/cloud-verify-b1229-p5-38-title-3abc35: FIX (repaired 12-30). The last repair has no verdict yet.",
   "spec_map": [
+    {"criterion": "Row 04 FR-017: navigation to admissions is absent", "clause": "feature 04 FR-017 (BP-RELEASE-AC-001)", "test": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx", "red": "none: proof-only gap, the product already conformed", "green": "Tests: 3 passed (3)", "code": null},
     {
       "criterion": "Row 52 FR-004: NOT_PROVEN, uncredited; the test covers the service-level bindings only",
       "clause": "feature 52 FR-004 (BP-EXPORT-001)",
@@ -126,7 +127,10 @@
     "9bcffbd59fc730a727be0cb7bcf78f544d2995f3 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
     "f0fce0a90b7b9c941a92b2a1eae3e7a347c0e9e9 chore(p5-38): order the export custody migration after current dev",
     "100208a0d724968c24bc2cc6fe23807fb7f7d997 docs(p5-38): b1229 report on the newer dev head",
-    "the commit that adds this revision of the report"
+    "c9af6504a35fe6e1617946642d37f0446edfaef4 test(p5-38): put 52 FR-004 back to NOT_PROVEN",
+    "77c48b6f3da2c33beb21b56f92ca7b99a165c465 test(p5-38): assert admissions navigation is absent (04 FR-017)",
+    "5c37ab8ffe200f999d737f72e23802e7a9457163 test(p5-38): check every palette command and nested menu entry (04 FR-017)",
+    "plus the merge and report commits on the branch"
   ],
   "not_done": [
     "The six-point bar is not met for P5#38 (see items).",
@@ -159,7 +163,7 @@
     "change": "The two backend FR-017 describe titles now name the portal file (the feature 24 pattern).",
     "changed_assertions": "None; two describe titles only.",
     "lane": "The portal test file is new and outside the earlier lane.",
-    "commit": "77c48b6f3da2c33beb21b56f92ca7b99a165c465",
+    "commit": "77c48b6f3da2c33beb21b56f92ca7b99a165c465 and 5c37ab8ffe200f999d737f72e23802e7a9457163 (the second makes the palette test click every command and the menu test read nested entries; the portal test, portal typecheck, [36] [43] [44] and both required checks rerun after it)",
     "dev": "origin/dev 551def0f0a merged (plain merge f0ab5a015d, no conflicts); then origin/dev 608fe21afb merged before the final line (f22b4a50f6, no conflicts); the four spec files, both type checks, row check, [36] [43] [44] and both required checks rerun on it with the same results. The five migration check lines were also rerun on it with the same last lines.",
     "other_spec_runs": [
       "fr-017-admissions-release-gate.spec.ts: 12 passed",

@@ -1,0 +1,48 @@
+{
+  "verdict": "ACCEPT",
+  "head": "cb8fc07918",
+  "answers": {
+    "1": "No, for J020 and J021. Every publish, end and list calls the stored-grant reader with tenant, school and second factor (backend/src/university/research-governance-access.helper.ts:23-48 and :50-73). Queries name the tenant and the school or the caller's scope (university-research-decision-vocabularies.service.ts:47-54, :93-105, :139-147; university-research-examiner-rules.service.ts:47-51, :108-120, :154-162). Impersonation is refused at each handler (university-research-decision-vocabularies.controller.ts:61, :76, :94; university-research-examiner-rules.controller.ts:58, :73, :89). The role door admits nothing without the grant. The http specs (12 of 12 and 12 of 12) cover no grant, an administrator without the named grant, sibling school, other tenant, ended and revoked grant, missing second factor and impersonation. The release-restricted refusal of each of the pending operations is pinned (release-list-cites-registered-rows.repo-contract.test.ts, 42 of 42).",
+    "2": "No money is read or written by J020 or J021.",
+    "3": "Neither FR-026 nor FR-027 asks for a second person (features/feature-77-research-supervision.md:158-159). Ending is one-way (decision-vocabularies.service.ts:107-117, examiner-rules.service.ts:122-132). The FR-027 version check holds for sequential requests but is not safe under concurrent publications: finding F1.",
+    "4": "No secret or stand-in was found in the J020 and J021 code and no existing check was weakened; the changed test files only add entries. The five test files run here passed: release-catalogue-fr-007 6 of 6, impersonation census 71 of 71, plus the three above."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "LOW",
+      "title": "Examiner rule publication is not serialized per programme (no lock, default isolation, no unique index on open rows), so concurrent publications of different versions can leave more than one version open; ending the higher one later would make the lower one current again, against FR-027. Needs concurrent authorized holders; crosses no tenant, school or grant boundary. Found by reading, not reproduced.",
+      "location": "backend/src/university/university-research-examiner-rules.service.ts:52-86"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "End ignores the updateMany count: a concurrent second end writes a second 'ended' audit row and returns an instant that was not stored.",
+      "location": "backend/src/university/university-research-decision-vocabularies.service.ts:109-132; backend/src/university/university-research-examiner-rules.service.ts:124-147"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Label uniqueness is checked before trimming, so labels that differ only by surrounding space are stored as duplicates.",
+      "location": "backend/src/university/dto/university-research-governance.dto.ts:40; backend/src/university/university-research-decision-vocabularies.service.ts:46"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Replays are not always answered with the stored row: identical publications that race answer 409, and a replay of an examiner rule version that is no longer the latest answers 409, while FR-027 says the same version and values return the same row.",
+      "location": "backend/src/university/university-research-decision-vocabularies.service.ts:47-60 and :85-88; backend/src/university/university-research-examiner-rules.service.ts:57-65"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Catalogue rows declare idempotency INTENT_ID and an intent-idempotency gate, but the J020 and J021 writes carry no intent_id; they rely on the version number or the one-way end. The catalogue type offers only NONE or INTENT_ID and requires INTENT_ID for a write.",
+      "location": "backend/src/release-catalogue/release-catalogue.entries.ts:901"
+    }
+  ],
+  "not_done": [
+    "J022 family activation: not judged, as scoped. Its test file was not run.",
+    "Generated files (backend/openapi.json, backend/operation-catalogue.json, packages/dart-sdk, packages/shared, scripts/masterpiece/reachable_files.json) were not reviewed.",
+    "No real database, so F1 and F2 were not reproduced. No type check, whole folder or gate run.",
+    "Join step: the BM-242 comments say 'the verifier report of feature/build-research-20261229' without a file name; this report is docs/evidence/cloud-verify-b1229-q-research-j020-j021-cb8fc0-report.json on feature/cloud-verify-b1229-q-research-j020-j021-cb8fc0."
+  ]
+}

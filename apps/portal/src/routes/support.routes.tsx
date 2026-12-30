@@ -62,6 +62,7 @@ const LecturerDashboard = lazyWithRetry(() => import("@/pages/university/lecture
 const RegistrarDashboard = lazyWithRetry(() => import("@/pages/university/registrar/Dashboard"), "RegistrarDashboard");
 const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/department-chair/Dashboard"), "DepartmentChairDashboard");
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
+const RulePublicationPage = lazyWithRetry(() => import("@/pages/tvet/rule-publication/RulePublicationPage"), "RulePublicationPage");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
 const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
@@ -121,6 +122,8 @@ export const supportRoutes: RouteObject[] = [
   // TVET Routes
   rbacRoute("/tvet/dashboard", TVETDashboard),
   rbacRoute("/tvet/units", CompetencyUnits),
+  // A child of /tvet/units: whoever may open that page may open this one.
+  rbacRoute("/tvet/units/rule-publication", RulePublicationPage),
   rbacRoute("/tvet/assessments", CompetencyAssessments),
   rbacRoute("/tvet/attachments", IndustryAttachments),
   rbacRoute("/tvet/attachments/:attachmentId/logbook", AttachmentLogbooks),

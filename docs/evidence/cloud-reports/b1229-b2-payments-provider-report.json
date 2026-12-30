@@ -1,0 +1,69 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c",
+  "branch": "feature/cloud-b1229-b2-payments-provider",
+  "commits": ["038907f441"],
+  "built": [
+    "P5-36 (payments, backend only): socket-free practice provider adapter, bound only when the runtime is not release restricted AND PROVIDER_PRACTICE_ADAPTER=true; SANDBOX requests only",
+    "P5-36 (payments, backend only): the eight finance.* provider-operation capabilities are stored school grants (FR-087 list, second factor required, payout create/approve forbidden pair), with @AdmitsSchoolGrant on all nine routes; role labels admit nothing"
+  ],
+  "already_on_branch": [
+    { "item": "P5-36 SMS/WhatsApp/push grant source", "branch": "origin/feature/cloud-b1229-join-comm-dept", "head": "5ae121a4b0", "note": "held by another builder; not on dev" }
+  ],
+  "missing": {
+    "P5-36": [
+      "No product route writes provider_operation_decisions, so no real person can get a mandate, payout, prompt or tokenization admitted; only the empty operations list is reachable through product routes alone",
+      "Payout and mandate still deny before the adapter: no payout or school mandate entitlement source is bound (money rule, not changed)",
+      "No menu entry for /finance/payment-operations: binding finance.operation.read makes five pinned portal navigation and capability-census tests fail (reviewed binding list, emittable-id stand-in). Tried, then removed. Join step below",
+      "No initiation screen (planner note: none; the existing page is read-only by its spec tests)",
+      "Report-card send grant (planner note p5-p8-report-card-send-grant) not built: it starts only when join-comm-dept is on dev; a trial merge of that branch with this one conflicts in departments-stats.helper.ts, departments.module.ts and feature-30",
+      "SMS, WhatsApp and push providers: not built here"
+    ]
+  },
+  "not_buildable": [
+    { "item": "real online payment, SMS, WhatsApp and push providers", "reason": "needs a contracted hosted service, credentials and an owner decision (OWNER-PROVIDER-001, OWNER-COMMERCIAL-001, O-19-3)" }
+  ],
+  "misses": {
+    "P5-36": [
+      "1: test through the real route is owed, not written",
+      "3: the portal asks for no finance.* id yet",
+      "5: no way in (no menu entry, no initiation screen)",
+      "6: a send needs a provider decision row, which no product route writes, and typed payer and obligation ids, for which no picker exists"
+    ]
+  },
+  "checks": {
+    "backend_tsc": "tsc --noEmit: no output, exit 0",
+    "portal_typecheck": "PASS (portal unchanged in the commit)",
+    "specs_run": "104 suites, 1680 tests passed (specs touching the changed files)",
+    "unbounded_queries": "PASS: 8610 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8345 source files scanned with four per-tree floors",
+    "operation_catalogue": "generate-operation-catalogue.mjs --check: fresh",
+    "not_run": "gate sections 36, 43, 44, repo-contract suite, whole folders (the brief drops them)"
+  },
+  "changed_assertions": [
+    { "file": "backend/src/common/FR-010.fixture-only-provider.spec.ts", "old": "adapter binding useClass is NoLiveProviderAdapter", "new": "adapter binding factory, without the practice setting, returns a NoLiveProviderAdapter" }
+  ],
+  "design_choices": [
+    "PROVIDER_OPERATION_GRANTS still accepts the old role table so that existing policy specs stay unchanged; the module binds only the stored source",
+    "A minor-unit amount ending in 408 makes the practice adapter lose its answer after the send, so reconcile by query can be practised",
+    "No new operation was added, so no pending requirement id was minted and no catalogue row changed",
+    "providerOperationActorOf now refuses an impersonated session"
+  ],
+  "known_limits": [
+    "A simulated SUCCEEDED prompt keeps its invoice headroom HELD, as no settlement writer runs for it; practice data only",
+    "A person who holds a finance role label at one school and a grant at another is scoped to the labelled school on id-only routes (read, reconcile, approve, revoke)"
+  ],
+  "join_steps": [
+    "Menu: append '/finance/payment-operations': 'finance.operation.read' to navOperationBindings.ts and a BOUND_SCREENS entry, with the reviewed pins (FR-010.prototypeModulesAbsent, FR-010.everyBoundScreenEntry, capability-ids stand-in) updated by their owner; the id is emitted only where named grants are shown (verified profiles need a requirement on the row)",
+    "Document PROVIDER_PRACTICE_ADAPTER in the environment inventory (no env file was read or edited)"
+  ],
+  "migration_numbers_needed": 0,
+  "questions": [
+    "QUESTION: which product route, and whose authority, records a provider_operation_decisions row, at least for a SANDBOX practice provider?",
+    "QUESTION: what entitlement does a payout reserve against, and what is a school's mandate entitlement source?"
+  ],
+  "owner_questions": [
+    { "question": "Who holds the eight provider-operation capabilities?", "default_taken": "PROVISIONAL: the school administrator grants them by name; no role holds one by default" }
+  ],
+  "owner_must_add": []
+}

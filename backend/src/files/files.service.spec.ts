@@ -146,6 +146,8 @@ describe('FilesService', () => {
       (callback: (tx: typeof mockPrismaService) => unknown) =>
         callback(mockPrismaService),
     ),
+    // Feature 55 GR-11: the hold check locks no rows here.
+    $queryRaw: jest.fn().mockResolvedValue([]),
     // Used by validateParentChildAccess (file IDOR ownership check).
     // Default to null (not self / not linked) — individual tests override.
     students: {

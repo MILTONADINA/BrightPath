@@ -42,6 +42,8 @@ function setup() {
   } as unknown as TertiaryAttendanceAdmissionService;
   const store = {
     issueQrChallenge: jest.fn((_s, _id, c) => Promise.resolve(c)),
+    // The caller is the assigned lecturer unless a case says otherwise.
+    isAssignedLecturer: jest.fn().mockResolvedValue(true),
   };
   const evidence = {
     qrIssueContext: jest.fn(),
@@ -115,16 +117,18 @@ describe('TertiaryAttendanceEvidenceService (approved configuration)', () => {
     expect(s.evidence.revokeNfcCard).not.toHaveBeenCalled();
   });
 
-  it('biometric enrolment still fails closed without a custody adapter', async () => {
+  it('biometric enrolment still fails closed: no lecturer is assigned to an enrolment', async () => {
     await expect(
       setup().svc.enrolBiometric(lecturer, {} as never, KEY),
-    ).rejects.toMatchObject({ code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED });
+    ).rejects.toMatchObject({
+      code: ErrorCode.TERTIARY_ATTENDANCE_CAPABILITY_REQUIRED,
+    });
   });
 
   it('a biometric match never commits attendance and is rejected while no enrolment is current', async () => {
     const out = await setup().svc.matchBiometric(
       lecturer,
-      { matched: true } as never,
+      { matched: true, organization_id: ORG, session_id: 's-1' } as never,
       KEY,
     );
     expect(out).toEqual({

@@ -42,6 +42,7 @@ import {
   type BatchRequest,
   type PublicationVersion,
 } from './tertiary-attendance-batch.helper';
+import { assertAssignmentsHeld } from './tertiary-attendance-lecturer.helper';
 import type { SessionVersion } from './tertiary-attendance-lifecycle.helper';
 import {
   migrationScopeSafe,
@@ -160,7 +161,7 @@ export function draftSessionsFromDto(
  * calendar or assignment change after drafting is refused, never trusted).
  */
 export async function assertSessionVersionsValid(
-  store: TertiaryAttendanceStore,
+  store: Pick<TertiaryAttendanceStore, 'offeringFacts' | 'staffAssignment'>,
   scope: TertiaryAttendanceScope,
   offeringId: string,
   periodId: string,
@@ -383,6 +384,13 @@ export async function draftBatchFlow(
     payloadDigest: tertiaryAttendanceDigest('draft', dto),
   };
   const { scope } = actor;
+  await assertAssignmentsHeld(
+    store,
+    scope,
+    dto.offering_id,
+    sessions.map((s) => s.staffAssignmentId),
+    actor.actorId,
+  );
   const existing = await store.findBatchByKey(scope, dto.offering_id, key);
   const current = await store.currentTimetableVersion(
     scope,
@@ -428,6 +436,13 @@ export async function publishBatchFlow(
   const { scope } = actor;
   const batch = await store.findBatch(scope, batchId);
   if (!batch) throw notFound();
+  await assertAssignmentsHeld(
+    store,
+    scope,
+    batch.offeringId,
+    batch.sessions.map((s) => s.staffAssignmentId),
+    actor.actorId,
+  );
   const request = publicationRequest(batch, dto, key);
   const existing = await store.findPublicationByKey(scope, batchId, key);
   const current = await store.currentTimetableVersion(

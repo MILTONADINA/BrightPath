@@ -19,6 +19,7 @@ import type {
   TertiaryAttendanceSessionViewDto,
 } from './dto/session-query.dto';
 import { TertiaryAttendanceAdmissionService } from './tertiary-attendance-admission.service';
+import { assertSessionLecturer } from './tertiary-attendance-lecturer.helper';
 import { correctSession } from './tertiary-attendance-lifecycle.helper';
 import type { MigrationScopeVerdict } from './tertiary-attendance-migration-scope.helper';
 import * as flow from './tertiary-attendance-sessions-flow.helper';
@@ -78,6 +79,7 @@ export class TertiaryAttendanceSessionsService {
       .filter((v): v is TertiaryAttendanceSessionViewDto => v !== null);
     const next_cursor = page.nextCursor;
     return {
+      pagination: 'LIVE_KEYSET',
       data,
       meta: { limit, has_more: next_cursor !== null, next_cursor },
     };
@@ -93,6 +95,7 @@ export class TertiaryAttendanceSessionsService {
     this.admission.assertAdmitted('tertiary.attendance.session.correct', actor);
     flow.requireTertiaryAttendanceIdempotencyKey(rawKey);
     const { scope } = actor;
+    await assertSessionLecturer(this.store, scope, sessionId, actor.actorId);
     const history = await this.store.sessionHistory(scope, sessionId);
     if (history.length === 0) throw flow.notFound();
     const policy = await this.store.sessionTransitionPolicy(scope, sessionId);
@@ -141,6 +144,7 @@ export class TertiaryAttendanceSessionsService {
     );
     const next_cursor = src.nextCursor;
     return {
+      pagination: 'LIVE_KEYSET',
       session_id: src.sessionId,
       roster_version: src.rosterVersion,
       policy_id: src.policy?.policyId ?? null,

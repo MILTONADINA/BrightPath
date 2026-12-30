@@ -8,6 +8,7 @@ import {
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LmsOfflineCapabilityService } from './lms-offline-capability.service';
+import { recordedProofs } from './governed-records/lms-governed-records.spec-helper';
 import {
   LmsOfflineQuizService,
   noOfflineQuizSource,
@@ -31,8 +32,10 @@ function harness(opts: {
   proofs?: string[];
   source?: LmsOfflineQuizSource;
   granted?: boolean;
+  inForce?: string[];
 }) {
   const prisma = {
+    lms_governed_records: recordedProofs(opts.inForce ?? opts.proofs ?? []),
     lms_offline_quiz_proofs: {
       findMany: jest
         .fn()
@@ -140,6 +143,25 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE rows US-69.2 and FR-002 (quiz service)', ()
       recovery: 'continue_online_when_connected',
       reason: 'proofs_missing',
     });
+  });
+
+  it('FR-002.a: a stored proof counts only while the record in force says recorded', async () => {
+    const source: LmsOfflineQuizSource = {
+      learnerProjection: () => Promise.resolve({ items: [] }),
+    };
+    const h = harness({
+      profile: proved,
+      proofs: [...OFFLINE_QUIZ_PROOF_KINDS],
+      inForce: OFFLINE_QUIZ_PROOF_KINDS.slice(1),
+      source,
+    });
+    expect(
+      (await refusal(h.service.offlinePackage(actor, QUIZ, SCHOOL))).details,
+    ).toMatchObject({ reason: 'proofs_missing' });
+    expect(h.spy).not.toHaveBeenCalled();
+    expect(h.prisma.lms_governed_records.findFirst.mock.calls[0]).toMatchObject(
+      [{ where: { tenant_id: TENANT, organization_id: SCHOOL } }],
+    );
   });
 
   it('FR-002: without a grant the request answers not-found and reads no proof', async () => {

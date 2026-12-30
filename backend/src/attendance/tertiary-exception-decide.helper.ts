@@ -13,6 +13,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import { loadApprovedRule } from './tertiary-policy-rules.helper';
 import {
   EXCEPTION_SELECT,
@@ -105,6 +106,11 @@ export function decideException(
       );
     }
     const row = await prisma.$transaction(async (tx) => {
+      await recheckTertiaryCapability(
+        tx,
+        actor,
+        'tertiary.attendance.exception.approve',
+      );
       const updated = await tx.academic_exceptions.updateMany({
         where: { ...scope, id, state: 'REQUESTED' },
         data: {

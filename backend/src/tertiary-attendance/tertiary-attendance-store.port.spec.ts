@@ -1,9 +1,7 @@
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  DisabledTertiaryAttendanceStore,
-  TERTIARY_ATTENDANCE_STORE_PROVIDER,
-  TertiaryAttendanceStore,
-} from './tertiary-attendance-store.port';
+import { database } from './tertiary-attendance-prisma-components.spec-helper';
+import { attendanceStoreFor } from './tertiary-attendance-runtime.helper';
+import { DisabledTertiaryAttendanceStore } from './tertiary-attendance-store.port';
 
 const METHODS = [
   'findBatchByKey',
@@ -31,16 +29,17 @@ const METHODS = [
   'appendNfcBatch',
   'remarkApproval',
   'writeRemark',
+  'isAssignedLecturer',
+  'holdsStaffAssignments',
 ] as const;
 
 describe('DisabledTertiaryAttendanceStore', () => {
   const store = new DisabledTertiaryAttendanceStore();
 
-  it('is the default provider for the store port', () => {
-    expect(TERTIARY_ATTENDANCE_STORE_PROVIDER).toEqual({
-      provide: TertiaryAttendanceStore,
-      useClass: DisabledTertiaryAttendanceStore,
-    });
+  it('is the provider a release runtime gets', () => {
+    expect(
+      attendanceStoreFor(database(), { NODE_ENV: 'production' }),
+    ).toBeInstanceOf(DisabledTertiaryAttendanceStore);
   });
 
   it('implements every port method (no method is left unrefused)', () => {

@@ -13,6 +13,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import { computeTertiaryProjection } from './tertiary-projection.helper';
 import {
   loadApprovedRule,
@@ -92,6 +93,11 @@ export function issueNotice(
       policy,
     );
     const id = await prisma.$transaction(async (tx) => {
+      await recheckTertiaryCapability(
+        tx,
+        actor,
+        'tertiary.attendance.notice.issue',
+      );
       if (dto.corrects_id) {
         const corrected = await tx.attendance_notices.updateMany({
           where: {

@@ -158,6 +158,6 @@ export class TertiaryAttendanceEvidenceService {
     dto: TertiaryAttendanceBiometricMatchDto,
     key?: string,
   ): Promise<TertiaryAttendanceBiometricMatchViewDto> {
-    return matchBiometricEvidence(this.admission, actor, dto, key);
+    return matchBiometricEvidence(this.admission, this.store, actor, dto, key);
   }
 }

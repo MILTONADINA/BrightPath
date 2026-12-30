@@ -12,6 +12,7 @@ import {
   type EvidenceActor,
   type TertiaryAttendanceEvidenceStore,
 } from './tertiary-attendance-evidence-flow.helper';
+import { assertSessionLecturer } from './tertiary-attendance-lecturer.helper';
 import {
   nfcSignalAdmissible,
   revokeCard,
@@ -105,7 +106,12 @@ export async function submitNfcBatchEvidence(
   });
   const idempotencyKey = requireEvidenceIdempotencyKey(key);
   const scope = evidenceScope(actor, dto.organization_id);
-  const ctx = await store.nfcContext(scope, dto.session_id);
+  await assertSessionLecturer(store, scope, dto.session_id, actor.actorId);
+  const ctx = await store.nfcContext(
+    scope,
+    dto.session_id,
+    dto.signals.map((s) => s.card_uid),
+  );
   if (!ctx) throw evidenceNotFound();
   const reader = await store.nfcReader(scope, dto.reader_id);
   const batch = toNfcBatch(scope, dto);
@@ -152,6 +158,7 @@ export async function revokeNfcCardEvidence(
     idempotencyKey,
     reason: dto.reason,
     revokedBy: actor.actorId,
+    sessionId: dto.session_id ?? null,
     card: revokeCard(card, dto.reason),
   });
   return {

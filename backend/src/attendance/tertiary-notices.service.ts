@@ -16,6 +16,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import {
   DELIVERY_SELECT,
   issueNotice,
@@ -67,6 +68,11 @@ export class TertiaryNoticesService {
         return this.view(actor, id);
       }
       await this.prisma.$transaction(async (tx) => {
+        await recheckTertiaryCapability(
+          tx,
+          actor,
+          'tertiary.attendance.notice.issue',
+        );
         const updated = await tx.attendance_notices.updateMany({
           where: { ...scope, id, state: 'ISSUED' },
           data: {

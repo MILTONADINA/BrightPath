@@ -118,6 +118,8 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       student_guardians: {
         findMany: jest.fn(() => Promise.resolve([...links])),
       },
+      // No decision chain: every seeded grant keeps its own rule (FR-009.d).
+      lms_guardian_grant_decisions: { findMany: jest.fn(async () => []) },
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([
           {

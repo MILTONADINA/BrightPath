@@ -58,7 +58,7 @@ vi.mock('@/components/navigation/capability-projection/useCapabilityProjection',
   useCapabilityProjection: () => projection,
 }));
 
-import AssessmentDefinitionForm from './AssessmentDefinitionForm';
+import AssessmentDefinitionForm from '@/pages/academic/AssessmentDefinitionForm';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const ready = (ids: string[]): CapabilityProjection => ({

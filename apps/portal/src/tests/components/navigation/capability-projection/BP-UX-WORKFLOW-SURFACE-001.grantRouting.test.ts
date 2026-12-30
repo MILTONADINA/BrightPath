@@ -4,9 +4,9 @@
  * the live projection admits its bound operation.
  */
 import { describe, expect, it } from 'vitest';
-import type { CapabilityProjection } from './capabilityProjection.types';
-import { grantHomeRoute, routeAdmittedByGrant } from './grantRouting';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { grantHomeRoute, routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 1_800_000_000_000;

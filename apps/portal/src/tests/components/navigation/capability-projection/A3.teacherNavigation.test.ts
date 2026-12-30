@@ -8,10 +8,10 @@ import {
   capabilityRouteOwnsPath,
   ROLE_CAPABILITIES as LEGACY_ROLES,
 } from '@/hooks/useCapabilities/capability-route-policy';
-import type { CapabilityProjection } from './capabilityProjection.types';
-import { filterNavigation } from './filterNavigation';
-import { grantHomeRoute, routeAdmittedByGrant } from './grantRouting';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { grantHomeRoute, routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 10_000;

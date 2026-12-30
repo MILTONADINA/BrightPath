@@ -23,7 +23,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: http }));
 
-import LearnerOnboardPage from './LearnerOnboardPage';
+import LearnerOnboardPage from '@/pages/students/learner-onboard/LearnerOnboardPage';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const COHORT = {

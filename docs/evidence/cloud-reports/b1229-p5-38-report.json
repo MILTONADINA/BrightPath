@@ -148,5 +148,47 @@
     "commit": "c9af6504a35fe6e1617946642d37f0446edfaef4",
     "correction": "The join_steps line saying no database test seeds export_jobs is wrong: supabase/migrations/tests/history_append_only_guards.test.mjs:143 does. That test was not run.",
     "dev": "origin/dev has moved to fe0c5f2ae0. Not merged, and [36] [43] [44] not rerun: the brief limits this repair to the one title finding."
+  },
+  "repair_2026_12_30": {
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-p5-38-title-3abc35: FIX (one MEDIUM, no HIGH): 04 FR-017 credited while no title asserted navigation.",
+    "criterion": "feature 04 FR-017: navigation to admissions is absent",
+    "test": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx (3 tests, titled feature 04 BP-RELEASE-AC-001 FR-017)",
+    "covers": "Role-menu and bound-screen builder with every route allowed, command palette, role route allowlists, universal routes, grant routing with every bound operation admitted, and a source scan for links to /admissions outside the admissions screens, their route module and API client. /tertiary/admissions is feature 84 and is not covered.",
+    "red": "None. This was a proof gap: the product already conformed, so the test passed on its first run. No product code changed and no mutant was run (owner order). Each absence assertion sits beside a positive control on /students or the admissions route module.",
+    "green": "vitest, that one file: Tests 3 passed (3)",
+    "change": "The two backend FR-017 describe titles now name the portal file (the feature 24 pattern).",
+    "changed_assertions": "None; two describe titles only.",
+    "lane": "The portal test file is new and outside the earlier lane.",
+    "commit": "77c48b6f3da2c33beb21b56f92ca7b99a165c465",
+    "dev": "origin/dev 551def0f0a merged (plain merge f0ab5a015d, no conflicts); unchanged at the second merge.",
+    "other_spec_runs": [
+      "fr-017-admissions-release-gate.spec.ts: 12 passed",
+      "fr-017-whole-row-route-inventory.spec.ts: 1 passed",
+      "feature-52-export-lifecycle-rows.spec.ts: 4 passed"
+    ],
+    "row_check": "feature 4: rows 21, uncredited 0; feature 90: rows 28, uncredited 0; feature 52: rows 18, uncredited 1 (FR-004, NOT_PROVEN, as intended), so the script exits 1.",
+    "typecheck": "backend tsc --noEmit: exit 0. portal typecheck: 0 errors (baseline 0); PASS",
+    "gate_36": "PASS, 0 orphans",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
+    "gate_44": "PASS (both behavioural-proof scripts)",
+    "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "migration_checks": {
+      "gate_72": "exit 1; last line: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions. No line names export_jobs or this branch's migration.",
+      "check_migration_rls": "exit 1; last line: new violation platform_trial_term_versions: unclassified-no-tenant-id. No line names this branch's work.",
+      "check_restore_note_dependencies": "FAIL, 6 problems. ONE IS THIS BRANCH'S: R1 20261110124425_52_cohort_export_lifecycle.sql must name 20261223225500_52_export_data_class_key_custody in Revert first. The fix is in scripts/ and a generated comment block, so it is a join step. The other five name other migrations.",
+      "check_release_catalogue": "failures=6, unmapped_new=6; no line names export. The routes shown are platform pricing.",
+      "wire_contract": "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor (and an inventory floor line). Not this branch's.",
+      "note": "The failures not caused here were not re-run on an untouched dev checkout; they are attributed by the names in their output."
+    },
+    "join_steps": [
+      "After the migration gets its final number: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs."
+    ],
+    "migration_numbers_needed": 1,
+    "migration_note": "20261223225500 now sorts before dev's latest (20261229200700). It is provisional and is renamed at the final join.",
+    "not_done": [
+      "The six-point bar is still not met for P5#38; no export is enabled and 52 FR-004 stays uncredited.",
+      "No database, Docker or browser run."
+    ]
   }
 }

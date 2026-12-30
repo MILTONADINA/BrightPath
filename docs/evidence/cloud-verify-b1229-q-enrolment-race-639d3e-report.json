@@ -3,15 +3,15 @@
   "head": "639d3e1383",
   "answers": {
     "1": "No route read lets a caller act or read without a stored grant, or outside their tenant or school: the two new enrolment reads and the batch list use SchoolCapabilityGuard with school predicates (backend/src/enrolment-create/enrolment-membership-list.controller.ts:32-35, enrolment-membership-list.service.ts:30-40, enrolment-policy.controller.ts:58-75, backend/src/enrollments/learner-batch/learner-batch-list.controller.ts:31-32, learner-batch-list.service.ts:33-34), and a membership id on withdraw is admitted only inside tenant, school and learner scope (backend/src/enrollments/enrollment-write-scope.guard.ts:155-168). Separate from caller authority: finding F1, the branch adds two operations to what a release root selects.",
-    "2": "No finding. Fee amounts stay Prisma.Decimal (backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts). A membership-owned learner-year drops the old row before capture (finance-obligation-capture.helper.ts, excludingSuperseded), and the existing-obligation check is keyed by learner, fee version and term, not by enrolment store, so a change of store does not charge twice. Issue re-checks the captured enrolment (enrolmentRefusal).",
-    "3": "No finding. A section link needs a second person in the service and in the database (backend/src/enrolment-read/cohort-section-link.service.ts, publish; supabase/migrations/20261229201800_cohort_section_link_versions.sql, constraint cohort_section_link_second_person and the version guard). A membership ends once, by one appended row, after a state check (backend/src/enrollments/enrolment-exit-write.helper.ts, writeMembershipExit; 20261229201900_enrolment_membership_ends.sql, unique membership_id). No second person is asked for withdrawal, as on the old path.",
-    "4": "No secret or stand-in found in the added product lines read. The release catalogue rows weaken the BM-147 release-selection pin: finding F1. One new test stubs RolesGuard: finding F3."
+    "2": "No finding. Fee amounts stay Prisma.Decimal (backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts). A membership-owned learner-year drops the old row before capture (finance-obligation-capture.helper.ts:201), and the existing-obligation check (finance-obligation-issue.helper.ts:137) is keyed by learner, fee version and term, not by enrolment store, so a change of store does not charge twice. Issue re-checks the captured enrolment (finance-obligation-issue.helper.ts:49,123). Run: repo-contract enrolment-read/fee-run, 4 passed.",
+    "3": "No finding. A section link needs a second person in the service and in the database (backend/src/enrolment-read/cohort-section-link.service.ts:112; supabase/migrations/20261229201800_cohort_section_link_versions.sql:34,79). A membership ends once, by one appended row, after a state check (backend/src/enrollments/enrolment-exit-write.helper.ts:145-169; supabase/migrations/20261229201900_enrolment_membership_ends.sql:33). No second person is asked for withdrawal, as on the old path. The batch may now write an existing learner's prerequisite record itself, gated on the actor's enrolment grant and on the school's published policy listing EXISTING_LEARNER_RECORD (backend/src/enrollments/enrolment-batch/enrolment-batch-existing-record.helper.ts:30,48,83). Run: repo-contract enrolment-read/withdrawal-route 4 passed, enrollments/no-second-enrolment 12 passed, enrollments/learner-year-lock-order 23 passed; learner-year-lock.helper.spec 3 passed.",
+    "4": "No secret found in the added product lines read. One deliberate stand-in is in product code and fails closed: RefusingSectionLinkApprovers, which refuses every publication (backend/src/enrolment-create/enrolment-create.module.ts:30; finding F2). CanonicalParseUUIDPipe still validates through ParseUUIDPipe before lower-casing (backend/src/common/validation/canonical-uuid.ts:26-33). The new catalogue rows are selected by the release selector but are not in the BM-147 pinned lists, which the branch does not touch (finding F1). One new test stubs RolesGuard (finding F3). Run: fragments/enrolment-reads.entries.spec 3 passed."
   },
   "findings": [
     {
       "id": "F1",
       "severity": "HIGH",
-      "title": "The two new catalogue rows (enrolment.prerequisite-policy.read, enrolment.membership.list) cite BP-ENROLMENT-CREATE-001, a list-A requirement, so the practice release root and hosted allowlist selectors take them. Neither id is in the pinned lists, so backend/src/release-authority/release-root-selected-ids.repo-contract.test.ts should be red on this head (read from code, not run: not a branch test file). The row comment says they stay refused until an owner act. Ledger BM-242 ruling in b86-cloud-RULES: a new operation cites its own pending requirement id, with a release-restricted refusal test.",
+      "title": "The two new catalogue rows (enrolment.prerequisite-policy.read, enrolment.membership.list) cite BP-ENROLMENT-CREATE-001, a list-A requirement. b86-cloud-RULES: 'never cite a list-A requirement' (ledger BM-242), and 'A new row that cites a list-A requirement while its comment says DISABLED or PENDING is a FIX'; the row comment says the gate refuses each one until an owner act. The practice release selector takes every list-A row (read in code). The BM-147 pin test's header says the hosted allowlist does too (that selector was not read). Neither id is in the pinned lists, so that test should be red on this head (not run: not a branch test file). No release-restricted refusal test for the two rows was seen.",
       "files": [
         "backend/src/release-catalogue/release-catalogue.entries.ts:4671",
         "backend/src/release-catalogue/release-catalogue.entries.ts:4704",
@@ -19,36 +19,33 @@
         "backend/src/auth/role-grants/first-school-role.catalogue.ts:52",
         "deploy/selfhost/practice/practice-root-core.cjs:116",
         "backend/src/release-authority/release-root-selected-ids.repo-contract.test.ts:158"
-      ]
+      ],
+      "file:line": "backend/src/release-catalogue/release-catalogue.entries.ts:4671"
     },
     {
       "id": "F2",
       "severity": "LOW",
-      "title": "CohortSectionLinkService draft and publish have no HTTP route and the approver port refuses everyone, so no product path places a membership in a section; the cohort_section_link approver family can be nominated for an act nobody can yet perform. publish() also does not check the caller's school scope beyond the named-approver port; check this when a route and a real binding arrive.",
+      "title": "CohortSectionLinkService draft and publish have no HTTP route and the approver port refuses everyone, so no product path places a membership in a section, while the cohort_section_link approver family can already be nominated. publish() also does not check the caller's school scope beyond the named-approver port; check this when a route and a real binding arrive.",
       "files": [
         "backend/src/enrolment-read/cohort-section-link.service.ts:88",
         "backend/src/enrolment-read/section-link-approvers.port.ts:21",
         "backend/src/approver-grants/approver-families.ts:97"
-      ]
+      ],
+      "file:line": "backend/src/enrolment-read/cohort-section-link.service.ts:88"
     },
     {
       "id": "F3",
       "severity": "LOW",
-      "title": "The id-spelling test stubs RolesGuard and sets a tenant-wide scope. It says role is a fixture and is not an admitting case, so it proves nothing about who is admitted.",
-      "files": ["backend/src/enrollments/canonical-id.repo-contract.test.ts:92"]
+      "title": "The id-spelling test stubs RolesGuard (line 92) and the same fixture sets a tenant-wide organizationScope (line 88). The RULES say overriding RolesGuard in an admitting case is a FIX; this file declares authentication and role as fixtures and is rated LOW because it is not an admitting case.",
+      "files": [
+        "backend/src/enrollments/canonical-id.repo-contract.test.ts:92"
+      ],
+      "file:line": "backend/src/enrollments/canonical-id.repo-contract.test.ts:92"
     }
   ],
-  "tests_run": [
-    "repo-contract src/enrolment-read/fee-run: 4 passed",
-    "repo-contract src/enrolment-read/withdrawal-route: 4 passed",
-    "repo-contract src/enrollments/no-second-enrolment: 12 passed",
-    "repo-contract src/enrollments/learner-year-lock-order: 23 passed",
-    "src/release-catalogue/fragments/enrolment-reads.entries.spec: 3 passed",
-    "src/enrolment-read/learner-year-lock.helper.spec: 3 passed"
-  ],
   "not_done": [
-    "Not read: portal screens and portal tests (except two edited assertions), generated openapi, dart and shared files, most new backend test files, most canonical-id DTO and pipe edits and canonical-uuid.ts, evidence documents.",
-    "Not run: the other branch test files, the live PostgreSQL two-connection race test (enrollments/testing/enrolment-race.postgres.live.test.ts), type checks, gates and the BM-147 pin test.",
+    "Not read: portal screens and portal tests (except two edited assertions), generated openapi, dart and shared files, most new backend test files, request DTO edits for canonical ids and most controller pipe swaps, lms, maintenance, tertiary, communication and disciplinary edits, grade-draft-cohort output beyond the roster change, evidence documents and inventories, the hosted allowlist script.",
+    "Not run: the other branch test files, the live PostgreSQL two-connection race test (backend/src/enrollments/testing/enrolment-race.postgres.live.test.ts), type checks, gates and the BM-147 pin test.",
     "origin/dev (61347b3ffc) is ahead of the merge base (e7b44ea5a9); it was not merged."
   ]
 }

@@ -12,6 +12,7 @@ import DomainIcon from "@mui/icons-material/Domain";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import ChecklistIcon from "@mui/icons-material/Checklist";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
@@ -63,6 +64,10 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
+  // J115, J165, J168: opened by a stored school grant or a school naming.
+  { label: "Core subjects", href: "/admin/core-subjects", icon: MenuBookIcon },
+  { label: "Progression policy", href: "/admin/progression-policy", icon: ChecklistIcon },
+  { label: "Duty rules", href: "/admin/duty-rules", icon: RuleIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

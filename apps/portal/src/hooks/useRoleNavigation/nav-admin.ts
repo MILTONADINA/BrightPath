@@ -37,12 +37,6 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
   if (canAccessRoute("/admin/role-grants")) {
     addItem({ label: "School access", href: "/admin/role-grants", icon: PeopleIcon });
   }
-  if (canAccessRoute("/admin/core-subjects")) {
-    addItem({ label: "Core subjects", href: "/admin/core-subjects", icon: MenuBookIcon });
-  }
-  if (canAccessRoute("/admin/progression-policy")) {
-    addItem({ label: "Progression policy", href: "/admin/progression-policy", icon: ChecklistIcon });
-  }
   // Admin
   if (canAccessRoute("/admin/dashboard")) {
     addItem({

@@ -31,6 +31,7 @@ const RoleGrantsPage = lazyWithRetry(() => import("@/pages/admin/role-grants/Rol
 
 const SubjectDesignationPage = lazyWithRetry(() => import("@/pages/admin/academic-catalogues/SubjectDesignationPage"), "SubjectDesignationPage");
 const ProgressionPolicyPage = lazyWithRetry(() => import("@/pages/admin/academic-catalogues/ProgressionPolicyPage"), "ProgressionPolicyPage");
+const DutyRulesPage = lazyWithRetry(() => import("@/pages/admin/academic-catalogues/DutyRulesPage"), "DutyRulesPage");
 
 // Admin lazy imports
 const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
@@ -156,6 +157,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/academic-structure", AcademicStructure),
   rbacRoute("/admin/core-subjects", SubjectDesignationPage),
   rbacRoute("/admin/progression-policy", ProgressionPolicyPage),
+  rbacRoute("/admin/duty-rules", DutyRulesPage),
   rbacRoute("/admin/enrollment", Enrollment),
   rbacRoute("/admin/integrations", Integrations),
   rbacRoute("/admin/integrations/video", VideoProviderProfile),

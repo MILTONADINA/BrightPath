@@ -652,6 +652,7 @@ School data (`tenant_id` plus the school `organization_id`). The canonical subje
 - **STRUCT-SUBJ-003 (reader)**: Core-subject auto-enrolment reads, for the learner's tenant and school, the highest published version of each subject code. A code with no published version for that school keeps the designation it has today (`subject_catalog`). A draft is never read.
 - **STRUCT-SUBJ-004 (routes)**: Every input is a validated DTO; the draft list is keyset paginated at 100 rows at most; a replayed write is applied once.
 - **STRUCT-SUBJ-005 (PROVISIONAL, admission)**: The subject-configuration capability of STRUCT-SUBJ-001 is the school-issued grant `academic.subject.write`. The draft list is read by the holder of `academic.subject.read` or `academic.subject.write` at that school, or by the person the school named for the family `academic.subject_catalogue`, so the publisher can find a draft. A role name admits nothing.
+  - **Screen (PROVISIONAL, J115).** The screen `/admin/core-subjects` is offered to the holder of `academic.subject.write` at the school, and to the person the school named for `academic.subject_catalogue` through that family's approve duty in `GET /me/capabilities`. No role label offers it.
 
 ### Academic period used by course enrolment (J094)
 

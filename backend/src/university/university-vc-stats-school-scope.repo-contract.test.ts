@@ -1,8 +1,10 @@
-import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  startReleaseAuthorityDb,
+  type ReleaseAuthorityDb,
+} from '../release-authority/testing/release-authority-pglite.fixtures';
 import { UniversityDashboardService } from './university-dashboard.service';
 
 /*
@@ -14,14 +16,10 @@ import { UniversityDashboardService } from './university-dashboard.service';
  * repo-contract test (gate [84]).
  */
 const REPO = resolve(__dirname, '../../..');
-const SERVER = join(
-  __dirname,
-  '../release-authority/testing/release-authority-pglite.server.mjs',
-);
 
 jest.setTimeout(300_000);
 
-let server: ChildProcess;
+let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 
 /** How many rows of each counted kind one school holds. */
@@ -201,28 +199,13 @@ function stats(tenantId: string, schools: readonly string[] | null) {
 }
 
 beforeAll(async () => {
-  server = spawn(process.execPath, [SERVER], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    env: {
-      ...process.env,
-      RELEASE_AUTHORITY_PGLITE_PROFILE: 'boot-sign-in',
-      MIGRATIONS_DIR: join(REPO, 'supabase/migrations'),
-      PGLITE_REPLAY_MODULE: join(
-        REPO,
-        'scripts/lib/pglite-whole-chain-replay.mjs',
-      ),
-    },
-  });
-  const port = await new Promise<number>((done, fail) => {
-    server.once('exit', () => fail(new Error('PGlite server exited early')));
-    createInterface({ input: server.stdout! }).once('line', (line) =>
-      done((JSON.parse(line) as { port: number }).port),
-    );
-  });
-  process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${port}/postgres`;
-  process.env.PG_POOL_MAX = '1';
-  prisma = new PrismaService();
-  await prisma.$connect();
+  process.env.MIGRATIONS_DIR = join(REPO, 'supabase/migrations');
+  process.env.PGLITE_REPLAY_MODULE = join(
+    REPO,
+    'scripts/lib/pglite-whole-chain-replay.mjs',
+  );
+  db = await startReleaseAuthorityDb('boot-sign-in');
+  prisma = db.prisma;
 
   tenant = await newTenant();
   first = await newSchool(tenant);
@@ -235,11 +218,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma?.$disconnect();
-  server.removeAllListeners('exit');
-  const closed = new Promise<void>((done) => server.once('exit', () => done()));
-  server.stdin!.end();
-  await closed;
+  await db?.stop();
 });
 
 describe('vice-chancellor statistics on the migration chain (INV-TENANCY-013)', () => {

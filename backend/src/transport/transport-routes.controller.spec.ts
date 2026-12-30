@@ -40,6 +40,8 @@ describe('TransportRoutesController', () => {
     transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
       userRoles: ['admin'],
+      // The real guard always publishes the roles that authorized the route.
+      authorizedRoles: ['admin'],
     });
 
   beforeEach(async () => {

@@ -2,16 +2,16 @@
   "verdict": "FIX",
   "head": "acb02271b7",
   "answers": {
-    "1": "No way found. Writes and policy reads decide on stored grants inside the service (registration-policies/policy-authority.helper.ts:58 and the draft/read branch after it). Tenant, school and person come from the session snapshot and impersonation is refused (university-registration-policy-actor.helper.ts). Ledger and projection queries carry tenant and school predicates. Both new controllers are in UNIVERSITY_CONTROLLERS, so FamilyRouteAdmissionMiddleware covers them (university.module.ts:289-293). No test calls the new routes over HTTP.",
+    "1": "No way found. Writes and policy reads decide on stored grants inside the service (registration-policies/policy-authority.helper.ts:58 and the draft/read branch after it). Tenant, school and person come from the session snapshot and impersonation is refused (university-registration-policy-actor.helper.ts). Ledger and projection queries carry tenant and school predicates. Both new controllers are in UNIVERSITY_CONTROLLERS, so FamilyRouteAdmissionMiddleware covers them (university.module.ts:289-293). No test calls the new routes over HTTP. The portal route is grant-only (grantRouting.ts, navOperationBindings.ts).",
     "2": "No money amount is read or written. The late policy stores only the two decision booleans. Limits are safe integers.",
-    "3": "Yes, in one case: withdrawing a scheduled (future) publication also ends the publication in force (finding 2). Otherwise publish refuses the drafter (policy-change.helper.ts), withdraw refuses the publisher of the head, and both check base_id against the head under the school grant lock.",
+    "3": "Publish refuses the drafter, withdraw refuses the publisher of the head, and both check base_id against the head under the school grant lock. Two state defects on withdrawal: it can end a publication it was not aimed at (F2), and two readers keep using a withdrawn one for the rest of the tenant day (F5).",
     "4": "No secret found. No pin or baseline is edited. Old reader fixtures now build a publication ledger from their policy rows (university-tertiary-prisma.spec-helper.ts); this follows the new read rule."
   },
   "findings": [
     {
       "id": "F1",
       "severity": "HIGH",
-      "title": "The required run is red on the head and green on the base: 3 suites, 5 tests fail (release-catalogue-fr-007, release-catalogue-list-paging.census, production-mode-admission-census). The paging census also names the new drafts and programme-keys list reads as NO_MODE (their responses carry no pagination block with a paging mode) and NO_SOURCE. The production census stops on a missing build operation for the new ids. The builder report declares the production census, not the two release-catalogue suites.",
+      "title": "The required run is red on the head and green on the base: 3 suites, 5 tests fail. Builder repair: the drafts and programme-keys list reads state no paging mode (NO_MODE in release-catalogue-list-paging.census). Join steps: the pinned id map inside release-catalogue-fr-007.spec.ts lacks the 7 new ids; production-mode-admission-census stops on a missing build operation; the paging census also reports NO_SOURCE (both come from the operation catalogue inventory not being regenerated, by inference). The builder report discloses the production census, not the two release-catalogue suites.",
       "files": [
         "backend/src/release-catalogue/release-catalogue.entries.ts:7196",
         "backend/src/university/university-registration-policy-reads.controller.ts:36",
@@ -21,7 +21,7 @@
     {
       "id": "F2",
       "severity": "MEDIUM",
-      "title": "Withdrawing a scheduled publication removes the policy now in force. The withdrawal takes the newest non-draft fact even if it is not yet effective and writes a withdrawal effective at once, so the current read returns none and does not consider the earlier publication. The withdrawer check looks only at the scheduled publisher, so it does not protect the publication that is ended. The screen shows the version in force but not the scheduled one, beside a 'Withdraw latest publication' button. Found by reading the code; not reproduced by a test.",
+      "title": "Withdrawing a scheduled publication removes the policy now in force. The withdrawal takes the newest non-draft fact even if it is not yet effective and writes a withdrawal effective at once, so the current read returns none and does not consider the earlier publication. The withdrawer check looks only at the scheduled publisher, so it does not protect the publication that is ended. The screen shows the version in force but not the scheduled one, beside a 'Withdraw latest publication' button. Found by reading the code; not reproduced by a test. The lifecycle spec withdraws a scheduled replacement and asserts only the later date, not the publication in force, so it does not settle the intent.",
       "files": [
         "backend/src/university/registration-policies/policy-change.helper.ts:92",
         "backend/src/university/registration-policies/policy-change.helper.ts:148",
@@ -30,16 +30,31 @@
       ]
     },
     {
+      "id": "F5",
+      "severity": "MEDIUM",
+      "title": "A withdrawal is written effective at the instant it is made, but offering browse and offering publication (workload rule) resolve policy at the start of the tenant day. A publication already in force before that day still resolves there until the next tenant day, while the current read shows none. Found by reading the code; not reproduced by a test.",
+      "files": [
+        "backend/src/university/registration-policies/policy-change.helper.ts:156",
+        "backend/src/university/registration-policies/policy-read.helper.ts:8",
+        "backend/src/university/university-offering-browse.service.ts:88",
+        "backend/src/university/university-offering-publication.service.ts:137"
+      ]
+    },
+    {
       "id": "F3",
       "severity": "LOW",
       "title": "No test pins the not-enabled refusal of the new routes in a release-restricted runtime, which the catalogue row ruling asks for.",
-      "files": ["backend/src/release-catalogue/release-catalogue.entries.ts:7196"]
+      "files": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:7196"
+      ]
     },
     {
       "id": "F4",
       "severity": "LOW",
       "title": "Publish and withdraw by a named approver ask for no second factor, while drafting by stored capability does. The builder lists this as an owner question.",
-      "files": ["backend/src/university/registration-policies/policy-authority.helper.ts:58"]
+      "files": [
+        "backend/src/university/registration-policies/policy-authority.helper.ts:58"
+      ]
     }
   ],
   "operation_ids": "All 7 new ids have at least three segments (tertiary.registration_policy.<verb>...).",
@@ -48,10 +63,11 @@
     "release_catalogue_and_production_census_base_351a4297db": "Test Suites: 48 passed, 48 total; Tests: 569 passed, 569 total",
     "branch_backend_specs": "Test Suites: 7 passed, 7 total; Tests: 178 passed, 178 total",
     "branch_repo_contract_tests": "Test Suites: 2 passed, 2 total; Tests: 48 passed, 48 total",
-    "portal_FR-010.prototypeModulesAbsent": "Test Files 1 passed; Tests 7 passed"
+    "portal_FR-010.prototypeModulesAbsent": "Test Files 1 passed; Tests 7 passed",
+    "release_catalogue_repo_contract_folder": "Test Suites: 4 passed, 4 total; Tests: 73 passed, 73 total"
   },
   "not_done": [
-    "Not read: backend/openapi.json, packages/shared generated operations, policy-lifecycle.spec.ts body, policy-persistence.runner.mjs, portal families.ts in full.",
+    "Not read: backend/openapi.json, packages/shared generated operations, most of policy-lifecycle.spec.ts, policy-persistence.runner.mjs, portal families.ts in full.",
     "Not run (not the branch's test files): the failures the builder declares in the portal capability-id census, FR-010.everyBoundScreenEntry and the backend G5.5 and G3.3 censuses.",
     "Six-point bar, not judged in full: no test through the real route or routed screen (points 1 and 2); the builder states that dev has no portal screen to name approvers (point 6); a grant-only admitting case waits for staff admission on dev.",
     "Migration 20261222153000 carries a provisional number to be settled at the final join."

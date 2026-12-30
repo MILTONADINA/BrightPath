@@ -3,8 +3,10 @@
   "sources": [
     "backend/src/auth/role-grants/first-school-role.catalogue.ts",
     "backend/src/ux-journeys/platform-operator-operations.helper.ts",
+    "backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts",
     "backend/src/ux-journeys/staging-operator-publication.helper.ts",
-    "backend/src/ux-journeys/approve-duty-publication.helper.ts"
+    "backend/src/ux-journeys/approve-duty-publication.helper.ts",
+    "backend/src/auth/role-grants/pending-route-admissions.ts"
   ],
   "capability_ids": [
     "BP-ACADEMIC-ASSIGNMENT-001",
@@ -21,6 +23,7 @@
     "BP-ATTENDANCE-PROJECTION-001",
     "BP-ATTENDANCE-SESSION-001",
     "BP-AUDIT-SEARCH-001",
+    "BP-EMPLOYMENT-HIRE-001",
     "BP-ENROLMENT-BATCH-001",
     "BP-ENROLMENT-CREATE-001",
     "BP-FEE-ITEM-001",
@@ -45,6 +48,7 @@
     "BP-INVOICE-ISSUE-001",
     "BP-LEARNER-ONBOARD-001",
     "BP-LEARNER-ONBOARD-BATCH-001",
+    "BP-NAMED-CAPABILITY-001",
     "BP-OPS-SIGNAL-001",
     "BP-PAYMENT-ALLOCATE-001",
     "BP-PAYMENT-REVERSAL-001",
@@ -56,8 +60,31 @@
     "BP-STATEMENT-VIEW-001",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
-    "identity.platform_administrator.invitation_issue"
+    "identity.platform_administrator.invitation_issue",
+    "school.archive",
+    "school.create",
+    "school.move",
+    "school.rename",
+    "staff.school.transfer",
+    "tenant.cancel",
+    "tenant.domain.claim",
+    "tenant.lifecycle.read",
+    "tenant.slug.claim"
   ],
+  "pending_admissions": {
+    "hire": {
+      "id": "BP-EMPLOYMENT-HIRE-001",
+      "role": "school_administrator"
+    },
+    "named_capability": {
+      "id": "BP-NAMED-CAPABILITY-001",
+      "role": "school_administrator"
+    },
+    "named_approver": {
+      "id": "BP-NAMED-CAPABILITY-001",
+      "role": "school_administrator"
+    }
+  },
   "roles": {
     "platform_operator": [
       "BP-AUDIT-SEARCH-001",
@@ -147,6 +174,7 @@
       "BP-ATTENDANCE-POLICY-001",
       "BP-ATTENDANCE-PROJECTION-001",
       "BP-AUDIT-SEARCH-001",
+      "BP-EMPLOYMENT-HIRE-001",
       "BP-ENROLMENT-BATCH-001",
       "BP-ENROLMENT-CREATE-001",
       "BP-GRADE-APPROVE-001",
@@ -161,6 +189,7 @@
       "BP-INVITATION-REVOKE-001",
       "BP-LEARNER-ONBOARD-001",
       "BP-LEARNER-ONBOARD-BATCH-001",
+      "BP-NAMED-CAPABILITY-001",
       "BP-PROGRESSION-WITHDRAW-001",
       "BP-REPORT-VIEW-001",
       "BP-SESSION-REVOKE-001"

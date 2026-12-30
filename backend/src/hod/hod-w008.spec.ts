@@ -12,6 +12,12 @@ import {
   createDelegationIdempotent,
   findAuthorizedDepartmentIds,
 } from './hod-headship';
+import { HodGradesService } from './hod-grades.service';
+import {
+  grantWorld,
+  SIBLING,
+  TENANT,
+} from '../auth/role-grants/named-grant-route.spec-helper';
 import {
   createDepartmentAnnouncement,
   listDepartmentAnnouncements,
@@ -92,7 +98,7 @@ describe('W008 HOD authorization and scoping', () => {
     expect(verifyRoles).toContain('teacher');
   });
 
-  it('lets a teacher verify a non-empty grade set only for a live delegated department', async () => {
+  it('lets a teacher verify a grade set only for a live delegated department, reading each grade by its own school inside the granted schools', async () => {
     const db = prisma();
     db.staff.findFirst.mockResolvedValue(null);
     db.departments.findFirst.mockResolvedValue({
@@ -131,27 +137,96 @@ describe('W008 HOD authorization and scoping', () => {
       TEACHER_ROWS,
     );
 
-    // The grades are read inside the granted schools (no existence oracle).
-    expect(db.grades.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          deleted_at: null,
-          id: { in: ['grade-MATH-1'] },
+    // The grades are read inside the granted schools (no existence oracle),
+    // by each row's own school, or its class's where it has none.
+    const held = { organization_id: { in: ['held-school'] } };
+    const [[read]] = db.grades.findMany.mock.calls as [[{ where: unknown }]];
+    expect(read.where).toEqual({
+      deleted_at: null,
+      id: { in: ['grade-MATH-1'] },
+      tenant_id: 'tenant-A',
+      subjects: {
+        is: {
           tenant_id: 'tenant-A',
-          subjects: {
-            is: {
-              tenant_id: 'tenant-A',
-              departments: {
-                is: {
-                  tenant_id: 'tenant-A',
-                  organization_id: { in: ['held-school'] },
-                },
-              },
-            },
+          departments: {
+            is: { tenant_id: 'tenant-A', organization_id: { not: null } },
           },
         },
-      }),
+      },
+      AND: [
+        {
+          OR: [
+            held,
+            {
+              organization_id: null,
+              class_sections: {
+                is: { OR: [{ classes: held }, { programs: held }] },
+              },
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("shows and verifies only the reviewer's school's rows of another school's department", async () => {
+    const reviewer = 'reviewer-of-the-held-school';
+    // The grant read is mocked in this file: it answers this school.
+    const held = 'held-school';
+    const marks = [held, SIBLING].map((organization_id) => ({
+      id: `mark-of-${organization_id}`,
+      tenant_id: TENANT,
+      organization_id,
+      subjects: {
+        tenant_id: TENANT,
+        department_id: 'dept-moved',
+        departments: { tenant_id: TENANT, organization_id: SIBLING },
+      },
+      class_sections: {
+        classes: { organization_id },
+        programs: null,
+      },
+      entered_by: 'a-teacher',
+      verified_at: null,
+      verified_by: null,
+      deleted_at: null,
+    }));
+    const world = grantWorld({
+      departments: [
+        { id: 'dept-moved', tenant_id: TENANT, organization_id: SIBLING },
+      ],
+      grades: marks,
+    });
+    const roleRows = [{ role: 'principal', organization_id: held }];
+    const service = new HodGradesService(
+      world.db as never,
+      { log: jest.fn() } as never,
     );
+
+    const queue = await service.findPendingGrades('dept-moved', TENANT, {
+      userId: reviewer,
+      roles: ['principal'],
+      roleRows,
+    });
+    expect(queue.map((row) => row.id)).toEqual([`mark-of-${held}`]);
+
+    await expect(
+      service.verifyGrades(
+        [`mark-of-${SIBLING}`],
+        reviewer,
+        TENANT,
+        ['principal'],
+        roleRows,
+      ),
+    ).rejects.toThrow('not found');
+    await service.verifyGrades(
+      [`mark-of-${held}`],
+      reviewer,
+      TENANT,
+      ['principal'],
+      roleRows,
+    );
+    expect(marks.map((row) => row.verified_by)).toEqual([reviewer, null]);
   });
 
   it('preserves direct HOD verification and rejects an unrelated teacher', async () => {

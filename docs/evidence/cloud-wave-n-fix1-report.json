@@ -1,0 +1,299 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-wave-n-fix1-20261222",
+  "base": "feature/cloud-wave-n-20261222 at 0d8a5ea14c749dcb1992765c5e90cf2298ffad85",
+  "summary": "F1, F2, F3, F4, F7 and F8 are closed. F5 and F6 (medium, both inherited from the base commits) cannot be closed inside the lane. Nothing was admitted, enabled or activated; no pull request.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "node scripts/check-cross-surface-source-proofs.mjs (gate [44]); backend/src/wiring/wave-n.fragment.repo-contract.test.ts \"evaluates with no runtime import, so the catalogue checker can evaluate it\"; wave-n.criteria-map.repo-contract.test.ts \"counts a declared test title only, never a mention of it\"",
+      "failing_line": "backend backend/src/wiring/wave-n.fragment.repo-contract.test.ts: 1 > 0 (and the same for wave-n.criteria-map.repo-contract.test.ts)",
+      "passing_line": "gate [44]: PASS (backend debt 2 files, as on the base); src/wiring repo-contract Tests: 8 passed. A planted runtime import and a renamed test title each failed one test, then were restored.",
+      "commit": "2fcc1ce7cc",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/learner-membership/progression-policy-tenancy.spec.ts (26 tests: every case against a sibling school and against another tenant holding the same school id)",
+      "failing_line": "each of 24 single-predicate removals (read helper, replay lookup, version-number lookup, approval draft lookup, publisher where, and 7 queries of the grants helper, tenant and school each) failed at least one test, e.g. \"Tests: 1 failed, 25 passed, 26 total\"",
+      "passing_line": "Tests: 26 passed, 26 total",
+      "commit": "3fd5d191c4",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/learner-membership/progression-policies.release-gate.spec.ts \"answers disabled to %s %s\" (four routes over HTTP, only the session guard replaced)",
+      "failing_line": "with LearnerMembershipOperationGuard removed from @UseGuards: Tests: 4 failed, 13 passed, 17 total",
+      "passing_line": "Tests: 17 passed, 17 total",
+      "commit": "40e230376b",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "node scripts/generate-operation-catalogue.mjs --check; pnpm --filter backend build",
+      "failing_line": "STALE: backend/operation-catalogue.json does not match source",
+      "passing_line": "count=3330 unclassified=67 check; PASS: operation catalogue matches the built artifact (count=3330 built_routes=2920 withheld=326)",
+      "commit": "5756091106",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "left",
+      "test": "node scripts/check-domain-persistence-contract.mjs (gate [72])",
+      "failing_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION progression_policy_intents.result - no versioned extension registration (validator, index plan, migration cases)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The registry is backend/src/common/domain-persistence-contract/json-boundary.helper.ts and the recorded debt is scripts/domain-persistence-contract-baseline.json. Both are outside the lane. See owner_must_add."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "left",
+      "test": "node scripts/check-wire-contract-roundtrip.mjs (gate [93])",
+      "failing_line": "FAIL: inventoryFloor 484 is below the measured 485; mappedFloor 34 is below the measured 36; baseline lists progression_policy_versions.effective_from as unmapped but it is mapped or gone; committed scripts/wire-contract-inventory.json is stale",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The inventory and baseline are under scripts/. Regenerating openapi.json changed the failure: effective_to is no longer reported as a new unmapped field. See owner_must_add."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/learner-membership/progression-policies.http.spec.ts \"lets two school-named people draft, list, read and approve with no older operation grant\"; progression-policies.repo-contract.test.ts \"lets a school-named person with no operation grant draft, read and list on PostgreSQL\"",
+      "failing_line": "Expected [201, undefined], Received [403, \"PROGRESSION.CAPABILITY.NOT_GRANTED\"] (Tests: 1 failed, 13 passed); PostgreSQL case with the named path removed: Tests: 1 failed, 1 passed",
+      "passing_line": "http Tests: 14 passed, 14 total; repo-contract Tests: 2 passed",
+      "commit": "d91975722d",
+      "why_left": "Closed for the dependency on the unissuable grant. Residual outside the lane: no HTTP route at this head appoints a school-named approver (backend/src/approver-grants has no controller), so production still has nobody named for progression.policy."
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-n.wiring.module.spec.ts \"is imported by AppModule\"; git log: the last source commit touches only backend/src/app.module.ts",
+      "failing_line": "at disconnect commit 52153501b8: Tests: 1 failed, 2 passed, 3 total",
+      "passing_line": "at f17ca3348d: Tests: 3 passed, 3 total; app.module.spec.ts 19 passed",
+      "commit": "f17ca3348d",
+      "why_left": "History is not rewritten: 52153501b8 removes the two lines and f17ca3348d adds them back, so app.module.ts equals the judged head and dropping f17ca3348d alone disconnects the wave. Only the generated-files commit (5756091106) and this report follow it."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F7: who drafts, lists and reads",
+      "clause": "features/feature-22-learner-membership.md FR-012 policy publication (c), rewritten before the code",
+      "test": "backend/src/learner-membership/progression-policies.http.spec.ts, two-named-people case",
+      "red": "Received [403, \"PROGRESSION.CAPABILITY.NOT_GRANTED\"]",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/learner-membership/progression-policy-author.helper.ts"
+    },
+    {
+      "criterion": "F2: tenant and school predicates",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/learner-membership/progression-policy-tenancy.spec.ts",
+      "red": "Tests: 1 failed, 25 passed, 26 total (per removed predicate)",
+      "green": "Tests: 26 passed, 26 total",
+      "code": "no product change"
+    },
+    {
+      "criterion": "F3: feature default-deny",
+      "clause": "feature-22 FR-005, FR-012",
+      "test": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
+      "red": "Tests: 4 failed, 13 passed, 17 total",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "no product change"
+    },
+    {
+      "criterion": "F1: behavioural proofs",
+      "clause": "INV-VERIFY-024",
+      "test": "gate [44]",
+      "red": "1 > 0 (two files)",
+      "green": "PASS",
+      "code": "backend/src/wiring/wave-n.proof.spec-helper.ts"
+    }
+  ],
+  "sweep": [
+    "F3 sibling paths: removing the guard from ProgressionBatchesController, ProgressionDecisionsController or TransfersController also left all 436 learner-membership tests green. New learner-membership-controller-guards.spec.ts fails for each (a5ff3f72bb).",
+    "F2 sibling paths: the grants helper queries (grant, revocation, issuer, issued event, naming replay, grantee) had the same gap and are covered by the tenancy spec.",
+    "F1 sibling paths: both new wave-n proof files that gate [44] scans are behavioural; backend debt is back to the 2 base files."
+  ],
+  "design_choices": [
+    "F7: the report asked for an owner pick. The repair brief requires every medium finding closed and the choice changes no stored row and no money rule, so the option the CTO standing answer supports was taken: a person named for progression.policy may also draft, list and read. The older progression.policy.approve grant still works; no role or administrator label was added. THIS WIDENS who may draft and read; reverting d91975722d undoes it.",
+    "A caller who is neither named nor granted still gets PROGRESSION.CAPABILITY.NOT_GRANTED, so no existing expectation changes for them."
+  ],
+  "needs_decision": [
+    {
+      "finding": "F5",
+      "question": "How progression_policy_intents.result satisfies gate [72]. It is not a money rule, but option A changes what is stored.",
+      "option_A": "Stop storing the response snapshot: keep the version id in a typed column and rebuild the replay answer from the version row. Additive migration; the replayed answer of a superseded version would then need its original status and interval stored as typed columns too.",
+      "option_B": "Accept the column as reviewed debt: one entry in scripts/domain-persistence-contract-baseline.json, a reviewed move of a shrink-only baseline."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+      "old": "\"refuses a draft, a list and a read without the school-issued drafting grant, named or not\": unnamed, namedOnly and administrator are refused",
+      "new": "\"... to a person neither named nor granted, a school administrator included\": unnamed and administrator are refused; namedOnly succeeds in the new two-named-people case; a new case refuses a person named only for another school or family"
+    },
+    {
+      "file": "backend/src/wiring/wave-n.fragment.repo-contract.test.ts",
+      "old": "\"imports types only\": every line starting with \"import \" starts with \"import type \"",
+      "new": "the fragment evaluates with a require that throws and equals the loaded module; a planted runtime import is refused"
+    },
+    {
+      "file": "backend/src/wiring/wave-n.criteria-map.repo-contract.test.ts",
+      "old": "the named test passes if its name appears anywhere in the file",
+      "new": "it passes only if it is the title of an it, test or .each call (stricter)"
+    }
+  ],
+  "owner_must_add": [
+    {
+      "gate": "[6] check-release-catalogue.mjs and its unmapped ratchet",
+      "last_line": "release-catalogue: entries=176 failures=4 catalogue_unmapped_binding_total=3070 unmapped_new=4",
+      "caused_by_piece": true,
+      "needed": "A register row in docs/product/PRODUCT_REQUIREMENT_REGISTER.csv and four entries in release-catalogue.entries.ts (or a baseline decision) for POST /api/v1/progression/policy-versions, POST .../:id/approve, GET /api/v1/progression/policy-versions, GET .../:id."
+    },
+    {
+      "gate": "[6] release artifact HTTP census (G5.5)",
+      "last_line": "2755 !== 2751",
+      "caused_by_piece": true,
+      "needed": "scripts/release-artifact-http-census.test.mjs: the pinned census count 2751 becomes 2755 (the four new routes), a reviewed pin move."
+    },
+    {
+      "gate": "[17] restore-note dependencies",
+      "last_line": "FAIL: restore-note dependencies - 292 notes, 3 problems",
+      "caused_by_piece": "2 of 3 (the third is the approver-grants migration)",
+      "needed": "node scripts/check-restore-note-dependencies.mjs --write --check: the restore note of 20261110124505_learner_membership_transitions.sql in scripts/migration-review-declarations.json must revert first 20261222105000_progression_policy_publication and 20261223060700_progression_policy_drafter; that of 20261110124426_30_principal_capabilities_grants.sql must revert first 20261222171000_school_named_approver_grants."
+    },
+    {
+      "gate": "[27] generated SDKs",
+      "last_line": "FAIL: packages/shared/src/api/generated/operations.ts is stale against backend/openapi.json; regenerate with --write.",
+      "caused_by_piece": true,
+      "needed": "node scripts/shared-ts-projection.mjs --write, then bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write and bash scripts/mobile-dart-sdk.sh --write. packages/** is outside the lane and dart is not installed here."
+    },
+    {
+      "finding": "F5",
+      "needed": "A registry entry alone will not clear it: the stored result carries a 'status' key, which JSON_FORBIDDEN_KEY_PATTERNS (backend/src/common/graph-domain-persistence-policy-helper.ts:280) refuses, and the baseline is shrink-only. Needs the decision under needs_decision."
+    },
+    {
+      "finding": "F6",
+      "needed": "On the merge path: node scripts/check-wire-contract-roundtrip.mjs --write, then --update (inventoryFloor 485, mappedFloor 36, drop progression_policy_versions.effective_from from unmapped)."
+    },
+    {
+      "finding": "F7 residual",
+      "needed": "An HTTP route (and screen) through which a school appoints a named approver (backend/src/approver-grants), or confirmation that another wave supplies it."
+    }
+  ],
+  "gates": {
+    "pass": [
+      "1",
+      "2",
+      "5",
+      "5a",
+      "10",
+      "11",
+      "14",
+      "15a",
+      "16",
+      "26",
+      "31",
+      "34b",
+      "35",
+      "36",
+      "37",
+      "38",
+      "42",
+      "43",
+      "44",
+      "46",
+      "47",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "62",
+      "63",
+      "64",
+      "67",
+      "68",
+      "69",
+      "73",
+      "83",
+      "84",
+      "85",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "96",
+      "97",
+      "99"
+    ],
+    "red": {
+      "6": "last line: release-catalogue: UNMAPPED_ROUTE POST /api/v1/progression/policy-versions/:id/approve. Piece: unmapped routes and census pin (owner_must_add). Environment: initdb/pg_ctl absent and /usr/bin/ssh-keygen absent.",
+      "17": "Docker-needed PostgreSQL proofs did not run; 1362/1364 migration tests passed, the 2 failures are the restore notes (owner_must_add).",
+      "27": "see owner_must_add; dart is not installed",
+      "41": "environment and none of its inputs under scripts/ or docs/product differ from the base: ssh-keygen absent (reconcile, K14); detector tests stop at \"profile auth home must be an absolute canonical directory\"",
+      "72": "F5",
+      "93": "F6",
+      "98": "not ok: SEC-087 real provider limiter; the verifier report records it red on origin/dev too"
+    },
+    "note": "Each section was run from the text of scripts/ci-local-gates.sh, one at a time. The first [6] run also failed on a missing origin/dev ref and a shallow clone; both were fetched and it was run again.",
+    "not_run": [
+      "8: semgrep is not installed",
+      "60: Docker",
+      "sections whose inputs the piece does not change (portal, flutter, edge functions, hooks, deploy, supply chain)"
+    ]
+  },
+  "piece_tests_last_lines": {
+    "progression-policy-publication.spec.ts": "Tests: 21 passed, 21 total",
+    "progression-policies.http.spec.ts": "Tests: 14 passed, 14 total",
+    "progression-policies.release-gate.spec.ts": "Tests: 17 passed, 17 total",
+    "progression-policies.dto.spec.ts": "Tests: 3 passed, 3 total",
+    "progression-policy-actor.helper.spec.ts": "Tests: 7 passed, 7 total",
+    "progression-policy-tenancy.spec.ts": "Tests: 26 passed, 26 total",
+    "learner-membership-controller-guards.spec.ts": "Tests: 5 passed, 5 total",
+    "progression-batch-item.helper.cov.spec.ts": "Tests: 14 passed, 14 total",
+    "learner-membership-transition.helper.cov.spec.ts": "Tests: 3 passed, 3 total",
+    "wave-n.wiring.module.spec.ts": "Tests: 3 passed, 3 total",
+    "app.module.spec.ts": "Tests: 19 passed, 19 total",
+    "repo-contract (src/wiring and progression-policies)": "Tests: 10 passed, 10 total",
+    "b86-wave-n-persistence.mjs": "PASS J165 row security remains enabled on the policy versions",
+    "jest src/learner-membership": "Test Suites: 65 passed; Tests: 441 passed, 441 total",
+    "the 60 specs that read openapi.json or operation-catalogue.json": "Test Suites: 60 passed; Tests: 926 passed, 926 total",
+    "tsc --noEmit": "exit 0",
+    "eslint on changed files": "exit 0"
+  },
+  "notes": [
+    "backend/src/wiring/wave-n.criteria-map.repo-contract.test.ts holds the text \"it.skip(\" inside a string fed to the title parser; no test is skipped (gate [92] passes)."
+  ],
+  "commits": [
+    "d91975722d fix(progression): let a school-named approver draft, list and read policy versions (F7)",
+    "3fd5d191c4 test(progression): fail on any dropped tenant or school predicate in the policy lifecycle (F2)",
+    "40e230376b test(progression): fail when the policy controller loses its feature release guard (F3)",
+    "a5ff3f72bb test(progression): prove every feature 22 controller is bound to its operation guard",
+    "2fcc1ce7cc test(wiring): make the wave n fragment and criteria-map proofs behavioural (F1, gate 44)",
+    "a286dd1bc9 docs(evidence): map the named drafting, tenancy and release-guard tests of wave n",
+    "52153501b8 chore(wiring): disconnect wave n so its connecting commit can be the last source commit (F8)",
+    "f17ca3348d feat(wiring): connect wave n (J165 progression policy publication) to the application",
+    "5756091106 chore(derived): regenerate the OpenAPI document and operation catalogue for the policy routes (F4)",
+    "then the commit that adds this report"
+  ],
+  "not_done": [
+    "F5 and F6.",
+    "Canonical backend verification, the full backend suite and coverage.",
+    "Two-connection real-database proof of draft, approval and revocation races (Docker).",
+    "Screens, release catalogue entries, packages/** regeneration."
+  ]
+}

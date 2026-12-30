@@ -353,7 +353,7 @@ describe('AcademicCalendarVersionService.publish', () => {
           organization_id: SCHOOL,
           status: 'draft',
         }),
-        data: { publish_intent_id: 'p-3' },
+        data: { publish_intent_id: 'p-3', legacy_terms_written: true },
       }),
     );
   });

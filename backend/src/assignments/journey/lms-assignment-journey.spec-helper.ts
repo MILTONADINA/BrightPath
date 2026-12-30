@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 
 /** Shared fixtures for the feature 64 row specs (excluded from coverage by name). */
 export const TENANT = '00000000-0000-4000-8000-000000000001';
@@ -60,7 +61,7 @@ export function journeyPrismaMock(): JourneyPrismaMock {
     };
   }
   mock.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(mock));
-  return mock;
+  return staffedAt(mock, ORG, OTHER_ORG);
 }
 
 export function asPrisma(mock: JourneyPrismaMock): PrismaService {

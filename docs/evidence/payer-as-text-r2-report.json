@@ -1,0 +1,67 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "The repair of finding H1 only. The BM-084 item is not finished under the six-point bar (see six_point_bar).",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-payer-as-text-r2.md (read from chore/b86-cloud-briefs-20261222)",
+  "base_branch": "feature/payer-as-text-20261223",
+  "base_head": "c2d47799b035f983de5c8f82c507c70283f1ca7a",
+  "branch": "feature/payer-as-text-r2-20261223",
+  "spec_map": [
+    {
+      "criterion": "H1: a payer-text correction stays in the payer_ref-filtered report, approved and pending",
+      "clause": "features/feature-19-finance-collection.md PAYER-TEXT-4 (amended first, in a27a3c6b)",
+      "test": "backend/src/finance-adjustments/payer-as-text.real-route.spec.ts:566 'filters a report by the legacy payer reference, rewritten corrections following their source'",
+      "red": "approved_adjustments expected 2000 received 0; net_settled expected 14000 received 16000; pending_adjustments expected 1000 received 0 (Tests: 1 failed, 15 passed, 16 total)",
+      "green": "Tests:       16 passed, 16 total",
+      "code": "backend/src/finance-adjustments/finance-report-projection.helper.ts:72-79"
+    }
+  ],
+  "tests_run": [
+    {
+      "command": "pnpm --filter backend exec jest src/finance-adjustments/payer-as-text.real-route.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       16 passed, 16 total"
+    }
+  ],
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+  "checks": {
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "same_check_elsewhere": {
+    "method": "Read of the code only; no extra test was written or run (owner order: spec tests only).",
+    "plan_agreements": "No change needed. No report or sum reads a plan's payer. The propose DTO has payer_ref and no payer_text, and the global pipe refuses unknown fields. A renegotiated plan copies the old terms' payer (finance-plan-agreements.helper.ts createPlanTerms).",
+    "reports": "Only finance-report-projection.helper.ts filters by payer. The settlement side filters the settlement's own columns. Exports call the same projection with no payer filter.",
+    "approval_limit": "Sums by student_id, copied from the source. No payer term.",
+    "headroom_and_legacy_value": "Keyed by source_id.",
+    "writers_of_ledger_corrections": "One in backend/src (finance-corrections.service.ts). A search of supabase/migrations and supabase/functions found no insert. So stored rows copied their source's payer_ref and no stored report changes, except corrections written with payer_text by the base piece, which now count correctly."
+  },
+  "design_choices": [
+    "Read side, not write side: the report filters a correction through its source settlement. The correction row still stores what the preparer wrote (PAYER-TEXT-2), and the database check num_nonnulls(payer_ref, payer_text) = 1 does not allow it to hold both.",
+    "Both payer filters go into one source clause, so sending both narrows both (the cohort is empty) and neither overwrites the other.",
+    "PAYER-TEXT-4 stays in the PROVISIONAL section."
+  ],
+  "six_point_bar": {
+    "note": "Points 3 to 6 are the base piece's and are unchanged by this repair; the statements come from docs/evidence/cloud-verify-payer-as-text-report.json and were not re-verified.",
+    "1_real_route_or_routed_screen": "HOLDS for this repair (real route). The base verifier: partial for the screen.",
+    "2_stored_holder_admitted_in_real_wiring": "HOLDS (real guards, grant-only preparer and approver, in-memory database).",
+    "3_capability_ids_emitted_by_me_capabilities": "NOT PROVEN.",
+    "4_admitting_record_written_by_product_route": "NOT PROVEN.",
+    "5_way_in_the_product_shows": "DOES NOT HOLD: no menu entry, link or command for the record-settlement screen.",
+    "6_needed_records_producible_on_the_chain": "NOT PROVEN."
+  },
+  "changed_assertions": [],
+  "commits": [
+    "a27a3c6b docs(spec): PAYER-TEXT-4 counts a correction under its source payer for both filters",
+    "9d65d7a7 test(finance): legacy payer reference report keeps rewritten corrections (BM-084)",
+    "11facee2 fix(finance): a corrected settlement keeps its correction in the payer-filtered report (BM-084)",
+    "docs(evidence): payer-as-text r2 repair report (this commit)"
+  ],
+  "migrations": [],
+  "owner_questions": [],
+  "owner_must_add": [
+    "Unchanged from the base piece, none added by this repair: regenerate backend/openapi.json and the projections that follow it; review whether scripts/migration-review-declarations.json needs 20261223215400; apply that migration before the new backend is deployed."
+  ],
+  "not_done": [
+    "The base verifier's follow-ups are not part of this brief: no correction response returns payer_text, so an approver cannot see a rewritten payer; the database check does not refuse control characters.",
+    "No other test file, suite, gate section, e2e or Docker run (owner order)."
+  ]
+}

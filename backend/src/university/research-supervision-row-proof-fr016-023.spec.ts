@@ -280,7 +280,11 @@ describe('research supervision row proof FR-016..FR-023', () => {
           lockSql.push(strings.join('?'));
           return [{ id: SUPERVISOR }];
         }),
-        staff: { findFirst: jest.fn().mockResolvedValue({ id: SUPERVISOR }) },
+        staff: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: SUPERVISOR, user_id: 'user-supervisor' }),
+        },
         supervision_rules: {
           findFirst: jest.fn().mockResolvedValue({
             version: 3,

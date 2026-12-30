@@ -1,3 +1,4 @@
+import { assertNotPlatformAccount } from '../auth/role-grants/platform-account-refusal.helper';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -43,6 +44,9 @@ export async function resolveInitializationScope(
   userId: string,
   logger: Logger,
 ): Promise<InitializationScope> {
+  // INV-AUTHZ-356: asked first, so nothing below runs for a platform account.
+  await assertNotPlatformAccount(prisma, userId);
+
   const owning = await prisma.user_roles.findFirst({
     where: { user_id: userId, role: { in: [...TENANT_OWNING_ROLES] } },
     select: { tenant_id: true },

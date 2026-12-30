@@ -4,6 +4,7 @@
  * schools.level; proved by supabase/migrations/tests/schools_level_on_signup.test.mjs).
  * An omitted level keeps the 7-argument call, so the column stays null.
  */
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { Prisma } from '@prisma/client';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
@@ -50,7 +51,15 @@ async function rpcCall(input: Record<string, unknown>) {
       }),
     },
     $queryRaw: queryRaw,
-    $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb({})),
+    $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+      cb(
+        // INV-AUTHZ-356: the founder holds no platform grant.
+        lockingTx({
+          $queryRaw: queryRaw,
+          access_grants: { findMany: () => Promise.resolve([]) },
+        }),
+      ),
+    ),
   };
   const onboarding = {
     updateOnboardingState: jest.fn().mockResolvedValue(undefined),

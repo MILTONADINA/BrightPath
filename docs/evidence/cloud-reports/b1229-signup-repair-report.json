@@ -303,7 +303,7 @@
       "src/common/validation with openapi.json regenerated temporarily": "367 passed, 1 failed: FR-008 schema list; missing schemas are from unmounted platform-pricing and commercial-policy controllers and two others, none from this route (not run on dev alone)",
       "src/common/validation with the committed openapi.json": "FR-008 and G3.6 ('no OpenAPI operation' for school-offer) fail",
       "release-catalogue, G5.5, domain-persistence-contract, admission census, platform-pricing": "passed after the re-measures",
-      "G3.4 identity-platform proof, allowlist rows added temporarily": "# pass 275, # fail 3 (school_signup_commits, school_signup_founder_authorizations; 'signup.school-offer.read: unproved school_signup_founder_authorizations')",
+      "G3.4 identity-platform proof, allowlist rows added temporarily": "# pass 275, # fail 3. Both table failures read 'fixture rows missing for a school, 2 !== 4' (school_signup_commits, school_signup_founder_authorizations): a fixture-shape stop, so the CRUD-denied and RLS probes for those two tables did not complete; no client access was observed",
       "backend tsc": "exit 0",
       "eslint src/signup-integration": "1 parse error on signup-tables.persistence-runner.cjs (earlier)",
       "[36]": "PASS: 673 Flutter test files, 0 orphans",
@@ -312,7 +312,8 @@
       "unbounded-queries": "PASS: 8589 backend files, 1749 findMany calls, zero unbounded",
       "god-files": "PASS: 8354 source files scanned with four per-tree floors",
       "openapi freshness": "FAIL: stale (school-offer path)",
-      "after the fourth merge (dev 608fe21afb)": "tsc exit 0; served journey # pass 18, # fail 0; signup-integration, release-catalogue, G5.5, domain-persistence, admission census and validation specs: 1120 passed, 2 failed (FR-008 and G3.6, as above); [36] PASS 673 files 0 orphans; [43] PASS; [44] PASS, PASS; unbounded-queries PASS 8592 files; god-files PASS 8354 files"
+      "after the fourth merge (dev 608fe21afb)": "tsc exit 0; served journey # pass 18, # fail 0; signup-integration, release-catalogue, G5.5, domain-persistence, admission census and validation specs: 1120 passed, 2 failed (FR-008 and G3.6, as above); [36] PASS 673 files 0 orphans; [43] PASS; [44] PASS, PASS; unbounded-queries PASS 8592 files; god-files PASS 8354 files",
+      "public-surface specs after the fourth merge": "168 passed"
     },
     "six_points_P8_61": {
       "1": "holds: POST /practice/signup/school and GET /practice/school-offer",
@@ -346,7 +347,8 @@
     ],
     "owner_questions": [
       "QUESTION: (provisional choice taken) the offer shows the price version in force when it is read, not the version recorded at sign-up (it moves no money)",
-      "QUESTION: (provisional choice taken) an operator-approved school offer (FR-034) is not returned by this route"
+      "QUESTION: (provisional choice taken) an operator-approved school offer (FR-034) is not returned by this route",
+      "QUESTION: the admission census classes signup.school-offer.read as a DESIGNED release-pending refusal (PENDING_CEREMONY, blocks-main BM-041). That classification was chosen here, not ruled"
     ],
     "join_steps": [
       "Regenerate backend/openapi.json and the shared and Dart projections for GET /practice/school-offer",
@@ -360,7 +362,8 @@
     "not_done": [
       "No portal screen or menu entry for the offer",
       "G3.4 academic and finance domains, the real-PostgreSQL runner, whole suites, other gates and journey.test.mjs not run",
-      "G3.4 and the temporary-openapi run were not repeated after the fourth merge"
+      "G3.4 and the temporary-openapi run were not repeated after the fourth merge",
+      "Security inventories other than the admission census were not re-checked after merges three and four (crypto-inventory.json was text-merged)"
     ],
     "commits": [
       "508356c58e",
@@ -376,7 +379,8 @@
     ],
     "head": "1852f9a8d9 (merge of dev 608fe21afb); this report commit follows",
     "out_of_lane_edits": [
-      "37838a49f7 edits backend/src/platform-pricing/approved-price.reader.ts and price-list-outcome.helper.ts: an optional connection argument"
+      "37838a49f7 edits backend/src/platform-pricing/approved-price.reader.ts and price-list-outcome.helper.ts: an optional connection argument",
+      "backend/src/release-authority/production-mode-admission-census.spec.ts (the pending entry), release-catalogue-fr-007.spec.ts (pin), release-operation-disabled.census.G5.5.spec.ts and both G3.4 count pins, FR-008.json-boundary.spec.ts, scripts/check-tenancy-invariants.mjs (TRIAGE_SHA256)"
     ]
   }
 }

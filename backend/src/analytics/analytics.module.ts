@@ -80,10 +80,8 @@ import {
 import { ParticipationIndicatorPrismaStore } from './participation-indicator-prisma.store';
 import { ParticipationContestsController } from './participation-contests.controller';
 import { ParticipationIndicatorContestsController } from './participation-indicator-contests.controller';
-import {
-  AnalyticsCapabilityGrantSource,
-  DenyAllAnalyticsCapabilityGrantSource,
-} from './analytics-capability.guard';
+import { AnalyticsCapabilityGrantSource } from './analytics-capability.guard';
+import { StoredSupportCueGrantSource } from './stored-support-cue-grant.source';
 import {
   ParticipationContestsService,
   PARTICIPATION_CONTEST_STORE,
@@ -187,11 +185,11 @@ import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnos
       provide: PARTICIPATION_CONTEST_STORE,
       useClass: ParticipationContestPrismaStore,
     },
-    // OWNER-GRANT-001: no grant source exists yet, so every capability-gated
-    // route refuses. Bind the real source to this token when it lands.
+    // Feature 30 FR-072: the stored grant opens the support cue review queue
+    // only; every other capability-gated route still refuses.
     {
       provide: AnalyticsCapabilityGrantSource,
-      useClass: DenyAllAnalyticsCapabilityGrantSource,
+      useClass: StoredSupportCueGrantSource,
     },
   ],
 })

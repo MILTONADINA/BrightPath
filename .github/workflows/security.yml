@@ -170,9 +170,15 @@ jobs:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     container:
       # Keep parser behavior aligned with the checked-in scan-error baseline.
-      image: returntocorp/semgrep:1.172.0
+      # The engine version is recorded in .semgrep-engine-version.
+      image: returntocorp/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install node for the concurrency cases
+        shell: sh
+        run: |
+          apk add --no-cache nodejs=24.24.0-r0
+          node --version
       - name: Semgrep gate regression tests
         shell: sh
         run: sh scripts/tests/semgrep-gates-regression.sh
@@ -186,7 +192,7 @@ jobs:
           # Match the custom scan's existing generated-type exclusions. These
           # two maps trigger rule-independent PartialParsing at `abstract` keys;
           # keep all other parser errors blocking against the zero baseline.
-          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --exclude apps/portal/src/integrations/supabase/types.ts --exclude apps/portal/src/types/database.types.ts --json > semgrep-report.json
+          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --exclude apps/portal/src/integrations/supabase/types.ts --exclude apps/portal/src/types/database.types.ts --time --json > semgrep-report.json
           SEMGREP_STATUS=$?
           set -e
           printf '%s\n' "$SEMGREP_STATUS" > semgrep-status.txt
@@ -243,6 +249,14 @@ jobs:
                   file=sys.stderr,
               )
               raise SystemExit(1)
+          # The rulesets are whatever the registry serves that day; print what
+          # was loaded so a change shows in the log.
+          rules = (report.get("time") or {}).get("rules")
+          print(
+              "registry rulesets: p/typescript p/nodejs p/jwt p/secrets "
+              f"p/owasp-top-ten; rules loaded: {len(rules) if rules else 'not reported'}",
+              file=sys.stderr,
+          )
           scanned = report.get("paths", {}).get("scanned")
           if not isinstance(scanned, list):
               print(

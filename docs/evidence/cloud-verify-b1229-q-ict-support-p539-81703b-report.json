@@ -1,0 +1,36 @@
+{
+  "verdict": "ACCEPT",
+  "head": "81703bc3c3",
+  "diff": "git diff origin/dev...HEAD (origin/dev 351a4297db, merge base 663dc5a435): 30 files; product code is four portal files",
+  "answers": {
+    "1": "No new way found. The diff changes no route, guard, service or migration. The four ICT modules still bind the refuse-all grant source (backend/src/it-support/it-support.module.ts:38, services/ict-services.module.ts:34, devices/ict-devices.module.ts:33, integration-changes/ict-integration-changes.module.ts:40). Device, service and integration-change routes are behind a release guard that runs first (devices/ict-devices.controller.ts:73, services/ict-services.controller.ts:66, integration-changes/ict-integration-changes.controller.ts:60). The portal reads only through existing hooks and still shows no capability on a failed or pending read (apps/portal/src/hooks/useITSupport.ts:84).",
+    "2": "No. No money is read, written or converted by any changed product line (apps/portal/src/components/ict-support/IntegrationChangePanels.tsx:38-106, apps/portal/src/pages/support/it/Dashboard.tsx:48-54).",
+    "3": "No. No approve, end or revoke path changes. The only edit to the integration panels is the propose form's service picker (apps/portal/src/components/ict-support/IntegrationChangePanels.tsx:38-106).",
+    "4": "No secret, stand-in or weakened check found. Changes to existing specs are title-only; the one new product helper still hides capabilities when the read fails (apps/portal/src/hooks/useITSupport.ts:84). A pattern scan of the docs part of the diff for keys, private keys, tokens, database URLs and a mail domain matched nothing."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "When the service read is refused as denied or not in the release, the picker hint says 'Could not load. Try again.' while the alert under it says 'Not available' and offers no retry",
+      "file": "apps/portal/src/components/ict-support/IntegrationChangePanels.tsx:41 (with :103)"
+    }
+  ],
+  "tests_run": {
+    "apps/portal/src/components/ict-support/__tests__/FR-006.test.tsx": "Tests 6 passed (6)",
+    "apps/portal/src/components/ict-support/__tests__/FR-007.test.tsx": "Tests 15 passed (15)",
+    "backend/src/it-support/ict-admin-routes-dark.FR-005.spec.ts": "Tests: 3 passed, 3 total",
+    "backend/src/it-support/it-support-fr-008.repo-contract.test.ts (jest.repo-contract.config.js)": "Tests: 1 passed, 1 total",
+    "backend/src/clinic-visits/p5-39-row-titles.repo-contract.test.ts (jest.repo-contract.config.js)": "Tests: 3 passed, 3 total"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The retitled backend spec files (title-only changes) were not run.",
+    "Whether each retitled or listed test proves the requirement its title names was not judged; the row-title test checks title text only.",
+    "docs/evidence/cloud-build-p5-39-criteria-map.json and cloud-build-p5-39-report.json were pattern-scanned, not read line by line.",
+    "No type check, no related or whole-folder tests (quick read-only verdict).",
+    "No mutation or red-before-green proof was re-run."
+  ]
+}

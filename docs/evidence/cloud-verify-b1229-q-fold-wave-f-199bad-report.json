@@ -1,14 +1,20 @@
 {
-  "verdict": "ACCEPT",
+  "verdict": "FIX",
   "head": "199bad164c",
   "compared_with": "git diff origin/dev...HEAD (origin/dev 1fafd7060c, merge base 484bfc1aa3)",
   "answers": {
-    "1": "No path found in the parts read. Governed school stores state tenant_id and organization_id (backend/src/release-control/governed/governed.stores.ts:146-233); school routes resolve the school inside the request tenant and role reach (backend/src/release-control/governed/governed-http.ts:113-129); LMS routes resolve a live school of the tenant inside the actor scope (backend/src/lms/lms-lifecycle-scope.service.ts). Platform operator ports and school drafting refuse by default or by binding (governed.ports.ts REFUSING_*, school-named-record-authority.ts:20-22); LMS access, governance, evidence and governed-record admissions are bound to refuse (lms-access-grants.module.ts, lms-governance.module.ts, lms-lifecycle-approvers.ts isOperationAdmitted, lms-governed-records.module.ts); tertiary capture is denied by the deny-all flag source (tertiary-attendance-admission.service.ts:50-64) and the lifecycle routes by TertiaryLifecycleRuntimeGuard outside development and test. Latent item: F1.",
-    "2": "No money path in the diff. Added non-test lines in backend/src have no amount, fee, payment, invoice, balance, wallet or parseFloat use; the only Prisma.Decimal uses are an exam mean score (analytics/governed-kcse-rows.helper.ts) and a battery percentage (lms/evidence/lms-measurement-evidence-lifecycle.service.ts).",
-    "3": "No skipped second person or state check found. Governed records refuse drafter = publisher and stale or already published versions under a per-record lock (release-control/governed/governed-records.service.ts:66-116); LMS access publication requires a stored draft by another current staff member and a named approver (lms/access-grants/lms-access-drafts.service.ts:179-215); governed LMS records refuse self publication (lms/governed-records/lms-governed-records.service.ts, pending()); tertiary rule publication requires DRAFT status and another person under the school lock (attendance/tertiary-rule-publish.helper.ts); grants refuse self-grant and revocation changes only an unrevoked row (attendance/tertiary-grant-revoke.helper.ts). The new migrations for platform, school and LMS governed records and rule lifecycle also carry a publisher <> drafter check.",
-    "4": "No secret found by pattern scan of the added lines outside openapi.json (the one connection string is a masked test value). No non-test file imports a spec-helper or pglite helper (import grep). The four removed test cases in modified specs follow the changed bindings (dev/test persistence, lecturer binding); release runtimes keep the refusing stores (tertiary-attendance/tertiary-attendance-runtime.helper.ts). No authorization guard override seen in the added lines."
+    "1": "No path found in the parts read. Governed school stores state tenant_id and organization_id (backend/src/release-control/governed/governed.stores.ts:134-210); school routes resolve the school inside the request tenant and role reach (backend/src/release-control/governed/governed-http.ts:99-116); LMS routes resolve a live school of the tenant inside the actor scope (backend/src/lms/lms-lifecycle-scope.service.ts). Platform operator ports and school drafting refuse by default or by binding (governed.ports.ts REFUSING_*, school-named-record-authority.ts:20-22); LMS access, governance, evidence and governed-record admissions are bound to refuse (lms-access-grants.module.ts, lms-governance.module.ts, lms-lifecycle-approvers.ts isOperationAdmitted, lms-governed-records.module.ts); tertiary capture is denied by the deny-all flag source (tertiary-attendance-admission.service.ts:50-64) and the lifecycle routes by TertiaryLifecycleRuntimeGuard outside development and test. Latent item: F1.",
+    "2": "No money path in the diff. Added non-test lines in backend/src have no amount, fee, payment, invoice, balance, wallet or parseFloat use; the only Prisma.Decimal uses are an exam mean score (backend/src/analytics/governed-kcse-rows.helper.ts) and a battery percentage (backend/src/lms/evidence/lms-measurement-evidence-lifecycle.service.ts). The provider callback edit changes routing candidates only (backend/src/integrations/provider-callback.service.ts:85; backend/src/integrations/governed-callback-routing.helper.ts); with no route published the candidates are the legacy ones.",
+    "3": "One gap, finding F0. Otherwise no skipped second person or state check found. Governed records refuse drafter = publisher and stale or already published versions under a per-record lock (backend/src/release-control/governed/governed-records.service.ts:57-100); LMS access publication reads the requester from another person's stored draft (backend/src/lms/access-grants/lms-access-drafts.service.ts:98-133); governed LMS records refuse self publication (backend/src/lms/governed-records/lms-governed-records.service.ts:150-170); tertiary rule publication requires DRAFT status and another person under the school lock (backend/src/attendance/tertiary-rule-publish.helper.ts:75-105); revocation changes only an unrevoked row (backend/src/attendance/tertiary-grant-revoke.helper.ts:85). Engagement compute runs under the read capability as feature 85 SL-ENGAGE states.",
+    "4": "No secret found by pattern scan of the added lines outside openapi.json (the one connection string is a masked test value). No non-test file imports a spec-helper or pglite helper (import grep). The four removed test cases in modified specs follow the changed bindings (dev/test persistence, lecturer binding); release runtimes keep the refusing stores (tertiary-attendance/tertiary-attendance-runtime.helper.ts). No authorization guard override seen in the added lines. The retraction transaction moved from Serializable to Read Committed with a row lock taken first (backend/src/messages/message-versions/message-retract.helper.ts:166); examined, the reason is stated in code and no weakness found."
   },
   "findings": [
+    {
+      "id": "F0",
+      "severity": "MEDIUM",
+      "title": "The completion-override check that nobody waives their own completion (feature 67 FR-014.a, added by this diff) compares a request id with the signed-in id without the one-spelling rule of feature-30 FR-034, and no database constraint backs it. Same shape as the earlier b1229 M2, which was rated MEDIUM while latent. Latent here too: the discussion capability source refuses everyone. Read from code; no probe run. Fix: compare and store the canonical id, with a spec for it.",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts:42-43; backend/src/lms/dto/lms-discussion-unlocking.dto.ts:237"
+    },
     {
       "id": "F1",
       "severity": "LOW",
@@ -32,6 +38,12 @@
       "severity": "LOW",
       "title": "Drafting evidence holds and national exam results is refused for every caller in real wiring, so neither record can be produced through the product yet. Documented in code; fails closed.",
       "file": "backend/src/release-control/governed/school-named-record-authority.ts:20-22"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The tertiary grant self-grant check has the same comparison shape as F0; the database constraint tertiary_att_grants_not_self still refuses the row, so only the refusal's form is affected.",
+      "file": "backend/src/attendance/tertiary-grant-lifecycle.service.ts:46; supabase/migrations/20261110124406_86_tertiary_attendance_decisions.sql:40"
     }
   ],
   "tests_run": {
@@ -43,5 +55,9 @@
     "Migrations: checked RLS enablement, grants, definer use and selected constraints; only the published-source custody migration was read in full.",
     "Not run: the .mjs persistence proofs, gates, type check, coverage, and any test outside the changed backend spec and test files.",
     "No grant-only admitting case was checked (waits for staff admission on dev)."
-  ]
+  ],
+  "earlier_findings": {
+    "source": "docs/evidence/cloud-verify-b1229-whole-fold-wave-f-fd5bb9-r2-report.json on feature/cloud-verify-b1229-whole-fold-wave-f-fd5bb9-r2 (FIX at fd5bb9a436)",
+    "note": "M1, M2, M3, M5, M7, M8, M9 have repair commits in this head; M1 and M2 code was read, the others were not re-verified beyond the changed spec files passing. M4 (migration and catalogue checks red) and M6 (pinned censuses red) have no repair commit. They are gate and pin results outside the four questions of this quick brief and were not rerun; they are NOT judged closed and still need their join steps before merge (docs/evidence/cloud-fold-wave-f-report.json join_steps)."
+  }
 }

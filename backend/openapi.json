@@ -326237,6 +326237,11 @@
               "$ref": "#/components/schemas/ResearchPolicyDraftView"
             }
           },
+          "head_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Latest publication or withdrawal, in force or not yet."
+          },
           "next_before_revision": {
             "type": "number",
             "nullable": true
@@ -326245,6 +326250,7 @@
         "required": [
           "pagination",
           "items",
+          "head_id",
           "next_before_revision"
         ]
       },

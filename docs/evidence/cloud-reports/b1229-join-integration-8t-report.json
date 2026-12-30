@@ -1,13 +1,16 @@
 {
-  "verdict": "PARTIAL",
-  "head": "99ae1de94bfecba5d252775bbc30b9ccdd82ead7",
+  "verdict": "DONE",
+  "head": "5f5e28f2d0c47cd299aee95f10d49d39415a209d",
   "base": "351a4297dbb8f80f6b816b81af29baa1eef09eea",
-  "in": ["eb0fbeaeb6 (tertiary screens J085/J137/J161)"],
+  "in": [
+    "eb0fbeaeb6 (tertiary screens J085/J137/J161)",
+    "56f240c396 (record screens J117)"
+  ],
   "out": [],
-  "pending": ["56f240c396 (record screens J117)"],
   "hand_lines": [
-    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:149-159 both sides kept",
-    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:63-67 both sides kept"
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:149-169 bindings of HEAD and both pieces kept",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:179-181 NAV_ALSO_ADMITS entries of both pieces kept",
+    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:63-67 both sides kept (first merge)"
   ],
   "migrations_added": 0
 }

@@ -19,6 +19,7 @@ part 'event_feed_response_dto.g.dart';
 ///
 /// Properties:
 /// * [events]
+/// * [pagination]
 /// * [nextCursor] - Opaque cursor for the next request
 /// * [hasMore] - A further authorized page is immediately known
 /// * [resyncRequired] - Client must perform authoritative bounded resynchronization
@@ -28,6 +29,10 @@ abstract class EventFeedResponseDto
     implements Built<EventFeedResponseDto, EventFeedResponseDtoBuilder> {
   @BuiltValueField(wireName: r'events')
   BuiltList<EventFeedItemDto> get events;
+
+  @BuiltValueField(wireName: r'pagination')
+  EventFeedResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   /// Opaque cursor for the next request
   @BuiltValueField(wireName: r'next_cursor')
@@ -77,6 +82,11 @@ class _$EventFeedResponseDtoSerializer
     yield serializers.serialize(
       object.events,
       specifiedType: const FullType(BuiltList, [FullType(EventFeedItemDto)]),
+    );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(EventFeedResponseDtoPaginationEnum),
     );
     yield r'next_cursor';
     yield serializers.serialize(
@@ -130,6 +140,13 @@ class _$EventFeedResponseDtoSerializer
                 const FullType(BuiltList, [FullType(EventFeedItemDto)]),
           ) as BuiltList<EventFeedItemDto>;
           result.events.replace(valueDes);
+          break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EventFeedResponseDtoPaginationEnum),
+          ) as EventFeedResponseDtoPaginationEnum;
+          result.pagination = valueDes;
           break;
         case r'next_cursor':
           final valueDes = serializers.deserialize(
@@ -186,4 +203,20 @@ class _$EventFeedResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class EventFeedResponseDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const EventFeedResponseDtoPaginationEnum LIVE_KEYSET =
+      _$eventFeedResponseDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<EventFeedResponseDtoPaginationEnum> get serializer =>
+      _$eventFeedResponseDtoPaginationEnumSerializer;
+
+  const EventFeedResponseDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<EventFeedResponseDtoPaginationEnum> get values =>
+      _$eventFeedResponseDtoPaginationEnumValues;
+  static EventFeedResponseDtoPaginationEnum valueOf(String name) =>
+      _$eventFeedResponseDtoPaginationEnumValueOf(name);
 }

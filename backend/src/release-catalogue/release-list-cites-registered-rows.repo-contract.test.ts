@@ -281,6 +281,15 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the event feed a grant-only teacher is admitted to.
+  // Ledger BM-242. Review: merge-receipts/verifier-teacher-grant-reads.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'events.feed.read',
+    requirement: 'BP-EVENT-FEED-GRANT-READ-001',
+    binding: 'GET /api/v1/events',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

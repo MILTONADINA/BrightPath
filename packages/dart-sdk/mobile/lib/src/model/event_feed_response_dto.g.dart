@@ -6,9 +6,63 @@ part of 'event_feed_response_dto.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const EventFeedResponseDtoPaginationEnum
+    _$eventFeedResponseDtoPaginationEnum_LIVE_KEYSET =
+    const EventFeedResponseDtoPaginationEnum._('LIVE_KEYSET');
+
+EventFeedResponseDtoPaginationEnum _$eventFeedResponseDtoPaginationEnumValueOf(
+    String name) {
+  switch (name) {
+    case 'LIVE_KEYSET':
+      return _$eventFeedResponseDtoPaginationEnum_LIVE_KEYSET;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<EventFeedResponseDtoPaginationEnum>
+    _$eventFeedResponseDtoPaginationEnumValues = BuiltSet<
+        EventFeedResponseDtoPaginationEnum>(const <EventFeedResponseDtoPaginationEnum>[
+  _$eventFeedResponseDtoPaginationEnum_LIVE_KEYSET,
+]);
+
+Serializer<EventFeedResponseDtoPaginationEnum>
+    _$eventFeedResponseDtoPaginationEnumSerializer =
+    _$EventFeedResponseDtoPaginationEnumSerializer();
+
+class _$EventFeedResponseDtoPaginationEnumSerializer
+    implements PrimitiveSerializer<EventFeedResponseDtoPaginationEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'LIVE_KEYSET': 'LIVE_KEYSET',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'LIVE_KEYSET': 'LIVE_KEYSET',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[EventFeedResponseDtoPaginationEnum];
+  @override
+  final String wireName = 'EventFeedResponseDtoPaginationEnum';
+
+  @override
+  Object serialize(
+          Serializers serializers, EventFeedResponseDtoPaginationEnum object,
+          {FullType specifiedType = FullType.unspecified}) =>
+      _toWire[object.name] ?? object.name;
+
+  @override
+  EventFeedResponseDtoPaginationEnum deserialize(
+          Serializers serializers, Object serialized,
+          {FullType specifiedType = FullType.unspecified}) =>
+      EventFeedResponseDtoPaginationEnum.valueOf(
+          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
+}
+
 class _$EventFeedResponseDto extends EventFeedResponseDto {
   @override
   final BuiltList<EventFeedItemDto> events;
+  @override
+  final EventFeedResponseDtoPaginationEnum pagination;
   @override
   final String nextCursor;
   @override
@@ -24,6 +78,7 @@ class _$EventFeedResponseDto extends EventFeedResponseDto {
 
   _$EventFeedResponseDto._(
       {required this.events,
+      required this.pagination,
       required this.nextCursor,
       required this.hasMore,
       required this.resyncRequired,
@@ -43,6 +98,7 @@ class _$EventFeedResponseDto extends EventFeedResponseDto {
     if (identical(other, this)) return true;
     return other is EventFeedResponseDto &&
         events == other.events &&
+        pagination == other.pagination &&
         nextCursor == other.nextCursor &&
         hasMore == other.hasMore &&
         resyncRequired == other.resyncRequired &&
@@ -53,6 +109,7 @@ class _$EventFeedResponseDto extends EventFeedResponseDto {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, events.hashCode);
+    _$hash = $jc(_$hash, pagination.hashCode);
     _$hash = $jc(_$hash, nextCursor.hashCode);
     _$hash = $jc(_$hash, hasMore.hashCode);
     _$hash = $jc(_$hash, resyncRequired.hashCode);
@@ -65,6 +122,7 @@ class _$EventFeedResponseDto extends EventFeedResponseDto {
   String toString() {
     return (newBuiltValueToStringHelper(r'EventFeedResponseDto')
           ..add('events', events)
+          ..add('pagination', pagination)
           ..add('nextCursor', nextCursor)
           ..add('hasMore', hasMore)
           ..add('resyncRequired', resyncRequired)
@@ -81,6 +139,11 @@ class EventFeedResponseDtoBuilder
   ListBuilder<EventFeedItemDto> get events =>
       _$this._events ??= ListBuilder<EventFeedItemDto>();
   set events(ListBuilder<EventFeedItemDto>? events) => _$this._events = events;
+
+  EventFeedResponseDtoPaginationEnum? _pagination;
+  EventFeedResponseDtoPaginationEnum? get pagination => _$this._pagination;
+  set pagination(EventFeedResponseDtoPaginationEnum? pagination) =>
+      _$this._pagination = pagination;
 
   String? _nextCursor;
   String? get nextCursor => _$this._nextCursor;
@@ -107,6 +170,7 @@ class EventFeedResponseDtoBuilder
     final $v = _$v;
     if ($v != null) {
       _events = $v.events.toBuilder();
+      _pagination = $v.pagination;
       _nextCursor = $v.nextCursor;
       _hasMore = $v.hasMore;
       _resyncRequired = $v.resyncRequired;
@@ -135,6 +199,8 @@ class EventFeedResponseDtoBuilder
       _$result = _$v ??
           _$EventFeedResponseDto._(
             events: events.build(),
+            pagination: BuiltValueNullFieldError.checkNotNull(
+                pagination, r'EventFeedResponseDto', 'pagination'),
             nextCursor: BuiltValueNullFieldError.checkNotNull(
                 nextCursor, r'EventFeedResponseDto', 'nextCursor'),
             hasMore: BuiltValueNullFieldError.checkNotNull(

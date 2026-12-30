@@ -98,6 +98,25 @@ async function teacherAssignedToCohort(
   return assignments.some((a) => a.parentClassId === cohortId);
 }
 
+const COHORT_PAGE = 100;
+
+/**
+ * Every row of an id-keyset read. The set is an authorization boundary, so it
+ * is read in bounded pages to its end and never cut short.
+ */
+async function everyCohortPage<T extends { id: string }>(
+  read: (after: { id?: { gt: string } }) => Promise<T[]>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let page = await read({});
+  rows.push(...page);
+  while (page.length === COHORT_PAGE) {
+    page = await read({ id: { gt: page[page.length - 1].id } });
+    rows.push(...page);
+  }
+  return rows;
+}
+
 /**
  * The set form of teacherAssignedToCohort: every class id in the granted
  * schools' reach that the teacher is assigned to now (homeroom of the class or
@@ -119,23 +138,33 @@ export async function loadTeacherAssignedCohortIds(
     select: { id: true },
   });
   const homerooms = staff
-    ? await prisma.classes.findMany({
-        // prisma-scan-allow-unbounded: the caller's complete own homeroom set
-        // is an authorization boundary; a page could drop a class.
-        where: {
-          tenant_id: tenantId,
-          organization_id: { in: [...organizationIds] },
-          class_teacher_id: staff.id,
-        },
-        select: { id: true },
-      })
+    ? await everyCohortPage((after) =>
+        prisma.classes.findMany({
+          where: {
+            tenant_id: tenantId,
+            organization_id: { in: [...organizationIds] },
+            class_teacher_id: staff.id,
+            ...after,
+          },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+          take: COHORT_PAGE,
+        }),
+      )
     : [];
   const sections = staff
-    ? await prisma.class_sections.findMany({
-        // prisma-scan-allow-unbounded: same boundary, for section homerooms.
-        where: { tenant_id: tenantId, class_teacher_id: staff.id },
-        select: { class_id: true },
-      })
+    ? await everyCohortPage((after) =>
+        prisma.class_sections.findMany({
+          where: {
+            tenant_id: tenantId,
+            class_teacher_id: staff.id,
+            ...after,
+          },
+          select: { id: true, class_id: true },
+          orderBy: { id: 'asc' },
+          take: COHORT_PAGE,
+        }),
+      )
     : [];
   const assignments = await loadEffectiveTeachingAssignments(
     prisma,

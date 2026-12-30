@@ -95,6 +95,7 @@ describe('durable event transport boundary (former gateway) [PENDING MIGRATION â
         .expect('Content-Type', /application\/json/);
       expect(response.body).toEqual({
         events: [],
+        pagination: 'LIVE_KEYSET',
         next_cursor: expect.any(String),
         has_more: false,
         resync_required: false,

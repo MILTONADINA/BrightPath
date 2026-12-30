@@ -5,7 +5,7 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 89; catalogued: 15; uncatalogued: 74.
+Operations: 89; catalogued: 16; uncatalogued: 73.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Operations: 89; catalogued: 15; uncatalogued: 74.
 | core/offline (apps/flutter/lib/core/offline/class_cache.dart:37) | backend:GET /api/v1/classes | GET /api/v1/classes | no | REFUSED_UNCATALOGUED |
 | clinic (apps/flutter/lib/features/clinic/data/clinic_api.dart:28)<br>clinic (apps/flutter/lib/features/clinic/data/clinic_api.dart:46) | backend:GET /api/v1/clinic-visits | GET /api/v1/clinic-visits | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:150) | backend:GET /api/v1/conversations/available-teachers | GET /api/v1/conversations/available-teachers | no | REFUSED_UNCATALOGUED |
-| core/api (apps/flutter/lib/core/api/api_client.dart:87) | eventsControllerList | GET /api/v1/events | no | REFUSED_UNCATALOGUED |
+| core/api (apps/flutter/lib/core/api/api_client.dart:87) | eventsControllerList | GET /api/v1/events | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | core/services (apps/flutter/lib/core/services/file_upload_http.dart:181) | backend:GET /api/v1/files/:id | GET /api/v1/files/:id | no | REFUSED_UNCATALOGUED |
 | payments (apps/flutter/lib/features/payments/data/payment_api.dart:89) | backend:GET /api/v1/finance/mpesa/status/:checkoutRequestId | GET /api/v1/finance/mpesa/status/:checkoutRequestId | no | REFUSED_UNCATALOGUED |
 | payments (apps/flutter/lib/features/payments/data/payment_api.dart:103) | backend:GET /api/v1/finance/payments/by-invoices | GET /api/v1/finance/payments/by-invoices | no | REFUSED_UNCATALOGUED |

@@ -73,6 +73,9 @@ export class EventFeedResponseDto {
   @ApiProperty({ type: [EventFeedItemDto] })
   events!: EventFeedItemDto[];
 
+  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ description: 'Opaque cursor for the next request' })
   next_cursor!: string;
 

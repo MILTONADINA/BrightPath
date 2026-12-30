@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 89,
-  "catalogued_count": 15,
+  "catalogued_count": 16,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -291,10 +291,10 @@
     {
       "binding": "GET /api/v1/events",
       "operation": "backend:GET /api/v1/events",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "events.feed.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/api/api_client.dart",

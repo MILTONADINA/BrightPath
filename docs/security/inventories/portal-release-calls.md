@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=90 UNCATALOGUED=3982 NOT-ENABLED=655; unsuppressed failures=4637. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=90 UNCATALOGUED=3981 NOT-ENABLED=656; unsuppressed failures=4637. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -22,7 +22,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | default / (shared application shell) | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | auth.bff.web_session_mfa_enroll | yes | OK | apps/portal/src/lib/api/auth/web-session.ts:128 |
 | default / (shared application shell) | BffMfaChallengeController_challenge | POST /api/v1/auth/web-session/mfa/challenge | auth.bff.web_session_mfa_challenge | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:136 |
 | default / (shared application shell) | WebSessionMfaCeremonyController_verify | POST /api/v1/auth/web-session/mfa/verify | auth.bff.web_session_mfa_verify | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:146 |
-| default / (shared application shell) | EventsController_list | GET /api/v1/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/realtime.ts:34 |
+| default / (shared application shell) | EventsController_list | GET /api/v1/events | events.feed.read | no | NOT-ENABLED | apps/portal/src/lib/api/realtime.ts:34 |
 | default / (shared application shell) | OrganizationDetailController_getDetailedConfig | GET /api/v1/organization/config/detailed | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:185 |
 | default / (shared application shell) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | default / (shared application shell) | SecurityWriteController_logSensitiveAction | POST /api/v1/security/sensitive-action-log | — | no | UNCATALOGUED | apps/portal/src/lib/auth/reauth.ts:121 |

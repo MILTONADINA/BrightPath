@@ -277,7 +277,7 @@
   "repair_b1229_verdict_a974c0": {
     "verdict": "PARTIAL",
     "note": "Appended 2026-12-30, last repair round. The finding is repaired; the earlier open items stay open. Supersedes the earlier design choice that a timetable entry counts whether or not its timetable is active.",
-    "code_head": "8ee7a5cc79",
+    "code_head": "354cf5d84f",
     "dev_merged": "none (brief)",
     "findings": {
       "medium: cue audience counts assignments that are not current": "REPAIRED on GET /analytics/support-cues, GET /analytics/support-cues/review-queue and POST /analytics/support-cues/:cueId/review."
@@ -288,12 +288,21 @@
         "clause": "feature 63 Data Ownership, Scope; edge case (access ends with the assignment); open question 6 (PROVISIONAL)",
         "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
         "red": "Tests: 7 failed, 27 passed, 34 total (Expected: 403, Received: 200; replay Expected: 404, Received: 200)",
-        "green": "Tests: 34 passed, 34 total",
-        "code": "backend/src/analytics/teaching-now.helper.ts (sectionsTaughtNow); support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds removed)"
+        "green": "Tests: 35 passed, 35 total",
+        "code": "backend/src/analytics/teaching-now.helper.ts (sectionsTaughtNow); support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds removed)",
+        "pairs": {
+          "inactive lesson": "a lesson of an active timetable",
+          "ended lesson": "a lesson of a timetable that ends later",
+          "future-dated lesson": "a lesson of an active timetable (starts 2020)",
+          "ended class subject": "a live subject of the class; a subject that ends later",
+          "superseded timetable": "follows the successor of a superseded timetable (old section gone, successor section listed, in one case)",
+          "inactive section class teacher": "the homeroom cases"
+        }
       }
     ],
     "passed_before_code": [
-      "the three inclusion cases (active lesson, live class subject, class subject ending later), by design"
+      "the inclusion cases on the lesson and class subject relations, by design",
+      "added after the code and passing at once: a lesson of a timetable that ends later; follows the successor of a superseded timetable (replaces the earlier superseded exclusion, which was red before the code)"
     ],
     "changed_assertions": [
       {
@@ -330,10 +339,11 @@
           "why": "not changed by this piece"
         }
       ],
-      "note": "This piece binds only analytics.support_cue.review. Fix these before any of their capabilities is bound."
+      "note": "This piece binds only analytics.support_cue.review. Fix these before any of their capabilities is bound.",
+      "reachability": "No support-cue*.ts or stored-support-cue*.ts file imports participation-indicator-prisma.store, participation-contest-prisma.store or analytics-capability-student.helper (grep exit 1)."
     },
     "checks": {
-      "folders": "jest src/analytics src/auth/role-grants src/common/validation src/common/graph-lms-analytics-recognition: base a974c0d12d 2 failed, 2118 passed, 2120 total; head 2 failed, 2126 passed, 2128 total",
+      "folders": "jest src/analytics src/auth/role-grants src/common/validation src/common/graph-lms-analytics-recognition: base a974c0d12d 2 failed, 2118 passed, 2120 total; head 2 failed, 2127 passed, 2129 total",
       "reds": [
         "auth/role-grants/role-grant-rebinding.spec.ts (DenyAll source inventory): same on base; dev's, not this piece",
         "common/validation/openapi-projected-response.spec.ts (FR-008): same on base; not this piece"
@@ -342,7 +352,8 @@
       "typecheck": "backend tsc --noEmit --incremental false: exit 0",
       "unbounded-queries": "PASS: 8509 backend files, 1753 findMany calls, zero unbounded",
       "god-files": "PASS: 8326 source files scanned with four per-tree floors",
-      "ratchets": "sections [36], [43], [44] and required-check scripts not run (origin/dev not merged, verdict first)"
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (origin/dev not merged, verdict first)",
+      "other_specs_that_read_analytics": "31 spec files outside those folders that name analytics paths, head only: Test Suites 31 passed; Tests 968 passed"
     },
     "owner_questions": [
       "QUESTION: should published academic_assignment_versions (cohort-keyed, with start date and supersession) also give a teacher the queue? Default: not read, because it would admit holders the queue does not admit today."
@@ -354,6 +365,19 @@
       "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low)",
       "The grant-only admitting case through the full application waits for staff admission on dev",
       "The three callers in sweep_unfiltered_helper"
+    ],
+    "bar": {
+      "a": "MET (real route)",
+      "b": "MET for the stored named grant; staff, class and timetable rows are seeded",
+      "c": "NOT MET: no screen; the capability id is dotted, not BP-*",
+      "d": "MET for the grant row by reading (issue route not run); staff, class and timetable writers not checked",
+      "e": "NOT MET: no menu entry",
+      "f": "NOT MET: no product chain produces a cue for this queue"
+    },
+    "commits": [
+      "8ee7a5cc79 fix(analytics): count only current teaching in the support cue queue",
+      "354cf5d84f test(analytics): pair the ended timetable case and prove the superseded successor",
+      "c2b3ece325 and the commit that carries this update: this report"
     ]
   }
 }

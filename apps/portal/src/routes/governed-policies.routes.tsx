@@ -14,8 +14,18 @@ const LegalHolds = lazyWithRetry(
   () => import("@/pages/governed-policies/LegalHoldsPage"),
   "LegalHolds",
 );
+const JurisdictionProfiles = lazyWithRetry(
+  () => import("@/pages/governed-policies/JurisdictionProfilesPage"),
+  "JurisdictionProfiles",
+);
+const ProfileCells = lazyWithRetry(
+  () => import("@/pages/governed-policies/ProfileCellsPage"),
+  "ProfileCells",
+);
 
 export const governedPolicyRoutes: RouteObject[] = [
   rbacRoute("/admin/admissions-policies", AdmissionsPolicies),
   rbacRoute("/admin/legal-holds", LegalHolds),
+  rbacRoute("/platform-admin/jurisdiction-profiles", JurisdictionProfiles),
+  rbacRoute("/platform-admin/profile-cells", ProfileCells),
 ];

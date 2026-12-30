@@ -22,6 +22,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { PLATFORM_POLICY_LINKS, PolicySetupLinks } from "@/pages/governed-policies/PolicySetupLinks";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
   ACCEPTANCE_OUTCOMES,
@@ -165,6 +166,7 @@ const SignalDashboard = () => {
         title="Operational signals"
         description="Approved, redacted signals per critical journey. Absence is never healthy."
       />
+      <PolicySetupLinks links={PLATFORM_POLICY_LINKS} />
       {online && <OnlineOnlyNotice offline={false} />}
       <Box component="form" onSubmit={submit} sx={{ display: "flex", gap: 2, alignItems: "flex-start" }}>
         <TextField

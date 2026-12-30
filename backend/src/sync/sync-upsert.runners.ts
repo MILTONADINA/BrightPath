@@ -14,6 +14,7 @@ import {
   assertNoConflict,
   assertOwnedInTenant,
   assertGradeRefsOwned,
+  isStoredVersion,
   throwSyncConflict,
 } from './sync-upsert.helpers';
 import { SyncGradeAuthority } from './sync-grade-authority.helper';
@@ -365,7 +366,8 @@ export async function upsertAttendance(
   }
 }
 
-/** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline grade. */
+/** Tenant-scoped, FK-validated, idempotent, version-checked upsert of an
+ *  offline grade (feature 57 FR-032: never a write over a row without one). */
 export async function upsertGrade(
   prisma: JoinableDbClient,
   audit: AuditService,
@@ -425,7 +427,8 @@ export async function upsertGrade(
       // P2002 (→ 500 → the offline op self-evicts and the mark is lost). Finding
       // the tombstone lets an explicit `create` intent revive the occupied slot
       // without colliding on the unique index. With no intent, both same-ID and
-      // natural-key tombstone hits remain strict replay no-ops.
+      // natural-key tombstone hits are strict replays: identical content changes
+      // nothing and different content is refused (FR-032).
       const existingById = await tx.grades.findFirst({
         where: { id: dto.id, tenant_id: tenantId },
       });
@@ -525,17 +528,11 @@ export async function upsertGrade(
           assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
           await authority.assertUpdatable(existing);
           if (
-            existing.deleted_at == null &&
             !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
           ) {
-            throw new DomainException(
-              ErrorCode.SYNC_CONFLICT,
-              'Existing grade differs from the queued create',
-              {
-                server_id: existing.id,
-                server_updated_at: existing.updated_at.toISOString(),
-              },
-            );
+            // FR-032: a replay writes nothing, so a different effect is never
+            // answered as success; answer the server version.
+            throwSyncConflict(existing);
           }
           return result(existing.id, existing.updated_at, false);
         }
@@ -558,6 +555,16 @@ export async function upsertGrade(
         // non-privileged teacher may only overwrite a grade THEY entered, so a
         // co-teacher on the same (class, subject) cannot clobber it via /sync.
         await authority.assertUpdatable(existing);
+        // FR-032: a stored grade changes only against its stored version, or the
+        // capability that names a tombstone's exact version. An overwrite
+        // intent is not a base. Asked after authorization: the answer carries
+        // the stored record.
+        if (
+          !revivalAuthorized &&
+          !isStoredVersion(existing.updated_at, dto._base_updated_at)
+        ) {
+          throwSyncConflict(existing);
+        }
         let u: { updated_at: Date };
         try {
           u = await tx.grades.update({

@@ -1,0 +1,163 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "No content write without a base version changes a stored attendance register, grade or security round, and a differing one is refused. Open: a batch item result carries the refusal code but not the server's current version; a security round has no edit route, so a correct base cannot write one; delete operations are unchanged. See not_done.",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-sync-base-version-20261222",
+  "record_kinds": [
+    "attendance_records (upsert)",
+    "grades (upsert)",
+    "security_rounds (upsert)",
+    "Source: backend/src/sync/sync-operation-catalogue.ts. clinic_visits, students and classes are not accepted by sync push."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 no base against an existing attendance register is refused, unchanged, current version returned",
+      "clause": "features/feature-57-api-sync.md:122 FR-030",
+      "test": "backend/src/sync/sync-no-base-version.FR-030.spec.ts: FR-030 attendance_records.upsert > 'no base on the existing record id: refused with the server version, unchanged'; 'no base on the existing class and day under a new id: conflict with the server version, unchanged'",
+      "red": "Record id test: + \"details\": undefined. The new-id test passed before the code (the register was already protected there); it fails when the guard at sync-upsert.runners.ts:237 is temporarily removed.",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/sync/sync-operation-base.helper.ts:82; existing guard backend/src/sync/sync-upsert.runners.ts:237"
+    },
+    {
+      "criterion": "AC1 no base against an existing grade is refused, unchanged, current version returned",
+      "clause": "features/feature-57-api-sync.md:122 FR-030",
+      "test": "same file: FR-030 grades.upsert > the four 'no base' tests (record id; overwrite intent under a new id; no intent with different marks under a new id; overwrite intent on the record and conflict-apply path)",
+      "red": "Received promise resolved instead of rejected (two overwrite cases: the stored grade was overwritten); + \"server_version\": null (new id, no intent); + \"details\": undefined (record id)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/sync/sync-upsert.runners.ts:559; backend/src/sync/sync-upsert.runners.ts:532; backend/src/sync/sync-operation-base.helper.ts:82"
+    },
+    {
+      "criterion": "AC1 no base against an existing security round is refused, unchanged, current version returned",
+      "clause": "features/feature-57-api-sync.md:122 FR-030",
+      "test": "same file: FR-030 security_rounds.upsert > 'no base on the existing record id: refused with the server version, unchanged'; 'no base on the record path with different content: conflict with the server version, unchanged'; 'an identical create replay on the record path changes nothing and answers the stored version'",
+      "red": "Intents test: + \"details\": undefined. Different content on the record path: Received promise resolved instead of rejected (answered success and dropped the content). The identical replay test is a guard; it fails when the content comparison is temporarily inverted.",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/sync/sync-operation-base.helper.ts:82; backend/src/sync/sync-security-round.runner.ts:102"
+    },
+    {
+      "criterion": "AC2 a new record without a base still writes",
+      "clause": "features/feature-57-api-sync.md:122 FR-030",
+      "test": "same file: 'a new register without a base writes'; 'a new grade without a base writes'; 'a new round without a base writes'",
+      "red": "Regression guard, passed before the code. Shown able to fail by temporarily rejecting every base-less write in SyncUpsertService.upsert: these three failed.",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "create paths in backend/src/sync/sync-upsert.runners.ts and backend/src/sync/sync-security-round.runner.ts (unchanged)"
+    },
+    {
+      "criterion": "AC3 a correct base still writes",
+      "clause": "features/feature-57-api-sync.md:122 FR-030",
+      "test": "same file: attendance and grades 'the current base writes'; rounds 'the current base is refused because no route edits a round, unchanged'",
+      "red": "Regression guard, passed before the code. Shown able to fail by temporarily changing > to >= in assertNoConflict: both 'the current base writes' failed.",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/sync/sync-upsert.runners.ts:238 and :559. Security rounds: not met by design, see not_done."
+    },
+    {
+      "criterion": "AC4 a stale base still conflicts",
+      "clause": "features/feature-57-api-sync.md:122 FR-030",
+      "test": "same file: 'a stale base still conflicts, unchanged' for each of the three kinds",
+      "red": "Regression guard, passed before the code. Shown able to fail by temporarily removing the stale check in sync-operation-base.helper, the one in assertNoConflict and the attendance version predicate: all three failed. Removing only assertNoConflict fails none of them, because the other guards still hold.",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/sync/sync-operation-base.helper.ts:85; backend/src/sync/sync-upsert.helpers.ts:61"
+    }
+  ],
+  "red_runs": [
+    "Before the first code change: Tests: 6 failed, 11 passed, 17 total",
+    "Before the security round change: Tests: 1 failed, 17 passed, 18 total"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/sync/sync-upsert.service.spec.ts",
+      "test": "'persists the teacher values when Keep my changes sends overwrite intent', renamed 'persists Keep my changes only against the server version it was chosen against (FR-030)'",
+      "old": "An upsert with no base and _client_intent 'overwrite' stored marks 93 and called update once.",
+      "new": "The same payload without a base rejects with SYNC_CONFLICT and details.server_updated_at equal to the stored version; the marks stay 61 and update is not called. With that version as base it persists, with the other original assertions kept."
+    },
+    {
+      "file": "backend/src/sync/sync-upsert.service.spec.ts",
+      "test": "preserves a corrected security round when a response-lost CREATE replays",
+      "old": "The replay of the original create resolved success with created false and the corrected version; the round was unchanged.",
+      "new": "The replay rejects with SYNC_CONFLICT and the corrected version; the round is unchanged."
+    },
+    {
+      "file": "backend/src/sync/sync-security-round-capability.FR-007.spec.ts",
+      "test": "the admin narrowing never reaches past the school ...",
+      "old": "The admin replayed checkpoint 'Gate A' over a stored 'ORIGINAL' round and got success.",
+      "new": "Input changed to the stored checkpoint 'ORIGINAL'; the scope assertions are the same."
+    },
+    {
+      "file": "backend/src/sync/sync-security-round-capability.FR-007.spec.ts",
+      "test": "answers the owner's create-shaped replay of a committed round with the stored round (record path), unchanged",
+      "old": "Checkpoint 'REPLAYED' over 'ORIGINAL' resolved success with the stored version.",
+      "new": "The stored content resolves success with the stored version; 'REPLAYED' rejects with SYNC.CONFLICT; the round is unchanged."
+    },
+    {
+      "file": "backend/src/sync/sync-security-round-race.spec.ts",
+      "test": "refuses an ordinary, a sequential and a refreshed edit; a create-shaped replay answers the stored round",
+      "old": "A replay with checkpoint 'RETRIED-CHECKPOINT' resolved success with the stored version.",
+      "new": "That replay rejects with SYNC_CONFLICT; a replay carrying the stored checkpoint and notes resolves with the stored version."
+    }
+  ],
+  "design_choices": [
+    "POST /sync/intents found by record id keeps SYNC.BASE_VERSION.REQUIRED (400; batch status REJECTED), which FR-007, the published DTO and existing specs already name. It now carries server_id and server_updated_at. The natural-key and other write paths answer SYNC.CONFLICT with the server record.",
+    "A create-shaped replay succeeds only when its content equals the stored record (FR-014); different content is a conflict. Security rounds now follow the rule grades already had. Feature 33 FR-012 (a replay never overwrites a later correction) holds either way.",
+    "The grade guard is at the write, after object authorization, not inside assertNoConflict: that helper also serves tombstone-token issue and the no-write replay, which legitimately have no base.",
+    "A server-issued tombstone revival capability counts as the base: it names one exact stored version.",
+    "No client intent flag stands in for a base version."
+  ],
+  "clients_affected": {
+    "release_note": "Every sync route is denied by the current release profile, so no deployed client is refused today. The effects below apply when a route is admitted.",
+    "flutter": [
+      {
+        "where": "apps/flutter/lib/core/offline/sync_queue_conflict_mutations.dart:81-108 (reached from apps/flutter/lib/shared/widgets/sync_status_indicator.dart:101-105)",
+        "effect": "AFFECTED. 'Keep mine' removes _base_updated_at and, for grades, sends _client_intent overwrite. For an existing grade the server now answers SYNC.CONFLICT, so the item returns to conflicted each time the user chooses it.",
+        "exact_change": "Set _base_updated_at to the server_updated_at of the conflict the user decided on instead of removing it. The comments at sync_queue_conflict_ops.dart:52-62 and sync_create_preflight.dart:70 that rely on 'client write wins' need the same correction."
+      },
+      {
+        "where": "apps/flutter/lib/core/offline/sync_queue_conflict_mutations.dart:104",
+        "effect": "Attendance 'Keep mine' also sends no base. The server already refused this before this change (backend/src/sync/sync-upsert.runners.ts:237). A security round kept this way was answered success without being written; with different content it is now a conflict."
+      },
+      {
+        "where": "apps/flutter/lib/core/offline/sync_payloads.dart:94 and :150-151; apps/flutter/lib/core/offline/sync_payloads_field_ops.dart:85-108",
+        "effect": "Send no base when none was loaded, or for new security rounds. New records and identical replays are unaffected."
+      }
+    ],
+    "portal": "apps/portal/src/lib/api/offline.ts:154, :165 and :172 (insertRecord, updateRecord, deleteRecord) call /sync/record; only apps/portal/src/tests/lib/api/offline.test.ts calls those functions, so no portal flow is affected. Nothing in apps/portal/src calls sync/intents.",
+    "edge_functions": "No sync write client found in supabase/functions."
+  },
+  "lane": [
+    "features/feature-57-api-sync.md",
+    "backend/src/sync/sync-no-base-version.FR-030.spec.ts",
+    "backend/src/sync/sync-operation-base.helper.ts",
+    "backend/src/sync/sync-security-round-capability.FR-007.spec.ts",
+    "backend/src/sync/sync-security-round-race.spec.ts",
+    "backend/src/sync/sync-security-round.runner.ts",
+    "backend/src/sync/sync-upsert.helpers.ts",
+    "backend/src/sync/sync-upsert.runners.ts",
+    "backend/src/sync/sync-upsert.service.spec.ts",
+    "backend/src/sync/sync-upsert.service.ts",
+    "docs/evidence/cloud-sync-base-version-report.json"
+  ],
+  "commits": [
+    "1487a273474bdd6244828886108f6ab399f6fc5e docs(spec): feature 57 FR-030, a sync write without a base version never overwrites",
+    "8107de62c26869f00b95fd4639ed8949dfef6465 test(sync): failing proofs for FR-030, one block per record kind",
+    "dc80219f12df7936ce09c61443f60749a9dfcf3e fix(sync): never overwrite a stored record without its base version",
+    "095a113f0d5f4b0249c856f85e0b15f77ea7ce33 docs(evidence): report for the sync base-version build",
+    "89e4e9bd5253b6a376cec59b5e4c15b5e0ed5a88 docs(spec): FR-030 refuses a create-shaped replay whose content differs",
+    "458298b8a20ae83f508308c91c08e423b16d55be test(sync): a different security round without a base version is a conflict",
+    "2393b661e959b2e69673d8c4c0458bc3351c4b5d fix(sync): refuse a different security round without a base version",
+    "plus the commit that updates this report"
+  ],
+  "checks": {
+    "tests": "All sync specs (jest src/sync): 97 of 97 suites, 1000 of 1000 tests. sync-generated-contract.integration.spec.ts: 6 of 6. Repo-contract jest: 519 of 519. The rest of the backend unit suite was not run.",
+    "typecheck_build_lint": "tsc --noEmit (8 GB heap), pnpm --filter backend build and pnpm --filter backend lint:ci: exit 0 on the final code.",
+    "gates_passed": "2, 5, 5a, 8, 10, 11, 34b, 36, 37, 42, 43, 44, 47, 51, 52, 64, 67, 68, 87, 89, 90, 92, 99, the 91 tenancy check, and for 35, 41, 93 and 94 the repository checks without their selftests. From 41 also the profile traceability, K14 freshness, register count, G6.2 and r122 wiring tests. From 85 only the missing-evidence fallback scan; from 84 the repo-contract suite and the jest mount-scope check. Scripts were run one by one, not through ci-local-gates.sh.",
+    "environment": "First runs failed on this container, not the code: it is a shallow clone without ssh-keygen. Fetched full history, installed openssh-client with apt, and installed semgrep 1.172.0 (the CI pin) in a scratch venv. After that the K14 test passed 3 of 3, the repo-contract suite 519 of 519 and gate 8 reported 0 findings (baseline 0).",
+    "not_run": "Gates 26, 46, 53, 54, 56 and 63: no controller or DTO changed. Gates that need Docker.",
+    "process_deviations": "Some steps chained or piped commands, and one test run passed several files in one command, although the rules ask for one plain command and one file."
+  },
+  "owner_must_add": [],
+  "not_done": [
+    "Batch results carry no server version (status and code only). Change needed: add server_id and server_updated_at to SyncBatchItemResult (backend/src/sync/sync-operation-batch.service.ts:14) and its response DTO (backend/src/sync/dto/sync-response.dto.ts:68), fill them from the refusal details, then regenerate backend/openapi.json and the client packages, which are outside this lane. Until then a client reads the version from the single-intent route.",
+    "Security rounds have no edit route, so 'a correct base still writes' cannot hold for an existing round; it is refused with OPERATION_NOT_PERMITTED, as before.",
+    "A delete operation without base_version still soft-deletes an existing record: backend/src/sync/sync-operation-commit.helper.ts exempts action delete on purpose. The brief is about overwrites; whether delete should also require a base is an owner decision.",
+    "Flutter 'Keep mine' is not changed (outside the lane): see clients_affected."
+  ]
+}

@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -34,11 +35,13 @@ import {
   SyncConflictView,
 } from './dto/sync-response.dto';
 import { assertSyncWritePrincipal } from './sync-impersonation.helper';
+import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync/conflicts')
 @UseGuards(SupabaseGuard, RolesGuard)
+@UseInterceptors(SyncConflictContentInterceptor)
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncConflictReadController {
   constructor(

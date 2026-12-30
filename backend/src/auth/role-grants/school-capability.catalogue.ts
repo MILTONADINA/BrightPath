@@ -463,6 +463,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tertiary.waitlist.manage': { spec: '84:54', mfa: 'NONE' },
   'transfer.in.admit': { spec: '22:68', mfa: 'REQUIRED' },
   'transfer.out.issue': { spec: '22:78', mfa: 'REQUIRED' },
+  // feature 38 FR-015 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
+  'transport.handover_authority.manage': { spec: '38:100', mfa: 'REQUIRED' },
   'tvet.certification_decision.record': { spec: '91:78', mfa: 'REQUIRED' },
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },

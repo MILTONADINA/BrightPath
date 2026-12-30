@@ -321,18 +321,14 @@ describe('feature96 US-96.1 roster batch screen', () => {
     await waitFor(() => expect(api.fetchRosterOptions).toHaveBeenCalledWith('org-1', 'year-2'));
   });
 
-  it.each(['academic_years_truncated', 'class_sections_truncated'] as const)(
-    'INV-AUTHZ-046 warns when %s is true',
-    async (flag) => {
-      const options = await api.fetchRosterOptions.getMockImplementation()?.();
-      api.fetchRosterOptions.mockResolvedValue({ ...options, [flag]: true });
-      renderPage();
-      const warning = await screen.findByText(
-        'Some choices are not shown. Please contact support.'
-      );
-      expect(warning.closest('[role="alert"]')).toHaveClass('MuiAlert-standardWarning');
-    }
-  );
+  // Sections are not offered here since FR-018, so only a cut list of periods warns.
+  it('INV-AUTHZ-046 warns when academic_years_truncated is true', async () => {
+    const options = await api.fetchRosterOptions.getMockImplementation()?.();
+    api.fetchRosterOptions.mockResolvedValue({ ...options, academic_years_truncated: true });
+    renderPage();
+    const warning = await screen.findByText('Some choices are not shown. Please contact support.');
+    expect(warning.closest('[role="alert"]')).toHaveClass('MuiAlert-standardWarning');
+  });
 
   it('says nothing was saved while offline and sends nothing', async () => {
     const options: RosterOptions = await api.fetchRosterOptions.getMockImplementation()?.();

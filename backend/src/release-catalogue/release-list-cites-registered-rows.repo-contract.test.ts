@@ -354,6 +354,35 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: published offline versions (J166). Ledger BM-242.
+  // Reason: no registered requirement id covers these operator routes.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-offline-boundary-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.offline_boundary.list',
+    requirement: 'BP-OFFLINE-VERSION-001',
+    binding: 'GET /api/v1/platform/offline-boundaries',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.offline_boundary.options.read',
+    requirement: 'BP-OFFLINE-VERSION-001',
+    binding: 'GET /api/v1/platform/offline-boundaries/options',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.offline_boundary.publish',
+    requirement: 'BP-OFFLINE-VERSION-001',
+    binding: 'POST /api/v1/platform/offline-boundaries',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.offline_boundary.withdraw',
+    requirement: 'BP-OFFLINE-VERSION-001',
+    binding: 'POST /api/v1/platform/offline-boundaries/:id/withdrawal',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

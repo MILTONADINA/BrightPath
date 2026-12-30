@@ -7372,6 +7372,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   }),
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...hireExistingMemberEntries(),
+  ...offlineBoundaryEntries(),
 ];
 
 /**
@@ -7618,4 +7619,76 @@ function researchCatalogueEntry(spec: ResearchCatalogueSpec): CatalogueEntry {
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${spec.id}`,
   };
+}
+
+/**
+ * Feature 27 FR-016 published offline versions, all DISABLED: listing is not
+ * enabling. PENDING REGISTRATION BP-OFFLINE-VERSION-001 (ledger BM-242).
+ */
+function offlineBoundaryEntries(): CatalogueEntry[] {
+  const ROOT = '/api/v1/platform/offline-boundaries';
+  const row = (
+    id: string,
+    binding: string,
+    purpose: string,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: 'BP-OFFLINE-VERSION-001',
+      acceptance_ids: ['BP-OFFLINE-VERSION-AC-001'],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'PLATFORM_RELEASE_POLICY',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'live-platform-grant',
+        'aal2',
+        write ? 'intent-idempotency' : 'read-only',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'mutation-and-denial-audited'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'a repeat is refused by the version state; no second effect'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope: 'platform offline versions; no tenant or school data',
+      duty_separation: 'live platform operator only',
+      projection: 'the declared version fields only',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'platform.offline_boundary.list',
+      `GET ${ROOT}`,
+      'list offline versions',
+    ),
+    row(
+      'platform.offline_boundary.options.read',
+      `GET ${ROOT}/options`,
+      'list the operations nameable offline',
+    ),
+    row(
+      'platform.offline_boundary.publish',
+      `POST ${ROOT}`,
+      'publish one offline version',
+    ),
+    row(
+      'platform.offline_boundary.withdraw',
+      `POST ${ROOT}/:id/withdrawal`,
+      'withdraw one offline version at once',
+    ),
+  ];
 }

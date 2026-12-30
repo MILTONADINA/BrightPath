@@ -17,12 +17,14 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
   OfflineBoundaryCreateDto,
-  OfflineBoundaryEndDto,
   OfflineBoundaryListQueryDto,
 } from './dto/offline-boundary-admin.dto';
 import { OfflineBoundaryAdminService } from './offline-boundary-admin.service';
 
-/** Feature 27: offline boundary rows. Platform operators only. */
+/**
+ * Feature 27 FR-016: published offline versions. Live platform operators with a
+ * second factor only; every handler refuses a support session.
+ */
 @ApiTags('Offline Boundaries')
 @ApiBearerAuth('supabase-jwt')
 @Controller('platform/offline-boundaries')
@@ -31,30 +33,35 @@ export class OfflineBoundaryAdminController {
   constructor(private readonly boundaries: OfflineBoundaryAdminService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List offline boundary rows (max 100)' })
-  list(@Query() query: OfflineBoundaryListQueryDto) {
+  @RequireMfaProof()
+  @ApiOperation({ summary: 'List offline boundary versions (max 100)' })
+  list(@Query() query: OfflineBoundaryListQueryDto, @Req() req: Request) {
+    requestGrantPrincipalId(req);
     return this.boundaries.list(query);
+  }
+
+  @Get('options')
+  @RequireMfaProof()
+  @ApiOperation({ summary: 'List the operations that can be named offline' })
+  options(@Req() req: Request) {
+    requestGrantPrincipalId(req);
+    return this.boundaries.options();
   }
 
   @Post()
   @RequireMfaProof()
-  @ApiOperation({ summary: 'Add an offline boundary row' })
-  create(@Body() dto: OfflineBoundaryCreateDto, @Req() req: Request) {
-    return this.boundaries.create(requestGrantPrincipalId(req), dto);
+  @ApiOperation({ summary: 'Publish an offline version of one operation' })
+  publish(@Body() dto: OfflineBoundaryCreateDto, @Req() req: Request) {
+    return this.boundaries.publish(
+      requestGrantPrincipalId(req),
+      dto.catalogue_operation_id,
+    );
   }
 
-  @Post(':id/end')
+  @Post(':id/withdrawal')
   @RequireMfaProof()
-  @ApiOperation({ summary: 'End an open offline boundary row' })
-  end(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: OfflineBoundaryEndDto,
-    @Req() req: Request,
-  ) {
-    return this.boundaries.end(
-      requestGrantPrincipalId(req),
-      id,
-      dto.effective_to,
-    );
+  @ApiOperation({ summary: 'Withdraw the open version at once' })
+  withdraw(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.boundaries.withdraw(requestGrantPrincipalId(req), id);
   }
 }

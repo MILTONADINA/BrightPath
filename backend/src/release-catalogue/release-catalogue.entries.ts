@@ -6352,7 +6352,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery_path:
       'the same value replays; a different value is refused as a conflict',
     purpose: 'set the unset institution level of one school',
-    resource_scope: 'the school profile at the body organization_id inside the session tenant',
+    resource_scope:
+      'the school profile at the body organization_id inside the session tenant',
     duty_separation: 'a set level is never rewritten by this operation',
     projection: 'the school id and level only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
@@ -6382,7 +6383,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery_path:
       'the school code is unique, so a repeat is refused and the first row stays',
     purpose: 'create one grade level of one school',
-    resource_scope: 'one grade level at the named school inside the session tenant',
+    resource_scope:
+      'one grade level at the named school inside the session tenant',
     duty_separation: 'updating and archiving are separate operations',
     projection: 'the stored grade level only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],

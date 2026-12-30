@@ -253,11 +253,7 @@ describe('FR-096 / FR-097 school set-up doors on a school grant', () => {
   });
 
   const refused: Array<[string, () => void, string | undefined]> = [
-    [
-      'a teacher grant',
-      () => (grants = [grant({ role: 'teacher' })]),
-      SCHOOL,
-    ],
+    ['a teacher grant', () => (grants = [grant({ role: 'teacher' })]), SCHOOL],
     ['no grant', () => (grants = []), SCHOOL],
     [
       'an ended grant',

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7a1873f19b45568f9c5cf7f09ad83dc3c323a9ffe8fe0546992e8eda466fa4a2",
-  "count": 3389,
+  "digest": "sha256:dc8a8ef946d23aab954d4e88c8ad4336b250b473d528f28a444fe14b7de73ba3",
+  "count": 3392,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2375,6 +2375,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/capabilities/catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/catalogue",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/capabilities/grants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/grants",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/capabilities/people",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/people",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/activities",

@@ -223,6 +223,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/access/schools/:organizationId/capabilities',
   'access.school_capability.withdraw':
     'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
+  // Feature 30 FR-095 to FR-097 named grant screen reads, on no release list.
+  'access.school_capability.catalogue.read':
+    'GET /api/v1/access/schools/:organizationId/capabilities/catalogue',
+  'access.school_capability.grant.read':
+    'GET /api/v1/access/schools/:organizationId/capabilities/grants',
+  'access.school_capability.grantee.read':
+    'GET /api/v1/access/schools/:organizationId/capabilities/people',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
   'learner.onboard.create':
     'POST /api/v1/schools/:organizationId/learner-onboarding',

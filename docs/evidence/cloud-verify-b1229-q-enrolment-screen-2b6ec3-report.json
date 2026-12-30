@@ -1,0 +1,40 @@
+{
+  "verdict": "ACCEPT",
+  "head": "2b6ec3f942",
+  "answers": {
+    "1": "No. No backend product code changes. The three enrolment controllers are guarded by SupabaseGuard and SchoolCapabilityGuard on BP-ENROLMENT-CREATE-001 (backend/src/enrolment-create/enrolment-create.controller.ts:35, enrolment-prerequisite.controller.ts:34, enrolment-policy.controller.ts:46), and the services re-check the school against the stored grant within the token's tenant (enrolment-create.service.ts:29-34, enrolment-prerequisite.service.ts:35-40, enrolment-policy.service.ts:45-50 and :119-124). The page gate on the capability projection is presentation only (apps/portal/src/pages/students/enrol/EnrolLearnerPage.tsx:44 and :63). The branch HTTP spec shows a grant-only holder admitted and a person with no grant refused.",
+    "2": "No money is read or written. Each enrolment write carries an intent id that is kept while the outcome is unknown (apps/portal/src/pages/students/enrol/useEnrolLearner.ts:35, :58, :67, :78). See finding L2 for a non-money duplicate case.",
+    "3": "No approve, end or revoke step is added. The screen authorizes the prerequisite and creates the membership as one administrator (useEnrolLearner.ts:54-61). FR-021 in features/feature-31-record-boundaries.md:117 asks for an authorized prerequisite and names no second person. The server state checks are unchanged (backend/src/enrolment-create/enrolment-create-transaction.helper.ts, enrolment-create-helper.ts:137-159). One-person operation is declared PROVISIONAL (features/feature-31-record-boundaries.md:265) and is an open owner question. features/feature-31-record-boundaries.md:240 asks 'prerequisite + capability' for enrolment and dual authority only for transfer.",
+    "4": "No secret and no weakened check found. The changed assertions match the changed behaviour: network error now reads 'not confirmed' (EnrolmentPolicyPanel.test.tsx); the builder added its own binding to the reviewed list in FR-010.prototypeModulesAbsent.test.ts:115-117 (addition only, no matcher changed); the policy panel moves from unreachable to censused. Stand-ins in the new backend spec are stated in its header or comments and are below MEDIUM for a test-only file: session guard stub (BP-ENROLMENT-CREATE-001.enrol-screen.admission.http.spec.ts:117, allowed by the admitting-case rule), in-memory store (:79), patched authorized_at default (:90), hand-set published status (:172-173). So it proves route admission, not publication or database constraints. One portal test stand-in uses an error shape the server does not send: finding L1."
+  },
+  "findings": [
+    {
+      "id": "L1",
+      "severity": "LOW",
+      "title": "The newly mounted policy panel reads the refusal code from data.code, but the server envelope is error.code. A coded refusal shows the generic 'could not be saved' text instead of its reason (B1229-ENR-AC5), and a release refusal (503) reads 'Not confirmed' instead of 'not available in your school's release'. No false success and no data effect. The branch receipt test stubs data.code, so it does not catch this. The data.code read predates this branch; the branch edits the function and makes it reachable.",
+      "file": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:35-45; apps/portal/src/pages/academic/EnrolmentPolicyPanel.g52-commit-receipt.test.tsx:13-14"
+    },
+    {
+      "id": "L2",
+      "severity": "LOW",
+      "title": "From reading only: after a membership whose answer was lost, changing the class and retrying can end with two active memberships for one learner. The duplicate check is per class (existing behaviour) and the screen cannot read memberships.",
+      "file": "apps/portal/src/pages/students/enrol/useEnrolLearner.ts:60; backend/src/enrolment-create/enrolment-create-transaction.helper.ts:103-118; supabase/migrations/20261110122500_enrolment_create_boundaries.sql:261-263"
+    },
+    {
+      "id": "I1",
+      "severity": "INFO",
+      "title": "Taken from the builder's report, not run here: the menu entry is absent from a production build until the declared release inventory join steps are applied, and FR-010.everyBoundScreenEntry 'keeps every entry in a production build' is red on this head. The join must apply those steps and rerun that test before merge.",
+      "file": "docs/evidence/cloud-reports/b1229-enrolment-screen-report.json (join_steps, checks.portal_folders_final)"
+    }
+  ],
+  "tests_run": {
+    "portal_branch_test_files": "Test Files 5 passed (5); Tests 27 passed (27)",
+    "backend_branch_spec": "Test Suites: 1 passed, 1 total; Tests: 2 passed, 2 total"
+  },
+  "not_done": [
+    "receipt-census.json was read as a diff only; its census test is not a branch test file and was not run.",
+    "No folder-wide suites, type check, lint or gates (outside this quick brief).",
+    "Unchanged backend code (students and cohort list guards, database functions, row constraints) was not audited beyond what answers 1 to 3 cite.",
+    "Release-build behaviour and admission through the full AppModule were not verified."
+  ]
+}

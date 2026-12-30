@@ -128,9 +128,28 @@ async function refuseDelete(
 }
 
 /**
+ * FR-032: refuses, with the server's current version, a delete of an existing
+ * record whose base is not the exact stored version. Call it in the delete's
+ * serializable transaction, after the delete is authorized, so the answer is no
+ * existence oracle.
+ */
+export async function assertDeleteAtStoredVersion(
+  tx: JoinableDbClient,
+  table: SyncableTable,
+  id: string,
+  tenantId: string,
+  base: string | undefined,
+): Promise<void> {
+  const updatedAt = await readRecordUpdatedAt(tx, table, id, tenantId);
+  if (updatedAt && !isStoredVersion(updatedAt, base)) {
+    await refuseDelete(tx, table, id, tenantId, updatedAt);
+  }
+}
+
+/**
  * FR-032: a sync delete of an existing record proceeds only when its base is
- * the exact stored version. The version read and the delete are one serializable unit. The caller has already
- * authorized the delete, so the answer is no existence oracle.
+ * the exact stored version. The version read and the delete are one
+ * serializable unit. The caller has already authorized the delete.
  */
 export function deleteSyncRecordAtBase(
   prisma: PrismaService,
@@ -141,10 +160,7 @@ export function deleteSyncRecordAtBase(
   base: string | undefined,
 ): Promise<void> {
   return prisma.$transaction(async (tx) => {
-    const updatedAt = await readRecordUpdatedAt(tx, table, id, tenantId);
-    if (updatedAt && !isStoredVersion(updatedAt, base)) {
-      await refuseDelete(tx, table, id, tenantId, updatedAt);
-    }
+    await assertDeleteAtStoredVersion(tx, table, id, tenantId, base);
     await softDeleteSyncRecord(tx, table, id, tenantId, userId);
   }, SERIALIZABLE_TX);
 }

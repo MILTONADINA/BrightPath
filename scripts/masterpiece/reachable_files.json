@@ -2082,6 +2082,7 @@
 "apps/portal/src/lib/api/academic-publication/grade-reviews.ts",
 "apps/portal/src/lib/api/academic-publication/policy.ts",
 "apps/portal/src/lib/api/academic-versions.ts",
+"apps/portal/src/lib/api/accessibility-preferences.ts",
 "apps/portal/src/lib/api/activities/core.ts",
 "apps/portal/src/lib/api/activities/houses.ts",
 "apps/portal/src/lib/api/activities/index.ts",

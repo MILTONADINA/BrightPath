@@ -218,6 +218,20 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the operator read of stored billing periods
+  // (feature 93 BPR-1). Ledger BM-242. Reason: no register row names this read,
+  // and the billing rows that exist are on a release list; the route stays
+  // disabled.
+  // Review: docs/evidence/cloud-reports/b1229-item-signup-billing-dunning-report.json
+  // (no verifier has run yet), supervisor ruling 2026-12-23, owner confirms
+  // before main
+  {
+    operation: 'platform.tenant.billing_periods_read',
+    requirement: 'BP-SAAS-BILLING-READ-001',
+    binding:
+      'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

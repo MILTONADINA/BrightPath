@@ -6326,6 +6326,41 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  // PENDING REGISTRATION (ledger BM-242): the operator read of stored billing
+  // periods (feature 93 BPR-1). Its own id, never a list-A one; DISABLED.
+  {
+    catalogue_operation_id: 'platform.tenant.billing_periods_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding:
+      'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-BILLING-READ-001',
+    acceptance_ids: ['BP-SAAS-BILLING-READ-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'validated-tenant-leaf',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "read one school's stored billing periods",
+    resource_scope:
+      'the addressed tenant and school leaf, at most 100 periods per page',
+    duty_separation: 'read-only live platform-operator grant; writes nothing',
+    projection: 'period dates, learner count, exact amounts and paid instant',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    boot_rule: 'MANIFEST_ADMITTED',
+    semantic_digest: 'sem.v1:platform.tenant.billing_periods_read',
+  },
   ...WAVE_A1_CATALOGUE_ENTRIES,
   ...WAVE_A2_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).

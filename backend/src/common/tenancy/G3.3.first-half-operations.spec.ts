@@ -117,6 +117,7 @@ import {
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -165,6 +166,7 @@ const PROVERS = {
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
+  SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -201,6 +203,12 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 38 FR-015: no role; the stored named grant alone admits.
+  SCHOOL_GRANT_DOOR: [
+    'transport.handover_authority.issue',
+    'transport.handover_authority.revoke',
+    'transport.handover_authority.list',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

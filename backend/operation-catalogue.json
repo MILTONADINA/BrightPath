@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:42a8c6f6ccec449122fb2774157d7d2941aa03c69f5de0e8567d4c4c5c537145",
+  "count": 3378,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20091,6 +20091,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/transport/transport-fuel.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/transport/handover-authorities",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/transport/handover-authorities",
+      "owning_module": "transport",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/transport/transport-handover-authorities.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/transport/incidents",
@@ -43542,6 +43556,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/transport/transport-fuel.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/transport/handover-authorities",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/transport/handover-authorities",
+      "owning_module": "transport",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/transport/transport-handover-authorities.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/transport/handover-authorities/:id/revocation",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/transport/handover-authorities/:id/revocation",
+      "owning_module": "transport",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/transport/transport-handover-authorities.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/transport/incidents",

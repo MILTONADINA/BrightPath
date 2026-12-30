@@ -361,6 +361,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   // supervisor ruling 2026-12-23, owner confirms before main
   'research.decision_vocabulary.manage': { spec: '77:158', mfa: 'REQUIRED' },
   'research.examiner_rule.manage': { spec: '77:159', mfa: 'REQUIRED' },
+  'research.family_activation.manage': { spec: '77:160', mfa: 'REQUIRED' },
   'safeguarding.boarding.read': { spec: '24:58', mfa: 'REQUIRED' },
   'safeguarding.conduct.read': { spec: '24:58', mfa: 'REQUIRED' },
   'safeguarding.counselling.read': { spec: '24:58', mfa: 'REQUIRED' },

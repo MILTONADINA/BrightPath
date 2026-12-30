@@ -1,0 +1,60 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "The four migrations carry the issued numbers with unchanged bytes and the current origin/dev is merged without conflict. The order check, the detector self-tests and gates [36] [43] [44] pass. Restore notes, gate [72], migration RLS, release catalogue, wire contract and one repo-contract test are red; see checks.",
+  "branch": "feature/cloud-wave-j-fix2-20261222",
+  "start_head": "d11e9ef245",
+  "dev_merged": "9514c7b2b269f5116e767a8c2bf208713a7f1e45",
+  "code_head": "e6a3951f2482a3059258d06fefda101c1dedf171 (only this report follows it)",
+  "renames": {
+    "20261222104000_admission_policy_publication.sql": "20261229203100_admission_policy_publication.sql",
+    "20261222181000_admission_publication_provenance.sql": "20261229203200_admission_publication_provenance.sql",
+    "20261223060300_admission_publication_authorship.sql": "20261229203300_admission_publication_authorship.sql",
+    "20261223060301_admission_publication_authorship_purpose_set.sql": "20261229203400_admission_publication_authorship_purpose_set.sql"
+  },
+  "rename_proof": "git diff -M100% --summary d11e9ef245 HEAD -- supabase/migrations: all four listed as rename (100%)",
+  "citations_updated": [
+    "docs/evidence/b86-wave-j-criteria-map.json (read by wave-j.criteria-map.repo-contract.test.ts)",
+    "docs/evidence/b86-wave-j-persistence.mjs (file name constants)",
+    "docs/evidence/module-admissions-publication-persistence.mjs (file name constants and replay filter)",
+    "docs/evidence/module-admissions-r3-checks.mjs (allowed-path pattern, renamed, not added)"
+  ],
+  "citations_left": [
+    "supabase/migrations/20261229203400_..._purpose_set.sql:2 still says 'of 20261223060300' in a comment: the brief keeps file bytes unchanged.",
+    "Historical reports under docs/evidence keep the old names."
+  ],
+  "review_declarations": "No declaration, restore-note list or replay baseline outside docs/evidence named the old files, so no generator was run for the rename.",
+  "checks": {
+    "migration_order": "check-migration-order: PASS (771 migrations at HEAD, 4 added vs merge base, base newest 20261229200700)",
+    "detector_selftests": [
+      "PASS: semgrep target-root derivation selftest (12 cases)",
+      "PASS: flutter money-scale selftest (10 cases)",
+      "PASS: 32 selftest cases",
+      "check-masterpiece-lifecycle.test.mjs: pass 34, fail 0",
+      "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2",
+      "PASS: ratchet-maintenance registry selftest (30 hostile mutation shapes, comment-only baseline root)",
+      "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    ],
+    "gate_36": "exit 0, PASS: 673 Flutter test files — 0 orphans",
+    "gate_43": "exit 0, PASS",
+    "gate_44": "exit 0, PASS (both behavioural and cross-surface proofs)",
+    "unbounded_queries": "PASS: 8532 backend files, 1754 findMany calls, zero unbounded",
+    "god_files": "PASS: 8331 source files scanned with four per-tree floors",
+    "type_check": "backend tsc --noEmit: exit 0",
+    "jest_src_wiring": "Tests: 183 passed, 183 total",
+    "jest_repo_contract_config": "Test Suites: 1 failed, 120 passed, 121 total; Tests: 1 failed, 816 passed, 817 total. The failure is release-authority/boot-baseline-v2.repo-contract.test.ts:677 ('owner show produces exact baseline ...'); the same assertion fails on origin/dev 9514c7b2b2 (that file alone: 1 failed, 31 passed).",
+    "gate_72": "RED: domain persistence contract: 569 findings; 554 recorded debt. Same total on origin/dev; no admissions line.",
+    "migration_rls": "RED: platform pricing tables only; no admissions line; origin/dev prints the same.",
+    "release_catalogue": "RED: entries=205 failures=6 unmapped_new=6 (platform pricing routes); origin/dev prints the same.",
+    "wire_contract": "RED: inventoryFloor 485 is below the measured 486; new unmapped field platform_school_offers.amount_minor. Not compared with dev (the checker could not load @prisma/client in the dev worktree).",
+    "restore_note_dependencies": "RED: 292 notes, 17 problems; origin/dev has 5. The other 12 name this piece's four admissions migrations."
+  },
+  "owner_must_add": [
+    "Join step (open since fix2): node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. It edits existing migration notes, so it was not run under the unchanged-bytes brief.",
+    "Join step: wire-contract inventory floor and platform_school_offers.amount_minor."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "docs/evidence/b86-wave-j-persistence.mjs and module-admissions-publication-persistence.mjs were renamed in place but not run; the latter still writes evidence_provenance as one JSON value (noted in the fix2 report).",
+    "The migration chain was not replayed on a database with the new order."
+  ]
+}

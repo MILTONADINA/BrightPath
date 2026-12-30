@@ -17,6 +17,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -46,7 +47,10 @@ export class UniversityResearchQualificationsController {
   @Post('staff/:staffId/qualifications')
   @ApiOperation({ summary: 'Record a supervisor qualification' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
-  @ApiResponse({ status: 201, type: SupervisorQualificationView })
+  @ProjectedResponse(SupervisorQualificationView, {
+    created: true,
+    description: '',
+  })
   @ApiResponse({ status: 400, description: 'Invalid code or window' })
   @ApiResponse({ status: 403, description: 'No school grant' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
@@ -69,7 +73,7 @@ export class UniversityResearchQualificationsController {
   @ApiOperation({ summary: 'End a supervisor qualification now' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
   @ApiParam({ name: 'qualificationId', format: 'uuid' })
-  @ApiResponse({ status: 200, type: SupervisorQualificationView })
+  @ProjectedResponse(SupervisorQualificationView, { description: '' })
   @ApiResponse({ status: 403, description: 'No school grant' })
   @ApiResponse({ status: 404, description: 'Not found' })
   end(
@@ -90,7 +94,7 @@ export class UniversityResearchQualificationsController {
     summary: 'Qualifications of one staff record (at most 100)',
   })
   @ApiParam({ name: 'staffId', format: 'uuid' })
-  @ApiResponse({ status: 200, type: SupervisorQualificationListView })
+  @ProjectedResponse(SupervisorQualificationListView, { description: '' })
   @ApiResponse({ status: 403, description: 'No school grant' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   list(

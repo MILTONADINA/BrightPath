@@ -15,6 +15,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -42,7 +43,10 @@ export class UniversityResearchConflictsController {
   @Post('staff/:staffId/conflicts')
   @ApiOperation({ summary: 'Declare a supervisor conflict of interest' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
-  @ApiResponse({ status: 201, type: SupervisorConflictView })
+  @ProjectedResponse(SupervisorConflictView, {
+    created: true,
+    description: '',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 403, description: 'No school grant' })
   @ApiResponse({ status: 404, description: 'Staff member or person not found' })
@@ -66,7 +70,7 @@ export class UniversityResearchConflictsController {
   @Get('staff/:staffId/conflicts')
   @ApiOperation({ summary: 'Declarations of one staff record (at most 100)' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
-  @ApiResponse({ status: 200, type: SupervisorConflictListView })
+  @ProjectedResponse(SupervisorConflictListView, { description: '' })
   @ApiResponse({ status: 403, description: 'No school grant' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   list(

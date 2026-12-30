@@ -887,6 +887,7 @@ function researchStaffRecordEntry(
   requirement: string,
   effect: 'NONE' | 'ZERO_OR_ONE',
   purpose: string,
+  separation = 'one actor; no second approver',
 ): CatalogueEntry {
   return {
     catalogue_operation_id: id,
@@ -919,7 +920,7 @@ function researchStaffRecordEntry(
         : 'repeat the same request; the stored record is returned',
     purpose,
     resource_scope: 'one staff record of the caller tenant and granted school',
-    duty_separation: 'nobody records their own qualification',
+    duty_separation: separation,
     projection: 'the records of that staff member, at most 100',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${id}`,
@@ -934,6 +935,7 @@ const RESEARCH_STAFF_RECORD_ENTRIES: readonly CatalogueEntry[] = [
     'RESEARCH-QUALIFICATION-RECORD',
     'ZERO_OR_ONE',
     'record a supervisor qualification',
+    'the recorder is never the staff member who holds the qualification',
   ),
   researchStaffRecordEntry(
     'university.research_qualifications.end',

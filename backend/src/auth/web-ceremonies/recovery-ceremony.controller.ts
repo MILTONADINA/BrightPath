@@ -108,7 +108,7 @@ export class RecoveryCeremonyController {
   @Throttle(CEREMONY_THROTTLE)
   @ApiOperation({ summary: 'Set the first password from an invitation link' })
   @ApiOkResponse({ type: WebCeremonyCompletedDto })
-  @WebCeremonyApiErrors(400, 403, 429, 503)
+  @WebCeremonyApiErrors(400, 403, 404, 429, 503)
   async completeSetup(
     @Body() dto: WebCeremonyLinkCompleteDto,
     @Req() req: Request,

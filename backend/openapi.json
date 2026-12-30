@@ -21418,6 +21418,9 @@
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
+          },
           "429": {
             "description": "Rate limit or verification budget exceeded (generic, no account hint)."
           },
@@ -47409,7 +47412,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Notification list"
+            "description": "Notification list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommNotificationListDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -231628,6 +231660,16 @@
               "type": "string"
             }
           },
+          "shown_roles": {
+            "description": "Roles the screen showed before the edit; only changes from it are written",
+            "example": [
+              "teacher"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "organization_id": {
             "type": "string",
             "description": "Organization whose profile role set is being replaced",
@@ -231635,7 +231677,8 @@
           }
         },
         "required": [
-          "roles"
+          "roles",
+          "shown_roles"
         ]
       },
       "SetUserRolesDto": {
@@ -244812,6 +244855,84 @@
           },
           "meta": {
             "$ref": "#/components/schemas/CommMessagePageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CommNotificationItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "message",
+          "type",
+          "read",
+          "createdAt"
+        ]
+      },
+      "CommNotificationPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "CommNotificationListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommNotificationItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CommNotificationPageMetaDto"
           }
         },
         "required": [

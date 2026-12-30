@@ -1,4 +1,4 @@
-import { livePlatformRoleGrants } from '../auth/role-grants/role-grant.resolver';
+import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -8,10 +8,10 @@ import {
 } from './price-list-authority';
 
 jest.mock('../auth/role-grants/role-grant.resolver', () => ({
-  livePlatformRoleGrants: jest.fn(),
+  holdsLivePlatformOperator: jest.fn(),
 }));
 
-const grants = jest.mocked(livePlatformRoleGrants);
+const grants = jest.mocked(holdsLivePlatformOperator);
 const prisma = {} as PrismaService;
 const refusal = async (work: Promise<void>) => {
   const error: unknown = await work.then(
@@ -38,20 +38,20 @@ describe('price list authority (FR-032)', () => {
   });
 
   it('admits each of two operators that hold a live platform-operator grant, read per call', async () => {
-    grants.mockResolvedValue([{} as never]);
+    grants.mockResolvedValue(true);
     const authority = new OperatorGrantPriceListAuthority(prisma);
     await authority.assert('operator-1', 'saas.catalog.manage');
     await authority.assert('operator-2', 'saas.catalog.approve');
-    expect(grants.mock.calls.map((c) => c[1].principalId)).toEqual([
+    expect(grants.mock.calls.map((c) => c[1])).toEqual([
       'operator-1',
       'operator-2',
     ]);
     expect(grants.mock.calls[0][0]).toBe(prisma);
-    expect(grants.mock.calls[0][1].now).toBeInstanceOf(Date);
+    expect(grants.mock.calls[0][2]).toBeInstanceOf(Date);
   });
 
   it('refuses a principal with no live platform-operator grant, whatever its labels', async () => {
-    grants.mockResolvedValue([]);
+    grants.mockResolvedValue(false);
     const error = await refusal(
       new OperatorGrantPriceListAuthority(prisma).assert(
         'platform_admin',

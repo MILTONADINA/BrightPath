@@ -225,11 +225,21 @@ Error contract: 400 (unknown field such as `tax_deductible`, `audience`), 401, 4
 
 PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-FEEDBACK-GRANT-001). The participant, bound to their own registration, grants, withdraws and reads their feedback consent. No staff role acts for them.
 
+- J176-a: an impersonated session is refused before any read or write of a feedback grant.
+
 PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-OWN-REGISTRATION-READ-001, criterion BP-ALUMNI-OWN-REGISTRATION-READ-AC-001): a signed-in graduate lists only their own registrations (identity binding), newest 100, so the consent screen takes no typed id. Ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main.
 
 ### Restricted fund catalogue lifecycle (J175)
 
 PROVISIONAL (owner confirms before main). A `finance.fund.allocate` holder drafts a fund (purpose reference, currency) and may edit only their own draft. A different person holding `finance.fund.correct` approves it; only an approved (`ACTIVE`) fund takes allocations. A `finance.fund.correct` holder closes it. An approved fund's purpose and currency never change. Either holder lists and reads.
+
+PROVISIONAL (owner confirms before main). J175 acceptance:
+
+- J175-a: both fund capabilities need a second factor, so the fund routes, and only they, pass the current session's proven second factor to the stored-grant reader. Without one, a fund capability is not held.
+- J175-b: approving your own draft is refused with `ALUMNI.CONTRIBUTION.ACTOR_CONFLICTED` and the denial is audited; it is not reported as a stale version.
+- J175-c: the fund audit row records the purpose reference and currency beside status and version.
+- J175-d: two concurrent drafts with one intent id answer the one stored row.
+- J175-e: an allocation holds a share lock on the fund until it commits, so a close cannot land between the `ACTIVE` check and the insert.
 
 ### Who holds an alumni staff capability
 

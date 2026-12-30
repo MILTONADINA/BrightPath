@@ -23,6 +23,13 @@ export function alumniPolicyPorts(
 ): AlumniPolicyPorts {
   return {
     ...REFUSED_ALUMNI_POLICY_PORTS,
+    // PROVISIONAL (J173): quiet hours has no preparer capability in the closed
+    // catalogue, so only a school-named quiet-hours approver drafts, and a
+    // different one publishes.
+    canPreparePolicy: (actor, family) =>
+      family === 'alumni.quiet_hours'
+        ? named.isNamedApprover(actor.organizationId, family, actor.userId)
+        : Promise.resolve(false),
     isNamedApprover: (schoolOrInstitutionId, family, personId, tx) =>
       ALUMNI_FAMILIES.has(family) &&
       APPROVER_FAMILIES.some((listed) => listed === family)

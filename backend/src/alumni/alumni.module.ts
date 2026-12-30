@@ -88,6 +88,7 @@ import { ApproverGrantsModule } from '../approver-grants/approver-grants.module'
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AlumniCostApprovalController } from './governed-policies/cost-approval.controller';
 import { AlumniDirectoryDisclosurePolicyController } from './governed-policies/directory-disclosure-policy.controller';
+import { AlumniQuietHoursPolicyController } from './governed-policies/quiet-hours.controller';
 import { alumniPolicyPorts } from './governed-policies/governed-policy-approver.binding';
 import {
   ALUMNI_POLICY_AUDIT,
@@ -157,6 +158,7 @@ import {
     // J174 / J176 governed policies: static paths before AlumniController's :id.
     AlumniDirectoryDisclosurePolicyController,
     AlumniCostApprovalController,
+    AlumniQuietHoursPolicyController,
     AlumniController,
   ],
   providers: [

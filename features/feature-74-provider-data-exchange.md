@@ -58,6 +58,24 @@
 - **FR-009** (BP-CRASH-DIAGNOSTICS-001): Credentials, message/grade/health/safeguarding content, payment data, unrestricted request bodies, device fingerprints, root/jailbreak state and symbol/source maps MUST be denied by default and masked at the source before provider code runs; missing telemetry MUST NOT change a business outcome into success.
 - **FR-010** (BP-CRASH-DIAGNOSTICS-001): With diagnostics disabled by the release profile, the artifact MUST send no diagnostic event, and a kill switch MUST stop transmission without a redeploy.
 
+### Catalogue lifecycles (J193, J194, J195)
+
+PROVISIONAL (dev): who reviews, how a row is ended. The routes cite the pending ids `BP-EXCHANGE-CATALOGUE-001` (platform) and `BP-EXCHANGE-MAPPING-001` (school); neither is on a release list, so a release-restricted runtime refuses them. Every source version and decision is append-only; a source is reviewed by a second person and published by its author; `intent` replay is by `(family, source_ref, source_version)`.
+
+- **FR-011** (BP-EXCHANGE-CATALOGUE-001, J193): An `exchange_connections` row MUST be created only by publishing a source that a second live `platform_operator` grant holder reviewed; a role label grants nothing. It stays a candidate until every FR-001 evidence reference is in it. Revoking its source MUST clear the stored evidence in the same transaction, so it is a candidate again.
+  - **AC-011-1**: a grant holder stages, a second grant holder reviews, the author publishes, and the row holds the evidence.
+  - **AC-011-2**: a principal without the grant (role label or not), a tenant-bound principal and the author reviewing their own source are refused, and nothing is written.
+  - **AC-011-3**: after revocation the row holds no evidence.
+- **FR-012** (BP-EXCHANGE-CATALOGUE-001, J194): An `exchange_schema_versions` row is published as `draft`; only the reviewer of record of a source that is still reviewed MAY activate it, and revoking the source MUST set it `withdrawn` in the same transaction. A withdrawn version is never reactivated.
+  - **AC-012-1**: publish gives `draft`; activation by the reviewer gives `active`.
+  - **AC-012-2**: activation by the author or after revocation is refused; revocation gives `withdrawn`.
+- **FR-013** (BP-EXCHANGE-MAPPING-001, J195): An `identifier_mappings` row MUST be created only by a school's two named approvers for `exchange.external_identifiers` (stored grants), one authoring and one reviewing, inside the session tenant and the path school. Revoking a published source MUST carry the mapping's last effective day and set it in the same transaction; a mapping is shortened, never extended.
+  - **AC-013-1**: stage, review and publish writes a row with the session tenant and path school.
+  - **AC-013-2**: a person who is not a named approver of that school is refused.
+  - **AC-013-3**: revocation without a last day is refused; with one the row ends that day.
+- **FR-014**: A reviewer MUST be able to read the exact staged source, its latest decision and its publication; another school's source answers as absent.
+  - **AC-014-1**: the read returns body, decision and publication id; a sibling school gets 404.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

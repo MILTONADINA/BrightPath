@@ -160,6 +160,38 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
+    id: 'exchange.connection_source.stage',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.schema_source.stage',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.catalogue_source.decide',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.catalogue_source.publish',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.schema_version.activate',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.mapping_source.stage',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.mapping_source.decide',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
+    id: 'exchange.mapping_source.publish',
+    proofs: ['src/export/provider-data-exchange-catalogue.routes.spec.ts'],
+  },
+  {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
       'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
@@ -455,6 +487,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // feature 74 catalogue reads have no second-actor duty.
+  'exchange.catalogue_source.read',
+  'exchange.mapping_source.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

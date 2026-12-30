@@ -188,8 +188,8 @@ export function catalogueWorld() {
         organization_id: v[1],
         connection: v[2],
         internal_id: v[3],
-        effective_from: new Date(String(v[5])),
-        effective_to: v[6] === null ? null : new Date(String(v[6])),
+        effective_from: new Date(v[5] as string | Date),
+        effective_to: v[6] === null ? null : new Date(v[6] as string | Date),
         version_no: v[8],
       });
     else return Promise.reject(new Error(`unmodelled write: ${sql.text}`));

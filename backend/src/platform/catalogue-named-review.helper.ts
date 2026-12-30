@@ -47,7 +47,7 @@ export class NamedPublicationReview implements PublicationReviewPort<Prisma.Tran
     return holdsLivePlatformOperator(tx, personId);
   }
 
-  isNamedApprover(
+  isInstitutionReviewer(
     tx: Prisma.TransactionClient,
     schoolOrInstitutionId: string,
     family: PublicationFamily,

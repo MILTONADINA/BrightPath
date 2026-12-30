@@ -153,6 +153,10 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import {
+  proveExchangeMappingApprover,
+  proveExchangePlatformCatalogue,
+} from './G3.3.exchange-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -185,6 +189,8 @@ const PROVERS = {
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  EXCHANGE_PLATFORM_CATALOGUE: proveExchangePlatformCatalogue,
+  EXCHANGE_MAPPING_APPROVER: proveExchangeMappingApprover,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -201,6 +207,20 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  EXCHANGE_PLATFORM_CATALOGUE: [
+    'exchange.connection_source.stage',
+    'exchange.schema_source.stage',
+    'exchange.catalogue_source.decide',
+    'exchange.catalogue_source.publish',
+    'exchange.schema_version.activate',
+    'exchange.catalogue_source.read',
+  ],
+  EXCHANGE_MAPPING_APPROVER: [
+    'exchange.mapping_source.stage',
+    'exchange.mapping_source.decide',
+    'exchange.mapping_source.publish',
+    'exchange.mapping_source.read',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

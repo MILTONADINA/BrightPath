@@ -118,7 +118,7 @@ describe('wave l routes', () => {
   });
 });
 
-describe('wave l publication has no controller', () => {
+describe('wave l publication has only its feature 74 callers', () => {
   const PUBLICATION = new Set<unknown>([
     CataloguePublicationService,
     NamedPublicationReview,
@@ -128,15 +128,21 @@ describe('wave l publication has no controller', () => {
   ]);
 
   // Imported inside the test: AppModule validates its settings when loaded.
-  it('no controller AppModule serves can reach the publication classes', async () => {
+  it('only the two exchange catalogue controllers reach the publication classes', async () => {
     const restore = withPlaceholders(APP_BOOT_PLACEHOLDERS);
     try {
       const { AppModule } = await import('../app.module');
       const controllers = controllersOf(AppModule);
       expect(controllers).toEqual(expect.arrayContaining([controller]));
       expect(
-        controllers.filter((c) => reaches(c, PUBLICATION)).map((c) => c.name),
-      ).toEqual([]);
+        controllers
+          .filter((c) => reaches(c, PUBLICATION))
+          .map((c) => c.name)
+          .sort(),
+      ).toEqual([
+        'ProviderDataExchangeMappingCatalogueController',
+        'ProviderDataExchangePlatformCatalogueController',
+      ]);
     } finally {
       restore();
     }

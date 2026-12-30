@@ -93,7 +93,12 @@ async function authorized<Tx extends PublicationTx>(
 ) {
   const scope = publicationScope(p);
   const allowed = scope
-    ? await review.isNamedApprover(tx, scope.organizationId, p.family, person)
+    ? await review.isInstitutionReviewer(
+        tx,
+        scope.organizationId,
+        p.family,
+        person,
+      )
     : await review.isPlatformReviewer(tx, p.family, person, ref);
   if (!allowed)
     refusePublication(

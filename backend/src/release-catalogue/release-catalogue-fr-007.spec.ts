@@ -16,6 +16,26 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'exchange.connection_source.stage':
+    'POST /api/v1/exchange/catalogue/connections',
+  'exchange.schema_source.stage':
+    'POST /api/v1/exchange/catalogue/schema-versions',
+  'exchange.catalogue_source.decide':
+    'POST /api/v1/exchange/catalogue/sources/decisions',
+  'exchange.catalogue_source.publish':
+    'POST /api/v1/exchange/catalogue/sources/publications',
+  'exchange.schema_version.activate':
+    'POST /api/v1/exchange/catalogue/schema-versions/activations',
+  'exchange.catalogue_source.read':
+    'GET /api/v1/exchange/catalogue/sources/:family/:sourceRef/:sourceVersion',
+  'exchange.mapping_source.stage':
+    'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources',
+  'exchange.mapping_source.decide':
+    'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/decisions',
+  'exchange.mapping_source.publish':
+    'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/publications',
+  'exchange.mapping_source.read':
+    'GET /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources/:sourceRef/:sourceVersion',
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',

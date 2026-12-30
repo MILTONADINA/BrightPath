@@ -875,6 +875,132 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// feature-74 FR-011..FR-014 (J193, J194, J195), all DISABLED: listing is not
+// enabling. BP-EXCHANGE-CATALOGUE-001 and BP-EXCHANGE-MAPPING-001 are PENDING
+// REGISTRATION (ledger BM-242) and on no release list.
+type ExchangeCatalogueOperation = readonly [
+  operation: string,
+  binding: string,
+  purpose: string,
+];
+
+const exchangeCatalogueEntry = (
+  [operation, binding, purpose]: ExchangeCatalogueOperation,
+  school: boolean,
+): CatalogueEntry => {
+  const read = binding.startsWith('GET ');
+  return {
+    catalogue_operation_id: operation,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: school
+      ? 'BP-EXCHANGE-MAPPING-001'
+      : 'BP-EXCHANGE-CATALOGUE-001',
+    acceptance_ids: [
+      school ? 'BP-EXCHANGE-MAPPING-AC-001' : 'BP-EXCHANGE-CATALOGUE-AC-001',
+    ],
+    scope_kind: school ? 'TENANT_SCHOOL_RESOURCE' : 'PUBLICATION',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: school
+      ? 'TENANT_EXTERNAL_IDENTIFIER_RECORD'
+      : 'PLATFORM_EXCHANGE_CATALOGUE',
+    effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+    idempotency: read ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      school ? 'named-school-approver' : 'platform-operator-grant',
+      read ? 'read-only' : 'source-version-idempotency',
+      school ? 'tenant-school-predicate' : 'platform-scope-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: read
+      ? 'denial-audited-no-payload'
+      : 'append-only-source-and-decision-facts',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: read
+      ? 'stateless read; no effect to replay'
+      : 'replay by source reference and version returns the recorded fact',
+    purpose,
+    resource_scope: school
+      ? 'one school of the session tenant'
+      : 'the platform exchange catalogue',
+    duty_separation: read
+      ? 'no duty to separate on a read'
+      : 'a second person reviews; the author publishes',
+    projection: 'the declared response fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${operation}`,
+  };
+};
+
+const PLATFORM_EXCHANGE = 'POST /api/v1/exchange/catalogue';
+const SCHOOL_MAPPINGS =
+  'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings';
+
+const EXCHANGE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...(
+    [
+      [
+        'exchange.connection_source.stage',
+        `${PLATFORM_EXCHANGE}/connections`,
+        'stage one exchange connection source',
+      ],
+      [
+        'exchange.schema_source.stage',
+        `${PLATFORM_EXCHANGE}/schema-versions`,
+        'stage one exchange schema version source',
+      ],
+      [
+        'exchange.catalogue_source.decide',
+        `${PLATFORM_EXCHANGE}/sources/decisions`,
+        'review or revoke one platform catalogue source',
+      ],
+      [
+        'exchange.catalogue_source.publish',
+        `${PLATFORM_EXCHANGE}/sources/publications`,
+        'publish one reviewed platform catalogue source',
+      ],
+      [
+        'exchange.schema_version.activate',
+        `${PLATFORM_EXCHANGE}/schema-versions/activations`,
+        'activate one published schema version',
+      ],
+      [
+        'exchange.catalogue_source.read',
+        'GET /api/v1/exchange/catalogue/sources/:family/:sourceRef/:sourceVersion',
+        'read one platform catalogue source',
+      ],
+    ] as const
+  ).map((row) => exchangeCatalogueEntry(row, false)),
+  ...(
+    [
+      [
+        'exchange.mapping_source.stage',
+        `${SCHOOL_MAPPINGS}/sources`,
+        'stage one identifier mapping source',
+      ],
+      [
+        'exchange.mapping_source.decide',
+        `${SCHOOL_MAPPINGS}/decisions`,
+        'review or end one identifier mapping',
+      ],
+      [
+        'exchange.mapping_source.publish',
+        `${SCHOOL_MAPPINGS}/publications`,
+        'publish one reviewed identifier mapping',
+      ],
+      [
+        'exchange.mapping_source.read',
+        'GET /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources/:sourceRef/:sourceVersion',
+        'read one identifier mapping source',
+      ],
+    ] as const
+  ).map((row) => exchangeCatalogueEntry(row, true)),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -6328,6 +6454,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
   ...WAVE_A2_CATALOGUE_ENTRIES,
+  ...EXCHANGE_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',

@@ -11677,6 +11677,56 @@ export const API_OPERATIONS = {
     path: '/api/v1/exchange/submissions',
     tags: ['Provider data exchange'],
   },
+  ProviderDataExchangeMappingCatalogueController_decide: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/schools/{organizationId}/mappings/decisions',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangeMappingCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/schools/{organizationId}/mappings/publications',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangeMappingCatalogueController_read: {
+    method: 'GET',
+    path: '/api/v1/exchange/catalogue/schools/{organizationId}/mappings/sources/{sourceRef}/{sourceVersion}',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangeMappingCatalogueController_stage: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/schools/{organizationId}/mappings/sources',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangePlatformCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/schema-versions/activations',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangePlatformCatalogueController_decide: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/sources/decisions',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangePlatformCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/sources/publications',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangePlatformCatalogueController_read: {
+    method: 'GET',
+    path: '/api/v1/exchange/catalogue/sources/{family}/{sourceRef}/{sourceVersion}',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangePlatformCatalogueController_stageConnection: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/connections',
+    tags: ['Provider data exchange'],
+  },
+  ProviderDataExchangePlatformCatalogueController_stageSchemaVersion: {
+    method: 'POST',
+    path: '/api/v1/exchange/catalogue/schema-versions',
+    tags: ['Provider data exchange'],
+  },
   ProviderDecisionsController_listDecisions: {
     method: 'GET',
     path: '/api/v1/integrations/decisions',

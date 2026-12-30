@@ -18298,6 +18298,733 @@
         ]
       }
     },
+    "/api/v1/exchange/catalogue/connections": {
+      "post": {
+        "operationId": "ProviderDataExchangePlatformCatalogueController_stageConnection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeConnectionSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeSourceStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/schema-versions": {
+      "post": {
+        "operationId": "ProviderDataExchangePlatformCatalogueController_stageSchemaVersion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeSchemaSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeSourceStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/sources/decisions": {
+      "post": {
+        "operationId": "ProviderDataExchangePlatformCatalogueController_decide",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangePlatformDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeDecisionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/sources/publications": {
+      "post": {
+        "operationId": "ProviderDataExchangePlatformCatalogueController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangePlatformPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangePublicationReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/schema-versions/activations": {
+      "post": {
+        "operationId": "ProviderDataExchangePlatformCatalogueController_activate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeSourceKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeSchemaActivationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/sources/{family}/{sourceRef}/{sourceVersion}": {
+      "get": {
+        "operationId": "ProviderDataExchangePlatformCatalogueController_read",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeSourceViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No live platform operator grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/schools/{organizationId}/mappings/sources": {
+      "post": {
+        "operationId": "ProviderDataExchangeMappingCatalogueController_stage",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeMappingSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeSourceStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not a named approver of this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/schools/{organizationId}/mappings/decisions": {
+      "post": {
+        "operationId": "ProviderDataExchangeMappingCatalogueController_decide",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeMappingDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeDecisionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not a named approver of this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/schools/{organizationId}/mappings/publications": {
+      "post": {
+        "operationId": "ProviderDataExchangeMappingCatalogueController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeSourceKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangePublicationReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not a named approver of this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
+    "/api/v1/exchange/catalogue/schools/{organizationId}/mappings/sources/{sourceRef}/{sourceVersion}": {
+      "get": {
+        "operationId": "ProviderDataExchangeMappingCatalogueController_read",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeSourceViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not a named approver of this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "tags": [
+          "Provider data exchange"
+        ]
+      }
+    },
     "/api/v1/notifications/bulk": {
       "post": {
         "operationId": "NotificationBroadcastController_createBulk",
@@ -229254,6 +229981,575 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "ExchangeConnectionEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "authoritative_schema_version": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "effective_date": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "legal_owner": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "identifier_provenance_mapping": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "correction_rejection_semantics": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "minimum_disclosure": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signing_encryption": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sandbox_certification": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "mixed_version_migration": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "reconciliation": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "ExchangeConnectionSourceDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publication_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source validity start"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source validity end"
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "connection": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "government_exam",
+              "government_tax",
+              "accounting_gl",
+              "lms_lti_scorm",
+              "identity_registry"
+            ]
+          },
+          "legal_owner": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "certification_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "schema_authority_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "correction_contract_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "disclosure_contract_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ExchangeConnectionEvidenceDto"
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version",
+          "publication_version",
+          "effective_from",
+          "effective_to",
+          "provenance_ref",
+          "reason",
+          "connection",
+          "kind",
+          "legal_owner",
+          "certification_ref",
+          "schema_authority_ref",
+          "correction_contract_ref",
+          "disclosure_contract_ref"
+        ]
+      },
+      "ExchangeSourceStateDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "source_ref",
+          "source_version"
+        ]
+      },
+      "ExchangeSchemaSourceDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publication_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source validity start"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source validity end"
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "connection": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "connection_publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "schema_effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "schema_effective_to": {
+            "type": "string",
+            "format": "date"
+          },
+          "legal_owner": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "certification_status": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "certified"
+            ]
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version",
+          "publication_version",
+          "effective_from",
+          "effective_to",
+          "provenance_ref",
+          "reason",
+          "connection",
+          "connection_publication_id",
+          "version",
+          "schema_effective_from",
+          "legal_owner",
+          "certification_status"
+        ]
+      },
+      "ExchangePlatformDecisionDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "revoked"
+            ]
+          },
+          "review_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "exchange_connections",
+              "exchange_schema_versions"
+            ]
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version",
+          "decision",
+          "review_ref",
+          "reason",
+          "family"
+        ]
+      },
+      "ExchangeDecisionViewDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "decision_version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "decision",
+          "decision_version"
+        ]
+      },
+      "ExchangePlatformPublicationDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "exchange_connections",
+              "exchange_schema_versions"
+            ]
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version",
+          "family"
+        ]
+      },
+      "ExchangePublicationReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string"
+          },
+          "catalogue_key": {
+            "type": "string"
+          },
+          "publication_version": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "number"
+          },
+          "target_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "catalogue_key",
+          "publication_version",
+          "source_ref",
+          "source_version",
+          "target_ref"
+        ]
+      },
+      "ExchangeSourceKeyDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version"
+        ]
+      },
+      "ExchangeSchemaActivationDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status"
+        ]
+      },
+      "ExchangeSourceViewDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "number"
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "reviewed",
+              "revoked"
+            ]
+          },
+          "publication_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "publication_version": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "family",
+          "source_ref",
+          "source_version",
+          "source",
+          "state",
+          "publication_id",
+          "publication_version"
+        ]
+      },
+      "ExchangeMappingSourceDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publication_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source validity start"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source validity end"
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "connection": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "internal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Student or staff record"
+          },
+          "external_id": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "mapping_effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "mapping_effective_to": {
+            "type": "string",
+            "format": "date"
+          },
+          "verified_evidence_ref": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version",
+          "publication_version",
+          "effective_from",
+          "effective_to",
+          "provenance_ref",
+          "reason",
+          "connection",
+          "internal_id",
+          "external_id",
+          "mapping_effective_from",
+          "verified_evidence_ref"
+        ]
+      },
+      "ExchangeMappingDecisionDto": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "source_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "revoked"
+            ]
+          },
+          "review_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "description": "Last effective day; required to revoke a published mapping"
+          }
+        },
+        "required": [
+          "source_ref",
+          "source_version",
+          "decision",
+          "review_ref",
+          "reason"
         ]
       },
       "BulkNotificationItemDto": {

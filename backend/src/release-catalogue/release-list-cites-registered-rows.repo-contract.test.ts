@@ -218,6 +218,75 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the exchange catalogue lifecycles (J193, J194, J195;
+  // feature 74 FR-011..FR-014). Reason: no register row covers them.
+  // Ledger BM-242; verifier report: none yet.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'exchange.connection_source.stage',
+    requirement: 'BP-EXCHANGE-CATALOGUE-001',
+    binding: 'POST /api/v1/exchange/catalogue/connections',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.schema_source.stage',
+    requirement: 'BP-EXCHANGE-CATALOGUE-001',
+    binding: 'POST /api/v1/exchange/catalogue/schema-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.catalogue_source.decide',
+    requirement: 'BP-EXCHANGE-CATALOGUE-001',
+    binding: 'POST /api/v1/exchange/catalogue/sources/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.catalogue_source.publish',
+    requirement: 'BP-EXCHANGE-CATALOGUE-001',
+    binding: 'POST /api/v1/exchange/catalogue/sources/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.schema_version.activate',
+    requirement: 'BP-EXCHANGE-CATALOGUE-001',
+    binding: 'POST /api/v1/exchange/catalogue/schema-versions/activations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.catalogue_source.read',
+    requirement: 'BP-EXCHANGE-CATALOGUE-001',
+    binding:
+      'GET /api/v1/exchange/catalogue/sources/:family/:sourceRef/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.mapping_source.stage',
+    requirement: 'BP-EXCHANGE-MAPPING-001',
+    binding:
+      'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.mapping_source.decide',
+    requirement: 'BP-EXCHANGE-MAPPING-001',
+    binding:
+      'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.mapping_source.publish',
+    requirement: 'BP-EXCHANGE-MAPPING-001',
+    binding:
+      'POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'exchange.mapping_source.read',
+    requirement: 'BP-EXCHANGE-MAPPING-001',
+    binding:
+      'GET /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources/:sourceRef/:sourceVersion',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

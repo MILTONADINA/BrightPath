@@ -96,6 +96,7 @@ import {
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
+// The exchange catalogue types its ten bindings, none admitted: 212 -> 222.
 const PINS = readCensusPins<ReleaseDisabledCensus>(
   join(__dirname, 'release-operation-disabled.census.G5.5.pins.json'),
 );

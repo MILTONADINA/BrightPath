@@ -2,6 +2,7 @@
  * carries an actor, author, tenant or school: those come from the session and
  * the path. */
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -12,7 +13,9 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
 
 const CONNECTION = /^[a-z0-9][a-z0-9-]{1,62}$/;
@@ -41,6 +44,7 @@ export class ExchangeSourceKeyDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   source_version!: number;
 }
 
@@ -48,6 +52,7 @@ export class ExchangeSourceDraftDto extends ExchangeSourceKeyDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   publication_version!: number;
 
   @ApiPropertyOptional({ format: 'uuid' })
@@ -80,6 +85,70 @@ export class ExchangeSourceDraftDto extends ExchangeSourceKeyDto {
   connection!: string;
 }
 
+/** FR-001 evidence: one retained reference per key; a missing key keeps the
+ * connection a candidate. */
+export class ExchangeConnectionEvidenceDto {
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  authoritative_schema_version?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  effective_date?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  legal_owner?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  identifier_provenance_mapping?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  correction_rejection_semantics?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  minimum_disclosure?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  signing_encryption?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  sandbox_certification?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  mixed_version_migration?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  reconciliation?: string;
+}
+
 export class ExchangeConnectionSourceDto extends ExchangeSourceDraftDto {
   @ApiProperty({ enum: EXCHANGE_CONNECTION_KINDS })
   @IsIn(EXCHANGE_CONNECTION_KINDS)
@@ -110,14 +179,12 @@ export class ExchangeConnectionSourceDto extends ExchangeSourceDraftDto {
   @Length(1, 200)
   disclosure_contract_ref!: string;
 
-  @ApiPropertyOptional({
-    type: 'object',
-    additionalProperties: { type: 'string' },
-    description: 'FR-001 evidence key to retained reference',
-  })
+  @ApiPropertyOptional({ type: () => ExchangeConnectionEvidenceDto })
   @IsOptional()
   @IsObject()
-  evidence?: Record<string, string>;
+  @ValidateNested()
+  @Type(() => ExchangeConnectionEvidenceDto)
+  evidence?: ExchangeConnectionEvidenceDto;
 }
 
 export class ExchangeSchemaSourceDto extends ExchangeSourceDraftDto {

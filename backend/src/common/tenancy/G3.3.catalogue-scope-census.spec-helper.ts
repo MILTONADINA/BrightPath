@@ -8,6 +8,7 @@ import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finan
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
+import { ExchangeMappingApproverGuard } from '../../export/provider-data-exchange-catalogue.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
@@ -69,7 +70,8 @@ type Decider =
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
-  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
+  | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  | 'ExchangeMappingApproverGuard'; // school-named approver of the path school (feature 74)
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
@@ -117,6 +119,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LocalePolicyCapabilityGuard';
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
+  if (guards.includes(ExchangeMappingApproverGuard))
+    return 'ExchangeMappingApproverGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
   if (
     r.controller === ApproverNominationsController &&

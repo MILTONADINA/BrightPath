@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:f2925bc9bbbd0b55b79e975bc59425c0e4940cd4cd4e46f733b85471684b4089",
+  "count": 3385,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7886,6 +7886,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/exams/exam-timetable-slots.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources/:sourceRef/:sourceVersion",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/exchange/catalogue/schools/:organizationId/mappings/sources/:sourceRef/:sourceVersion",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangeMappingApproverGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/exchange/catalogue/sources/:family/:sourceRef/:sourceVersion",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/exchange/catalogue/sources/:family/:sourceRef/:sourceVersion",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangePlatformCatalogueGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/exchange/export-snapshots",
@@ -31429,6 +31457,118 @@
       ],
       "public_marker": false,
       "source": "backend/src/exams/exam-timetable-slots.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/connections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/connections",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangePlatformCatalogueGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/schema-versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/schema-versions",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangePlatformCatalogueGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/schema-versions/activations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/schema-versions/activations",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangePlatformCatalogueGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/schools/:organizationId/mappings/decisions",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangeMappingApproverGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/schools/:organizationId/mappings/publications",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangeMappingApproverGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/schools/:organizationId/mappings/sources",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/schools/:organizationId/mappings/sources",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangeMappingApproverGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-mapping-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/sources/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/sources/decisions",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangePlatformCatalogueGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/exchange/catalogue/sources/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/exchange/catalogue/sources/publications",
+      "owning_module": "export",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ExchangePlatformCatalogueGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/export/provider-data-exchange-platform-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/exchange/export-snapshots",

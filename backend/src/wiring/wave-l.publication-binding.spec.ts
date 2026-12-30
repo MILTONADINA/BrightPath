@@ -185,7 +185,19 @@ function catalogueDatabase() {
     return Promise.resolve(1);
   };
   /** A transaction client has no $connect; the root client does. */
-  const tx = { ...w.db, $queryRaw: query, $executeRaw: execute };
+  const tx = {
+    ...w.db,
+    // The platform-operator grant read looks the person up by id.
+    profiles: {
+      ...w.db.profiles,
+      findUnique: ({ where }: { where: { id: string } }) =>
+        Promise.resolve(
+          w.db.profiles.rows.find((row) => row.id === where.id) ?? null,
+        ),
+    },
+    $queryRaw: query,
+    $executeRaw: execute,
+  };
   const prisma = {
     ...tx,
     $connect: () => Promise.resolve(),
@@ -671,7 +683,7 @@ describe('wave l publication through the built module', () => {
     'exchange_schema_versions',
     'webhook_event_types',
   ] as const)(
-    'refuses the platform-reviewer family %s: no reviewer source exists',
+    'refuses the platform-reviewer family %s to a person without a reviewer source',
     async (family) => {
       const draft = draftOf(fixture(family));
       const author = await t.signedIn(AUTHOR_PERSON);

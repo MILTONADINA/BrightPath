@@ -25,7 +25,7 @@ export class ProviderDataExchangeCatalogueService {
     private readonly publications: CataloguePublicationService,
   ) {}
 
-  stage(
+  async stage(
     actorId: string,
     dto: ExchangeSourceDraftDto,
     projection: CatalogueProjection,
@@ -43,7 +43,12 @@ export class ProviderDataExchangeCatalogueService {
       catalogueKey: catalogueIdentity(projection),
       projection,
     };
-    return this.publications.stageSource(actorId, draft);
+    const staged = await this.publications.stageSource(actorId, draft);
+    return {
+      state: staged.state,
+      source_ref: staged.sourceRef,
+      source_version: staged.sourceVersion,
+    };
   }
 
   async decide(
@@ -54,7 +59,7 @@ export class ProviderDataExchangeCatalogueService {
     lastDay?: string,
   ) {
     if (scope) await this.read(key, scope);
-    return this.publications.decideSource(
+    const recorded = await this.publications.decideSource(
       {
         ...key,
         actorId,
@@ -66,6 +71,10 @@ export class ProviderDataExchangeCatalogueService {
         ? (tx) => endPublished(tx, key, scope, lastDay)
         : undefined,
     );
+    return {
+      decision: recorded.decision,
+      decision_version: recorded.decision_version,
+    };
   }
 
   async publish(actorId: string, key: SourceKey, scope: SourceScope) {

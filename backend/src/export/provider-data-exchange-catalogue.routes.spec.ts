@@ -271,6 +271,9 @@ describe('feature 74 exchange catalogue lifecycles', () => {
         publication_id: expect.any(String),
       }),
     );
+    expect(found.body.data.source.projection).toEqual(
+      expect.objectContaining({ externalId: 'IDX-1', internalId: LEARNER }),
+    );
     const sibling = await read(
       OTHER,
       `/exchange/catalogue/schools/${SIBLING}/mappings/sources/map-1/1`,

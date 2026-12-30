@@ -12,9 +12,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -24,6 +22,7 @@ import {
   requestGrantPrincipalId,
   requestTenantId,
 } from '../common/request-identity';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   ExchangeDecisionViewDto,
   ExchangeMappingDecisionDto,
@@ -34,6 +33,7 @@ import {
   ExchangeSourceViewDto,
 } from './dto/provider-data-exchange-catalogue.dto';
 import { ExchangeMappingApproverGuard } from './provider-data-exchange-catalogue.guard';
+import { ExchangeSourceRefPipe } from './provider-data-exchange-source-ref.pipe';
 import { ProviderDataExchangeCatalogueService } from './provider-data-exchange-catalogue.service';
 
 const mappingKey = (sourceRef: string, sourceVersion: number) => ({
@@ -56,7 +56,7 @@ export class ProviderDataExchangeMappingCatalogueController {
   ) {}
 
   @Post('sources')
-  @ApiCreatedResponse({ type: ExchangeSourceStateDto })
+  @ProjectedResponse(ExchangeSourceStateDto, { created: true })
   stage(
     @Req() req: AuthenticatedRequest,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
@@ -76,7 +76,7 @@ export class ProviderDataExchangeMappingCatalogueController {
   }
 
   @Post('decisions')
-  @ApiCreatedResponse({ type: ExchangeDecisionViewDto })
+  @ProjectedResponse(ExchangeDecisionViewDto, { created: true })
   decide(
     @Req() req: AuthenticatedRequest,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
@@ -92,7 +92,7 @@ export class ProviderDataExchangeMappingCatalogueController {
   }
 
   @Post('publications')
-  @ApiCreatedResponse({ type: ExchangePublicationReceiptDto })
+  @ProjectedResponse(ExchangePublicationReceiptDto, { created: true })
   publish(
     @Req() req: AuthenticatedRequest,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
@@ -106,11 +106,11 @@ export class ProviderDataExchangeMappingCatalogueController {
   }
 
   @Get('sources/:sourceRef/:sourceVersion')
-  @ApiOkResponse({ type: ExchangeSourceViewDto })
+  @ProjectedResponse(ExchangeSourceViewDto)
   read(
     @Req() req: AuthenticatedRequest,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
-    @Param('sourceRef') sourceRef: string,
+    @Param('sourceRef', ExchangeSourceRefPipe) sourceRef: string,
     @Param('sourceVersion', ParseIntPipe) sourceVersion: number,
   ): Promise<ExchangeSourceViewDto> {
     return this.catalogue.read(mappingKey(sourceRef, sourceVersion), {

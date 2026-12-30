@@ -12,15 +12,14 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   ExchangeConnectionSourceDto,
   ExchangeDecisionViewDto,
@@ -36,6 +35,7 @@ import {
   type PlatformExchangeFamily,
 } from './dto/provider-data-exchange-catalogue.dto';
 import { ExchangePlatformCatalogueGuard } from './provider-data-exchange-catalogue.guard';
+import { ExchangeSourceRefPipe } from './provider-data-exchange-source-ref.pipe';
 import { ProviderDataExchangeCatalogueService } from './provider-data-exchange-catalogue.service';
 
 /** feature 74 FR-011/FR-012/FR-014: the platform-owned exchange catalogues. */
@@ -52,7 +52,7 @@ export class ProviderDataExchangePlatformCatalogueController {
   ) {}
 
   @Post('connections')
-  @ApiCreatedResponse({ type: ExchangeSourceStateDto })
+  @ProjectedResponse(ExchangeSourceStateDto, { created: true })
   stageConnection(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangeConnectionSourceDto,
@@ -66,12 +66,15 @@ export class ProviderDataExchangePlatformCatalogueController {
       schemaAuthorityRef: dto.schema_authority_ref,
       correctionContractRef: dto.correction_contract_ref,
       disclosureContractRef: dto.disclosure_contract_ref,
-      evidence: dto.evidence,
+      // Unset class fields are not evidence.
+      evidence: Object.fromEntries(
+        Object.entries(dto.evidence ?? {}).filter(([, ref]) => ref),
+      ),
     });
   }
 
   @Post('schema-versions')
-  @ApiCreatedResponse({ type: ExchangeSourceStateDto })
+  @ProjectedResponse(ExchangeSourceStateDto, { created: true })
   stageSchemaVersion(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangeSchemaSourceDto,
@@ -89,7 +92,7 @@ export class ProviderDataExchangePlatformCatalogueController {
   }
 
   @Post('sources/decisions')
-  @ApiCreatedResponse({ type: ExchangeDecisionViewDto })
+  @ProjectedResponse(ExchangeDecisionViewDto, { created: true })
   decide(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangePlatformDecisionDto,
@@ -107,7 +110,7 @@ export class ProviderDataExchangePlatformCatalogueController {
   }
 
   @Post('sources/publications')
-  @ApiCreatedResponse({ type: ExchangePublicationReceiptDto })
+  @ProjectedResponse(ExchangePublicationReceiptDto, { created: true })
   publish(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangePlatformPublicationDto,
@@ -124,7 +127,7 @@ export class ProviderDataExchangePlatformCatalogueController {
   }
 
   @Post('schema-versions/activations')
-  @ApiCreatedResponse({ type: ExchangeSchemaActivationDto })
+  @ProjectedResponse(ExchangeSchemaActivationDto, { created: true })
   activate(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangeSourceKeyDto,
@@ -137,11 +140,11 @@ export class ProviderDataExchangePlatformCatalogueController {
   }
 
   @Get('sources/:family/:sourceRef/:sourceVersion')
-  @ApiOkResponse({ type: ExchangeSourceViewDto })
+  @ProjectedResponse(ExchangeSourceViewDto)
   read(
     @Param('family', new ParseEnumPipe(PLATFORM_EXCHANGE_FAMILIES))
     family: PlatformExchangeFamily,
-    @Param('sourceRef') sourceRef: string,
+    @Param('sourceRef', ExchangeSourceRefPipe) sourceRef: string,
     @Param('sourceVersion', ParseIntPipe) sourceVersion: number,
   ): Promise<ExchangeSourceViewDto> {
     return this.catalogue.read({ family, sourceRef, sourceVersion }, null);

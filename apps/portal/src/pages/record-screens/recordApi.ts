@@ -67,8 +67,20 @@ export async function fetchChoices(
   return rowsOf(body).map((row) => ({ value: text(row.id), label: label(row) }));
 }
 
-export const studentChoices = () => fetchChoices('StudentsController_findAll', personLabel, { limit: 100 });
-export const staffChoices = () => fetchChoices('StaffController_findAll', personLabel, { limit: 100 });
-export const departmentChoices = () => fetchChoices('DepartmentsController_findAll', namedLabel, { limit: 100 });
-export const subjectChoices = () => fetchChoices('SubjectsController_findAll', namedLabel, { limit: 100 });
-export const teamChoices = () => fetchChoices('ActivitiesSportsController_getSportsTeams', namedLabel);
+/**
+ * The narrow read of the record screens: id, name and position at the school
+ * the session acts in, answered to a drafting grant or a nomination.
+ */
+export async function recordChoices(kind: 'staff' | 'learner' | 'department' | 'subject' | 'team'): Promise<Choice[]> {
+  const body = await callOperation<unknown>('RecordChoicesController_list', { params: { kind, limit: 100 } });
+  return rowsOf(body).map((row) => ({
+    value: text(row.id),
+    label: [text(row.display_name), text(row.position)].filter(Boolean).join(' · '),
+  }));
+}
+
+export const studentChoices = () => recordChoices('learner');
+export const staffChoices = () => recordChoices('staff');
+export const departmentChoices = () => recordChoices('department');
+export const subjectChoices = () => recordChoices('subject');
+export const teamChoices = () => recordChoices('team');

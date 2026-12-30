@@ -147,10 +147,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
-  // activity result or participation capability (release-catalogue drafting note).
+  // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
-  // the milestone definitions; department membership drafting is department.manage.
+  // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
   // Feature 63 ParticipationDefinitionsPage calls
   // /analytics/participation/definition-drafts and definition-versions. The
@@ -167,14 +167,26 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * the approving or publishing duty reads the same page (FinanceReversals
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
-export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
+export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
-  '/records/learners': 'activity.participation.record',
+  // The other drafting grants, and the named approvers (FR-019, SR-010).
+  '/records/learners': [
+    'activity.participation.record',
+    'learner.certificate_record.version.draft',
+    'learner.record.version.list',
+  ],
+  '/records/staff': [
+    'staffing.subject_assignment.version.draft',
+    'institution.milestone_definition.version.draft',
+    'staffing.department_membership.version.list',
+    'staffing.subject_assignment.version.list',
+    'institution.milestone_definition.version.list',
+  ],
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
-  return [bound, also].some((id) => id !== undefined && admitted.has(id));
+  return [bound, also ?? []].flat().some((id) => admitted.has(id));
 }

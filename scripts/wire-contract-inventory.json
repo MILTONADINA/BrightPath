@@ -2519,7 +2519,7 @@
       "table": "platform_school_offers",
       "field": "amount_minor",
       "kind": "Decimal",
-      "serializer": "NONE"
+      "serializer": "backend/src/platform-pricing/school-offer.service.ts:69"
     },
     {
       "model": "practice_test_results",

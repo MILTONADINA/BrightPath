@@ -382,5 +382,99 @@
       "37838a49f7 edits backend/src/platform-pricing/approved-price.reader.ts and price-list-outcome.helper.ts: an optional connection argument",
       "backend/src/release-authority/production-mode-admission-census.spec.ts (the pending entry), release-catalogue-fr-007.spec.ts (pin), release-operation-disabled.census.G5.5.spec.ts and both G3.4 count pins, FR-008.json-boundary.spec.ts, scripts/check-tenancy-invariants.mjs (TRIAGE_SHA256)"
     ]
+  },
+  "repair_7b82b5": {
+    "verdict": "PARTIAL",
+    "answers": "docs/evidence/cloud-verify-b1229-signup-f12-7b82b5-report.json (branch feature/cloud-verify-b1229-signup-f12-7b82b5)",
+    "from_head": "7b82b5c406",
+    "head_before_this_report": "4d7b4f7a42",
+    "dev_merged": "none (not required by a finding)",
+    "findings": [
+      {
+        "finding": 1,
+        "severity": "MEDIUM",
+        "title": "no mounted route publishes the price list",
+        "result": "OPEN by order",
+        "question": "QUESTION: does the CTO mount the price list operator routes? Default taken: not mounted, no publishing route added; a running application keeps answering SCHOOL_TRIAL_OFFER_UNAVAILABLE"
+      },
+      {
+        "finding": 2,
+        "severity": "MEDIUM",
+        "title": "offer read admitting case did not run the real global chain",
+        "result": "REPAIRED (proof only, no product change)",
+        "test": "served-journey.test.mjs 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
+        "red": "none: the case passed on its first run; the finding was a missing proof, not a product refusal",
+        "green": "# tests 19, # pass 19, # fail 0",
+        "real": "AppModule with every global and route guard (SupabaseGuard included), real PrismaService over a loopback socket on the replayed database, founder/grant/authorization rows from the served sign-up route, no user_roles row",
+        "stood_in": [
+          "the session: an HS256 bearer signed with a test secret, not the portal BFF cookie",
+          "the second factor: a verified auth.mfa_factors row, then public.auth_mfa_elevate",
+          "the practice boot policy (bootFixture)",
+          "the search client"
+        ],
+        "also_pinned": [
+          "no bearer 401",
+          "no elevation 403 MFA_REQUIRED",
+          "another school's founder reads only their own school",
+          "a member with no grant 403 SCHOOL_OFFER_NOT_PERMITTED"
+        ],
+        "files": [
+          "deploy/selfhost/practice/signup-integration/booted-app.mjs",
+          "deploy/selfhost/practice/signup-integration/served-journey.test.mjs"
+        ]
+      },
+      {
+        "finding": 3,
+        "severity": "MEDIUM",
+        "title": "six restore-note dependency failures from the sign-up migrations",
+        "result": "LISTED as a join step, not edited",
+        "why": "the notes are written by scripts/check-restore-note-dependencies.mjs --write into scripts/migration-review-declarations.json (gate [73] input) and copied into migration comments; they name migration versions that the final join renames",
+        "last_line": "FAIL: restore-note dependencies - 292 notes, 11 problems (6 from the sign-up migrations, 5 the same count as dev 608fe21afb in the verdict)"
+      }
+    ],
+    "other_reds_fixed": [
+      "separation-of-duty.census.spec.ts: signup.school-offer.read was unclassified (from the F1 repair)",
+      "G3.3.first-half-operations.spec.ts: signup.school-offer.read had no row (from the F1 repair); new SELF_SCHOOL_OFFER row runs the real handler and service over a query double that answers only a bind of both tenant and subject"
+    ],
+    "changed_assertions": [
+      "none changed; one id added to the separation-of-duty single-actor list, one G3.3 row added"
+    ],
+    "runs": {
+      "jest src/common src/signup-integration, base 7b82b5c406": "Test Suites: 8 failed, 693 passed, 701 total; Tests: 9 failed, 10315 passed, 10324 total",
+      "jest src/common src/signup-integration, this head": "Test Suites: 6 failed, 695 passed, 701 total; Tests: 7 failed, 10318 passed, 10325 total",
+      "node --test served-journey.test.mjs": "base 18/18; head 19/19",
+      "node --test journey.test.mjs": "base 2/2; head 2/2",
+      "jest repo-contract signup-integration (base only; nothing it reads changed)": "Tests: 1 passed",
+      "backend tsc --noEmit --incremental false": "exit 0",
+      "[36]": "PASS: 673 Flutter test files, 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS, PASS",
+      "[72] check-domain-persistence-contract": "exit 1: NEW FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED rows (last: signup_safeguard_trial_decisions)",
+      "check-migration-rls": "exit 1: new violation signup_safeguard_trial_decisions: unclassified-no-tenant-id (and others)",
+      "check-restore-note-dependencies": "exit 1: FAIL: restore-note dependencies - 292 notes, 11 problems",
+      "check-release-catalogue": "exit 1: entries=212 failures=6 unmapped_new=6 (platform pricing routes)",
+      "check-wire-contract-roundtrip": "exit 1: FAIL: new unmapped field not in baseline: school_trial_payments.amount (also platform_school_offers.amount_minor, and the floor)",
+      "unbounded-queries": "PASS: 8592 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8354 source files scanned with four per-tree floors"
+    },
+    "still_red_on_this_head": {
+      "provider-key-census": "SELF_SIGNUP_HASH_KEY is in no census entry (sign-up piece; the census is an inventory with owner custody decisions: join step)",
+      "G3.6 and openapi-projected-response (FR-008)": "openapi.json not regenerated (join step already listed)",
+      "fr-020-no-direct-secret-env": "names university/university-vc-stats-school-scope.repo-contract.test.ts, outside this piece",
+      "graph-alumni-outcomes-international-acceptance": "outside this piece; fails the same on base",
+      "SEC-F18.run-anchored-pattern": "timing budget on this machine; fails the same on base",
+      "release-authority (adr007-cohort-change, adr007-key-revocation, release-authority-control.controller)": "seen in a wider run on this head (jest.spyOn errors); folder not touched, not run on base"
+    },
+    "join_steps": [
+      "Restore notes, after the final migration versions are set: run check-restore-note-dependencies.mjs --write --check, then add-migration-review-declarations.mjs. Today's additions: 20261110124426 += 20261223221800_signup_policy_founder_issuer; 20261110124452 += 20261223221700_school_trial_lifecycle; 20261110124517 += 20261223222000_commercial_policy_lifecycles; 20261110124528 += 20261223221700_school_trial_lifecycle and 20261223221800_signup_policy_founder_issuer (and drop its 'No later migration' sentence)",
+      "Add SELF_SIGNUP_HASH_KEY to backend/src/common/provider-key-census.ts (read by signup-integration/signup-person-bff.runtime.ts) with its custody decisions"
+    ],
+    "migration_numbers_needed": 0,
+    "not_done": [
+      "finding 1",
+      "restore notes not edited",
+      "the founder over the portal BFF cookie in the booted application",
+      "an admitting case for the offer on a screen (there is none)"
+    ]
   }
 }

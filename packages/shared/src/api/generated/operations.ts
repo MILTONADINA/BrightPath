@@ -7040,6 +7040,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/health/students/{studentId}/profile',
     tags: ['Health'],
   },
+  HireExistingMemberController_candidates: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/staff-candidates',
+    tags: ['Staff'],
+  },
+  HireExistingMemberController_hire: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/staff-records',
+    tags: ['Staff'],
+  },
   HodAnalyticsController_coursesDetailed: {
     method: 'GET',
     path: '/api/v1/hod/department/{id}/courses',

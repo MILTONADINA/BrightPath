@@ -23840,7 +23840,8 @@
                 "university.research_supervisor_assignment",
                 "university.research_examiner_appointment",
                 "university.research_result_issue",
-                "university.research_data_grant_issue"
+                "university.research_data_grant_issue",
+                "cohort_section_link"
               ]
             }
           },
@@ -52996,6 +52997,185 @@
         ]
       }
     },
+    "/api/v1/schools/{organizationId}/staff-candidates": {
+      "get": {
+        "operationId": "HireExistingMemberController_candidates",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Threshold: the last id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StaffCandidatePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the school administrator of this school, or AUTH.MFA.REQUIRED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Staff members of this school who have no staff record",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/staff-records": {
+      "post": {
+        "operationId": "HireExistingMemberController_hire",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HireExistingMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HiredStaffRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the school administrator of this school, or AUTH.MFA.REQUIRED"
+          },
+          "404": {
+            "description": "Not a live staff member of this school"
+          },
+          "409": {
+            "description": "STAFF.RECORD.ALREADY_EXISTS"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create the staff record of an existing member; grants nothing",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/classes/grade-levels": {
       "get": {
         "operationId": "ClassesGradeLevelsController_findAllGradeLevels",
@@ -55056,6 +55236,103 @@
           }
         ],
         "summary": "Authorize one prerequisite record for a learner at a school, against its published policy (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      },
+      "get": {
+        "operationId": "EnrolmentPrerequisiteRecordReadsController_list",
+        "parameters": [
+          {
+            "name": "learner_id",
+            "required": true,
+            "in": "query",
+            "description": "Learner (student) id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "maxLength": 220,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentPrerequisiteRecordPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, or ENROLMENT_PREREQUISITE_NOT_AUTHORIZED when the learner status permits no membership."
+          },
+          "422": {
+            "description": "Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision; ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a learner’s unused prerequisite records at a school that enrolment would accept now (keyset, at most 100)",
         "tags": [
           "Enrolment"
         ]
@@ -215483,6 +215760,70 @@
         ]
       }
     },
+    "/api/v1/enrolment-prerequisite-policies/published-kinds": {
+      "get": {
+        "operationId": "EnrolmentPrerequisiteKindReadsController_published",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedPrerequisiteKindsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED."
+          },
+          "422": {
+            "description": "Coded refusal: ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the prerequisite kinds of the school’s published enrolment-prerequisite policy",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/admin/test-data/cleanup": {
       "delete": {
         "operationId": "AdminController_cleanupTestData",
@@ -224544,7 +224885,8 @@
           },
           "hire_date": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "probation_end_date": {
             "type": "string",
@@ -234192,7 +234534,8 @@
               "university.research_supervisor_assignment",
               "university.research_examiner_appointment",
               "university.research_result_issue",
-              "university.research_data_grant_issue"
+              "university.research_data_grant_issue",
+              "cohort_section_link"
             ]
           },
           "person_id": {
@@ -234327,7 +234670,8 @@
               "university.research_supervisor_assignment",
               "university.research_examiner_appointment",
               "university.research_result_issue",
-              "university.research_data_grant_issue"
+              "university.research_data_grant_issue",
+              "cohort_section_link"
             ]
           },
           "reason": {
@@ -250862,6 +251206,88 @@
         "required": [
           "department_id",
           "hod_id"
+        ]
+      },
+      "StaffCandidateDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "displayName"
+        ]
+      },
+      "StaffCandidatePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffCandidateDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "pagination"
+        ]
+      },
+      "HireExistingMemberDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "A member chosen from the staff-candidates list",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "HiredStaffRecordDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accessGranted": {
+            "type": "boolean",
+            "description": "A hire grants nothing (FR-013)"
+          }
+        },
+        "required": [
+          "staffId",
+          "userId",
+          "organizationId",
+          "accessGranted"
         ]
       },
       "CreateGradeLevelDto": {
@@ -365249,6 +365675,62 @@
           "age_range_months_min",
           "age_range_months_max",
           "indicators"
+        ]
+      },
+      "EnrolmentPrerequisiteRecordPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentPrerequisiteRecordView"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "next_cursor",
+          "complete"
+        ]
+      },
+      "PublishedPrerequisiteKindsView": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prerequisite_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "policy_version_id",
+          "prerequisite_kinds"
         ]
       },
       "BrightPathResponseMeta": {

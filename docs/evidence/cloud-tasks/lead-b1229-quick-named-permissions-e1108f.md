@@ -15,3 +15,10 @@ services and migrations first and list in `not_done` what you did not read; an u
 only on a finding, never on doubt: say what was not read. The repository is public: name weaknesses by id and file, never with exploit steps.
 Report fields: `verdict`, `head` (`e1108fe3c9`), `answers` (1-4), `findings` (severity, title, file:line), `not_done`. Your final message is one line
 starting with the verdict.
+
+SCOPE (CTO 22:50; this replaces "read the whole diff"): judge ONLY `git show 7c5845f347 ae1a0c4913` (the three named-grant list reads and the
+portal screen; a school administrator grants and withdraws named permissions; features/feature-30 FR-095 to FR-097). The grant and withdraw write
+routes those screens call are already on origin/dev (backend/src/school-capability-grants): read them as far as the question needs. THE QUESTION
+THAT MATTERS MOST: can someone give themselves or another person a permission they may not give, or act in another school? An earlier verdict on
+7c5845f347 (branch feature/cloud-verify-named-grant-reads-20261222) was FIX only because its admitting case overrides SupabaseGuard while the
+behaviour passed: do not count that again as a new finding. The later commit e1108fe3c9 is outside the scope; say if it changes an answer.

@@ -3,10 +3,10 @@
   "head": "0af43ed947",
   "base": "git diff origin/dev...HEAD; two merge bases, git used 78531b332b; origin/dev was b067e4d1d7 at review",
   "answers": {
-    "1": "No act or read without a stored grant, or outside the tenant or school, found in the code read. Grant door scopes a request to the schools that hold the capability (backend/src/auth/role-grants/school-grant-door.helper.ts:75). The quiet-hours controller does not refuse impersonation itself, but every path reaches the named-approver adapter, which does (backend/src/approver-grants/named-approver.service.ts:72) and takes the tenant from the request. Event feedback grant operations stay refused by the admitted port (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:81). The evidence routes J177 to J179 keep their existing activation guard.",
-    "2": "No path found that loses, doubles or silently changes money, or handles it as a number. Allocation still requires an ACTIVE fund (backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts:276), so a DRAFT fund takes nothing. Cost-owner amounts are decimal text of minor units (backend/src/alumni/governed-policies/cost-approval.dto.ts).",
-    "3": "No skipped second person or state check found. Fund approval excludes the author and requires DRAFT plus the expected version (backend/src/finance/restricted-funds.service.ts:97). Fund close needs no second person, as features/feature-48 (J175) states, and requires DRAFT or ACTIVE (:108). Merchant-binding approval refuses the maker (backend/src/organization/organization-merchant-bindings-transitions.helper.ts:136) and checks state and digest.",
-    "4": "No secret or stand-in seen. The two new named-grant route specs override only SupabaseGuard. No product check was weakened in the code read. Three tests that pass on the base fail on this head (findings F1 to F3)."
+    "1": "No act or read without a stored grant, or outside the tenant or school, found in the code read. Grant door scopes a request to the schools that hold the capability (backend/src/auth/role-grants/school-grant-door.helper.ts:75). The quiet-hours controller does not refuse impersonation itself, but every path reaches the named-approver adapter, which does (backend/src/approver-grants/named-approver.service.ts:72) and takes the tenant from the request. Event feedback grant operations stay refused by the admitted port (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:81). The evidence routes J177 to J179 keep their existing activation guard. The requirement field added to seven institution_model.* capability rows only feeds the capability projection (backend/src/ux-journeys/verified-release-catalogue.adapter.ts:109, :231), which shows a row on a surface only when a profile lists that requirement; it adds no release catalogue row. The one hit for these ids under docs/product/release-profiles is an OUT_OF_PROFILE review entry; hosted allowlists were not checked.",
+    "2": "No path found that loses, doubles or silently changes money, or handles it as a number. Allocation still requires an ACTIVE fund (backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts:276), so a DRAFT fund takes nothing. Cost-owner amounts are decimal text of minor units (backend/src/alumni/governed-policies/cost-approval.dto.ts:43).",
+    "3": "No skipped second person or state check found. Fund approval excludes the author and requires DRAFT plus the expected version (backend/src/finance/restricted-funds.service.ts:97). Fund close needs no second person, as features/feature-48 (J175) states, and requires DRAFT or ACTIVE (:108). Merchant-binding approval refuses the maker (backend/src/organization/organization-merchant-bindings-transitions.helper.ts:136) and checks state and digest. Evidence publish (J177 to J179) requires a school-named approver other than the submitter, and checks the receipt digest and the superseded version (backend/src/alumni-outcomes/governed-evidence/evidence-steps.ts, publishEvidence). Quiet-hours publish and cost approval use requireIndependentApprover (backend/src/alumni/governed-policies/governed-policy-helper.ts:97).",
+    "4": "No secret or stand-in seen. The two new named-grant route specs override only SupabaseGuard. One assertion was deliberately widened: policy-admission.spec.ts now expects quiet hours to be admitted outside release-restricted runtimes where it expected refusal; the builder declared it and marked it PROVISIONAL, the restricted runtime still refuses, and the owner confirms. Three tests that pass on the base fail on this head (F1 to F3)."
   },
   "findings": [
     {
@@ -18,13 +18,13 @@
     {
       "id": "F2",
       "severity": "MEDIUM",
-      "title": "Required release-catalogue folder is red: the pinned operation id map lacks the 24 new ids.",
+      "title": "Required release-catalogue folder is red: the pinned operation id map lacks the 24 new ids. Repair: pins and generated inventories are not the builder's lane; recent updates to them arrive in join commits (for example 03b52d0dc0), so list this as a join step and do it at the join. The builder report does not list it.",
       "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:423"
     },
     {
       "id": "F3",
       "severity": "MEDIUM",
-      "title": "Required admission census is red: the committed matrix (docs/security/inventories/production-mode-admission-census.json and .md) has no rows for the new operations. If the CTO treats this generated inventory as a join step, it is not listed as one in the builder report.",
+      "title": "Required admission census is red: the committed matrix (docs/security/inventories/production-mode-admission-census.json and .md) has no rows for the new operations. Repair: pins and generated inventories are not the builder's lane; recent updates to them arrive in join commits (for example 03b52d0dc0), so list this as a join step and do it at the join. The builder report does not list it.",
       "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:1150"
     },
     {
@@ -36,7 +36,7 @@
     {
       "id": "F5",
       "severity": "LOW",
-      "title": "Fund routes admit nobody today: both fund capabilities need a second factor and the grant source passes none (failed closed; spec AO-4).",
+      "title": "Fund routes admit nobody today: both fund capabilities need a second factor and the grant source passes none (failed closed; spec AO-4). Based on the spec text and the catalogue mfa values; the grant resolver for these routes was not read.",
       "file": "backend/src/finance/restricted-funds.service.ts:19"
     },
     {
@@ -49,7 +49,7 @@
       "id": "F7",
       "severity": "LOW",
       "title": "The 8 new tertiary grant doors have no route test (builder declares this). Read statically only.",
-      "file": "backend/src/university/tertiary-section-allocation.controller.ts"
+      "file": "backend/src/university/tertiary-section-allocation.controller.ts:53"
     }
   ],
   "runs": {

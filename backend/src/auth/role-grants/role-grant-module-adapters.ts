@@ -1,5 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import type { Request } from 'express';
+import { PrismaService } from '../../prisma/prisma.service';
+import { holdsStoredOperatorGrant } from './operator-grant-admission.helper';
 import type { TenancyLifecycleCapability } from '../../common/capabilities/tenancy-lifecycle.capabilities';
 import type { CohortProfileCapability } from '../../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleGrantPort } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
@@ -173,6 +175,13 @@ export const FINANCE_ADJUSTMENTS_LIST_A: Readonly<
 });
 
 /**
+ * Capabilities the stored platform-operator grant also answers, beside the
+ * roster (CTO ruling 2026-12-29). Closed: nothing else is added by it.
+ */
+const STORED_OPERATOR_GRANT_CAPABILITIES: readonly TenancyLifecycleCapability[] =
+  Object.freeze(['saas.catalog.manage', 'saas.catalog.approve']);
+
+/**
  * Tenancy lifecycle: list A rows 2 and 3 are platform-operator operations.
  * Every other capability is answered by the feature 30 authority source
  * (FR-088), which refuses what its closed map does not name.
@@ -182,17 +191,27 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
   constructor(
     private readonly resolver: RoleGrantResolver,
     @Optional() private readonly sources?: AuthoritySourceResolver,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
-  isGranted(
+  async isGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
     acting?: { request?: Request; tenantId?: string; records?: boolean },
   ): Promise<boolean> {
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
-    if (!this.sources) return Promise.resolve(false);
-    return this.sources.holdsForCaller(actorUserId, capability, acting);
+    if (
+      this.sources &&
+      (await this.sources.holdsForCaller(actorUserId, capability, acting))
+    )
+      return true;
+    if (
+      !this.prisma ||
+      !STORED_OPERATOR_GRANT_CAPABILITIES.includes(capability)
+    )
+      return false;
+    return holdsStoredOperatorGrant(this.prisma, acting?.request, actorUserId);
   }
 }
 

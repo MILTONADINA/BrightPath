@@ -1,5 +1,3 @@
-import { Prisma } from '@prisma/client';
-
 export interface PublicationProvenance {
   reason: string;
   effective_from: string;
@@ -44,47 +42,47 @@ export function validProvenance(dto: PublicationProvenance): boolean {
   );
 }
 
+/** The stored form: one typed column per evidence field, in the signed order. */
 export function provenanceData(dto: PublicationProvenance) {
+  const evidence = dto.evidence_provenance;
   return {
     reason: dto.reason,
     effective_from: new Date(dto.effective_from),
     effective_to: dto.effective_to === null ? null : new Date(dto.effective_to),
-    evidence_provenance: dto.evidence_provenance.map((e) => ({
-      reference: e.reference,
-      source_ref: e.source_ref,
-      recorded_by: e.recorded_by,
-      recorded_at: e.recorded_at,
-    })),
+    evidence_references: evidence.map((e) => e.reference),
+    evidence_source_refs: evidence.map((e) => e.source_ref),
+    // A uuid column reads back in lower case.
+    evidence_recorded_by: evidence.map((e) => e.recorded_by.toLowerCase()),
+    evidence_recorded_at: evidence.map((e) => new Date(e.recorded_at)),
   };
 }
+
+const sameList = <T>(stored: T[], signed: T[]) =>
+  stored.length === signed.length &&
+  stored.every((value, i) => value === signed[i]);
+const times = (values: Date[]) => values.map((value) => value.getTime());
 
 export function sameProvenance(
   row: {
     reason: string | null;
     effective_from: Date | null;
     effective_to: Date | null;
-    evidence_provenance: Prisma.JsonValue | null;
+    evidence_references: string[];
+    evidence_source_refs: string[];
+    evidence_recorded_by: string[];
+    evidence_recorded_at: Date[];
   },
   dto: PublicationProvenance,
 ): boolean {
   const data = provenanceData(dto);
-  // JSONB object key order is not significant; array order remains exact.
   return (
     row.reason === data.reason &&
     row.effective_from?.getTime() === data.effective_from.getTime() &&
     (row.effective_to?.getTime() ?? null) ===
       (data.effective_to?.getTime() ?? null) &&
-    Array.isArray(row.evidence_provenance) &&
-    row.evidence_provenance.length === data.evidence_provenance.length &&
-    row.evidence_provenance.every((e, i) => {
-      const expected = data.evidence_provenance[i];
-      return (
-        e !== null &&
-        typeof e === 'object' &&
-        !Array.isArray(e) &&
-        Object.keys(e).length === 4 &&
-        Object.entries(expected).every(([k, v]) => e[k] === v)
-      );
-    })
+    sameList(row.evidence_references, data.evidence_references) &&
+    sameList(row.evidence_source_refs, data.evidence_source_refs) &&
+    sameList(row.evidence_recorded_by, data.evidence_recorded_by) &&
+    sameList(times(row.evidence_recorded_at), times(data.evidence_recorded_at))
   );
 }

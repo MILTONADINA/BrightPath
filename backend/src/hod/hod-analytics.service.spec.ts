@@ -25,7 +25,7 @@ describe('HodAnalyticsService', () => {
       departments: {
         findFirst: jest.fn().mockResolvedValue({
           name: 'Science',
-          organization_id: null,
+          organization_id: 'school-1',
           head_of_department_id: null,
         }),
       },
@@ -170,7 +170,23 @@ describe('HodAnalyticsService', () => {
     await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS);
     const args = prisma.subjects.findMany.mock.calls.at(-1)[0];
     expect(args.where.assessments).toEqual({
-      some: { tenant_id: expect.any(String), deleted_at: null },
+      some: {
+        tenant_id: expect.any(String),
+        deleted_at: null,
+        OR: [
+          {
+            organization_id: 'school-1',
+            OR: [
+              { class_section_id: null },
+              { classes: { organization_id: 'school-1' } },
+            ],
+          },
+          {
+            organization_id: null,
+            classes: { organization_id: { in: ['school-1'] } },
+          },
+        ],
+      },
     });
   });
 

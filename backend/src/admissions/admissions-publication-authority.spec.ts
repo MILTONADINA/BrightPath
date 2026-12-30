@@ -352,7 +352,7 @@ describe('the nomination a publication names (FR-022)', () => {
   it.each([
     ['is delegable', { delegable: true }],
     ['has ended', { effective_to: new Date('2026-12-21T00:00:00.000Z') }],
-    ['has not started', { effective_from: at(1 / 24) }],
+    ['has not started', { effective_from: at(1) }],
     ['is not active', { status: 'SUPERSEDED' }],
     ['carries a role', { role: 'principal' }],
   ])('refuses one that %s', async (_name, overrides) => {

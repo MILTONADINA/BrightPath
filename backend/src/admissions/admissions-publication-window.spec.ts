@@ -6,6 +6,7 @@ import {
   PERSON,
   SCHOOL,
   TENANT,
+  at,
 } from '../approver-grants/approver-grants.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { asPrisma, asTx } from '../common/testing/prisma-double.spec-helper';
@@ -224,9 +225,9 @@ describe('publication refuses a window that would leave nothing in force', () =>
 
   it('still replays a publication whose window has since ended', async () => {
     const { w, publish } = await ready();
-    const window = { effective_to: at(11 / 24).toISOString() };
+    const window = { effective_to: at(1 / 24).toISOString() };
     const first = await publish(window);
-    w.approvers.clock.now = at(12 / 24);
+    w.approvers.clock.now = at(2 / 24);
     await expect(publish(window)).resolves.toEqual(first);
   });
 });

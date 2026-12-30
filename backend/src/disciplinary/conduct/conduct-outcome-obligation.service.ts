@@ -91,6 +91,7 @@ export class ConductOutcomeObligationService {
       tenantId,
       actorId,
       schoolId,
+      now,
     );
     requirePurposeGrant(
       decidePartitions(grants, actorId, tenantId, schoolId, now),

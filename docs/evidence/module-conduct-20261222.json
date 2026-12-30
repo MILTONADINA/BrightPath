@@ -1,0 +1,791 @@
+{
+  "verdict": "PARTIAL",
+  "completion_state": "LOCAL_IMPLEMENTATION_VERIFIED; NOT_CATALOGUED; NOT_ADMITTED; NOT_RELEASE_READY",
+  "base": "cb1c8bd8ebff0ea27c17dd32d7504d6d3d6c810a",
+  "contradictions": [],
+  "commits": [],
+  "commit_snapshot": "Pre-commit evidence: the final response supplies the one finished commit hash. Resolve the containing commit with git log -1 --format=%H -- docs/evidence/module-conduct-20261222.json.",
+  "files": [
+    "backend/prisma/schema.prisma",
+    "backend/src/disciplinary/conduct/FR-008.case-list.spec.ts",
+    "backend/src/disciplinary/conduct/conduct-allegation-read.service.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-actor.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-db.spec-helper.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-transport.spec.ts",
+    "backend/src/disciplinary/conduct/conduct-authority.controller.ts",
+    "backend/src/disciplinary/conduct/conduct-authority.dto.ts",
+    "backend/src/disciplinary/conduct/conduct-case-list.service.ts",
+    "backend/src/disciplinary/conduct/conduct-disclosure.route.spec.ts",
+    "backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts",
+    "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts",
+    "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts",
+    "backend/src/disciplinary/conduct/conduct-purpose-access.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-purpose-grant-write.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+    "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts",
+    "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+    "backend/src/disciplinary/conduct/conduct-witness-statement.service.ts",
+    "backend/src/disciplinary/disciplinary-incidents.service.spec.ts",
+    "backend/src/disciplinary/disciplinary-witness-disclosure.helper.ts",
+    "backend/src/disciplinary/disciplinary.module.ts",
+    "docs/evidence/module-conduct-20261222.json",
+    "docs/evidence/module-conduct-coverage-audit.mjs",
+    "docs/evidence/module-conduct-coverage-results.json",
+    "docs/evidence/module-conduct-coverage.mjs",
+    "docs/evidence/module-conduct-mutations.json",
+    "docs/evidence/module-conduct-persistence.test.mjs",
+    "docs/evidence/module-conduct-shared-checks.mjs",
+    "docs/evidence/module-conduct-test-receipt.mjs",
+    "docs/evidence/module-conduct-test-results.json",
+    "supabase/migrations/20261222106000_conduct_grant_withdrawal_and_transitions.sql"
+  ],
+  "built": [
+    {
+      "job_id": "J141",
+      "what": "Immutable purpose-grant issue and renewal, exact appended withdrawal, durable tenant intent, atomic audit/event, independent school-policy/target-bound issuer mandate; all protected readers use the live loader before the 100-row bound.",
+      "evidence_command": "node docs/evidence/module-conduct-inventory.mjs",
+      "evidence_log_line": "CONDUCT TABLE: conduct_purpose_grants; first_writer=backend/src/disciplinary/conduct/conduct-purpose-grant-write.helper.ts:52"
+    },
+    {
+      "job_id": "J142",
+      "what": "Safety and retention appointment, revocation and reinstatement preserve the unique live tuple, revoked_at, version CAS, immutable history and atomic audit; separate exact appointing operations, no self-directed authority, fresh policy/mandate checks and school plus mandate locks.",
+      "evidence_command": "node docs/evidence/module-conduct-inventory.mjs",
+      "evidence_log_line": "CONDUCT TABLE: conduct_safety_assignments; first_writer=backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts:46"
+    }
+  ],
+  "authority_contract": {
+    "school_names_approvers": "Use independently issued canonical access_grants, SCHOOL scope, role=null, exact operation and purpose conduct:<policy_version_id>:<partition-or-capability>. No role mapping and no issuer bootstrap in this module.",
+    "bootstrap_and_policy_facts": "No identity, mandate, policy value or consent is seeded. The school independently confirms initial mandates through the canonical principal-grant path after the needed operation metadata/catalogue work. Actual school facts remain an activation prerequisite, not a new owner question.",
+    "readers": "conduct-allegation-read.service.ts and conduct-evidence-disclosure.service.ts now share conduct-purpose-access.helper.ts with all existing current-access callers; immutable target/history lookups for renew/withdraw do not themselves confer disclosure authority.",
+    "release": "Both new controllers have ReleaseOperationDisabled and response projection; no catalogue or profile was changed."
+  },
+  "tests": {
+    "module_command": "nice -n 10 node docs/evidence/module-conduct-coverage.mjs <fresh-TMPDIR-dir> --limit=45; repeat --resume --limit=45 against unchanged bound inputs until complete; every child command names one spec and --maxWorkers=2",
+    "base_commands": [
+      "nice -n 10 node docs/evidence/module-conduct-coverage.mjs /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-base-cov.tMMKoL",
+      "nice -n 10 node docs/evidence/module-conduct-coverage.mjs /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-base-cov.tMMKoL --resume"
+    ],
+    "head_commands": [
+      "nice -n 10 node docs/evidence/module-conduct-coverage.mjs /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-final-schema-cov.XY06mw --limit=45",
+      "nice -n 10 node docs/evidence/module-conduct-coverage.mjs /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-final-schema-cov.XY06mw --resume --limit=45"
+    ],
+    "base_summary": {
+      "lines": {
+        "total": 3241,
+        "covered": 3176,
+        "skipped": 0,
+        "pct": 97.99
+      },
+      "statements": {
+        "total": 3529,
+        "covered": 3450,
+        "skipped": 0,
+        "pct": 97.76
+      },
+      "functions": {
+        "total": 513,
+        "covered": 513,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 1757,
+        "covered": 1506,
+        "skipped": 0,
+        "pct": 85.71
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": "Unknown"
+      }
+    },
+    "head_summary": {
+      "lines": {
+        "total": 3466,
+        "covered": 3461,
+        "skipped": 0,
+        "pct": 99.85
+      },
+      "statements": {
+        "total": 3785,
+        "covered": 3768,
+        "skipped": 0,
+        "pct": 99.55
+      },
+      "functions": {
+        "total": 553,
+        "covered": 553,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 1904,
+        "covered": 1639,
+        "skipped": 0,
+        "pct": 86.08
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": "Unknown"
+      }
+    },
+    "base_result_line": "CONDUCT COVERAGE statements=97.76% lines=97.99% functions=100% branches=85.71% specs=107 failed=0",
+    "head_result_line": "CONDUCT COVERAGE statements=99.55% lines=99.85% functions=100% branches=86.08% specs=109 failed=0",
+    "every_single_spec_command_and_last_line": "docs/evidence/module-conduct-test-results.json",
+    "coverage_delta": {
+      "base_statements": 97.76,
+      "current_statements": 99.55,
+      "changed_source_files": [
+        "backend/src/disciplinary/conduct/conduct-allegation-read.service.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-actor.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-authority.controller.ts",
+        "backend/src/disciplinary/conduct/conduct-authority.dto.ts",
+        "backend/src/disciplinary/conduct/conduct-case-list.service.ts",
+        "backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts",
+        "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts",
+        "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-access.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant-write.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+        "backend/src/disciplinary/conduct/conduct-witness-statement.service.ts",
+        "backend/src/disciplinary/disciplinary-witness-disclosure.helper.ts",
+        "backend/src/disciplinary/disciplinary.module.ts"
+      ],
+      "uncovered_changed_lines": []
+    },
+    "coverage_delta_command": "node docs/evidence/module-conduct-coverage-audit.mjs /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-base-cov.tMMKoL/summary.json /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-final-schema-cov.XY06mw/coverage-final.json",
+    "coverage_delta_line": "CONDUCT COVERAGE DELTA base=97.76% current=99.55% changed_files=17 uncovered_changed_lines=0",
+    "break_and_restore": [
+      {
+        "probe": "no-self",
+        "kind": "mutation",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'safety.appoint ceremony.*NO_SELF'",
+        "exit_code": 1,
+        "lines": [
+          "FAIL src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+          "    Received promise resolved instead of rejected",
+          "Test Suites: 1 failed, 1 total",
+          "Tests:       1 failed, 93 skipped, 94 total"
+        ]
+      },
+      {
+        "probe": "no-self",
+        "kind": "pass",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'safety.appoint ceremony.*NO_SELF'",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       93 skipped, 1 passed, 94 total"
+        ]
+      },
+      {
+        "probe": "withdrawal",
+        "kind": "mutation",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'WITHDRAWAL_FILTER'",
+        "exit_code": 1,
+        "lines": [
+          "FAIL src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+          "Test Suites: 1 failed, 1 total",
+          "Tests:       1 failed, 93 skipped, 94 total"
+        ]
+      },
+      {
+        "probe": "withdrawal",
+        "kind": "pass",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'WITHDRAWAL_FILTER'",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       93 skipped, 1 passed, 94 total"
+        ]
+      },
+      {
+        "probe": "version",
+        "kind": "mutation",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'safety.revoke ceremony.*VERSION'",
+        "exit_code": 1,
+        "lines": [
+          "FAIL src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+          "    Received promise resolved instead of rejected",
+          "Test Suites: 1 failed, 1 total",
+          "Tests:       1 failed, 92 skipped, 1 passed, 94 total"
+        ]
+      },
+      {
+        "probe": "version",
+        "kind": "pass",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'safety.revoke ceremony.*VERSION'",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       92 skipped, 2 passed, 94 total"
+        ]
+      },
+      {
+        "probe": "mandate-fence",
+        "kind": "mutation",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'locks the school'",
+        "exit_code": 1,
+        "lines": [
+          "FAIL src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+          "Test Suites: 1 failed, 1 total",
+          "Tests:       1 failed, 93 skipped, 94 total"
+        ]
+      },
+      {
+        "probe": "mandate-fence",
+        "kind": "pass",
+        "command": "nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts --maxWorkers=2 -t 'locks the school'",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       93 skipped, 1 passed, 94 total"
+        ]
+      },
+      {
+        "probe": "tenant-intent-scope",
+        "kind": "mutation",
+        "command": "nice -n 10 node --test --test-name-pattern='one tenant intent' docs/evidence/module-conduct-persistence.test.mjs",
+        "exit_code": 1,
+        "lines": [
+          "✖ one tenant intent cannot create a second effect in another independently authorized school (16794.001625ms)",
+          "ℹ tests 1",
+          "ℹ pass 0",
+          "ℹ fail 1",
+          "✖ failing tests:",
+          "✖ one tenant intent cannot create a second effect in another independently authorized school (16794.001625ms)"
+        ]
+      },
+      {
+        "probe": "tenant-intent-scope",
+        "kind": "pass",
+        "command": "nice -n 10 node --test --test-name-pattern='one tenant intent' docs/evidence/module-conduct-persistence.test.mjs",
+        "exit_code": 0,
+        "lines": [
+          "✔ one tenant intent cannot create a second effect in another independently authorized school (12435.379125ms)",
+          "ℹ tests 1",
+          "ℹ pass 1",
+          "ℹ fail 0"
+        ]
+      }
+    ],
+    "pglite": {
+      "command": "nice -n 10 node --test docs/evidence/module-conduct-persistence.test.mjs",
+      "evidence_log_line": "CONDUCT PGLITE: 735 migrations replayed; 0 failures; 5 changed models match",
+      "pass_line": "ℹ pass 5",
+      "last_line": "ℹ duration_ms 28477.185292"
+    },
+    "typecheck": {
+      "cwd": "backend",
+      "command": "DOTENV_CONFIG_PATH=\"$TMPDIR/conduct-no-env\" NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json",
+      "evidence_log_line": "CONDUCT TYPECHECK: tsc --noEmit --incremental false passed"
+    },
+    "eslint": {
+      "cwd": "backend",
+      "command": "NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm exec eslint src/disciplinary/conduct/FR-008.case-list.spec.ts src/disciplinary/conduct/conduct-allegation-read.service.ts src/disciplinary/conduct/conduct-authority-actor.helper.ts src/disciplinary/conduct/conduct-authority-ceremony.helper.ts src/disciplinary/conduct/conduct-authority-db.spec-helper.ts src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts src/disciplinary/conduct/conduct-authority-transport.spec.ts src/disciplinary/conduct/conduct-authority.controller.ts src/disciplinary/conduct/conduct-authority.dto.ts src/disciplinary/conduct/conduct-case-list.service.ts src/disciplinary/conduct/conduct-disclosure.route.spec.ts src/disciplinary/conduct/conduct-evidence-disclosure.service.ts src/disciplinary/conduct/conduct-fair-process-read.service.ts src/disciplinary/conduct/conduct-outcome-obligation.service.ts src/disciplinary/conduct/conduct-purpose-access.helper.ts src/disciplinary/conduct/conduct-purpose-grant-write.helper.ts src/disciplinary/conduct/conduct-purpose-grant.service.ts src/disciplinary/conduct/conduct-safety-assignment.controller.ts src/disciplinary/conduct/conduct-safety-assignment.service.ts src/disciplinary/conduct/conduct-witness-statement.service.ts src/disciplinary/disciplinary-incidents.service.spec.ts src/disciplinary/disciplinary-witness-disclosure.helper.ts src/disciplinary/disciplinary.module.ts --max-warnings=0",
+      "evidence_log_line": "CONDUCT ESLINT: all changed backend TypeScript files passed"
+    },
+    "tenancy": {
+      "command": "node scripts/check-tenancy-invariants.mjs --selftest && node scripts/check-tenancy-invariants.mjs",
+      "evidence_log_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9294 tenant-scoped calls scanned"
+    },
+    "mount_scope": {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7059 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    "registration": {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "ℹ pass 15"
+    },
+    "shared_release_specs": [
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/adr007-release-exclusion.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       3 passed, 3 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/adr007-release-subset.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       12 passed, 12 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/adr007-totality.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       11 passed, 11 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/adr007-unregistered-route.helper.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       11 passed, 11 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/adr007-unregistered-route.indistinguishable.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       33 passed, 33 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/cohort-release-restricted.http.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       5 passed, 5 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/first-school-entitlement.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       3 passed, 3 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-academic-publication-reads.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       5 passed, 5 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-admission.cov.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       9 passed, 9 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-asset-alerts.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       2 passed, 2 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-asset-lot-quarantine.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       2 passed, 2 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-authentication-class.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       11 passed, 11 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-binding.cov.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       5 passed, 5 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-binding.helper.cov.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       3 passed, 3 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-enrolment-batch.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       3 passed, 3 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-finance-bindings.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       5 passed, 5 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-first-school.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       3 passed, 3 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-fr-007.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       6 passed, 6 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-fr-012.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       24 passed, 24 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+        "exit_code": 1,
+        "lines": [
+          "Test Suites: 1 failed, 1 total",
+          "Tests:       1 failed, 16 passed, 17 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows-grade-writes.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       17 passed, 17 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows-grades.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       21 passed, 21 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows-views.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       38 passed, 38 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows10-14.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       15 passed, 15 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows15-22.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       65 passed, 65 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows23-28.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       37 passed, 37 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-startup.cov.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       3 passed, 3 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-startup.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       14 passed, 14 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-supporting-reads.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       5 passed, 5 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-timetable-draft-projection.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       1 passed, 1 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-timetable-replay.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       1 passed, 1 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-timetable-versions.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       8 passed, 8 total"
+        ]
+      },
+      {
+        "command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-us-39.3.spec.ts --maxWorkers=2",
+        "exit_code": 0,
+        "lines": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       25 passed, 25 total"
+        ]
+      }
+    ],
+    "response_projection": {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/common/validation/response-projection-route-wide.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    "separation_census": {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       6 passed, 6 total",
+      "note": "The suite prints its five pre-existing findings; this is not their closure."
+    }
+  },
+  "migrations": [
+    {
+      "path": "supabase/migrations/20261222106000_conduct_grant_withdrawal_and_transitions.sql",
+      "applied_to_live_or_shared_stack": false,
+      "proof": "PGlite whole-chain and five storage tests only; same-scope FKs, RLS/client denial, append-only update/delete/truncate refusal, transition receipts, audit binding and tenant-global durable intent."
+    }
+  ],
+  "catalogue_entries_needed": [
+    {
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants",
+      "binding": "ConductAuthorityController.issuePurpose",
+      "operation_id": null,
+      "needed_authority": [
+        "conduct.purpose.issue"
+      ],
+      "needed_contract": "Exact school-leaf named mandate, current policy/target purpose, independent target, authority and resource versions, tenant-wide durable intent and atomic audit; target-conditioned safety versus retention authority where applicable; remain disabled/unadmitted."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants/:id/renewals",
+      "binding": "ConductAuthorityController.renewPurpose",
+      "operation_id": null,
+      "needed_authority": [
+        "conduct.purpose.renew"
+      ],
+      "needed_contract": "Exact school-leaf named mandate, current policy/target purpose, independent target, authority and resource versions, tenant-wide durable intent and atomic audit; target-conditioned safety versus retention authority where applicable; remain disabled/unadmitted."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals",
+      "binding": "ConductAuthorityController.withdrawPurpose",
+      "operation_id": null,
+      "needed_authority": [
+        "conduct.purpose.withdraw"
+      ],
+      "needed_contract": "Exact school-leaf named mandate, current policy/target purpose, independent target, authority and resource versions, tenant-wide durable intent and atomic audit; target-conditioned safety versus retention authority where applicable; remain disabled/unadmitted."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments",
+      "binding": "ConductSafetyAssignmentController.appoint",
+      "operation_id": null,
+      "needed_authority": [
+        "conduct.safety.appoint",
+        "conduct.retention.appoint"
+      ],
+      "needed_contract": "Exact school-leaf named mandate, current policy/target purpose, independent target, authority and resource versions, tenant-wide durable intent and atomic audit; target-conditioned safety versus retention authority where applicable; remain disabled/unadmitted."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments/:id/revocations",
+      "binding": "ConductSafetyAssignmentController.revoke",
+      "operation_id": null,
+      "needed_authority": [
+        "conduct.safety.revoke",
+        "conduct.retention.revoke"
+      ],
+      "needed_contract": "Exact school-leaf named mandate, current policy/target purpose, independent target, authority and resource versions, tenant-wide durable intent and atomic audit; target-conditioned safety versus retention authority where applicable; remain disabled/unadmitted."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements",
+      "binding": "ConductSafetyAssignmentController.reinstate",
+      "operation_id": null,
+      "needed_authority": [
+        "conduct.safety.reinstate",
+        "conduct.retention.reinstate"
+      ],
+      "needed_contract": "Exact school-leaf named mandate, current policy/target purpose, independent target, authority and resource versions, tenant-wide durable intent and atomic audit; target-conditioned safety versus retention authority where applicable; remain disabled/unadmitted."
+    }
+  ],
+  "regen_needed": [
+    {
+      "path": "backend/openapi.json",
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export"
+    },
+    {
+      "path": "backend/operation-catalogue.json",
+      "command": "node scripts/generate-operation-catalogue.mjs"
+    },
+    {
+      "path": "packages/shared/**",
+      "command": "node scripts/shared-ts-projection.mjs --write"
+    },
+    {
+      "path": "packages/dart-sdk/**",
+      "command": "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write && bash scripts/mobile-dart-sdk.sh --write"
+    },
+    {
+      "path": "backend/src/common/capabilities/principal-capabilities.capabilities.ts",
+      "command": "CTO-authored canonical principal operation metadata for the nine exact proposed authority operations; no role catalogue mapping"
+    }
+  ],
+  "out_of_lane": [
+    {
+      "path": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "why": "Reviewed exact compiled-route census 3240 -> 3246 and derived refusal counts; do not raise any ratchet ceiling or enable a route.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "evidence_log_line": "    Received length: 3246"
+    },
+    {
+      "path": "backend/src/release-catalogue/**",
+      "why": "Six new bindings deliberately remain unmapped; a future separate catalogue/admission task is required, not a baseline increase.",
+      "evidence_command": "node scripts/check-release-catalogue.mjs --inventory /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/conduct-fresh-catalogue.3zJa7s/operation-catalogue.json",
+      "evidence_log_line": "release-catalogue: entries=170 failures=6 catalogue_unmapped_binding_total=3077 unmapped_new=6 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+    }
+  ],
+  "inherited_red": [
+    {
+      "check": "release-catalogue-list-paging.census.spec.ts",
+      "head_command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "base_command": "nice -n 10 pnpm --dir /Users/milton/.hermes/cache/scratch/conduct-base-checks.yMNDbl/backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "same_line": "Tests:       1 failed, 16 passed, 17 total",
+      "reason": "Four existing attendance GET bindings report NO_MODE on both inputs; no attendance/catalogue/OpenAPI file is changed."
+    },
+    {
+      "check": "operation-catalogue freshness",
+      "head_command": "node scripts/generate-operation-catalogue.mjs --check",
+      "base_command": "node /Users/milton/.hermes/cache/scratch/conduct-base-checks.yMNDbl/scripts/generate-operation-catalogue.mjs --check",
+      "same_line": "STALE: backend/operation-catalogue.json does not match source",
+      "note": "Base is already stale; the six new source routes also require later canonical generation."
+    },
+    {
+      "check": "default release-catalogue inventory",
+      "head_command": "node scripts/check-release-catalogue.mjs",
+      "base_command": "node /Users/milton/.hermes/cache/scratch/conduct-base-checks.yMNDbl/scripts/check-release-catalogue.mjs",
+      "same_line": "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired"
+    },
+    {
+      "check": "security inventory",
+      "head_command": "node scripts/security-inventories.mjs --check",
+      "base_command": "node /Users/milton/.hermes/cache/scratch/conduct-base-checks.yMNDbl/scripts/security-inventories.mjs --check",
+      "same_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    }
+  ],
+  "proposed_clauses": [
+    {
+      "id": null,
+      "proposal": "Conduct disclosure and appointing authority is explicit, school-leaf and policy/target-bound, never conferred by a role; self-directed authority ceremonies refuse.",
+      "enforced_by": [
+        "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+        "backend/src/disciplinary/conduct/conduct-authority-transport.spec.ts"
+      ]
+    },
+    {
+      "id": null,
+      "proposal": "Immutable purpose grants lose current authority through exact appended withdrawal facts; every protected reader excludes withdrawal and expiry before its row bound; renewal appends a new independently authorized grant.",
+      "enforced_by": [
+        "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+        "docs/evidence/module-conduct-persistence.test.mjs"
+      ]
+    },
+    {
+      "id": null,
+      "proposal": "Appointment projection transitions compare the expected version and state and atomically retain one immutable scoped event plus its audit fact; safety and retention are distinct capabilities.",
+      "enforced_by": [
+        "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+        "docs/evidence/module-conduct-persistence.test.mjs"
+      ]
+    },
+    {
+      "id": null,
+      "proposal": "A durable Conduct intent is unique for the tenant even across separately authorized schools; a second effect rolls back rather than being treated as a new school-local intent.",
+      "enforced_by": [
+        "docs/evidence/module-conduct-persistence.test.mjs"
+      ]
+    }
+  ],
+  "follow_ups": [
+    "CTO integration: apply the reviewed G5.5 census update outside this lane, without a baseline/ceiling increase or release admission.",
+    "Catalogue owner: separately assign exact operation ids and principal metadata, then perform canonical OpenAPI/client generation. Keep all new operations disabled; do not collect discipline in first-school release.",
+    "School activation, only under a separately approved profile: independently confirm named approvers and mandates, exact signed policy/lawful basis/consent, actual holders and any policy-required additional approval pairs; no identities or policy values were invented.",
+    "Run the written independent-connection PostgreSQL proof and canonical batch verification on an owned disposable database; PGlite is not proof of independent connection contention.",
+    "Update the stale owner-decision comment in backend/src/common/capabilities/conduct-due-process.capabilities.ts:5-7 in its owning lane; the current task decisions now answer it."
+  ],
+  "unrun": [
+    {
+      "command": "CONDUCT_TEST_DATABASE_URL=postgresql://conduct:test-only@127.0.0.1:5432/bp_job_conduct_proof nice -n 10 pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts --maxWorkers=2",
+      "reason": "Requires an owned disposable local PostgreSQL database with the complete chain pre-replayed. No Docker or database apply is permitted in this builder lane."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "Its real PostgreSQL runner owns Docker containers; this task explicitly forbids Docker. No PASS is claimed."
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=2",
+      "reason": "The task restricts this worker to named single-spec runs; the full cross-repository battery is left to the canonical verifier."
+    },
+    {
+      "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "reason": "Whole preflight/real PostgreSQL integration is left to the owning lane; the migration chain and all changed writes were exercised in the bounded PGlite proof instead."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Whole backend and Docker are explicitly prohibited in this job. No CI-wide, canonical backend or production-build claim is made."
+    }
+  ],
+  "LESSONS": [
+    "Tenant intent uniqueness | corrected the school-local draft index to unique(tenant_id,intent_id) | feature-60 API intent contract | PGlite sibling-school effect test | old index mutation: Missing expected rejection; restored: ℹ pass 1.",
+    "Coverage missed module wiring imports | added a production-module controller/provider metadata assertion | transport-only Test module did not import DisciplinaryModule | changed-line coverage audit | initial uncovered_changed_lines=4; full rerun after fix: uncovered_changed_lines=0.",
+    "Rollback Date fixtures crossed a VM realm | compare Date instants using cross-realm recognition | structuredClone in conduct-authority-db.spec-helper.ts transaction snapshot | refusal followed by a valid retry in every ceremony | initial 22 failed/70 passed; corrected lifecycle suite and final full module pass.",
+    "Long evidence generation exceeded tool/kernel time budgets | moved long coverage calls to foreground terminal, bounded chunks with exact input signatures; generated receipts from real log files | execute_code has a five-minute/50-tool-call limit | incomplete/red/duplicate/empty receipt refusal and source-bound resume | complete final module run reports 109 specs, failed=0; no partial run is claimed as passing.",
+    "Standalone base archive initially omitted test prerequisites | supplied only the archived backend config/support/OpenAPI and dependency links in scratch | archive dependency manifest | reran the exact base census | the four attendance NO_MODE findings reproduced on cb1c8bd8eb."
+  ]
+}

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { inForce } from './admissions-effective-window.helper';
 import {
   AdmissionsDecisionScoreEvidenceDto,
   DecisionBaseVersionsDto,
@@ -199,7 +200,8 @@ export interface CurrentBasis {
 /**
  * Inside the decision transaction: the capacity and policy versions the packet
  * showed must still be the latest for their programme/period and policy kind in
- * this tenant and school. An unknown or superseded version is stale (409).
+ * this tenant and school, and inside their effective window (FR-025). An unknown,
+ * superseded or out-of-window version is stale (409).
  */
 export async function assertCurrentBasis(
   tx: Pick<
@@ -225,9 +227,9 @@ export async function assertCurrentBasis(
       period_id: capacity.period_id,
     },
     orderBy: { version: 'desc' },
-    select: { id: true },
+    select: { id: true, effective_from: true, effective_to: true },
   });
-  if (latestCapacity?.id !== capacity.id) throw staleCapacity();
+  if (inForce(latestCapacity)?.id !== capacity.id) throw staleCapacity();
 
   const policy = await tx.admission_policy_versions.findFirst({
     where: { ...where, id: base.policy_version_id },
@@ -237,9 +239,9 @@ export async function assertCurrentBasis(
   const latestPolicy = await tx.admission_policy_versions.findFirst({
     where: { ...where, policy_kind: policy.policy_kind },
     orderBy: { version: 'desc' },
-    select: { id: true },
+    select: { id: true, effective_from: true, effective_to: true },
   });
-  if (latestPolicy?.id !== policy.id) throw stalePolicy();
+  if (inForce(latestPolicy)?.id !== policy.id) throw stalePolicy();
 
   return {
     application_version: base.application_version,

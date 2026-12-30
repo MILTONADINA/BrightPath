@@ -1,0 +1,176 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/school-capability-bindings-2-20261223 at 1c85701994, with current origin/dev 76dd5762a5 merged (dev is past 663dc5a435; plain merges 52879004ce and 2fe85218d3; one conflict in the first, backend/src/hod/hod-pending-grades.helper.ts, both imports kept)",
+  "code_head": "2fe85218d3",
+  "items": [
+    {
+      "id": "36 (communication send, stored grant)",
+      "note": "DenyAll is no longer wired in communication.module.ts or sms.module.ts. A grant-only holder can now send and edit messages. No live provider adapter (not this piece).",
+      "six_points": {
+        "1_real_route": "holds: POST and PATCH /communication/messages",
+        "2_stored_holder": "holds: access_grants rows only, real guard chain",
+        "3_BP_capability_ids": "does not hold: communication.message.send is not a BP-* id; no screen changed",
+        "4_designed_chain": "not shown: POST /access/schools/{id}/capabilities exists, but the tests seed the grant rows",
+        "5_way_in": "does not hold: no screen in this piece",
+        "6_record_producible": "holds: the edited message is produced by POST by the same holder"
+      }
+    },
+    {
+      "id": "department grant binding (no J id in this piece)",
+      "note": "Bound to the stored grants; specs now run on the real catalogue.",
+      "six_points": {
+        "1_real_route": "holds",
+        "2_stored_holder": "holds: the create case has no user_roles row",
+        "3_BP_capability_ids": "does not hold: department.read and department.manage are not BP-* ids",
+        "4_designed_chain": "not shown: the tests seed the grant rows",
+        "5_way_in": "does not hold: no screen in this piece",
+        "6_record_producible": "holds: POST /departments produces the record"
+      }
+    },
+    {
+      "id": "J095",
+      "note": "sports_team_members lifecycle: not reached; no writer in this piece.",
+      "six_points": {
+        "1_real_route": "not reached",
+        "2_stored_holder": "not reached",
+        "3_BP_capability_ids": "not reached",
+        "4_designed_chain": "not reached",
+        "5_way_in": "not reached",
+        "6_record_producible": "not reached"
+      }
+    },
+    {
+      "id": "J096",
+      "note": "staff_departments lifecycle: not reached; no writer in this piece.",
+      "six_points": {
+        "1_real_route": "not reached",
+        "2_stored_holder": "not reached",
+        "3_BP_capability_ids": "not reached",
+        "4_designed_chain": "not reached",
+        "5_way_in": "not reached",
+        "6_record_producible": "not reached"
+      }
+    },
+    {
+      "id": "J097",
+      "note": "staff_leave_requests lifecycle: not reached; no writer in this piece.",
+      "six_points": {
+        "1_real_route": "not reached",
+        "2_stored_holder": "not reached",
+        "3_BP_capability_ids": "not reached",
+        "4_designed_chain": "not reached",
+        "5_way_in": "not reached",
+        "6_record_producible": "not reached"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-SC12",
+      "clause": "feature-30 FR-073, Grant-only sender",
+      "test": "backend/src/communication/comm-grant-only-sender.FR-073.spec.ts: sends a message and then edits it",
+      "red": "Expected: 201 / Received: 403",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/auth/named-grant-admits.helper.ts; backend/src/auth/roles.guard.ts (two role-refusal points)"
+    }
+  ],
+  "spec_tests": {
+    "src/assessments/assessment-status-release-grade-stamp.spec.ts": "Tests:       3 passed, 3 total",
+    "src/auth/role-grants/role-grant-rebinding.spec.ts": "Tests:       15 passed, 15 total",
+    "src/common/applied-schema-contract.spec.ts": "Tests:       16 passed, 16 total",
+    "src/communication/comm-send-permission.guard.spec.ts": "Tests:       51 passed, 51 total",
+    "src/communication/comm-send-school-scope.FR-073.spec.ts": "Tests:       7 passed, 7 total",
+    "src/communication/comm-stored-grants.FR-073.spec.ts": "Tests:       8 passed, 8 total",
+    "src/communication/fr-024-announcement-change-capability.spec.ts": "Tests:       12 passed, 12 total",
+    "src/communication/fr-024-legacy-guard-capability.spec.ts": "Tests:       12 passed, 12 total",
+    "src/communication/comm-grant-only-sender.FR-073.spec.ts": "Tests:       7 passed, 7 total",
+    "src/departments/department-stored-grants.FR-073.spec.ts": "Tests:       29 passed, 29 total",
+    "src/departments/departments.service.spec.ts": "Tests:       37 passed, 37 total",
+    "src/departments/moved-department-marks.FR-073.spec.ts": "Tests:       2 passed, 2 total",
+    "src/grades/grades-grading-publish-audit.spec.ts": "Tests:       2 passed, 2 total",
+    "src/grades/grades-write-authority.FR-004.spec.ts": "Tests:       47 passed, 47 total",
+    "src/grades/grades.service.spec.ts": "Tests:       222 passed, 222 total",
+    "src/hod/grade-release-target.FR-009.spec.ts": "Tests:       49 passed, 49 total",
+    "src/hod/grade-review-target.FR-014.spec.ts": "Tests:       50 passed, 50 total",
+    "src/hod/hod-analytics.service.spec.ts": "Tests:       11 passed, 11 total",
+    "src/hod/hod-capabilities-verify-equality.property.spec.ts": "Tests:       2 passed, 2 total",
+    "src/hod/hod-grade-verify-capability.FR-002.spec.ts": "Tests:       32 passed, 32 total",
+    "src/hod/hod-organization-authorization.spec.ts": "Tests:       8 passed, 8 total",
+    "src/hod/hod-w008.spec.ts": "Tests:       15 passed, 15 total",
+    "src/hod/hod.service.spec.ts": "Tests:       59 passed, 59 total",
+    "src/hod/review-row-school.FR-073.spec.ts": "Tests:       4 passed, 4 total",
+    "src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts": "Tests:       10 passed, 10 total"
+  },
+  "checks": {
+    "backend_tsc": "exit 0",
+    "[36]": "PASS: 7302 backend suites - 0 orphans; PASS: 671 Flutter test files - 0 orphans",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "PASS (behavioural proofs and cross-surface source proofs)",
+    "operation_catalogue_check": "count=3339 unclassified=67 check",
+    "unbounded-queries": "PASS: 8418 backend files, 1746 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "migrations": [],
+  "design_choices": [
+    "The grant opt-in sits inside RolesGuard behind a per-route decorator, so guard lists and the operation catalogue do not change; a route without the decorator behaves as before.",
+    "The label check runs first; the grant is read only when it refuses. Labels the person holds still narrow through the role matrix.",
+    "Only POST and PATCH /communication/messages opt in: the two where a grant-only holder was shown to succeed end to end."
+  ],
+  "changed_assertions": [
+    "comm-stored-grants.FR-073.spec.ts and comm-send-school-scope.FR-073.spec.ts: the catalogue mock is removed and the admitting case now clears user_roles; assertions unchanged.",
+    "department-stored-grants.FR-073.spec.ts: the catalogue mock is removed; assertions unchanged."
+  ],
+  "join_steps": [],
+  "owner_questions": [
+    "A grant-only sender has no role label, so no role-matrix row, daily limit or approval step applies. Default taken (PROVISIONAL, feature-30 FR-073): the named grant decides, as the spec says capability is authority.",
+    "Mark review routes (backend/src/hod/hod.controller.ts, hod-delegations.controller.ts) still need a user_roles row, the only ground of the department r4 FIX verdict. Default taken: unchanged; their authority is a BP-GRADE-APPROVE-001 role grant and belongs to a grade-chain binding piece."
+  ],
+  "commits": [
+    "52879004ce merge origin/dev 663dc5a435",
+    "7007a38bd8 grant-only sender",
+    "329abfe662 specs on the real catalogue",
+    "8bb6d18a23 report",
+    "2fe85218d3 merge origin/dev 76dd5762a5",
+    "this report update"
+  ],
+  "not_done": [
+    "Department r4 admitting-case finding on the mark review routes (see owner_questions).",
+    "Draft send, email relay and POST /notifications stay label-gated for a grant-only holder: draft create and attach are RolesGuard only (communications.controller.ts); the notification relationship probe reads user_roles (messages/conversation-recipient-directory.helper.ts:198, via notifications/notification-single-send.helper.ts:68-79); the email relay was not shown to succeed.",
+    "Verifier follow-ups, not findings, left open: communication r2 F-a, F-b and AS-SC8 cases for email and SMS; department r4 two-step re-point (assessments/assessment-tenant-guard.ts) and class move of unstamped marks (teacher/teacher-grade-refs.guard.ts, sync/sync-upsert.runners.ts).",
+    "No portal screen or menu entry (points 3 and 5).",
+    "backend/src/auth/roles.guard.spec.ts was not run: the owner order limits this run to the spec's tests, though roles.guard.ts changed. A joiner or verifier should run it.",
+    "No live provider adapter."
+  ],
+  "repair_of_verify_57d95b": {
+    "verdict": "DONE",
+    "judged_head": "57d95b3a15",
+    "code_head": "db09c2649f",
+    "findings": "One MEDIUM, no HIGH. BM-079 test-double gap in backend/src/grades/grade-row-school.spec-helper.ts: the assessment fixture now carries its joined class. No product change, no assertion change, no new spec row (no behaviour changed).",
+    "spec_map": [
+      {
+        "criterion": "verify 57d95b MEDIUM",
+        "clause": "feature-30 FR-073 (BM-079)",
+        "test": "backend/src/grades/grade-row-school.BM-079.spec.ts",
+        "red": "Tests:       3 failed, 3 passed, 6 total",
+        "green": "Tests:       6 passed, 6 total",
+        "code": "backend/src/grades/grade-row-school.spec-helper.ts (seedGradeSchools, assessment)"
+      }
+    ],
+    "folder_run": {
+      "backend/src/grades": "Test Suites: 190 passed, 190 total; Tests: 1940 passed, 1940 total",
+      "base_note": "Derived, not run: the folder was not rerun on the base. The changed helper is imported only by the BM-079 spec, which was 3 failed, 3 passed at 57d95b3a15."
+    },
+    "cross_repo_contracts": "node --test scripts/cross-repo-contracts/*.test.mjs: 186 tests, 181 pass, 5 fail. Base not rerun here; the verdict records the same counts at head and merge base.",
+    "checks": {
+      "backend_tsc": "exit 0",
+      "unbounded-queries": "PASS: 8442 backend files, 1748 findMany calls, zero unbounded",
+      "god-files": "PASS: 8311 source files scanned with four per-tree floors"
+    },
+    "changed_assertions": [],
+    "not_done": [
+      "origin/dev not merged (brief: join comes later); the verdict notes one document conflict with dev 9552fc3fe6.",
+      "[36], [43], [44] not rerun: the change is one test fixture line, and the owner order excludes gate sections from a repair.",
+      "The verdict's follow_ups and the earlier not_done items stay open."
+    ]
+  }
+}

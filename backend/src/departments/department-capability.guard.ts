@@ -12,6 +12,7 @@ import type { Request } from 'express';
 import type { DepartmentCapability } from '../common/capabilities/department-policy.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { DepartmentLeafScope } from './department-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { writeDepartmentDenialAudit } from './department-audit.helper';
@@ -32,8 +33,8 @@ export interface DepartmentCapabilityGrant {
 }
 
 /**
- * Where grants come from (OWNER-GRANT-001). No grant source exists yet, so the
- * module binds none and every department route refuses.
+ * Where grants come from (OWNER-GRANT-001). The module binds the stored named
+ * school grants (Feature 30 FR-073); an impersonated request is refused.
  */
 export interface DepartmentCapabilityGrantSource {
   grantsFor(
@@ -78,7 +79,11 @@ export class DepartmentCapabilityGuard implements CanActivate {
     const tenantId = request.user?.tenant_id;
     const actorId = request.user?.sub;
     const organizationIds =
-      required && this.grants && tenantId && actorId
+      required &&
+      this.grants &&
+      tenantId &&
+      actorId &&
+      !isImpersonatedRequest(request)
         ? leavesGranting(
             await this.grants.grantsFor(tenantId, actorId),
             required,

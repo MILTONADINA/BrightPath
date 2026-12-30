@@ -6,7 +6,7 @@
     "mappedFields": 42,
     "mappings": 45,
     "unmapped": 450,
-    "handlersWithResponseDto": 914
+    "handlersWithResponseDto": 922
   },
   "mapped": [
     {
@@ -720,35 +720,35 @@
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
     },
     {
       "model": "asset_acquisitions",
@@ -1119,7 +1119,7 @@
       "table": "conduct_hearing_receipts",
       "field": "delivered_on",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:86"
+      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:100"
     },
     {
       "model": "contract_overrides",
@@ -1525,14 +1525,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:121"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:121"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
     },
     {
       "model": "grades",
@@ -1959,7 +1959,7 @@
       "table": "learner_batch_items",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:149"
+      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:159"
     },
     {
       "model": "learner_memberships",

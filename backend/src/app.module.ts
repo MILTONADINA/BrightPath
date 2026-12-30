@@ -74,6 +74,7 @@ import { VideoRecordingModule } from './lms/video-recording/video-recording.modu
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { AdmissionsModule } from './admissions/admissions.module';
+import { WaveJWiringModule } from './wiring/wave-j.wiring.module';
 import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
 import { AdmissionsReviewModule } from './admissions/admissions-review.module';
 import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
@@ -292,6 +293,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     LibraryModule,
     // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
     AdmissionsModule,
+    WaveJWiringModule,
     AdmissionsEvidenceModule,
     AdmissionsReviewModule,
     AdmissionsDecisionModule,

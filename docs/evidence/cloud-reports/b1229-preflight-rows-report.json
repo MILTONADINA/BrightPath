@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "head": "cef6022152db508ce9148c5519b9b23a179cd0b4 (code head; only this report is committed after it)",
+  "base": "origin/dev a562202298d64c720f3c3cdf8a2f9e08c699e1fa",
+  "built": [
+    {
+      "row": "G3.3",
+      "what": "Seven catalogue operations that had no authority scenario row now have one: four enrolment reads run through the real SchoolCapabilityGuard, three research catalogue operations through a new prover (shipped module refuses everyone; a test source proves the school and tenant predicates).",
+      "test": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "red": "base: Tests: 8 failed, 279 passed, 287 total (src/common/tenancy/G3.3)",
+      "green": "Test Suites: 7 passed; Tests: 300 passed, 300 total (G3.3 files plus the duty census)"
+    },
+    {
+      "row": "G1.6",
+      "what": "Ten catalogue operations that had no duty-separation class are now single-actor, each from its own duty text (PROVISIONAL). The five open findings are unchanged.",
+      "test": "backend/src/common/separation-of-duty.census.spec.ts",
+      "red": "classifies every catalogue entry exactly once: Expected - 10",
+      "green": "included in Tests: 300 passed"
+    },
+    {
+      "row": "G1.6 and G3.3 ledger",
+      "what": "Citations and the G3.3 missing text re-read; both rows stay PENDING.",
+      "test": "node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "red": "base: pass 66, fail 8",
+      "green": "pass 68, fail 6 (the six left are G2.1, G2.6, G5.2, G6.2 and two repair checks, red on base)"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/common/tenancy/G3.3.alumni-rows.spec-helper.ts",
+      "old": "shippedPorts refused 403 ALUMNI_POLICY_SCHOOL_NOT_GRANTED",
+      "new": "404 RELEASE.OPERATION.DISABLED with a nomination (restricted runtime), plus shippedPortsNoGrant 403 ALUMNI_POLICY_SCHOOL_NOT_GRANTED",
+      "why": "the module now binds stored-grant ports (b35839cc68)"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.alumni-rows.spec-helper.ts",
+      "old": "impersonated request admitted (preparer actions) or 400 NAMED_APPROVER_REQUIRED (approver actions)",
+      "new": "403 ALUMNI_POLICY_SCHOOL_NOT_GRANTED for every action",
+      "why": "policyActorFrom now refuses impersonation; stricter"
+    }
+  ],
+  "checks": {
+    "jest src/common + src/release-catalogue + production-mode-admission-census": "base: 15 suites failed, 25 tests failed of 11069; head: 13 suites failed, 16 tests failed of 11076",
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8822 backend files, 1845 findMany calls, zero unbounded",
+    "god-files": "PASS: 8405 source files scanned with four per-tree floors",
+    "sections [36] [43] [44]": "all exit 0",
+    "check-domain-persistence-contract": "exit 1: platform_region_map_versions, platform_trial_term_versions. Both are on origin/dev; no migration here",
+    "check-migration-rls": "exit 1: the same two tables, already on origin/dev",
+    "check-v1-preflight-completion": "PASS: 58 row bindings, 104 cited paths and 8 fact anchors verified"
+  },
+  "missing": [
+    "No row is marked PASS.",
+    "G1.2: the validator still accepts a family label as requirement_id (defect D1). Which approved register it checks against is undecided. An atomicity ratchet (scripts/g1-2-atomic-register.test.mjs) is on the unmerged branch feature/b80-cloud7-repair-preflight-a-repair-2-20261218 and was not rebuilt.",
+    "G1.5: the stale-example checker reports 0 unmarked and its 7 tests pass; independent review of the examples is owed. An extended scan is on the same unmerged b80 branch.",
+    "G1.6: five findings (manifest signer versus admitter, collection-policy approver, three timetable duties) wait for owner or school decisions; the vocabulary waits for the PROFILE-R2 signature.",
+    "G2.1: unmapped route bindings sit under a baseline this piece may not change; the graph needs independent review.",
+    "G2.2: no release candidate is selected, so no candidate build receipt exists.",
+    "G3.3: relationship and purpose authorization are not read against the whole row; independent review owed.",
+    "Owed (not run here): Docker, device, browser and deployed-environment proofs.",
+    "Feature 77: the research catalogue module binds no school-named approver, so all three routes refuse everyone, and the family university.research_catalogue is not in approver-families. Not bound here, because that would admit new people.",
+    "No new screen, route, table or catalogue row, so no menu entry or new real-route test applies. Grant-only admission of the four enrolment reads over HTTP is not added here.",
+    "Join step: release-catalogue-fr-007.spec.ts (the seven read bindings are not in its expected map) and release-catalogue-rows15-22.spec.ts (the block is no longer contiguous) are red on dev and on this head.",
+    "Also red on dev and on this head, outside these rows: SEC-F18.run-anchored-pattern, build-excluded-imports, fr-020-no-direct-secret-env, raw-sql-identifier-guards, feature-79-row-proofs, fr-001-route-inventory, fr-014-list-pagination-caps, api-dto-errors-fr-002, dto-invariants, openapi-projected-response, response-projection-route-wide."
+  ],
+  "questions": [
+    {
+      "question": "G1.6: are the ten operations single-actor, given that their duty texts name no second person?",
+      "default_taken": "Yes. PROVISIONAL; it changes no admission."
+    },
+    {
+      "question": "G1.2: should admission refuse an operation listed under a requirement_id that the catalogue does not bind it to?",
+      "default_taken": "Nothing changed."
+    },
+    {
+      "question": "Should the research catalogue bind the feature 30 school-named approver?",
+      "default_taken": "No. Everyone stays refused."
+    }
+  ]
+}

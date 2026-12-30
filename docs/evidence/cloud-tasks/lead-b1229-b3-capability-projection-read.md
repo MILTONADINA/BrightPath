@@ -11,6 +11,11 @@ BUILD ONLY what each row below says is missing (a snapshot: check dev and the pu
 
 Start by merging feature/cloud-j063-mount-20261222 (301431d3a5; also in lane 8r: the same commits, so merge them, do not rewrite). Its red dto-invariants on its own query field is fixed by a validated DTO, never an exception entry. Then write the portal read of the projection.
 
+PERSISTENCE BAR (CTO 12-30). Before you hand in, run `node scripts/check-domain-persistence-contract.mjs` and `node scripts/check-migration-rls.mjs`.
+Any finding on a table that is not already on origin/dev is yours: fix it by typed columns or child tables with row security, a non-null tenant_id, or
+two tables. Never register it, never add a baseline or class entry; if you believe a table is truly platform-wide, say so in the report and leave it
+for a review. No JSON column that code decides from, no nullable tenant_id.
+
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass, commit and
 push after EACH item. Backend services 200 lines or fewer, controllers 150, portal files 300. LAST STEP: merge the then-current `origin/dev` and list

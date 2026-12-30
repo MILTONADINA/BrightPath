@@ -11,6 +11,11 @@ BUILD ONLY what each row below says is missing (a snapshot: check dev and the pu
 
 PERMISSION WORK. Only the missing capability source: admit by a stored grant at the acting school in the pattern dev uses, impersonated sessions refused before any grant read, the route stays release-disabled. Pen test, signing key and write-once mirror are owner acts: record them.
 
+PERSISTENCE BAR (CTO 12-30). Before you hand in, run `node scripts/check-domain-persistence-contract.mjs` and `node scripts/check-migration-rls.mjs`.
+Any finding on a table that is not already on origin/dev is yours: fix it by typed columns or child tables with row security, a non-null tenant_id, or
+two tables. Never register it, never add a baseline or class entry; if you believe a table is truly platform-wide, say so in the report and leave it
+for a review. No JSON column that code decides from, no nullable tenant_id.
+
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass, commit and
 push after EACH item. Backend services 200 lines or fewer, controllers 150, portal files 300. LAST STEP: merge the then-current `origin/dev` and list

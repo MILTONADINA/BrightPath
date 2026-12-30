@@ -14,6 +14,11 @@ BUILD ONLY what each row below says is missing (a snapshot: some of it may be on
 
 J004: take the release catalogue rows from feature/cloud-wave-o-fix3-20261222 (that head was judged FIX: take rows and what they need only). J009 J010 start from feature/cloud-wave-d-r2-fix2-20261222; J049 J050 are NOT yours (Codex has them). J001-J003, J046-J048 and J052-J054 are NOT yours.
 
+PERSISTENCE BAR (CTO 12-30). Before you hand in, run `node scripts/check-domain-persistence-contract.mjs` and `node scripts/check-migration-rls.mjs`.
+Any finding on a table that is not already on origin/dev is yours: fix it by typed columns or child tables with row security, a non-null tenant_id, or
+two tables. Never register it, never add a baseline or class entry; if you believe a table is truly platform-wide, say so in the report and leave it
+for a review. No JSON column that code decides from, no nullable tenant_id.
+
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass
 (backend `tsc --noEmit`; the portal or package you touched too), commit and push after EACH item. Backend services stay at 200 lines or fewer,

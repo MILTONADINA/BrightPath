@@ -1,0 +1,49 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: head 96fe41b9ec closes BM-251; applying a retained delete conflict deletes only on the exact retained version; no HIGH or MEDIUM found. Grant-only admission is not shown (role-label case).",
+  "head": "96fe41b9ecf85eba4ba02e618a1b964fd37072f8",
+  "base": "fix/bm251-conflict-delete-version-20261229; merge-base with origin/dev is 46fcf0358d; origin/dev read at 0359a2d4a9, not merged, and it changes nothing under backend/src/sync, backend/src/attendance or the feature-57 file since that merge-base",
+  "criteria": [
+    "Repaired verdict (BM-246 verify, MEDIUM follow-up 'conflict-resolution delete compares no version'): CLOSED. backend/src/sync/sync-conflict-apply.helper.ts:50-56 calls assertDeleteAtStoredVersion with conflict.server_updated_at before softDeleteSafe (:57). PASS.",
+    "Repaired verdict, other follow-ups: the stale 'missing or older' 409 text and openapi join step, the grant-only case and the Flutter delete note are still open, as that verdict left them. PASS (outside this repair).",
+    "Claim, a changed, earlier or unretained version is refused and nothing is appended: backend/src/sync/sync-record-conflict.helper.ts:136-147 with sync-upsert.helpers.ts:68-76 (undefined base on an existing row is refused). PASS.",
+    "Claim, red before the code: run at e57f09c70d, 3 failed (201 instead of 409), 13 passed. PASS.",
+    "Claim, green after: the spec file at the head, 16 of 16; src/sync 104 suites, 1169 tests. PASS.",
+    "Claim, check runs after delete authorization and inside the resolution's serializable transaction: sync-conflict-apply.helper.ts:42-56; sync-conflict-resolution.service.ts:77-80; softDeleteSafe receives that tx. PASS by reading.",
+    "Claim, the answer is 409 SYNC.CONFLICT with the server version and no new conflict id: sync-record-conflict.helper.ts:119-129; the resolve path does not call nameRecordConflict. The server record leaves only through SyncConflictContentInterceptor, which re-reads it as the caller (sync-conflict-read.controller.ts:44). PASS by reading.",
+    "Claim, design choice 'no retained server version is refused while the record exists': spec case run and passed; an absent record stays a no-op. PASS.",
+    "Claim, the shared check leaves DELETE /sync/record behaviour unchanged (BM-246): extraction only, sync-record-conflict.helper.ts:154-166; its cases pass at the head. PASS.",
+    "Claim, spec row: features/feature-57-api-sync.md FR-032 states the retained version as the base, SYNC.CONFLICT, record unchanged, no resolution appended; the code matches it. PASS.",
+    "Claim, concurrent write: the version read and the delete share one SERIALIZABLE transaction; every attendance entry write read here advances the register's updated_at, and the DELETE keeps its draft and school predicates (sync-attendance-record-delete.helper.ts). PASS by reading; not run on PostgreSQL.",
+    "Claim, outside specs: the report lists no paths, so '39 files, 978 tests' is NOT reproduced exactly; my reference search gave 44 jest specs outside src/sync, 1115 passed. No red.",
+    "Claim, repo contracts, backend tsc, unbounded-queries, god-files: run here, all green (my repo-contract path set is wider: 8 suites, 44 tests). PASS.",
+    "Tenant boundary: the conflict is loaded by id and tenant_id (sync-conflict-access.helper.ts:35), and the new version read predicates tenant_id (sync-operation-base.helper.ts readRecordUpdatedAt). No crossing found by reading. PASS.",
+    "School boundary: the diff changes neither the conflict school checks (sync-conflict-access.helper.ts:41,59) nor assertCanDelete, which run before the new check. No crossing found by reading. PASS.",
+    "Sign-in and permission against origin/dev: no guard, role list, gate or route changes; assertSyncWritePrincipal stays on resolve (sync-conflict-read.controller.ts:119). The diff only adds refusals. PASS.",
+    "Admitting case over the real route with access_grants only: NOT MET. The holder is a teacher role row with a test capture grant (sync-delete-exact-version.FR-032.http.spec.ts:320 block, world()). It is named as a role-label case. Waits for staff admission on dev.",
+    "Six-point bar, applying a delete conflict: 1 holds; 2 for a role-label holder only; 4 does not hold (role-label case); 3 and 5 not applicable (no screen); 6 holds for that holder (the conflict is filed through DELETE /sync/record, not seeded)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW, by reading, not run: a PostgreSQL serialization failure raised by the raw register DELETE may not arrive as P2034, so a concurrent write during APPLY_AUTHORED could answer 500 instead of 409 (sync-conflict-resolution.service.ts:82-90). The transaction aborts either way.",
+    "LOW: the new resolution cases have no other-tenant or other-school caller, and the in-memory $transaction does not roll back, so atomic rollback is shown by ordering and reading only.",
+    "LOW: the resolution route's published 409 description (sync-conflict-read.controller.ts) does not name the changed-record refusal; update with the 'missing or older' descriptions at the join, then regenerate backend/openapi.json.",
+    "Grant-only admitting case: waits for staff admission on dev."
+  ],
+  "checks": {
+    "head": "git rev-parse HEAD at start: 96fe41b9ecf85eba4ba02e618a1b964fd37072f8",
+    "spec": "Tests: 16 passed, 16 total",
+    "spec_red_at_e57f09c70d": "Tests: 3 failed, 13 passed, 16 total",
+    "sync_folder": "Test Suites: 104 passed, 104 total; Tests: 1169 passed, 1169 total",
+    "outside_sync_jest": "Test Suites: 44 passed, 44 total; Tests: 1115 passed, 1115 total",
+    "repo_contract": "Test Suites: 8 passed, 8 total; Tests: 44 passed, 44 total",
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Real PostgreSQL concurrency, Docker, gate sections [36] [43] [44], lint, Flutter and Dart, browser and hosted runs.",
+    "Some read-only and check commands were chained or piped, against the one-command rule; none changed a tracked file."
+  ]
+}

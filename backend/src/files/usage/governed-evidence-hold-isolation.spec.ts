@@ -134,7 +134,7 @@ describe('GR-AC4 hold publication queries', () => {
           },
         },
       });
-      await s.db.school_record_publications.create({
+      await s.db.school_governed_record_publications.create({
         data: { draft_id: earlier, ...own, intent_id: randomUUID() },
       });
       s.tables.evidence_holds.rows.push({

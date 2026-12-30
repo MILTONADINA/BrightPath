@@ -138,7 +138,7 @@ describe('GR-07 stale expiry', () => {
     expect(await code(s.publish(stale.id))).toBe('EVIDENCE_HOLD_EXPIRY_PAST');
     expect(s.db.evidence_holds.rows).toHaveLength(1);
     expect(s.db.evidence_holds.rows[0].expires_at).toBeNull();
-    expect(s.db.school_record_publications.rows).toHaveLength(1);
+    expect(s.db.school_governed_record_publications.rows).toHaveLength(1);
   });
 });
 

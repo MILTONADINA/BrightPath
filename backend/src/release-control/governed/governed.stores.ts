@@ -133,7 +133,7 @@ function platformStore(db: GovernedDb) {
 
 function schoolStore(db: GovernedDb, scope: SchoolScope) {
   const drafts = db.school_record_drafts;
-  const publications = db.school_record_publications;
+  const publications = db.school_governed_record_publications;
   const tenant_id = scope.tenantId;
   const organization_id = scope.organizationId;
   const own = { tenant_id, organization_id };

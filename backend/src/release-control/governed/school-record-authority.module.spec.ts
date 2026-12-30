@@ -82,7 +82,7 @@ function setup() {
     students: governed.students,
     subjects: governed.subjects,
     school_record_drafts: governed.school_record_drafts,
-    school_record_publications: governed.school_record_publications,
+    school_governed_record_publications: governed.school_governed_record_publications,
     $transaction: <R>(run: (tx: unknown) => Promise<R>): Promise<R> => run(db),
   };
   const nominate = (family: string, principal = PERSON) =>
@@ -128,7 +128,7 @@ describe('national exam results over the school-named approver', () => {
     await expect(publish(service, PERSON)).resolves.toMatchObject({
       id: DRAFT,
     });
-    expect(t.governed.school_record_publications.rows).toHaveLength(1);
+    expect(t.governed.school_governed_record_publications.rows).toHaveLength(1);
   });
 
   it('the drafter cannot publish their own record even when named', async () => {
@@ -142,7 +142,7 @@ describe('national exam results over the school-named approver', () => {
     await expect(publish(service, ADMIN)).rejects.toMatchObject(
       refusedWith('GOVERNED_SELF_APPROVAL_REFUSED'),
     );
-    expect(t.governed.school_record_publications.rows).toHaveLength(0);
+    expect(t.governed.school_governed_record_publications.rows).toHaveLength(0);
   });
 
   it('a name for another family or another school admits nobody', async () => {
@@ -182,7 +182,7 @@ describe('national exam results over the school-named approver', () => {
     await expect(publish(service, PERSON)).rejects.toMatchObject(
       refusedWith('GOVERNED_APPROVER_NOT_NAMED'),
     );
-    expect(t.governed.school_record_publications.rows).toHaveLength(0);
+    expect(t.governed.school_governed_record_publications.rows).toHaveLength(0);
   });
 
   it('nobody can draft: no drafting capability exists for these records', async () => {

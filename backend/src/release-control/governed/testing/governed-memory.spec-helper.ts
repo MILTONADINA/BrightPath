@@ -152,7 +152,7 @@ export function governedMemory<T extends Record<string, MemoryTable>>(
     platform_record_drafts: platform.drafts,
     platform_record_publications: platform.publications,
     school_record_drafts: school.drafts,
-    school_record_publications: school.publications,
+    school_governed_record_publications: school.publications,
     ...tables,
     // The transaction-scoped record lock; one process needs none.
     $executeRaw: (_sql: unknown, _name: unknown): Promise<number> =>

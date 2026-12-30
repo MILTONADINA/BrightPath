@@ -111,7 +111,7 @@ describe('GR-AC6 governed tables', () => {
           has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE')
           OR has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE') AS client
         FROM pg_class c WHERE c.relname IN ('platform_record_drafts',
-          'platform_record_publications', 'school_record_drafts', 'school_record_publications')`);
+          'platform_record_publications', 'school_record_drafts', 'school_governed_record_publications')`);
     expect(tables).toHaveLength(4);
     for (const t of tables)
       expect([t.relrowsecurity, t.client]).toEqual([true, false]);
@@ -180,7 +180,7 @@ describe('GR-AC6 governed tables', () => {
     await refused(`DELETE FROM public.evidence_holds`, /no_delete/);
     await refused(`DELETE FROM public.school_record_drafts`, /append-only/);
     await refused(
-      `UPDATE public.school_record_publications SET published_by = drafted_by`,
+      `UPDATE public.school_governed_record_publications SET published_by = drafted_by`,
       /append-only/,
     );
   });

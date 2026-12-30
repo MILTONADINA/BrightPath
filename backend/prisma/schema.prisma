@@ -30617,7 +30617,7 @@ model school_record_drafts {
   drafted_at      DateTime                    @default(now()) @db.Timestamptz(6)
   intent_id       String                      @db.Uuid
   request_digest  String                      @db.Char(64)
-  publication     school_record_publications?
+  publication     school_governed_record_publications?
 
   @@unique([tenant_id, organization_id, family, record_key, version], map: "school_record_drafts_version_key")
   @@unique([tenant_id, intent_id], map: "school_record_drafts_intent_key")
@@ -30625,7 +30625,7 @@ model school_record_drafts {
   @@schema("public")
 }
 
-model school_record_publications {
+model school_governed_record_publications {
   draft_id        String               @id @db.Uuid
   tenant_id       String               @db.Uuid
   organization_id String               @db.Uuid
@@ -30634,10 +30634,10 @@ model school_record_publications {
   published_at    DateTime             @default(now()) @db.Timestamptz(6)
   intent_id       String               @db.Uuid
   request_digest  String               @db.Char(64)
-  draft           school_record_drafts @relation(fields: [draft_id, tenant_id, organization_id, drafted_by], references: [id, tenant_id, organization_id, drafted_by], onDelete: Restrict, onUpdate: NoAction, map: "school_record_publications_draft_fk")
+  draft           school_record_drafts @relation(fields: [draft_id, tenant_id, organization_id, drafted_by], references: [id, tenant_id, organization_id, drafted_by], onDelete: Restrict, onUpdate: NoAction, map: "school_governed_record_publications_draft_fk")
 
-  @@unique([draft_id, tenant_id, organization_id, drafted_by], map: "school_record_publications_scope_key")
-  @@unique([tenant_id, intent_id], map: "school_record_publications_intent_key")
+  @@unique([draft_id, tenant_id, organization_id, drafted_by], map: "school_governed_record_publications_scope_key")
+  @@unique([tenant_id, intent_id], map: "school_governed_record_publications_intent_key")
   @@schema("public")
 }
 

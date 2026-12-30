@@ -9425,6 +9425,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/subject-versions/in-force',
     tags: ['Locale Policy'],
   },
+  LocalePolicyVariantLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants',
+    tags: ['Locale Policy'],
+  },
   LogsController_logDebug: {
     method: 'POST',
     path: '/api/v1/logs/debug',

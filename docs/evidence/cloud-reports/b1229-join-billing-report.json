@@ -1,13 +1,14 @@
 {
   "verdict": "DONE",
-  "head": "4b639086ef (head every check below ran on; this report update is committed after it)",
+  "head": "c40b0a0bbc (last merge of dev; this report update is committed after it)",
   "brief": "docs/evidence/cloud-tasks/lead-b1229-join-billing.md",
   "branch": "feature/cloud-b1229-billing",
   "merged": [
     "origin/dev at 9139bb620b (a486fee100)",
     "origin/dev at 484bfc1aa3 (1f2088bd39)",
     "origin/dev at 388c79bab4 (78380e0731)",
-    "origin/dev at 551def0f0a (4b639086ef, no conflicts)"
+    "origin/dev at 551def0f0a (4b639086ef, no conflicts)",
+    "origin/dev at 608fe21afb (c40b0a0bbc, no conflicts)"
   ],
   "product_files_that_conflicted": ["backend/prisma/schema.prisma"],
   "conflict_notes": [
@@ -31,6 +32,7 @@
     "unchanged_by_its_generator": "packages/dart-sdk/mobile"
   },
   "checks": {
+    "ran_on": "Billing specs and the shared type check ran on 4b639086ef. After the merge of 608fe21afb (no billing file in it): backend type check, [36], [43], [44], both subgates, openapi freshness and the catalogue check ran again, all green.",
     "billing_specs": {
       "billing-adapters.spec.ts": "2 passed",
       "billing-canonical-handoff.spec.ts": "18 passed",

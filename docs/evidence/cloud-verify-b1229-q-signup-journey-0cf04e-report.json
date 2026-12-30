@@ -1,0 +1,76 @@
+{
+  "verdict": "FIX",
+  "head": "0cf04e45b6",
+  "base": "origin/dev, merge base 598cb9de0c",
+  "answers": {
+    "1": "No cross-tenant or cross-school read or act found by reading. Tenant comes from the session: backend/src/school-standing/school-standing.controller.ts:36; the school offer also requires the founder's live stored grant, backend/src/signup-integration/signup-school-offer.service.ts:47. Two reads or acts rest on no stored grant: the standing read (F3) and the public sign-up ceremony, which the practice admission refuses outside practice (backend/src/school-standing/school-standing.service.ts:51). BM-262 lets a provisioned school past the subscription refusal in every runtime (backend/src/common/guards/subscription.guard.ts:171), disclosed by the builder as PROVISIONAL.",
+    "2": "No loss, doubling or unseen change found by reading. A payment is compared as a decimal and claimed once (backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts; unique and exclusion constraints in supabase/migrations/20261223221700_school_trial_lifecycle.sql); the payment ports refuse by default (backend/src/signup-integration/signup-payment.port.ts). One display-only use of a JS number: F5.",
+    "3": "No skipped second person found by reading: commercial-policy publication refuses the drafter (backend/src/commercial-policies/commercial-policy.service.ts, table CHECK in supabase/migrations/20261223222000_commercial_policy_lifecycles.sql) and its controller is not registered. An ended trial refuses writes through backend/src/school-standing/school-standing-admission.helper.ts; outbound and system writes are not held for a provisioned school outside practice (F4).",
+    "4": "No secret or credential value found in the added non-test lines or the practice compose file (pattern search and reading, not a secret scanner). Payment and operator stand-ins refuse. Provisioning passes a no-op practice assertion on purpose (backend/src/signup-integration/signup-provisioning-trial.helper.ts:44). The weakness found is that refusal proofs are red at this head (F1)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "BM-262 (b45362be89) leaves the branch's own sign-up specs red: restricted-school export refusals (15 cases answer INTERNAL_SERVER_ERROR), non-practice inertness (200 where 402 is asserted), restricted-school refusal (500), and the INV-AUTHZ-563 census of standing consumers. By reading, the 500 and 200 come from fixtures that do not model the new provisioning-intent query, not from the SQL; so the new filter that keeps a practice sign-up trial inert outside practice has no test, and BM-262 has none. These specs are registered in the branch's own gate [28].",
+      "file": [
+        "backend/src/school-standing/school-standing.service.ts:77",
+        "backend/src/common/guards/subscription.guard.ts:172",
+        "backend/src/school-standing/school-standing.spec.ts:204",
+        "backend/src/school-standing/school-standing.spec.ts:210",
+        "backend/src/school-standing/read-only-write-census.spec.ts:282",
+        "backend/src/export/export-read-only-standing.spec.ts:385"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Two pinned censuses are red because the price list routes are now mounted: catalogue identity pins and the production-mode admission census (unclassified refusal). The builder lists pin re-measurement as a join step; not re-checked beyond that.",
+      "file": [
+        "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:398",
+        "backend/src/release-authority/production-mode-admission-census.spec.ts:661"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "The school standing read admits any signed-in member of the tenant, with no stored grant (state and days left only; practice runtime only).",
+      "file": ["backend/src/school-standing/school-standing.controller.ts:29"]
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Outside practice, an ended provisioned trial does not hold outbound notices or system writes (INV-AUTHZ-559, INV-AUTHZ-563). Notices are disclosed by the builder under P8-63.",
+      "file": [
+        "backend/src/school-standing/school-standing.service.ts:93",
+        "backend/src/school-standing/school-standing.service.ts:101"
+      ]
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Marketing formats a published price through a JS number; display only, no arithmetic.",
+      "file": ["apps/marketing/src/components/pricing/pricing-content.ts:12"]
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "The school offer read checks the founder grant's status, dates and revocation but not its MFA condition (trial terms and price only). Whether an outer guard enforces the second factor for a grant-only holder was not verified.",
+      "file": ["backend/src/signup-integration/signup-school-offer.service.ts:47"]
+    }
+  ],
+  "tests_run": {
+    "backend": "branch's added or modified *.spec.ts, 45 files: 5 suites failed, 40 passed; 20 tests failed, 967 passed",
+    "backend_also": "src/common/guards/subscription.guard.spec.ts and src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts passed",
+    "portal": "branch's added or modified tests: 9 files, 95 passed",
+    "marketing": "src/app/pricing/pricing.test.tsx: 6 passed"
+  },
+  "not_done": [
+    "Not run: the same specs at the base or before b45362be89; the F1 cause rests on stack traces, the census diff and reading.",
+    "Not run: repo-contract tests, type checks, gate scripts, anything against a database. BM-262 provisioning with published terms was not exercised.",
+    "Not read, or only grepped: deploy/selfhost/practice simulators and journeys; .mjs/.cjs proofs; backend/prisma/schema.prisma; portal sign-up pages, client and onboarding screens (searched only); packages/**; backend/openapi.json.",
+    "Not read: signup-safeguards budgets, continuation, progress and trial services; auth/self-signup service, store and provider helpers; most new test and fixture files.",
+    "Not read: the price list and school offer operator controllers beyond their guard and authority lines, and their database approval functions.",
+    "Migration numbering: the ten sign-up migrations still need final-join numbers (builder's question)."
+  ]
+}

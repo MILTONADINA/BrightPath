@@ -56,6 +56,31 @@ function matches(row: Row, where: Row): boolean {
   });
 }
 
+/** The stored grant the payment detail read is admitted by (feature 19
+ * AC-SCREENS-J076-1): one finance preparer of SCHOOL, read by the real guard. */
+function storedStatementGrant() {
+  const grant = {
+    id: '44444444-4444-4444-8444-444444444444',
+    organization_id: SCHOOL,
+    role: 'finance_preparer',
+  };
+  return {
+    access_grants: {
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        where.tenant_id === TENANT && where.principal_id === ACTOR
+          ? [grant]
+          : [],
+      ),
+    },
+    access_grant_revocations: { findMany: jest.fn(() => []) },
+    organizations: {
+      findMany: jest.fn(() => [
+        { id: SCHOOL, type: 'school', is_active: true, archived_at: null },
+      ]),
+    },
+  };
+}
+
 /** Real routes, role scope, DTO validation and response envelope; persistence and
  * credential verification only are doubled. The delegates evaluate the actual
  * tenant/school/deletion WHERE and cursor instead of returning canned pages. */
@@ -134,6 +159,7 @@ export async function invoiceFindingsHarness() {
     invoices: store.tx.invoices,
     payments: { ...store.tx.payments, findFirst: paymentFindFirst },
     fee_structures: { findFirst: feeFindFirst },
+    ...storedStatementGrant(),
   };
   Object.assign(store.tx, {
     payments: prisma.payments,

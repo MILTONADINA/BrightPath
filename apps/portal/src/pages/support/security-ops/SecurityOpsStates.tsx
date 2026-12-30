@@ -7,6 +7,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import {
   SECURITY_OPS_UI_COPY,
   classifySecurityOpsFailure,
+  isSecurityOpsReleaseUnavailable,
   securityOpsRefusalText,
 } from './security-ops-shared';
 
@@ -53,7 +54,7 @@ export function SecurityOpsPage({ title, description, errors, children }: Securi
           {online ? SECURITY_OPS_UI_COPY.unreachableBanner : SECURITY_OPS_UI_COPY.offlineBanner}
         </Alert>
       ) : denied ? (
-        <SecurityOpsDenied />
+        <SecurityOpsDenied error={primary} />
       ) : (
         children
       )}
@@ -62,7 +63,7 @@ export function SecurityOpsPage({ title, description, errors, children }: Securi
 }
 
 /** Neutral denial: no existence hint, no capability name, no record id. */
-export function SecurityOpsDenied() {
+export function SecurityOpsDenied({ error }: { error?: unknown }) {
   return (
     <Alert
       severity="info"
@@ -70,7 +71,9 @@ export function SecurityOpsDenied() {
       data-testid="security-ops-denied"
       sx={{ my: 2 }}
     >
-      {SECURITY_OPS_UI_COPY.denied}
+      {isSecurityOpsReleaseUnavailable(error)
+        ? SECURITY_OPS_UI_COPY.releaseUnavailable
+        : SECURITY_OPS_UI_COPY.denied}
     </Alert>
   );
 }
@@ -103,20 +106,30 @@ export function SecurityOpsRefusal({
   onRetry,
   extra,
   title = 'Not saved',
+  load = false,
 }: {
   error: unknown;
   onRetry?: () => void;
   extra?: ReactNode;
   title?: string;
+  /** A failed read: says so, and never that entries were kept or saved. */
+  load?: boolean;
 }) {
   if (!error) return null;
   const kind = classifySecurityOpsFailure(error);
-  if (kind === 'denied') return <SecurityOpsDenied />;
+  if (kind === 'denied') return <SecurityOpsDenied error={error} />;
   const retry = onRetry ? (
     <Button color="inherit" size="small" onClick={onRetry} sx={{ minHeight: 48 }}>
       Try again
     </Button>
   ) : undefined;
+  if (load) {
+    return (
+      <Alert severity="error" role="alert" sx={{ my: 2 }} action={retry}>
+        {SECURITY_OPS_UI_COPY.loadFailed}
+      </Alert>
+    );
+  }
   if (kind === 'unreachable') {
     // FR-008: a save that could not reach the server pins the manual procedure.
     return (

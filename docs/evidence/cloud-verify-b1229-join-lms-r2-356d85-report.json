@@ -1,0 +1,49 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the learner attempt create and withdraw routes admit a learner that origin/dev refused, under a requirement the piece wrote itself (F1). The grant-only admitting case on the staff routes is held and does not block.",
+  "head": "356d85e75a850b6d590a276692401e4449bcb2c5",
+  "compared_with": "git diff origin/dev...HEAD; merge base 76dd5762a549d363c5c39f3279b58c0402346a57. origin/dev is now f6c29506a50207ad3f4351242e0b71ad6f08a44f: no file changed on both sides, git merge-tree reports no conflict, nothing was merged.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM (latent in a release-restricted runtime, see reach)",
+      "kind": "a caller is admitted who was refused on dev",
+      "where": [
+        "backend/src/lms/lms-submissions.controller.ts:98-101 and :121-124 (the assignment capability guard is removed from POST attempts and POST withdraw)",
+        "features/feature-65-lms-assignment-model.md FR-009 (added by this piece, commit 2e9f9601b2)",
+        "same file, API Requirements: every endpoint needs 'an exact capability and relationship check'"
+      ],
+      "what": "On dev both routes are refused for everyone: the guard asks DenyAllLmsCapabilityGrants. On this head no capability or grant is asked. What remains is sign-in, the STUDENT role, the school's LMS profile row, the impersonation refusal and the services' own-record, audience and ownership checks.",
+      "why_it_blocks": "The ruling for this verdict requires that no caller is admitted who was refused on dev. The rules file says a repair that would widen admission stops and writes a QUESTION, and the owner order says the default for an open owner question admits nobody and is listed under owner_questions. This took the admitting default and the builder report does not list it under owner_questions. It is not a matter of staff admission, so it is not held. The earlier verdict passed it with a note; this verdict does not.",
+      "reach": "By reading: ReleaseAdmissionGuard refuses operations in a release-restricted runtime, and no product writer of lms_capability_profile was found by the builder or here (backend/src, create and upsert calls). So no learner of a real deployment is admitted today. Outside those two conditions the routes now admit.",
+      "repair": "One of two. (a) The owner or CTO confirms FR-009 in writing and reconciles the API Requirements line: then nothing else in this verdict blocks. (b) Restore the two capability guards, keep OwnActNotImpersonatedGuard, and drop FR-009 and the admitting case that depends on it."
+    }
+  ],
+  "criteria": [
+    "PASS spec tests: the 16 spec files changed against dev, one command each, 16 suites and 115 tests passed.",
+    "PASS type check: backend tsc --noEmit --incremental false, exit 0.",
+    "PASS [36]: 'PASS: 671 Flutter test files — 0 orphans'.",
+    "PASS [43]: 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied', PASS, exit 0.",
+    "PASS [44]: behavioural proofs PASS; cross-surface source proofs PASS.",
+    "PASS unbounded-queries: '8416 backend files, 1741 findMany calls, zero unbounded'. PASS god-files: '8300 source files scanned with four per-tree floors'.",
+    "FAIL no caller admitted who was refused on dev: F1. Holders of a stored named grant are also newly admitted; that is what FR-008, feature 69 FR-013, feature 70 FR-003 and feature 71 FR-010 are for, and the ruling is read here as aimed at admission without that authority.",
+    "PASS no route that answered on dev now refuses a caller it should serve (by reading): the one new refusal on a previously reachable route is an impersonated session on POST submit (lms-submissions.controller.ts:62), which should be refused. The other changed bindings refused everyone on dev.",
+    "PASS with names, seeded role-label cases: the cases in lms-assignment.named-grant.route.spec.ts and lms-attempt-own-right.route.spec.ts are ROLE-LABEL cases (lms-named-grant.spec-helper.ts:252 plants a tenant-wide admin row and :269 replaces RolesGuard). The cases in lms-quiz-authoring.named-grant.route.spec.ts and lms-quiz-journey.named-grant.route.spec.ts replace RolesGuard. None of these is admission. The builder report items.42 already says the assignment and quiz route tests replace RolesGuard and do not meet the admitting case; it does not mention the planted admin row. Its own-right case also does not show that the STUDENT role is required.",
+    "PASS grant-only case that does exist: lms-offline.named-grant.route.spec.ts signs in a holder with no role label and runs the real RolesGuard, with LMS_OFFLINE_PROFILE overridden.",
+    "PASS tenant and school (by reading): the assignment guard takes the school from the stored assignment under the tenant (lms-assignment-model-capability.guard.ts:77-87); the request port refuses another person, another tenant and an impersonated request (request-school-capability.helper.ts:35-40). Quiz and offline paths were judged by the earlier verdict on this same head and were not read again.",
+    "ROADMAP: item 42, J184, J185 and J187 are not finished by the six-point bar. Carried from the builder report and the earlier verdict on this head."
+  ],
+  "follow_ups": [
+    "held: waits for staff admission on dev. The assignment publish, extension and lateness routes and the quiz authoring and staff journey routes have no grant-only admitting case over the real guard chain (earlier verdict F1).",
+    "For the CTO: origin/dev now carries a grant door on capability routes (backend/src/auth/role-grants/school-grant-door.helper.ts, FR-072c, commit 745e01ae2a), added after this head's merge base. The LMS routes here do not declare it. Whether it changes what is held above was not run.",
+    "Join step: backend/operation-catalogue.json is STALE on this head (generate-operation-catalogue.mjs --check). Regenerate at the join.",
+    "LmsOfflineCapabilityService is now request scoped, so its consumers are too. No scheduled job or lifecycle hook was found in the lms, offline, assessments or sync folders; application boot was not run.",
+    "Earlier verdict follow_ups 3 (pool reads inside an open transaction), 5, 6 and 8 (quiz attempt controllers and impersonation) stay open; not examined again."
+  ],
+  "not_done": [
+    "Grant-only admitting case on the staff routes: waits for staff admission on dev.",
+    "No mutants, probes or extra tests (owner order). The dev refusal in F1 was read from source, not run.",
+    "No run against a real database and no application boot.",
+    "No gate sections beyond [36], [43], [44] and the two required-check scripts."
+  ]
+}

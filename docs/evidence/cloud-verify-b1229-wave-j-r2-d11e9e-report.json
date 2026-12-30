@@ -1,0 +1,31 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: at d11e9ef245 the only open finding of the earlier verdict (M1) is the one the CTO ruling holds; nothing else found blocks. The piece finishes no roadmap item yet.",
+  "head": "d11e9ef24546f92bbe0095f88cccf4df4f98a29d",
+  "earlier_verdict": "origin/feature/cloud-verify-b1229-wave-j-fix2-d11e9e, same head (FIX on M1 only). Its PASS rows on the typed columns, database guard, replay, repair report and tenant boundary are relied on, not re-run.",
+  "dev_compared": "Changes read against 484bfc1aa3 (merged into the head). origin/dev is now db1bd89fc3: not merged; git merge-tree of dev and the head exits 0; no admissions or approver-grants source and no new admission migration in 484bfc1aa3..db1bd89fc3.",
+  "criteria": [
+    "PASS no caller is admitted who was refused on dev: the piece adds no HTTP route (wave-j catalogue fragment is empty) and removes or widens no guard. The four new admissions.*_publish ids are not delegable, so assertWithinCeiling keeps product issuance from granting them (principal-grant-issue.helper.ts), and no role bundle reads them; publication is consumed only through the school-named approver grant, which the INSERT guard rechecks (20261222104000:80-95).",
+    "PASS no route that answered on dev now refuses a caller it should serve: the new refusals are (a) FR-025 out-of-window on evidence request, evidence item, offer issue, expiry, capacity reserve and decision basis. Rows with NULL effective_from/effective_to count as in force (admissions-effective-window.helper.ts), and a publication not yet started or already ended is refused at publish time (admissions-publication-preconditions.helper.ts:56-72), so a future version cannot shadow the current one. (b) Capacity reserve locks the school and answers not-found when it is not an active, unarchived school (admissions-capacity.service.ts:100-105); dev's organizations type check allows only school or group. (c) The version INSERT guards now require signed provenance; a grep of origin/dev outside migrations, docs and specs finds no product writer of those three tables.",
+    "PASS changed dev specs: the edits to fr-010-application-expiry, capacity cov, response-shape and the two testing helpers add a case or a double for the new school lock and school-scoped replay; none loosens a refusal.",
+    "PASS role-label cases named: every seeded case in this piece that admits a publisher gets membership from a user_roles row, so each is a ROLE-LABEL case, not staff admission: admissions-policy-publication.spec.ts (for example 'publishes an immutable version and its fact in one transaction with an explicit grant'), admissions-named-publication.spec.ts, admissions-publication-authority.spec.ts (for example 'accepts a school-named author whatever the role label says') and docs/evidence/b86-wave-j-persistence.mjs:159. The builder reports and criteria map, as searched for admit/role/grant, do not present them as staff admission.",
+    "PASS jest src/admissions on the head: 78 suites passed, 629 tests passed.",
+    "PASS jest src/approver-grants src/wiring src/release-catalogue src/auth src/common on the head: 1193 suites passed, 8 failed; 16782 tests passed, 46 failed. The 8 failing files run on 484bfc1aa3 give the same 46 failing test names (8 suites, 46 failed, 57 passed), so none is caused by the piece.",
+    "PASS the two wave-j repo-contract files: 2 suites, 12 tests. Backend tsc --noEmit --incremental false: exit 0.",
+    "PASS unbounded-queries: 'PASS: 8522 backend files, 1749 findMany calls, zero unbounded'. god-files: 'PASS: 8328 source files scanned with four per-tree floors'."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "held: waits for staff admission on dev. M1 of the earlier verdict: no admitting case over the real route with a stored-grant-only holder; the wave has no HTTP route and the committed cases are role-label cases.",
+    "LOW record wording: the builder repair report (docs/evidence/cloud-reports/b1229-fix-wave-j-fix2-report.json) does not list the grant-only case under not_done as 'waits for staff admission on dev'; this report does. Add it at the join.",
+    "LOW: capacity replay is now scoped by school while the unique key stays (tenant_id, intent_id). An intent id reused by another school of the tenant is still refused, but after three attempts with 'Capacity changed concurrently' instead of the replay conflict. No data from the other school is returned.",
+    "Join step: the piece's admission migrations (20261222...) are older than dev's newest (20261229200700); rename at the final join with numbers issued by main.",
+    "Carried from the earlier verdict, not re-run: restore-note and migration review declarations, wire-contract inventory floor and platform_school_offers.amount_minor, gate [72], migration RLS and release catalogue red on dev itself, and docs/evidence/module-admissions-publication-persistence.mjs still using the removed evidence_provenance column."
+  ],
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "The real-PostgreSQL persistence script was not re-run here (the earlier verdict ran it at this head).",
+    "Repo-contract files other than the two wave-j ones were not run; gates [36] [43] [44] not re-run (passed in the earlier verdict at this head).",
+    "The full five-folder jest set was not run on the base; only its 8 failing files were."
+  ]
+}

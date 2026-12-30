@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every production source and asserts no import or write crosses the school-fee and platform-payment boundary.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix, relative, sep } from 'node:path';
 import { boundaryCrossings } from './platform-payment-census.spec-helper';

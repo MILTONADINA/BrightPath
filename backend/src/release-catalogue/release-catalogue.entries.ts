@@ -7034,7 +7034,7 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
         'supabase-session',
         'recorded-tenant-owner',
         // Only the cancel and delete routes assert step-up; the rest check the grant.
-        ...(id === 'tenant.cancel' || id === 'tenant.delete'
+        ...(id === 'platform.tenant.cancel' || id === 'platform.tenant.delete'
           ? ['tenant-lifecycle-step-up']
           : []),
         read ? 'read-only' : 'intent-idempotency',
@@ -7059,7 +7059,7 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
   };
   return [
     entry(
-      'tenant.cancel',
+      'platform.tenant.cancel',
       'cancellations',
       'BP-TENANT-CANCEL',
       'schedule cancellation under approved terms without deleting data',
@@ -7087,7 +7087,7 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
       'own domain claim and challenge reference',
     ),
     entry(
-      'tenant.delete',
+      'platform.tenant.delete',
       'deletion-plans',
       'BP-TENANT-DELETE',
       'inventory a dry-run plan only; retain and restrict at launch',

@@ -109,6 +109,8 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
+  'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review
@@ -118,6 +120,10 @@ const DENY_ONLY_BINDINGS = [
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/control/manifest-drafts',
+  'POST /api/v1/platform/tenants/:tenantId/cancellations',
+  'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims',
   // Locale evidence for another operator to admit; supervisor ruling
   // 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/profile/locales/:locale/evidence-submissions',

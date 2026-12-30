@@ -24,6 +24,7 @@ describe('LifecycleTimelineController', () => {
     ).resolves.toEqual({
       items: [],
       next_cursor: null,
+      pagination: 'LIVE_KEYSET',
     });
     expect(authority.assertGranted).toHaveBeenCalledWith(
       'user-test-1',

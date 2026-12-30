@@ -71,6 +71,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
       // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
       // confirms before main; merge-receipts/verifier-983-reds-fix.json.
+      // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
+      // never enabled by a restricted runtime.
+      'platform.tenant.cancel',
+      'platform.tenant.delete',
       'profile.claims.tenant_read',
       'profile.locale.evidence_submit',
       'release.control.activate_manifest',
@@ -79,6 +83,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'release.control.list_receipts',
       'release.control.rollback_manifest',
       'release.manifest.draft',
+      'tenant.domain.claim',
+      'tenant.lifecycle.read',
+      'tenant.slug.claim',
     ]);
     for (const entry of retained) {
       expect(

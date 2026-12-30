@@ -8,9 +8,10 @@ import type { LifecycleTimelinePage } from './lifecycle-timeline.service';
 export function ownerTimelinePage(
   page: LifecycleTimelinePage,
   readerId: string,
-): LifecycleTimelinePage {
+): LifecycleTimelinePage & { pagination: 'LIVE_KEYSET' } {
   return {
     ...page,
+    pagination: 'LIVE_KEYSET',
     items: page.items.map((entry) =>
       entry.actor_id === readerId
         ? entry

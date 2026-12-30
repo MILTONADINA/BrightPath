@@ -16,6 +16,15 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
+  'platform.tenant.cancel':
+    'POST /api/v1/platform/tenants/:tenantId/cancellations',
+  'platform.tenant.delete':
+    'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
+  'tenant.domain.claim':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims',
+  'tenant.lifecycle.read': 'GET /api/v1/platform/tenants/:tenantId/lifecycle',
+  'tenant.slug.claim': 'POST /api/v1/platform/tenants/:tenantId/slug-claims',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.policy.current.read':

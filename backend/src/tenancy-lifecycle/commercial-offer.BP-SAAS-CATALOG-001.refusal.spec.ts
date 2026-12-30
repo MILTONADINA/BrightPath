@@ -8,9 +8,9 @@
  * Principals mirror the local staging seed (deploy/selfhost/seed/
  * synthetic-seed.sql): the platform operator is tenant-less with one global
  * `platform_admin` user_roles row; the school administrator has an `admin` row
- * in its tenant. The operator here holds EVERY platform grant the resolver can
- * answer, so the refusal proves that saas.catalog.manage has no grant source
- * in release 1, not that a grant row is missing.
+ * in its tenant. The operator here holds a live stored grant but its session
+ * carries no second factor, so the stored-grant door (feature 36 first-school
+ * ruling 1, see commercial-offer.stored-operator.admission.spec.ts) stays shut.
  *
  * Recorded staging answer this pins (backend log, 2026-11-27 05:51 UTC):
  * operator -> 403 errorCode LIFECYCLE.OPERATION.NOT_GRANTED; the RolesGuard

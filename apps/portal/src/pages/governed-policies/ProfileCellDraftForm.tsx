@@ -39,6 +39,14 @@ const CELL_FIELDS: FormField[] = [
   { name: 'owner', label: 'Owner', maxLength: 128, optional: true },
 ];
 
+const REASON_FIELDS: FormField[] = [
+  { name: 'reason', label: 'Reason for this change', type: 'lines', maxLength: 500 },
+];
+
+/** A draft holds one cell per dimension and subject. */
+const sameCell = (a: ProfileCellInput, b: ProfileCellInput) =>
+  a.dimension === b.dimension && a.subject === b.subject;
+
 /** A draft is one whole version: a cell left out is not carried over. */
 export function ProfileCellDraftForm({
   profileKey,
@@ -61,23 +69,24 @@ export function ProfileCellDraftForm({
             fields={CELL_FIELDS}
             submitLabel="Add cell"
             onDone={() => setRound((n) => n + 1)}
-            disabled={cells.length >= 100}
+            disabled={cells.length >= 500}
             send={async (_, v) => {
-              setCells((all) => [
-                ...all,
-                {
-                  dimension: v.dimension,
-                  subject: v.subject,
-                  label: v.label,
-                  status: v.status,
-                  ...(v.evidence_ref ? { evidence_ref: v.evidence_ref } : {}),
-                  ...(v.owner ? { owner: v.owner } : {}),
-                },
-              ]);
+              const added: ProfileCellInput = {
+                dimension: v.dimension,
+                subject: v.subject,
+                label: v.label,
+                status: v.status,
+                ...(v.evidence_ref ? { evidence_ref: v.evidence_ref } : {}),
+                ...(v.owner ? { owner: v.owner } : {}),
+              };
+              setCells((all) => [...all.filter((c) => !sameCell(c, added)), added]);
             }}
           />
+          <Typography variant="body2">
+            Adding the same dimension and subject again replaces that cell.
+          </Typography>
           {cells.map((cell, index) => (
-            <Stack key={`${cell.dimension}-${cell.subject}-${index}`} direction="row" spacing={1}>
+            <Stack key={`${cell.dimension}-${cell.subject}`} direction="row" spacing={1}>
               <Typography sx={{ flex: 1 }}>
                 {cell.dimension} / {cell.subject}: {cell.status}
               </Typography>
@@ -90,13 +99,21 @@ export function ProfileCellDraftForm({
             </Stack>
           ))}
           <IntentForm
+            fields={REASON_FIELDS}
             submitLabel="Save draft"
             disabled={cells.length === 0}
             onDone={() => {
               setCells([]);
               onSaved();
             }}
-            send={(intent_id) => draftProfileCells({ intent_id, profile_key: profileKey, cells })}
+            send={(intent_id, v) =>
+              draftProfileCells({
+                intent_id,
+                profile_key: profileKey,
+                reason: v.reason.trim(),
+                cells,
+              })
+            }
           />
         </Stack>
       </CardContent>

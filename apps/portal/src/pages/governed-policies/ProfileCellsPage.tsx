@@ -1,11 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ScheduleIcon from '@mui/icons-material/Schedule';
-import BlockIcon from '@mui/icons-material/Block';
 import {
   fetchProfileCellDrafts,
-  fetchProfileCells,
+  fetchProfileCellPublications,
   publishProfileCells,
 } from '@/lib/api/profile-cells-api';
 import { IntentForm } from './IntentForm';
@@ -13,21 +10,18 @@ import { PagedSection } from './PagedSection';
 import { ProfileCellDraftForm } from './ProfileCellDraftForm';
 import { usePagedList } from './usePagedList';
 
-const STATUS_ICON: Record<string, typeof BlockIcon> = {
-  EVIDENCED: CheckCircleIcon,
-  PLANNED: ScheduleIcon,
-  UNAVAILABLE: BlockIcon,
-};
-
 function ProfileCells({ profileKey }: { profileKey: string }) {
   const drafts = usePagedList(
-    (after) => fetchProfileCellDrafts(profileKey, after),
+    (cursor) => fetchProfileCellDrafts(profileKey, cursor),
     [profileKey, 'd']
   );
-  const cells = usePagedList((after) => fetchProfileCells(profileKey, after), [profileKey, 'c']);
+  const published = usePagedList(
+    (cursor) => fetchProfileCellPublications(profileKey, cursor),
+    [profileKey, 'p']
+  );
   const reload = () => {
     drafts.reload();
-    cells.reload();
+    published.reload();
   };
   return (
     <Stack spacing={2}>
@@ -40,7 +34,8 @@ function ProfileCells({ profileKey }: { profileKey: string }) {
           <Card key={d.id} variant="outlined">
             <CardContent>
               <Typography sx={{ mb: 1 }}>
-                Drafted {new Date(d.created_at).toLocaleString()} on version {d.base_version}:{' '}
+                Drafted {new Date(d.created_at).toLocaleString()} on version {d.base_version} (
+                {d.reason}):{' '}
                 {d.cells.map((c) => `${c.dimension}/${c.subject} ${c.status}`).join('; ')}
               </Typography>
               <IntentForm
@@ -53,20 +48,15 @@ function ProfileCells({ profileKey }: { profileKey: string }) {
         )}
       />
       <PagedSection
-        title="Published cells"
-        list={cells}
+        title="Published versions"
+        list={published}
         empty="Nothing has been published."
-        renderRow={(c) => {
-          const Icon = STATUS_ICON[c.status] ?? BlockIcon;
-          return (
-            <Stack key={c.id} direction="row" spacing={1}>
-              <Icon aria-hidden="true" />
-              <Typography>
-                Version {c.profile_version}: {c.dimension} / {c.subject}, {c.label}, {c.status}
-              </Typography>
-            </Stack>
-          );
-        }}
+        renderRow={(p) => (
+          <Typography key={p.id}>
+            Version {p.profile_version}, in force from {new Date(p.effective_from).toLocaleString()}
+            , approved by {p.approved_by}
+          </Typography>
+        )}
       />
     </Stack>
   );
@@ -77,7 +67,7 @@ export default function ProfileCellsPage() {
   const [profileKey, setProfileKey] = useState('');
   const open = (event: FormEvent) => {
     event.preventDefault();
-    if (/^[A-Za-z0-9_.-]{1,64}$/.test(entry)) setProfileKey(entry);
+    if (/^[a-z][a-z0-9_.-]{0,63}$/.test(entry)) setProfileKey(entry);
   };
   return (
     <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
@@ -88,7 +78,7 @@ export default function ProfileCellsPage() {
         <Stack component="form" direction="row" spacing={1} onSubmit={open}>
           <TextField
             label="Release profile name"
-            helperText="Letters, digits, dot, dash and underscore"
+            helperText="A small letter first, then small letters, digits, dot, dash or underscore"
             value={entry}
             onChange={(e) => setEntry(e.target.value)}
           />

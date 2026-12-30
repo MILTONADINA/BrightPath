@@ -1,4 +1,4 @@
-/** Release profile cells (audit J124, feature 08 PC-1): platform operators. */
+/** Release profile cells (audit J124, feature 08 FR-010): platform operators. */
 import { backendApi } from '@/lib/api/backend-api-client';
 
 export interface ProfileCellInput {
@@ -13,48 +13,45 @@ export interface ProfileCellInput {
 export interface ProfileCellDraft {
   id: string;
   base_version: number;
+  reason: string;
   cells: ProfileCellInput[];
   created_at: string;
 }
 
-export interface ProfileCell {
+export interface ProfileCellPublication {
   id: string;
   profile_version: number;
-  dimension: string;
-  subject: string;
-  label: string;
-  status: string;
-  evidence_ref: string | null;
-  owner: string | null;
+  effective_from: string;
+  approved_by: string;
 }
 
-interface NamedPage<T> {
-  data: T[];
-  meta: { next_cursor: string | null };
-}
+const PATH = '/profile/cells';
 
-const PATH = '/platform/profile-cells';
-
-async function list<T>(path: string, profileKey: string, after?: string) {
-  const { data } = await backendApi.get<NamedPage<T>>(path, {
-    params: { profile_key: profileKey, ...(after ? { after } : {}) },
+/** An answer without a list is a failed read, never an empty one (INV-TRUTH-001). */
+async function list<T>(path: string, profileKey: string, cursor?: string) {
+  const { data } = await backendApi.get<{ items: T[]; next_cursor: string | null }>(path, {
+    params: { profile_key: profileKey, ...(cursor ? { cursor } : {}) },
   });
-  return { rows: data.data, next: data.meta.next_cursor };
+  if (!Array.isArray(data?.items)) throw new Error('profile cells: no list in the answer');
+  return { rows: data.items, next: data.next_cursor };
 }
 
-export const fetchProfileCellDrafts = (key: string, after?: string) =>
-  list<ProfileCellDraft>(`${PATH}/drafts`, key, after);
-export const fetchProfileCells = (key: string, after?: string) =>
-  list<ProfileCell>(PATH, key, after);
+export const fetchProfileCellDrafts = (key: string, cursor?: string) =>
+  list<ProfileCellDraft>(`${PATH}/drafts`, key, cursor);
+export const fetchProfileCellPublications = (key: string, cursor?: string) =>
+  list<ProfileCellPublication>(`${PATH}/publications`, key, cursor);
 
 export async function draftProfileCells(body: {
   intent_id: string;
   profile_key: string;
+  reason: string;
   cells: ProfileCellInput[];
 }) {
   await backendApi.post(`${PATH}/drafts`, body);
 }
 
 export async function publishProfileCells(draftId: string, intent_id: string) {
-  await backendApi.post(`${PATH}/drafts/${encodeURIComponent(draftId)}/publish`, { intent_id });
+  await backendApi.post(`${PATH}/drafts/${encodeURIComponent(draftId)}/publication`, {
+    intent_id,
+  });
 }

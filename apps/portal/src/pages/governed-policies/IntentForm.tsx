@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, MenuItem, Stack, TextField } from '@mui/material';
 import { useAdmissionsIntent } from '@/pages/admissions/components/useAdmissionsIntent';
 import { listValue, type FormField, type FormValues } from './form-values';
+import { refusalText } from './refusal-text';
 
 /**
  * One effectful action. The intent id stays the same across a retry of an
@@ -71,7 +72,7 @@ export function IntentForm({
       ))}
       {intent.error && (
         <Alert severity="error" role="alert">
-          {intent.error.message}
+          {refusalText(intent.error.code) ?? intent.error.message}
           {intent.error.code ? ` (${intent.error.code})` : ''}
         </Alert>
       )}

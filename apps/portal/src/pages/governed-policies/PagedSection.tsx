@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Alert, Button, Skeleton, Stack, Typography } from '@mui/material';
+import { refusalText } from './refusal-text';
 import type { PagedList } from './usePagedList';
 
 const touch = { minHeight: 48 };
@@ -17,20 +18,21 @@ export function PagedSection<T>({
   renderRow: (row: T) => ReactNode;
 }) {
   const unavailable = list.error?.code?.startsWith('RELEASE');
+  const refusal = refusalText(list.error?.code);
   return (
     <Stack spacing={1} component="section" aria-label={title}>
       <Typography variant="h6" component="h2">
         {title}
       </Typography>
       {list.status === 'loading' && <Skeleton aria-label={`Loading ${title}`} />}
-      {list.status === 'denied' && (
+      {(list.status === 'denied' || refusal) && (
         <Alert severity="warning" role="alert">
           {unavailable
             ? "This is not available in your school's release."
-            : 'You do not have access to this.'}
+            : (refusal ?? 'You do not have access to this.')}
         </Alert>
       )}
-      {list.status === 'error' && (
+      {list.status === 'error' && !refusal && (
         <Alert
           severity="error"
           role="alert"

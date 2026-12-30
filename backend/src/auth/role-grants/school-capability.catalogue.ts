@@ -14,6 +14,8 @@ export interface SchoolCapabilityEntry {
   readonly spec: string;
   /** REQUIRED: the reader answers yes only after a proven second factor. */
   readonly mfa: 'REQUIRED' | 'NONE';
+  /** The registered requirement the row is released under (FR-009a). */
+  readonly requirement?: string;
 }
 
 export const SCHOOL_CAPABILITIES: Readonly<
@@ -236,19 +238,57 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'ict.ticket.list': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.read': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.status': { spec: '20:28', mfa: 'NONE' },
+  'institution.junior_secondary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
+  'institution.pre_primary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
+  'institution.primary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
+  'institution.secondary.read': {
+    spec: '62:387',
+    mfa: 'NONE',
+  },
   'institution_model.message_consent.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
   },
-  'institution_model.outcome_access.read': { spec: '62:373', mfa: 'NONE' },
+  'institution_model.outcome_access.read': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0493-001',
+  },
   'institution_model.outcome_approval.record': {
     spec: '62:373',
     mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0493-001',
   },
-  'institution_model.source_claim.record': { spec: '62:373', mfa: 'NONE' },
-  'institution_model.source_claim.replay': { spec: '62:373', mfa: 'NONE' },
-  'institution_model.thank_you.dispatch': { spec: '62:373', mfa: 'REQUIRED' },
-  'institution_model.thank_you.queue': { spec: '62:373', mfa: 'NONE' },
+  'institution_model.source_claim.record': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0494-001',
+  },
+  'institution_model.source_claim.replay': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0494-001',
+  },
+  'institution_model.thank_you.dispatch': {
+    spec: '62:373',
+    mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+  },
+  'institution_model.thank_you.queue': {
+    spec: '62:373',
+    mfa: 'NONE',
+    requirement: 'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+  },
   'library.catalogue.write': { spec: '23:204', mfa: 'NONE' },
   'library.copy.write': { spec: '23:205', mfa: 'NONE' },
   'library.fine.assess': { spec: '23:211', mfa: 'REQUIRED' },
@@ -426,6 +466,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tertiary.waitlist.manage': { spec: '84:54', mfa: 'NONE' },
   'transfer.in.admit': { spec: '22:68', mfa: 'REQUIRED' },
   'transfer.out.issue': { spec: '22:78', mfa: 'REQUIRED' },
+  // feature 38 FR-015 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
+  'transport.handover_authority.manage': { spec: '38:100', mfa: 'REQUIRED' },
   'tvet.assessor_qualification_request.create': {
     spec: '91:735',
     mfa: 'NONE',

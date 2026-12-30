@@ -1,0 +1,105 @@
+{
+  "verdict": "PARTIAL",
+  "head": "841ed65688aec6b940582f39f72c67230539de36 (last code commit; this report is committed after it)",
+  "base": "origin/feature/cloud-b1229-b3-programme-identity-thesis-reads 5dc1b382e7, merged with origin/dev a562202298 (merge commit 2a6b684698)",
+  "built": [
+    "Spec: features/feature-77-research-supervision.md FR-032.",
+    "GET /university/research/own/projects: the student's own projects (session subject, tenant and school predicates, id keyset, at most 100).",
+    "Screen /student/thesis: project picked from that list, SHA-256 of the chosen file computed on the device, same intent resent on an unknown outcome; learner menu entry.",
+    "Disabled catalogue rows, each with its own pending id on no release list (ledger BM-242): university.research_thesis.submit (BP-THESIS-SUBMIT-001), .own_project_list (BP-THESIS-OWN-PROJECT-LIST-001), .dvc_list (BP-THESIS-DVC-LIST-001)."
+  ],
+  "spec_map": [
+    {
+      "criterion": "own projects only, tenant and school scoped, paged",
+      "clause": "FR-032",
+      "test": "backend/src/university/university-research-own-projects.FR-032.spec.ts",
+      "red": "Expected: 400 Received: 404 (and the four other cases)",
+      "green": "5 passed (inside 104 passed, 1 failed on the 4-file rerun; the failure is not this file)",
+      "code": "backend/src/university/university-research-own-projects.service.ts"
+    },
+    {
+      "criterion": "catalogue rows",
+      "clause": "FR-032",
+      "test": "backend/src/release-catalogue/release-catalogue-thesis.spec.ts and release-list-cites-registered-rows",
+      "red": "4 of 4 cases failed (no entry for the binding)",
+      "green": "passed in the release-catalogue folder run",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts (thesisCatalogueEntries)"
+    },
+    {
+      "criterion": "screen",
+      "clause": "FR-032",
+      "test": "apps/portal/src/tests/pages/student/StudentThesis.test.tsx",
+      "red": "6 of 6 failed against a stub",
+      "green": "passed in the final portal run",
+      "code": "apps/portal/src/pages/student/StudentThesis.tsx"
+    },
+    {
+      "criterion": "menu entry",
+      "clause": "FR-032",
+      "test": "apps/portal/src/tests/pages/student/StudentThesis.nav.test.ts",
+      "red": "expected [...] to include '/student/thesis'",
+      "green": "passed in the final portal run",
+      "code": "apps/portal/src/hooks/useRoleNavigation/nav-academic.ts"
+    }
+  ],
+  "missing": {
+    "(1) programme draft academic_program_id": "NOT REBUILT: it exists on origin/feature/build-rest-programmes-20261229 (014ca18ed0, 3308968fa4), with a picker fed by the server from that branch's record-screens folder, which is not on this tree. This branch therefore still answers the portal draft form 400; do not promote it without that piece. Its quick verify (origin/feature/cloud-verify-b1229-q-rest-programmes-delta-330896) says FIX, including that CatalogueAuthoringPage.test.tsx is expected to fail there.",
+    "stored-grant admission of the DVC thesis reads": "missing_bindings: no capability in the closed catalogue covers these reads and no product route issues one. None minted; role admission unchanged.",
+    "catalogue row for the pending theses read": "It is the shared GET /university/dvc/pending/:kind route with offset paging; a row for it fails INV-VERIFY-202. Needs keyset paging first.",
+    "capability id on the menu entry and a way in in a release build": "GET /me/capabilities emits no id for a learner, so the entry names none (as its sibling entries do) and a projected menu hides it. /student/* is absent from release builds.",
+    "grant-only admitting case": "Waits for staff admission on dev. The route test is a role-label case: a 'student' role row supplies the school scope; the student relationship is students.profile_id.",
+    "Dart client": "Not regenerated (brief). The two Dart conflicts of the merge were additive lists, both sides kept; regenerate at the join."
+  },
+  "six_points": {
+    "own projects and screen": "1 yes (route test; screen test renders the component, not the routed app). 2 role-label case only. 3 no id asked. 4 not proved. 5 dev and test builds only. 6 the research project is created through the academic research-projects routes, not re-proved here.",
+    "dvc reads": "unchanged except a disabled catalogue row on the list read"
+  },
+  "changed_assertions": [
+    "release-catalogue-fr-007.spec.ts: three new operation ids appended.",
+    "release-list-cites-registered-rows.repo-contract.test.ts: three pending rows added.",
+    "research-capability-routes.FR-071.spec.ts: handlers that skip the role list 15 -> 16.",
+    "research-controllers.impersonation-census.FR-022.spec.ts: 'GET own/projects' added to the refusing routes.",
+    "student-release-absent.test.tsx: '/student/thesis' added to the learner routes."
+  ],
+  "design_choices": [
+    "PROVISIONAL: the screen submits a digest only, because the FR-011 route takes only a digest; no upload path was added.",
+    "submitThesis lives in research-examination.ts, the existing research write module that mints intents.",
+    "The menu entry was not added to NAV_OPERATION_BINDINGS, a reviewed list-A list."
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "unbounded_queries": "PASS: 8903 backend files, 1868 findMany calls, zero unbounded",
+    "god_files": "PASS: 8426 source files scanned with four per-tree floors",
+    "census_pins": "PASS compiledBindings=3347 typedCatalogueBindings=269 cataloguedTenantRoutes=166",
+    "release_catalogue_and_admission_census": "621 passed, 5 failed of 626; on the merge commit without this work 618 passed, 5 failed of 623. Same five test names. The census matrix stops at its first unclassified entry (access.duty_rules.platform.approve), so the new rows are NOT proved against it.",
+    "university_and_common_guards": "3446 passed, 3 failed of 3449 before the census-list fixes; the rerun of those files: 104 passed, 1 failed (research-catalogue.http 404 vs 403, also red on the merge commit).",
+    "portal_folders": "4574 passed, 14 failed of 4588; after restoring a reader this work had dropped, the rerun of pages/student, release, receipts, capability-ids: 382 passed, 3 failed (useListAdmission.ts capability; PlaceLearnersForm.tsx census; three intent-less writers, none from this work).",
+    "portal_base_run": "not run on the base",
+    "gate_36": "PASS",
+    "gate_43": "PASS (0/0/0 unapplied)",
+    "gate_44": "PASS (both checkers)",
+    "persistence_72": "23 NEW findings, the same number as on the base head 5dc1b382e7; this work adds no migration or table. profile_cell_* and others are not on origin/dev and belong to the base branch's pieces.",
+    "migration_rls": "new violation profile_cell_publications: unclassified-no-tenant-id (and others from base and dev)",
+    "restore_notes": "FAIL 26 problems (dev 20, base 6); no note or migration touched here",
+    "wire_contract": "FAIL: stale inventory, floors, platform_school_offers.amount_minor; same lines on the merge commit",
+    "portal_release_calls": "exit 1, findings=4647, inventory CURRENT; no thesis line",
+    "openapi_freshness": "the script FAILS on this tree (see owner_must_add); a scratch copy of it that excludes that one file passes"
+  },
+  "owner_must_add": [
+    "backend/src/auth/role-grants/guardian-routes.census.ts (from origin/dev) imports common/testing/app-module-routes.spec-helper, so `nest build` (tsconfig.build.json) fails with TS2304 'jest'. Rename it to a build-excluded name or exclude it. This likely breaks the dev deploy build.",
+    "Join: regenerate scripts/wire-contract-inventory.json, the admission census matrix, the Dart client; run the whole gate set."
+  ],
+  "questions": [
+    "Which capability and which issuing route admit the DVC thesis reads by stored grant?",
+    "May the pending theses queue move to keyset paging so it can be catalogued?",
+    "Should the screen upload the thesis file, or is a fingerprint receipt enough (current, PROVISIONAL)?",
+    "Which capability id should the learner menu entry be gated on?"
+  ],
+  "commits": [
+    "2a6b684698 merge origin/dev",
+    "backend: own-project read and catalogue rows",
+    "portal: screen and menu entry",
+    "841ed65688 census fixes"
+  ]
+}

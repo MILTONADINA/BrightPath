@@ -25,6 +25,7 @@ const split = (fee: FrozenFeeLine, termId: string | null) =>
     } as never,
     {
       tenantId: 't',
+      organizationId: 'o',
       studentId: 's',
       policyId: 'p',
       academicYearId: 'y',

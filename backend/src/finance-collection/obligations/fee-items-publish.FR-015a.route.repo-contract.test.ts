@@ -1411,8 +1411,18 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a learner withdrawn before the run is not bill
       data: { status },
     });
   await enrolment('withdrawn');
-  await issue(first, term1, issuer);
+  const run = await issue(first, term1, issuer);
   await enrolment('enrolled');
+  expect([run.status, run.body]).toMatchObject([201, {}]);
+  expect(
+    await store.finance_obligation_batch_items.count({
+      where: {
+        tenant_id: tenant,
+        batch_id: data<{ id: string }>(run).id,
+        student_id: learner3,
+      },
+    }),
+  ).toBe(0);
   expect(
     await store.invoices.count({
       where: {
@@ -1523,20 +1533,39 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a version published without a frozen frequency
   expect(await batches()).toBe(before);
 });
 
-it('FR-014 BP-FEE-ITEM-AC-001 a structure held by a published version is changed by neither the legacy update nor a reactivation', async () => {
-  const id = await ownStructure('Held levy', 'annual');
+/** A structure that a published version holds. */
+async function heldStructure(name: string) {
+  const id = await ownStructure(name, 'annual');
   await structurePolicy(id);
-  const db = store as never;
+  return id;
+}
+
+const storedTerms = async (id: string) => {
+  const row = await store.fee_structures.findFirstOrThrow({
+    where: { id, tenant_id: tenant },
+  });
+  return [row.billing_frequency, row.is_active];
+};
+
+it('FR-014 BP-FEE-ITEM-AC-001 the legacy update path does not change a structure held by a published version', async () => {
+  const id = await heldStructure('Held levy');
   await expect(
-    updateLegacyFeeStructure(db, tenant, id, { billing_frequency: 'per_term' }),
+    updateLegacyFeeStructure(store as never, tenant, id, {
+      billing_frequency: 'per_term',
+    }),
   ).rejects.toMatchObject({ status: 409 });
+  expect(await storedTerms(id)).toEqual(['annual', true]);
+});
+
+it('FR-014 BP-FEE-ITEM-AC-001 a structure held by a published version is not reactivated by a create', async () => {
+  const id = await heldStructure('Retired levy');
   await store.fee_structures.update({
     where: { id },
     data: { is_active: false },
   });
   await expect(
-    createFinanceFeeStructureSerialized(db, tenant, {
-      name: 'Held levy',
+    createFinanceFeeStructureSerialized(store as never, tenant, {
+      name: 'Retired levy',
       category: 'levy',
       amount: '25.00',
       billing_frequency: 'per_term',
@@ -1544,10 +1573,7 @@ it('FR-014 BP-FEE-ITEM-AC-001 a structure held by a published version is changed
       organization_id: school,
     } as never),
   ).rejects.toMatchObject({ status: 409 });
-  const after = await store.fee_structures.findFirstOrThrow({
-    where: { id, tenant_id: tenant },
-  });
-  expect([after.billing_frequency, after.is_active]).toEqual(['annual', false]);
+  expect(await storedTerms(id)).toEqual(['annual', false]);
 });
 
 it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 a monthly structure marks the preview incomplete by name and frequency and is refused at publication', async () => {

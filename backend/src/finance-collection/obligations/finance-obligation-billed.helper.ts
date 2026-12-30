@@ -10,6 +10,7 @@ const LINEAGE_CEILING = 5_000;
 
 export interface LearnerPolicyYear {
   tenantId: string;
+  organizationId: string;
   studentId: string;
   policyId: string;
   academicYearId: string;
@@ -20,10 +21,14 @@ export interface LearnerPolicyYear {
  * Every row of the due items' supersede chains (`item_key`), so a fee is known
  * by its lineage and not by whichever row is current.
  */
-async function lineageOf(tx: Tx, tenantId: string, itemIds: string[]) {
+async function lineageOf(tx: Tx, who: LearnerPolicyYear, itemIds: string[]) {
+  const school = {
+    tenant_id: who.tenantId,
+    organization_id: who.organizationId,
+  };
   if (itemIds.length === 0) return [];
   const due = await tx.finance_fee_items.findMany({
-    where: { id: { in: itemIds }, tenant_id: tenantId },
+    where: { id: { in: itemIds }, ...school },
     select: { item_key: true },
     take: itemIds.length,
   });
@@ -32,7 +37,7 @@ async function lineageOf(tx: Tx, tenantId: string, itemIds: string[]) {
     (take, cursorId) =>
       tx.finance_fee_items.findMany({
         where: {
-          tenant_id: tenantId,
+          ...school,
           item_key: { in: due.map((row) => row.item_key) },
         },
         select: { id: true, item_key: true },
@@ -66,7 +71,7 @@ export async function splitAlreadyBilled(
   );
   const lineage = await lineageOf(
     tx,
-    who.tenantId,
+    who,
     lines.flatMap((line) => line.fee_item_id ?? []),
   );
   if (structureIds.length + lineage.length === 0) {

@@ -104,6 +104,7 @@ async function chargeFor(tx: Tx, ctx: IssueContext, item: PendingItem) {
     tx,
     {
       tenantId: ctx.tenantId,
+      organizationId: ctx.batch.organization_id,
       studentId: item.student_id,
       policyId: ctx.version.policyId,
       academicYearId: ctx.batch.academic_year_id,

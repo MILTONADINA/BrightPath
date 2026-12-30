@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:73dcc82fb97ebfa35969635e277c2e1b8936e2abe3aa9ae8c426e78617bf8d1b",
+  "digest": "sha256:be315a64ee4c6a5efa4b89c902d0c530814afb4b963ead76552afdf9a7bf4f54",
   "count": 3407,
   "unclassified_count": 67,
   "operations": [
@@ -4809,7 +4809,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/attendance/attendance-correction.controller.ts"
+      "source": "backend/src/attendance/attendance-commit-list.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/attendance/configured-sessions",

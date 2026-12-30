@@ -25,3 +25,19 @@ export async function getCommittedRegister(
   );
   return data;
 }
+
+export interface CommittedSessionItem {
+  session_id: string;
+  cohort_id: string;
+  class_name: string | null;
+  session_date: string;
+  configured_session_id: string;
+}
+
+/** AttendanceCommitListController_list (feature 31 FR-044): one keyset page, newest first. */
+export async function listCommittedSessions(after?: string): Promise<CursorPage<CommittedSessionItem>> {
+  const { data } = await backendApi.get<CursorPage<CommittedSessionItem>>('/attendance/commits', {
+    params: { limit: 25, after },
+  });
+  return data;
+}

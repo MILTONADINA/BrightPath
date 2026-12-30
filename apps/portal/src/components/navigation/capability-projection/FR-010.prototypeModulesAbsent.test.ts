@@ -167,6 +167,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed FR-044 (J044): AttendanceCorrections lists and corrects committed registers,
+      // attendance-correction.controller.ts @SchoolCapability('BP-ATTENDANCE-CORRECT-001').
+      ['/attendance/corrections', 'BP-ATTENDANCE-CORRECT-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

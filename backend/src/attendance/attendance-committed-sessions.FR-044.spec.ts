@@ -15,8 +15,7 @@ import { ResponseInterceptor } from '../common/interceptors/response.interceptor
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceCommitListService } from './attendance-commit-list.service';
-import { AttendanceCorrectionController } from './attendance-correction.controller';
-import { AttendanceCorrectionService } from './attendance-correction.service';
+import { AttendanceCommitListController } from './attendance-commit-list.controller';
 
 type Row = Record<string, unknown>;
 
@@ -154,10 +153,9 @@ function world() {
 
 async function ask(principal: string, query: Row = {}) {
   const module = await Test.createTestingModule({
-    controllers: [AttendanceCorrectionController],
+    controllers: [AttendanceCommitListController],
     providers: [
       AttendanceCommitListService,
-      { provide: AttendanceCorrectionService, useValue: {} },
       { provide: PrismaService, useValue: world() },
       { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
     ],

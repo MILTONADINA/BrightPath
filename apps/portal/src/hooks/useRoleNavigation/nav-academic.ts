@@ -42,6 +42,16 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
     });
   }
 
+  // Feature 31 FR-044: the way in to correcting a committed register.
+  if (canAccessRoute("/attendance/corrections")) {
+    addItem({
+      label: "Correct Attendance",
+      href: "/attendance/corrections",
+      icon: EventAvailableIcon,
+      operationId: NAV_OPERATION_BINDINGS['/attendance/corrections'],
+    });
+  }
+
   // Versioned draft entry is separate from the unbound legacy teacher home.
   if (canAccessRoute("/grades/class-entry")) {
     addItem({

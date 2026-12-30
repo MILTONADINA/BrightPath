@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AttendanceCorrectionController } from './attendance-correction.controller';
 import { AttendanceCorrectionService } from './attendance-correction.service';
+import { AttendanceCommitListController } from './attendance-commit-list.controller';
 import { AttendanceCommitListService } from './attendance-commit-list.service';
 import { AttendanceConfiguredSessionController } from './attendance-configured-session.controller';
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
@@ -23,6 +24,7 @@ import { AttendanceCommitReadService } from './attendance-commit-read.service';
     AttendancePolicyController,
     AttendanceCorrectionController,
     AttendanceCommitReadController,
+    AttendanceCommitListController,
   ],
   providers: [
     AttendanceCommitReadService,

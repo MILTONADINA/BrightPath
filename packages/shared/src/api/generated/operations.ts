@@ -2535,6 +2535,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/assignments/{id}',
     tags: ['Assignments'],
   },
+  AttendanceCommitListController_list: {
+    method: 'GET',
+    path: '/api/v1/attendance/commits',
+    tags: ['Attendance'],
+  },
   AttendanceCommitReadController_committed: {
     method: 'GET',
     path: '/api/v1/attendance/configured-sessions/{id}/commit',
@@ -2593,11 +2598,6 @@ export const API_OPERATIONS = {
   AttendanceCorrectionController_correct: {
     method: 'POST',
     path: '/api/v1/attendance/commits/{id}/corrections',
-    tags: ['Attendance'],
-  },
-  AttendanceCorrectionController_list: {
-    method: 'GET',
-    path: '/api/v1/attendance/commits',
     tags: ['Attendance'],
   },
   AttendanceMarkableClassesController_findMarkableClasses: {

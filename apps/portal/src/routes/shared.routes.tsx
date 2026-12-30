@@ -29,7 +29,7 @@ import {
   WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
   AssessmentDetail, GradeVerificationPage, GradeScaleSnapshotPage, AttendanceTracker,
-  AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
+  AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark, AttendanceCorrections,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
   WithdrawLearnerPage, AssessmentPolicyManager, AssessmentDefinitionsPage, CountriesManager,
   SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage, SessionManagement,
@@ -234,6 +234,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/policy", AttendancePolicyAdmin),
   rbacRoute("/attendance/configured/mark", ConfiguredSessionMark, "/teacher/attendance/configured"),
   rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark, "/teacher/attendance/configured"),
+  rbacRoute("/attendance/corrections", AttendanceCorrections),
 
   // Academic
   rbacRoute("/academic/grade-levels", GradeLevelsManager),

@@ -56577,86 +56577,6 @@
         ]
       }
     },
-    "/api/v1/attendance/commits": {
-      "get": {
-        "operationId": "AttendanceCorrectionController_list",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "meta.nextCursor of the previous page",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CommittedSessionsPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List the committed sessions the caller may correct, newest first (max 100 per page)",
-        "tags": [
-          "Attendance"
-        ]
-      }
-    },
     "/api/v1/attendance/commits/{id}/corrections": {
       "post": {
         "operationId": "AttendanceCorrectionController_correct",
@@ -56833,6 +56753,86 @@
           }
         ],
         "summary": "The session's committed register: commit_id and each learner's current version_no (max 100 marks per page)",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/commits": {
+      "get": {
+        "operationId": "AttendanceCommitListController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "meta.nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A cursor page of committed sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommittedSessionsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the committed sessions the caller may correct, newest first (max 100 per page)",
         "tags": [
           "Attendance"
         ]
@@ -254343,92 +254343,6 @@
           "intent_id"
         ]
       },
-      "CommittedSessionListItemDto": {
-        "type": "object",
-        "properties": {
-          "session_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cohort_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "class_name": {
-            "type": "string",
-            "nullable": true
-          },
-          "session_date": {
-            "type": "string",
-            "format": "date"
-          },
-          "configured_session_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "session_id",
-          "cohort_id",
-          "class_name",
-          "session_date",
-          "configured_session_id"
-        ]
-      },
-      "CommittedSessionsMetaDto": {
-        "type": "object",
-        "properties": {
-          "limit": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 100
-          },
-          "hasMore": {
-            "type": "boolean"
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "limit",
-          "hasMore",
-          "nextCursor"
-        ]
-      },
-      "CommittedSessionsPageDto": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "paging_mode": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "data": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CommittedSessionListItemDto"
-            }
-          },
-          "meta": {
-            "$ref": "#/components/schemas/CommittedSessionsMetaDto"
-          }
-        },
-        "required": [
-          "pagination",
-          "paging_mode",
-          "data",
-          "meta"
-        ]
-      },
       "CorrectAttendanceMarkDto": {
         "type": "object",
         "properties": {
@@ -254716,6 +254630,92 @@
           "committed_at",
           "committed_by",
           "marks"
+        ]
+      },
+      "CommittedSessionListItemDto": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "session_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "configured_session_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "cohort_id",
+          "class_name",
+          "session_date",
+          "configured_session_id"
+        ]
+      },
+      "CommittedSessionsMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "CommittedSessionsPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommittedSessionListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CommittedSessionsMetaDto"
+          }
+        },
+        "required": [
+          "pagination",
+          "paging_mode",
+          "data",
+          "meta"
         ]
       },
       "TertiaryProjectionViewDto": {

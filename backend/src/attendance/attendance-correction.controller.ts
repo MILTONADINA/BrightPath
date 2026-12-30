@@ -1,18 +1,15 @@
 import {
   Body,
   Controller,
-  Get,
   Param,
   ParseUUIDPipe,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -31,11 +28,6 @@ import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 import { AttendanceCorrectionViewDto } from './dto/attendance-commit-response.dto';
-import { AttendanceCommitListService } from './attendance-commit-list.service';
-import {
-  CommittedSessionsPageDto,
-  CommittedSessionsQueryDto,
-} from './dto/attendance-commit-list.dto';
 
 /** Appended, reasoned corrections of a committed attendance mark (BP-ATTENDANCE-CORRECT-001). */
 @ApiTags('Attendance')
@@ -46,30 +38,7 @@ import {
 @ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AttendanceCorrectionController {
-  constructor(
-    private readonly corrections: AttendanceCorrectionService,
-    private readonly committed: AttendanceCommitListService,
-  ) {}
-
-  @Get()
-  @SchoolCapability('BP-ATTENDANCE-CORRECT-001')
-  @ApiOperation({
-    summary:
-      'List the committed sessions the caller may correct, newest first (max 100 per page)',
-  })
-  @ApiOkResponse({ type: CommittedSessionsPageDto })
-  list(
-    @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
-    @Query() query: CommittedSessionsQueryDto,
-  ) {
-    return this.committed.list(
-      requestActorId(req),
-      requestTenantId(req),
-      req.schoolCapabilityGrants ?? [],
-      query.limit,
-      query.after,
-    );
-  }
+  constructor(private readonly corrections: AttendanceCorrectionService) {}
 
   @Post(':id/corrections')
   @SchoolCapability('BP-ATTENDANCE-CORRECT-001')

@@ -18,7 +18,7 @@ import { conflictFactsFrom } from './sync-operation-conflict-result';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { readConflictSchool } from './sync-operation-school.helper';
 import { softDeleteSyncRecord } from './sync-soft-delete.helper';
-import { throwSyncConflict } from './sync-upsert.helpers';
+import { isStoredVersion, throwSyncConflict } from './sync-upsert.helpers';
 
 /** A /sync/record write that was refused: what the phone authored. */
 export interface RefusedRecordWrite {
@@ -128,8 +128,8 @@ async function refuseDelete(
 }
 
 /**
- * FR-032: a sync delete of an existing record follows the update rule. The
- * version read and the delete are one serializable unit. The caller has already
+ * FR-032: a sync delete of an existing record proceeds only when its base is
+ * the exact stored version. The version read and the delete are one serializable unit. The caller has already
  * authorized the delete, so the answer is no existence oracle.
  */
 export function deleteSyncRecordAtBase(
@@ -142,7 +142,7 @@ export function deleteSyncRecordAtBase(
 ): Promise<void> {
   return prisma.$transaction(async (tx) => {
     const updatedAt = await readRecordUpdatedAt(tx, table, id, tenantId);
-    if (updatedAt && (!base || updatedAt.getTime() > Date.parse(base))) {
+    if (updatedAt && !isStoredVersion(updatedAt, base)) {
       await refuseDelete(tx, table, id, tenantId, updatedAt);
     }
     await softDeleteSyncRecord(tx, table, id, tenantId, userId);

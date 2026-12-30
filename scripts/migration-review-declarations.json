@@ -3055,6 +3055,14 @@
         "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
+    },
+    "20261229210000_platform_pricing_typed_columns.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Forward recovery: add a new migration that restores each document column from the typed columns through platform_pricing_payload and platform_accepted_quote_json, and never rewrite history.",
+        "No later migration mentions these objects.",
+        "The school offer request documents are not rebuilt, since only their terms and digests are kept, so export the typed columns first."
+      ]
     }
   },
   "scope": {

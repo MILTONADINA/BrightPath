@@ -1,0 +1,177 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 4f073fbfec at the start; dev moved to 598cb9de0c during the build and was not merged (verdict-first order of 2026-12-29).",
+  "head_before_report": "50eb2039fc",
+  "open": [
+    "The screen is not in the release build (join step below); one existing test is red because of it.",
+    "The prerequisite kind is typed: no operation reads the published policy's kinds."
+  ],
+  "screen_calls": [
+    {
+      "call": "GET /api/v1/students (search, page 1, limit 100)",
+      "admitted_by": "StudentsListReadGuard: BP-LEARNER-ONBOARD-BATCH-001 school grant",
+      "proof": "new HTTP spec; students-list-read.INV-AUTHZ-046.spec.ts"
+    },
+    {
+      "call": "GET /api/v1/academic/cohorts (the level is the cohort's level_code)",
+      "admitted_by": "BP-ACADEMIC-COHORT-001 or BP-LEARNER-ONBOARD-001 school grant",
+      "proof": "new HTTP spec; BP-ACADEMIC-COHORT-001.admission.spec.ts"
+    },
+    {
+      "call": "POST /api/v1/enrolment-prerequisite-policies and /:id/publish",
+      "admitted_by": "BP-ENROLMENT-CREATE-001",
+      "proof": "new HTTP spec"
+    },
+    {
+      "call": "POST /api/v1/enrolment-prerequisites",
+      "admitted_by": "BP-ENROLMENT-CREATE-001",
+      "proof": "new HTTP spec"
+    },
+    {
+      "call": "POST /api/v1/enrolment-memberships",
+      "admitted_by": "BP-ENROLMENT-CREATE-001",
+      "proof": "new HTTP spec"
+    },
+    {
+      "call": "GET /api/v1/role-grants (own school, only when the profile names none)",
+      "admitted_by": "the existing role-grant list admission",
+      "proof": "role-grants-list.spec.ts (not in the new HTTP spec)"
+    },
+    {
+      "call": "GET /api/v1/me/capabilities",
+      "admitted_by": "signed-in caller",
+      "proof": "named-capability-projection spec; capability-ids.generated.json lists BP-ENROLMENT-CREATE-001 for school_administrator (not in the new HTTP spec)"
+    }
+  ],
+  "no_screen_read_is_role_label_only": "GET /academic/grade-levels is label-only and is not called.",
+  "six_points": {
+    "1_routed_screen": true,
+    "2_stored_holder_admitted": "yes over the real route guards for students, cohorts and the four writes, with only authentication stubbed and an in-memory store; policy publication (raw SQL) is emulated; AppModule global guards not proven",
+    "3_capability_id": "BP-ENROLMENT-CREATE-001 gates the entry and page",
+    "4_record_written_by_product_chain": "not proven: the test seeds a school_administrator grant row",
+    "5_way_in": "menu entry 'Enrol Learner' in development and test builds only; NOT in the release build until the join step",
+    "6_record_producible": "policy on this screen, prerequisite by this screen, learner by Add Learner, class by Classes and Cohorts"
+  },
+  "spec_map": [
+    {
+      "criterion": "B1229-ENR-AC1",
+      "clause": "features/feature-31 Enrol learner screen; BP-ENROLMENT-CREATE-001",
+      "test": "apps/portal/src/tests/pages/students/EnrolLearnerPage.b1229.test.tsx",
+      "red": "AssertionError: expected [ undefined, ':id/details', ...(2) ] to include 'enrol'",
+      "green": "Tests 8 passed (8)",
+      "code": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+    },
+    {
+      "criterion": "B1229-ENR-AC2, AC4",
+      "clause": "same",
+      "test": "apps/portal/src/tests/pages/students/EnrolLearnerPage.b1229.test.tsx",
+      "red": "Unable to find role=\"option\" and name /Amani Otieno/",
+      "green": "Tests 8 passed (8)",
+      "code": "apps/portal/src/pages/students/enrol/EnrolChoices.tsx, useEnrolLearner.ts"
+    },
+    {
+      "criterion": "B1229-ENR-AC3",
+      "clause": "INV-TRUTH-001",
+      "test": "apps/portal/src/tests/pages/students/EnrolLearnerPage.b1229.test.tsx",
+      "red": "Unable to find an element with the text: Could not load. Try again.",
+      "green": "Tests 8 passed (8)",
+      "code": "apps/portal/src/pages/students/enrol/ReadFailure.tsx"
+    },
+    {
+      "criterion": "B1229-ENR-AC5",
+      "clause": "INV-VERIFY-191",
+      "test": "apps/portal/src/tests/pages/students/EnrolLearnerPage.b1229.test.tsx and tests/pages/students/g52-enrol-learner-receipt.test.tsx",
+      "red": "Unable to find role=\"option\" and name /Amani Otieno/ (screen absent)",
+      "green": "passed in the final folder run",
+      "code": "apps/portal/src/pages/students/enrol/useEnrolLearner.ts"
+    },
+    {
+      "criterion": "B1229-ENR-AC6",
+      "clause": "J003: the existing policy panel is reused",
+      "test": "apps/portal/src/tests/pages/students/EnrolLearnerPage.b1229.test.tsx",
+      "red": "Unable to find role=\"heading\" and name /enrolment prerequisites/",
+      "green": "Tests 8 passed (8)",
+      "code": "apps/portal/src/pages/students/enrol/EnrolLearnerPage.tsx"
+    },
+    {
+      "criterion": "mounted policy panel: unknown outcome",
+      "clause": "INV-VERIFY-191",
+      "test": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.g52-commit-receipt.test.tsx",
+      "red": "3 failed: Unable to find an element with the text: /not confirmed/i",
+      "green": "passed in the final folder run",
+      "code": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx"
+    },
+    {
+      "criterion": "admission of reads and writes",
+      "clause": "OWNER-GRANT-001",
+      "test": "backend/src/enrolment-create/BP-ENROLMENT-CREATE-001.enrol-screen.admission.http.spec.ts",
+      "red": "none: no backend product code changed, so this records existing behaviour",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "test only"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "EnrolmentPolicyPanel.test.tsx",
+      "old": "a network error shows /could not be saved/",
+      "new": "a network error shows /not confirmed/"
+    },
+    {
+      "file": "FR-010.prototypeModulesAbsent.test.ts",
+      "old": "36 reviewed bindings",
+      "new": "37, adding /students/enrol"
+    },
+    {
+      "file": "tests/receipts/receipt-census.json",
+      "old": "EnrolmentPolicyPanel.tsx: unreachable",
+      "new": "censused with a receipt suite; two new enrolment units added with their suite; residue unchanged"
+    }
+  ],
+  "checks": {
+    "portal_folders_final": "Test Files 1 failed | 152 passed (153); Tests 1 failed | 1800 passed (1801). The failure: FR-010.everyBoundScreenEntry 'keeps every entry in a production build'",
+    "portal_base_subset": "Test Files 76 passed (76); Tests 477 passed (477) (fewer folders than the final run)",
+    "backend": "Test Suites: 29 passed, 29 total; Tests: 218 passed (src/enrolment-create plus four admission specs)",
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors (baseline 0); PASS",
+    "portal_lint_ci": "fails on 3 warnings in untouched pages/finance/collection/fee-version-identity.tsx; eslint on changed files is clean",
+    "check_specs": "exits 1 on the untouched base; output unchanged",
+    "gate_36": "PASS (orphan tests)",
+    "gate_43": "PASS",
+    "gate_44": "PASS (both scripts)",
+    "unbounded_queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8351 source files scanned with four per-tree floors"
+  },
+  "migrations": [],
+  "join_steps": [
+    "apps/portal/src/release/enabled-screens.ts, after /students/onboard: {\"route\": \"/students/enrol\", \"symbol\": \"EnrolLearnerPage\", \"file\": \"apps/portal/src/routes/shared.routes.tsx\", \"requirements\": [\"BP-ENROLMENT-CREATE-001\"]},",
+    "docs/security/inventories/portal-release-calls.scope.json, before /students/roster-batch: route /students/enrol, symbol EnrolLearnerPage, same file, requirements [BP-ENROLMENT-CREATE-001], reason 'List A row 21: one learner into one published class.'",
+    "Then regenerate the portal release-calls inventory with its script. Both edits were tried locally (src/release plus everyBoundScreenEntry: 95 passed) and removed."
+  ],
+  "design_choices": [
+    "Path /students/enrol, beside Add Learner; school is chosen as that page chooses it.",
+    "Level is shown from the class's level_code.",
+    "The prerequisite intent is keyed on learner and kind, so a refused create reuses the authorized record.",
+    "The existing EnrolmentPolicyPanel is mounted on the screen; it had no screen before."
+  ],
+  "owner_questions": [
+    "QUESTION (J001): attendance, grade cohort and invoicing still read student_enrollments, so a membership made here does not appear to them. Default taken: no reader moved.",
+    "QUESTION (J003, PROVISIONAL): the screen records the prerequisite authorization and creates the membership in one action, by the same administrator. Confirm, or separate the duties.",
+    "QUESTION: may a read of the school's published prerequisite kinds be added (new operation with a pending requirement id, openapi regeneration)? Default taken: the administrator types the kind code; the server refuses one the policy does not name."
+  ],
+  "not_done": [
+    "Release-build entry (join steps).",
+    "Grant-only admission through the full AppModule: waits for staff admission on dev.",
+    "No read of memberships exists: success shows only the create answer.",
+    "Intent ids are held in memory; a reload after a lost answer can leave one unconsumed prerequisite record."
+  ],
+  "owner_must_add": [],
+  "commits": [
+    "868bf268ad",
+    "db6c664735",
+    "7e375ee698",
+    "ff91eca161",
+    "57a5e4279a",
+    "6b78ece315",
+    "50eb2039fc"
+  ]
+}

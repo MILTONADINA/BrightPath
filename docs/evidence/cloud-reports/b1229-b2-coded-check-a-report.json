@@ -1,0 +1,64 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c",
+  "built": [],
+  "already_on_branch": [
+    {
+      "item": "J009",
+      "branch": "origin/feature/b86-wave-d-20261222 (also on origin/feature/cloud-wave-d-r2-fix1-20261222 and related wave-d r2 branches)",
+      "head": "4a9815aab7 (wave-d branch head); carries commit 605fabe3a6 feat(comm): purpose-bound audience drafting and two-person publication (J009)",
+      "note": "Not on origin/dev. Not verified by this session. The commit contains two-person publication, which is a two-person approval, so the item was not built or merged here."
+    },
+    {
+      "item": "J051",
+      "branch": "origin/dev",
+      "head": "b197fcd8c6 (merge of PR #972 per its subject; the item's note cites PR 967 at this commit)",
+      "note": "Dev has apps/portal/src/components/grades/lifecycle-review/ApprovalDecisionForm.tsx and GradeLifecycleReviewPanel.tsx, which use the grade review queue. Not verified: whether the decision call reaches POST /academic-publication/grades/{versionId}/decision, and whether a menu entry mounts the panel. The mount check is still open."
+    }
+  ],
+  "missing": [
+    {
+      "item": "J009",
+      "detail": "No writer for communication audiences or members is on origin/dev (grep for comm_dispatch_audience_members and communication_audience only finds reads and the wave-d commit). Building it needs a purpose-bound grant and a two-person publication rule, which are permission and approval design choices. Not built."
+    },
+    {
+      "item": "J010",
+      "detail": "No writer for a school quiet-hours policy on origin/dev. The only quiet-hours code is the alumni governed-policy path (backend/src/alumni/governed-policies/). No communication quiet-hours writer was found on any remote ref (git log -S 'communication_quiet_hours'). Not built."
+    },
+    {
+      "item": "J044",
+      "detail": "The portal has wrappers that can reach POST /attendance/sessions/{id}/corrections (apps/portal/src/components/corrections/correctionClient.ts; CorrectWithReason.tsx), but no menu entry or mounted screen was traced to them on dev. A menu entry gated on a BP-* capability needs a grant and capability choice. Not built."
+    },
+    {
+      "item": "J051",
+      "detail": "See already_on_branch. The mount check is open, so it is listed here as well. No new code was written."
+    }
+  ],
+  "not_buildable": [
+    {
+      "item": "J009",
+      "reason": "Stopped by the brief's rule for permission or grant design and two-person approval. Choices not made here: who may create an audience, the purpose binding, and the two-person publication rule."
+    },
+    {
+      "item": "J010",
+      "reason": "Stopped by the brief's rule for signature and policy authority. A signed school quiet-hours policy needs an approval and signing authority that is not mechanical. The worker's suppression behaviour was not reviewed."
+    },
+    {
+      "item": "J044",
+      "reason": "Stopped by the brief's rule for permission or grant design. A screen entry needs a BP-* capability id and a stored-grant admission path, and the choice is not mechanical."
+    }
+  ],
+  "questions": [
+    "J009: confirm whether the wave-d branch (origin/feature/b86-wave-d-20261222, head 4a9815aab7) should be merged to dev or rebuilt. The purpose binding and two-person publication are not mechanical choices.",
+    "J010: which role may sign a school quiet-hours policy, and whether a signed record is required before the worker suppresses. Stopped, no default taken.",
+    "J044: which BP-* capability admits the correction screen, and which grant chain writes it. Stopped, no default taken.",
+    "J051: confirm whether ApprovalDecisionForm is mounted from a menu entry on dev. Not verified here."
+  ],
+  "owner_questions": [
+    "J009, J010, J044 and J051 all need an owner decision on the permission or approval rule before they can be built. No default was taken."
+  ],
+  "method_notes": [
+    "Searched origin/dev and all remote refs with git grep and git log -S. Did not run tests, typecheck or gates: the brief stops before those choices, so nothing was built to test.",
+    "No migration number is needed: nothing was built."
+  ]
+}

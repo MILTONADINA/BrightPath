@@ -30,6 +30,7 @@ import {
   findExistingTerm,
   replayRenewal,
 } from './saas-renewal-replay.helper';
+import { schoolChainEnd } from './saas-renewal-chain.helper';
 
 /**
  * Feature 93 renewal (US-93.4, FR-007, FR-008).
@@ -40,6 +41,9 @@ import {
  * renews service: the term becomes the service period only when its intent is
  * reconciled as settled with evidence (SaasCollectionService). The term's
  * plan/price version is written once and never updated.
+ *
+ * `schoolId` is stated by school billing only (PBR-3): contiguity is then
+ * judged on that school's own chain, and the term is that school's.
  */
 @Injectable()
 export class SaasRenewalService {
@@ -52,14 +56,17 @@ export class SaasRenewalService {
     subscriptionId: string,
     dto: SaasLifecycleRenewalDto,
     actor: LifecycleActor,
+    schoolId?: string,
   ) {
     // The digest names the term, not the caller: two schedulers with their own
     // intent ids converge on one term; one intent id with a new body conflicts.
     const { intent_id: _intent, base_version: _version, ...term } = dto;
-    const digest = semanticDigest({ subscriptionId, ...term });
+    // Two schools never converge on one term.
+    const digest = semanticDigest({ subscriptionId, schoolId, ...term });
     try {
       return await this.prisma.$transaction(
-        (tx) => this.renewInTx(tx, subscriptionId, dto, digest, actor),
+        (tx) =>
+          this.renewInTx(tx, subscriptionId, dto, digest, actor, schoolId),
         SERIALIZABLE,
       );
     } catch (error) {
@@ -78,6 +85,7 @@ export class SaasRenewalService {
     dto: SaasLifecycleRenewalDto,
     digest: string,
     actor: LifecycleActor,
+    schoolId?: string,
   ) {
     const sub = await loadSubscriptionById(tx, subscriptionId);
     const existing = await findExistingTerm(tx, sub.tenant_id, sub.id, dto);
@@ -103,7 +111,9 @@ export class SaasRenewalService {
     const refusals = evaluateRenewalRequest({
       status: sub.status,
       cancelAtPeriodEnd: sub.cancel_at_period_end === true,
-      previousEnd: previous?.ends_at ?? sub.current_period_end,
+      previousEnd: schoolId
+        ? await schoolChainEnd(tx, sub, schoolId)
+        : (previous?.ends_at ?? sub.current_period_end),
       startsAt,
       endsAt,
       amount: dto.amount,

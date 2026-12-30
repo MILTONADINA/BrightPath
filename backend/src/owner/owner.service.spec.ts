@@ -73,7 +73,10 @@ describe('OwnerService', () => {
       findMany: jest.fn(),
       groupBy: jest.fn().mockResolvedValue([]),
     },
-    attendance_entries: { count: jest.fn().mockResolvedValue(0) },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    },
     $queryRaw: jest.fn().mockResolvedValue([]),
     // createInstitution wraps the tenant + subscription writes in a transaction;
     // run the callback against the same mock so tenants.create/tenant_subscription

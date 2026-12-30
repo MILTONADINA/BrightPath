@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "58108d1eae (code head; this report is the commit after it)",
+  "head": "8025854fbe (code head; this report is the commit after it)",
   "branch": "feature/cloud-b1229-b3-school-ops-comm",
   "base": "origin/feature/cloud-b1229-b2-payments-provider a8d6a4ab83, plain merges of origin/dev 78531b332b and origin/feature/cloud-b1229-p5-39 81703bc3c3 (no conflicts)",
   "built": [
@@ -8,7 +8,7 @@
     "P5-39"
   ],
   "built_detail": {
-    "P5-36": "report-card email send (POST /notifications/send-report-card) now admits the stored named grant communication.message.send and sends only a learner of the school the grant was checked at; an impersonated session is refused by the existing guards",
+    "P5-36": "report-card email send (POST /notifications/send-report-card) now admits the stored named grant communication.message.send, sends only a learner of the school the grant was checked at, and a grant-admitted caller also needs a current teaching assignment; impersonation is refused by the existing guards",
     "P5-39": "ICT device, service-inventory and integration-change modules read stored named school grants; second factor enforced for the capabilities that need one; impersonated sessions refused before a grant read. All three controllers stay disabled by their release guards"
   },
   "already_on_branch": [
@@ -72,15 +72,17 @@
   "spec_tests": {
     "src/it-support": "42 suites, 338 tests passed",
     "src/notifications src/communication src/auth/roles": "250 of 252 suites, 2992 of 2999 tests passed; the 2 failing suites (communication-approvals.controller.spec.ts, sec019-future-clock.spec.ts) have no source difference from origin/dev",
-    "src/common src/auth src/release-catalogue src/export src/clinic-visits src/library src/counseling": "1433 of 1442 suites, 19539 of 19551 tests passed; the same 9 suites and 12 tests fail at a93d010331 (the merged head before this piece's edits)"
+    "src/common src/auth src/release-catalogue src/export src/clinic-visits src/library src/counseling": "1433 of 1442 suites, 19539 of 19551 tests passed; the same 9 suites and 12 tests fail at a93d010331 (the merged head before this piece's edits)",
+    "after the last fix: src/notifications src/communication/fr-024 role-grant-rebinding": "37 of 38 suites, 527 of 529 tests; the 2 failures are the older rebinding ones above",
+    "two failing communication suites at a93d010331": "communication-approvals.controller.spec.ts and sec019-future-clock.spec.ts fail there too (7 tests)"
   },
   "checks": {
     "backend_tsc": "tsc --noEmit --incremental false: exit 0",
     "portal_typecheck": "0 errors (baseline 0)",
     "unbounded_queries": "PASS: 8762 backend files, 1812 findMany calls, zero unbounded",
     "god_files": "PASS: 8367 source files scanned with four per-tree floors",
-    "check_migration_rls": "PASS",
-    "check_domain_persistence_contract": "reports NEW findings on platform_* tables that come from origin/dev; this piece adds no table and no migration"
+    "check_migration_rls": "FAIL, exit 1: new violations platform_price_approvals, platform_price_drafts, platform_price_list_versions, platform_pricing_publications, platform_region_map_versions, platform_trial_term_versions, and a replay finding on 20261223231700_platform_pricing.sql. All come from origin/dev; git diff origin/dev...HEAD -- supabase/migrations backend/prisma is empty",
+    "check_domain_persistence_contract": "FAIL, exit 1: NEW findings on platform_* tables only, which are on origin/dev; this piece adds no table and no migration"
   },
   "changed_assertions": [
     {
@@ -92,21 +94,32 @@
       "file": "backend/src/notifications/report-card-email.controller.spec.ts",
       "old": "service.send(USER, dto, ['teacher'])",
       "new": "service.send(USER, dto, ['teacher'], { schoolId: undefined, byNamedGrant: false })"
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant-rebinding.spec.ts",
+      "old": "StoredCommCapabilityGrants bound in five modules",
+      "new": "six, adding notifications/report-card-email.module.ts. JOIN: tell main this shared spec was appended to. Its two remaining failures (DenyAll inventory missing four dev sources; a test file binding DenyAllCommCapabilityGrants) fail the same way before this piece"
     }
   ],
   "design_choices": [
-    "A caller admitted by the named grant is not also held to the assigned-teacher rule: the grant is the authority at its school (PROVISIONAL, feature 09)",
-    "A capability needing a second factor that the session did not prove is left out of the ICT grant rows, so the route answers its ordinary ICT refusal"
+    "A caller admitted by the named grant is held to the assigned-teacher relationship (FR-024, admits fewest), so a grant-only office holder with no teaching assignment cannot send (PROVISIONAL, feature 09)",
+    "A capability needing a second factor that the session did not prove is left out of the ICT grant rows, so the route answers its ordinary ICT refusal",
+    "The shared ticket-desk ICT grant source now treats a step-up refusal as 'not held'; none of its own capabilities needs a second factor",
+    "ReportCardEmailService.send takes the authority argument as optional, so existing service specs stand; the controller, its only route caller, always passes it. A new caller that omits it gets no school predicate"
   ],
   "not_done": [
-    "Persistence findings on dev's platform_* tables were not compared by a separate run on origin/dev",
-    "The 12 failing tests were not run on plain origin/dev: the guard refused 'git checkout' in a scratch worktree: \"[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work\"",
+    "The older failing tests were not run on plain origin/dev: the guard refused 'git checkout' in a scratch worktree: \"[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work\". They were run at a93d010331, the merged head before this piece's edits",
     "[36] [43] [44] gate sections not run (the brief drops them)"
   ],
   "migration_numbers_needed": 0,
   "questions": [
     "QUESTION: should the audience definition writer be built despite features/feature-09 saying none is introduced, and by which builder with a Dart toolchain?",
-    "QUESTION: who holds the export capabilities, one id per purpose and action, before the export table moves to stored grants?"
+    "QUESTION: who holds the export capabilities, one id per purpose and action, before the export table moves to stored grants?",
+    "QUESTION: may a grant-only holder with no teaching assignment (for example an office administrator) send report cards? Default taken: no."
   ],
-  "owner_must_add": []
+  "owner_must_add": [],
+  "branches_checked": [
+    "origin/feature/cloud-b1229-item-export-exchange: provider data exchange catalogue only, no cohort export grant table change",
+    "origin/feature/cloud-b1229-item-integrations: no change under backend/src/export or backend/src/it-support"
+  ]
 }

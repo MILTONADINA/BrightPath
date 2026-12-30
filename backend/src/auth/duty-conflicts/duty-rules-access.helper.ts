@@ -30,7 +30,7 @@ export async function holdsDutyRuleAuthority(
   const school = scope.organizationId;
   if (
     step !== 'decide' &&
-    (await authority.mayDraftSchoolRules(school, person))
+    (await authority.mayDraftSchoolRules(school, person, scope.tenantId))
   ) {
     return true;
   }

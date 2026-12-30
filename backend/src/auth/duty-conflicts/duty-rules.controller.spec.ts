@@ -337,15 +337,28 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     expect(service.assertStanding).not.toHaveBeenCalled();
   });
 
-  it('J168 AC2 the module binds the refusing authority by default', async () => {
+  it('J168 AC2 the bound authority refuses a drafter with no stored grant', async () => {
     const providers: unknown[] = Reflect.getMetadata(
       'providers',
       DutyConflictsModule,
     );
     const binding = providers.find(
       (p) => (p as { provide?: unknown }).provide === DUTY_RULE_AUTHORITY,
-    ) as { useClass: new () => { mayDraftSchoolRules(): Promise<boolean> } };
-    const authority = new binding.useClass();
-    await expect(authority.mayDraftSchoolRules()).resolves.toBe(false);
+    ) as {
+      useClass: new (
+        approvers: object,
+        prisma: object,
+      ) => {
+        mayDraftSchoolRules(...ids: string[]): Promise<boolean>;
+      };
+    };
+    const noSchool = { findFirst: () => Promise.resolve(null) };
+    const authority = new binding.useClass(
+      {},
+      { organizations: noSchool, profiles: noSchool },
+    );
+    await expect(
+      authority.mayDraftSchoolRules(SCHOOL, 'person', 'tenant'),
+    ).resolves.toBe(false);
   });
 });

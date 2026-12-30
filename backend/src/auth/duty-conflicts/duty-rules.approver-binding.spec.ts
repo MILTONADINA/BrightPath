@@ -209,9 +209,9 @@ describe('wave d: duty-rule approver binding (FR-015)', () => {
     await expect(authority.hasFreshStepUp(ruleActor(PERSON))).resolves.toBe(
       false,
     );
-    await expect(authority.mayDraftSchoolRules(SCHOOL, PERSON)).resolves.toBe(
-      false,
-    );
+    await expect(
+      authority.mayDraftSchoolRules(SCHOOL, PERSON, TENANT),
+    ).resolves.toBe(false);
     await own.moduleRef.close();
     const foreign = await registered(FOREIGN);
     const other = await foreign.resolve<DutyRuleAuthority>(DUTY_RULE_AUTHORITY);

@@ -19,10 +19,11 @@ export interface DutyRuleAuthority {
    * routes are tenantless, so the tenant step-up guard cannot cover them.
    */
   hasFreshStepUp(actor: DutyRuleActor): Promise<boolean>;
-  /** Authority to draft a rule for this school. */
+  /** Authority to draft a rule for this school of the session tenant. */
   mayDraftSchoolRules(
     organizationId: string,
     personId: string,
+    tenantId: string,
   ): Promise<boolean>;
   /**
    * A person the school named as approver for `family`. A caller that writes

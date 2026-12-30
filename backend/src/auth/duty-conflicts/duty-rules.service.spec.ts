@@ -146,7 +146,11 @@ describe('J168 AC2 duty-rule lifecycle', () => {
       APPROVER,
       tx,
     );
-    expect(authority.mayDraftSchoolRules).toHaveBeenCalledWith(SCHOOL, DRAFTER);
+    expect(authority.mayDraftSchoolRules).toHaveBeenCalledWith(
+      SCHOOL,
+      DRAFTER,
+      SCHOOL_SCOPE.tenantId,
+    );
     expect(authority.isPlatformOperator).not.toHaveBeenCalled();
   });
 

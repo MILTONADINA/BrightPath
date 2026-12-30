@@ -358,7 +358,7 @@ PROVISIONAL (order O97, 2026-12-30). FR-091 reads the roster through a port whos
 
 ### Signal inventory draft route (FR-093)
 
-PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the last two sentences of FR-062.
+PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of FR-062 that left the route unmounted.
 
 - **FR-093 (mounted draft route)**: `POST ops/signal-inventory-drafts` MUST be mounted, take the request of the inventory approval, require `ops.signal_inventory.draft` and the FR-061 step-up, and store the drafter record of FR-062. Its catalogue row is deny-only and cites its own pending requirement, on no release list, so a release-restricted runtime answers the disabled-operation refusal and stores nothing.
 
@@ -1172,6 +1172,17 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
 
 ---
+
+### Operator roster and signal draft: rows not yet registered
+
+These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are not part of the one-to-one table above. PROVISIONAL (order O97).
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| AS-R8-AC1: each refusal of the installed roster source, and the good file | FR-092 | owed |
+| AS-R8-AC2: a signed roster admits the named operator on a real route and refuses another | FR-092 | owed |
+| AS-R9-AC1: a release-restricted runtime refuses the draft route | FR-093 | `JEST-CASE backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts` (red until its pins file is updated) |
+| AS-R9-AC2: a rostered drafter stores, another operator approves, the drafter is refused | FR-093 | owed on the mounted route; `backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts` covers the drafter records |
 
 ## Agent implementation request
 

@@ -146,7 +146,102 @@
     "migration_rls": "FAIL on platform_pricing tables, as on integration 6 alone",
     "restore_note_dependencies": "PASS: 292 notes, 0 problems",
     "wire_contract": "FAIL: inventoryFloor 488 below 489 and platform_school_offers.amount_minor, as on integration 6 alone",
-    "persistence_contract_72": "FAIL on platform_pricing tables; no schema changed here"
+    "persistence_contract_72": "FAIL on platform_pricing tables; no schema changed here",
+    "jest repo-contract authority-source, release-catalogue, operator-draft, wire-contract, release-root-selected": "9 suites, 114 tests passed",
+    "eslint on changed backend ts files": "no findings"
   },
-  "migration_numbers_needed": 0
+  "migration_numbers_needed": 0,
+  "misses": {
+    "J005": [
+      "point1: test through the real route owed",
+      "point2: from reading, not run: CommercialOfferController keeps @Roles(PLATFORM_ADMIN) with RolesGuard, so an operator holding only access_grants rows is refused before the roster is asked; not changed (a repair never widens who is admitted)",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/commercial-offers is routed; no menu entry found",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J023": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/profile-claims is routed; no menu entry found. The catalogued operator read is GET /profile/claims/tenants/:tenantId; whether a screen calls it without a typed id was not confirmed",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J024": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: no menu entry found",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J025": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: no menu entry or screen found by search",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J026": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: no menu entry or screen found by search",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J027": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/signals has a menu entry but no screen for drafting or approving an inventory was found",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J028": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/release-control is routed; no menu entry found",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J029": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/release-control is routed; no menu entry found",
+      "point6: not confirmed that every record the act needs can be produced through the product"
+    ],
+    "J030": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/release-control is routed; no menu entry found",
+      "point6: not confirmed that every record the act needs can be produced through the product",
+      "note: a roster-admitted read passes only when that roster is already the recorded mark (FR-056), so a new roster must be recorded by a write first"
+    ],
+    "J031": [
+      "point1: test through the real route owed",
+      "point3: the roster capabilities are not emitted by GET /me/capabilities (platform branch reads role grants and published BP ids only)",
+      "point4: admission needs an OWNER_APPROVER-signed roster and an installed boot policy, which no product route writes",
+      "point5: /platform-admin/release-control is routed; no menu entry found",
+      "point6: not confirmed that every record the act needs can be produced through the product",
+      "note: same FR-056 read rule as J030"
+    ]
+  },
+  "why_no_way_in_was_built": "A menu entry must be gated on a BP-* id that GET /me/capabilities emits. It emits none for a roster capability, and the new pending ids are on no release list. The nine items in built therefore have no way in.",
+  "criteria_to_test_map": "features/feature-30-principal-capabilities.md, 'Operator roster and signal draft: rows not yet registered' (AS-R8, AS-R9). Join step: the anchors and registers owner adds them to features/anchors.",
+  "roster_source_evidence": "It type-checks and the app resolved its binding during the OpenAPI export boot. current() was never executed and has no test.",
+  "j027_hunks_to_drop": [
+    "operator-drafts.controller.ts: the @Post decorator",
+    "operator-drafts.controller.mounting.spec.ts",
+    "fragments/authority-sources.entries.ts row and its spec counts",
+    "release-catalogue.entries.ts rows ops.signal_inventory.approve and ops.signal_inventory.draft (drop only the draft row to keep approval catalogued) with their entries in PENDING_REGISTRATION, DENY_ONLY_BINDINGS, fr-007 PINNED and us-39.3",
+    "backend/openapi.json path /api/v1/ops/signal-inventory-drafts, operation-catalogue.json and shared operations.ts (regenerate)",
+    "J027 is not separable by commit: it shares 753fad4c6a"
+  ],
+  "rule_conflicts_resolved": [
+    "The auth-operator-roster-source note says not to touch the release catalogue; the brief lists 'catalogue entry' as missing and orders disabled rows (BM-242). Followed the brief.",
+    "The rules file forbids generated-file changes; the new route needs them. Changed by the generators only; 'PASS: backend/openapi.json exactly matches a fresh deterministic export'."
+  ],
+  "row_metadata": "The catalogue row text was written from reading. The audit_policy labels are new strings not checked against the services. The commercial-offer rows describe roster admission while the route also carries the PLATFORM_ADMIN gate.",
+  "uncatalogued": "GET /api/v1/profile/claims still has no row: it serves a caller with a tenant, and the roster refuses any profile with a tenant (FR-052), so no roster holder can use it. The operator form is catalogued.",
+  "ids_checked": "FR-092, FR-093, AS-R8, AS-R9 and the twelve pending requirement ids: unused on this head, and no match in the feature 30 file or release-catalogue of the fetched cloud-b1229-* builder branches. Other branches not checked; renumber at join if taken."
 }

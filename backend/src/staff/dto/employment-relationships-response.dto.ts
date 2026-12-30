@@ -123,6 +123,12 @@ export class EmploymentProjectionView {
   effective_from!: string;
   @ApiProperty({ type: String, format: 'date', nullable: true })
   effective_to!: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'List only: the staff member name, else the staff number',
+  })
+  staff_name?: string | null;
 }
 
 /** `EmploymentRelationshipsReadService.list`. */

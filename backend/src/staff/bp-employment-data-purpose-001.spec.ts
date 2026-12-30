@@ -64,6 +64,7 @@ function makePrisma() {
       findFirst: jest
         .fn()
         .mockResolvedValue({ id: STAFF, organization_id: LEAF }),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     hr_employments: {
       findFirst: jest.fn().mockResolvedValue(storedEmployment),

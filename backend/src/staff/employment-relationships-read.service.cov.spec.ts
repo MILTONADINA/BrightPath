@@ -32,6 +32,7 @@ describe('EmploymentRelationshipsReadService', () => {
   const prisma = {
     hr_staff_assignments: { findMany: jest.fn().mockResolvedValue([]) },
     hr_employments: { findMany: jest.fn() },
+    staff: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
     ),

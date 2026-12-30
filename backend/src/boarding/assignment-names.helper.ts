@@ -21,7 +21,7 @@ const distinct = (ids: readonly (string | null | undefined)[]) => [
 /** Display name per staff row id: the recorded name, else the staff number. */
 export async function staffRowNames(
   prisma: PrismaService,
-  school: AssignmentSchool,
+  school: Pick<AssignmentSchool, 'tenantId'>,
   rows: readonly NamedStaff[],
 ): Promise<Map<string, string>> {
   if (rows.length === 0) return new Map();

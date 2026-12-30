@@ -9,7 +9,6 @@ import type { StaffDataPartition } from '../common/capabilities/employment-relat
 import { projectEmployment } from '../common/graph-employment-relationships-policy-helper';
 import {
   employmentNotFound,
-  isoDateString,
   loadScopedEmployment,
   writeEmploymentAudit,
 } from './employment-relationships.helper';
@@ -19,6 +18,10 @@ import {
   partitionDelegate,
 } from './employment-relationships-partition.helper';
 import { staffTenantRelationWhere } from './staff-organization-scope.helper';
+import {
+  employmentListNames,
+  employmentView,
+} from './employment-relationships-names.helper';
 import * as ending from './employment-relationships-endings.helper';
 import type { EmploymentRelationshipsListQueryDto } from './dto/employment-relationships.dto';
 
@@ -81,7 +84,7 @@ export class EmploymentRelationshipsReadService {
           });
     return projectEmployment(
       {
-        ...this.view(employment),
+        ...employmentView(employment),
         assignments: ending.withEndings(assignments, endings),
       },
       heldPartitions(roles),
@@ -107,8 +110,14 @@ export class EmploymentRelationshipsReadService {
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
     const held = heldPartitions(roles);
+    const names = await employmentListNames(this.prisma, tenantId, page);
     return {
-      data: page.map((row) => projectEmployment(this.view(row), held)),
+      data: page.map((row) =>
+        projectEmployment(
+          { ...employmentView(row), staff_name: names.get(row.id) ?? null },
+          held,
+        ),
+      ),
       meta: {
         limit,
         hasMore,
@@ -178,21 +187,5 @@ export class EmploymentRelationshipsReadService {
         })),
       };
     });
-  }
-
-  private view(row: {
-    id: string;
-    organization_id: string;
-    status: string;
-    effective_from: Date;
-    effective_to: Date | null;
-  }) {
-    return {
-      id: row.id,
-      organization_id: row.organization_id,
-      status: row.status,
-      effective_from: isoDateString(row.effective_from),
-      effective_to: isoDateString(row.effective_to),
-    };
   }
 }

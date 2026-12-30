@@ -76,6 +76,7 @@ export const MANAGER_PROJECTION_FIELDS = [
   'status',
   'effective_from',
   'effective_to',
+  'staff_name',
   'assignments',
   'contact',
 ] as const;

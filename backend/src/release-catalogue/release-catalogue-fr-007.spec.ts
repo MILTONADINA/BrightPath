@@ -385,7 +385,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/platform/tenants/:tenantId/plan-instances',
   'platform.plan.instance.cancel':
     'POST /api/v1/platform/tenants/:tenantId/plan-instances/:id/cancel',
-  'platform.plan.billing_period.list':
+  'platform.billing_period.list':
     'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
 };
 

@@ -6764,56 +6764,61 @@ function platformPlanEntries(): CatalogueEntry[] {
   const instances = 'platform/tenants/:tenantId/plan-instances';
   const rows: ReadonlyArray<readonly [string, string, string, boolean]> = [
     [
-      'catalogue.feature.create',
+      'plan.catalogue.feature.create',
       'PLAN-FEATURE-CREATE',
       `POST /api/v1/${catalogue}/features`,
       true,
     ],
     [
-      'catalogue.parameter.create',
+      'plan.catalogue.parameter.create',
       'PLAN-PARAMETER-CREATE',
       `POST /api/v1/${catalogue}/parameters`,
       true,
     ],
     [
-      'catalogue.addon.create',
+      'plan.catalogue.addon.create',
       'PLAN-ADDON-CREATE',
       `POST /api/v1/${catalogue}/addons`,
       true,
     ],
     [
-      'catalogue.pricing_rule.create',
+      'plan.catalogue.pricing_rule.create',
       'PLAN-PRICING-RULE-CREATE',
       `POST /api/v1/${catalogue}/pricing-rules`,
       true,
     ],
     [
-      'catalogue.entry.list',
+      'plan.catalogue.entry.list',
       'PLAN-CATALOGUE-LIST',
       `GET /api/v1/${catalogue}/:kind`,
       false,
     ],
     [
-      'catalogue.entry.activate',
+      'plan.catalogue.entry.activate',
       'PLAN-CATALOGUE-ACTIVATE',
       `POST /api/v1/${catalogue}/:kind/:id/activate`,
       true,
     ],
     [
-      'catalogue.entry.retire',
+      'plan.catalogue.entry.retire',
       'PLAN-CATALOGUE-RETIRE',
       `POST /api/v1/${catalogue}/:kind/:id/retire`,
       true,
     ],
     [
-      'instance.create',
+      'plan.instance.create',
       'PLAN-INSTANCE-CREATE',
       `POST /api/v1/${instances}`,
       true,
     ],
-    ['instance.list', 'PLAN-INSTANCE-LIST', `GET /api/v1/${instances}`, false],
     [
-      'instance.cancel',
+      'plan.instance.list',
+      'PLAN-INSTANCE-LIST',
+      `GET /api/v1/${instances}`,
+      false,
+    ],
+    [
+      'plan.instance.cancel',
       'PLAN-INSTANCE-CANCEL',
       `POST /api/v1/${instances}/:id/cancel`,
       true,
@@ -6826,7 +6831,7 @@ function platformPlanEntries(): CatalogueEntry[] {
     ],
   ];
   return rows.map(([suffix, stem, binding, writes]) => ({
-    catalogue_operation_id: `platform.plan.${suffix}`,
+    catalogue_operation_id: `platform.${suffix}`,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding,
@@ -6848,7 +6853,7 @@ function platformPlanEntries(): CatalogueEntry[] {
     // Global plan catalogue writes reach the service log only (no tenant).
     audit_policy: !writes
       ? 'read-not-audited'
-      : suffix.startsWith('instance.')
+      : suffix.startsWith('plan.instance.')
         ? 'mutation-audit-log'
         : 'mutation-service-log-only',
     signals: [DENIAL_SIGNAL],
@@ -6858,7 +6863,7 @@ function platformPlanEntries(): CatalogueEntry[] {
     duty_separation: 'live platform-operator grant; no role label admits',
     projection: 'the stored record only, lists at most 100',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    semantic_digest: `sem.v1:platform.plan.${suffix}`,
+    semantic_digest: `sem.v1:platform.${suffix}`,
   }));
 }
 

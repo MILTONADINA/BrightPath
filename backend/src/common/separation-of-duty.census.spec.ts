@@ -339,7 +339,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.plan.instance.create',
   'platform.plan.instance.list',
   'platform.plan.instance.cancel',
-  'platform.plan.billing_period.list',
+  'platform.billing_period.list',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
   'release.authority.change_cohort',

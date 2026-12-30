@@ -11,12 +11,16 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
-import { validateCatalogue } from '../common/release-operation-catalogue.helper';
-import { PlatformBillingPeriodsController } from '../platform-billing/platform-billing-periods.controller';
 import {
-  buildGateIndex,
-  decideCatalogueGate,
-} from '../release-catalogue/release-catalogue-gate.helper';
+  gateOperation,
+  validateCatalogue,
+} from '../common/release-operation-catalogue.helper';
+import { PlatformBillingPeriodsController } from '../platform-billing/platform-billing-periods.controller';
+import { buildGateIndex } from '../release-catalogue/release-catalogue-gate.helper';
+import {
+  reachableIds,
+  releaseLists,
+} from '../release-catalogue/release-catalogue-excluded-family.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { PlanCatalogueStateController } from './plan-catalogue-state.controller';
 import { PlanCatalogueController } from './plan-catalogue.controller';
@@ -76,11 +80,22 @@ describe('plan catalogue release catalogue rows', () => {
   });
 
   it('PLC-AC8: a release-restricted runtime refuses every route', () => {
-    const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
     for (const binding of compiled)
       expect(
-        decideCatalogueGate({ binding, index, admitted: new Set() }),
-      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+        gateOperation({
+          binding,
+          catalogue: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toEqual({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        reason: 'NOT_ADMITTED',
+      });
+    const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists());
+    expect(
+      entries.filter((e) => reachable.has(e.catalogue_operation_id)),
+    ).toEqual([]);
     const production = jest.replaceProperty(
       process.env,
       'NODE_ENV',

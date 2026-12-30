@@ -6,6 +6,8 @@ import {
   TENANT_B,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { runGenerateInvoice } from '../owner/owner-invoice.helper';
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import { PlanInstanceDto, PlanInstancePageDto } from './dto/plan-catalogue.dto';
 import { bootPlanCatalogue, LABELLED } from './plan-catalogue.spec-helper';
 
 const url = (tenantId: string) =>
@@ -53,6 +55,9 @@ describe('plan instance lifecycle (feature 93 PLC-1, PLC-4, PLC-5)', () => {
       expect.objectContaining({ id: input.id }),
     ]);
     expect((await w.get(url(TENANT_B))).body.items).toEqual([]);
+    expect(undeclaredResponseKeys(PlanInstanceDto, created.body)).toEqual([]);
+    const page = (await w.get(url(TENANT_A))).body;
+    expect(undeclaredResponseKeys(PlanInstancePageDto, page)).toEqual([]);
 
     const cancel = `${url(TENANT_A)}/${input.id}/cancel`;
     const foreign = `${url(TENANT_B)}/${input.id}/cancel`;

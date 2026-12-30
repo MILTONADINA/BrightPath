@@ -70,7 +70,7 @@ export const PLAN_PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
-    operation: 'platform.plan.billing_period.list',
+    operation: 'platform.billing_period.list',
     requirement: 'BP-BILLING-PERIOD-READ-001',
     binding:
       'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',

@@ -163,6 +163,9 @@ async function world() {
   return { grants, store, periods, events, snapshot, put };
 }
 
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import { PlatformBillingPeriodPageDto } from './dto/billing-period-read.dto';
+
 describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
   let app: INestApplication;
   let w: Awaited<ReturnType<typeof world>>;
@@ -249,6 +252,9 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
       paid_recorded_at: null,
     });
     expect(body.next_after).toBeNull();
+    expect(undeclaredResponseKeys(PlatformBillingPeriodPageDto, body)).toEqual(
+      [],
+    );
   });
 
   it('BPR-AC2 refuses no token, a role label without a grant and a revoked grant, reading no billing row', async () => {

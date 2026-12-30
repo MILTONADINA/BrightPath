@@ -418,7 +418,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.plan.instance.create',
     'platform.plan.instance.list',
     'platform.plan.instance.cancel',
-    'platform.plan.billing_period.list',
+    'platform.billing_period.list',
   ],
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OFFLINE_RECOVERY: [

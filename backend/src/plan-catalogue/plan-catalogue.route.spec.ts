@@ -43,6 +43,12 @@ const TABLE = {
   'pricing-rules': 'plan_pricing_rules',
 } as const;
 
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import {
+  PlanCatalogueEntryDto,
+  PlanCataloguePageDto,
+} from './dto/plan-catalogue.dto';
+
 describe('plan catalogue lifecycles (feature 93 PLC-1 to PLC-3, PLC-5)', () => {
   let w: Awaited<ReturnType<typeof bootPlanCatalogue>>;
   beforeEach(async () => {
@@ -70,6 +76,13 @@ describe('plan catalogue lifecycles (feature 93 PLC-1 to PLC-3, PLC-5)', () => {
       expect(listed.body.items).toEqual([
         expect.objectContaining({ id: body.id, is_active: true }),
       ]);
+
+      // The interceptor projects onto these DTOs: nothing may be stripped.
+      for (const view of [created.body, on.body])
+        expect(undeclaredResponseKeys(PlanCatalogueEntryDto, view)).toEqual([]);
+      expect(undeclaredResponseKeys(PlanCataloguePageDto, listed.body)).toEqual(
+        [],
+      );
 
       const off = await w.post(`${BASE}/${kind}/${body.id}/retire`);
       expect(off.status).toBe(200);

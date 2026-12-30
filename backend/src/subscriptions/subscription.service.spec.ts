@@ -872,7 +872,8 @@ describe('SubscriptionService', () => {
         f.intents.find((i) => i.id === renewal.collection_intent.id)?.status,
       ).toBe('pending');
 
-      // The legacy facade reads the same tenant, entitled until effective_at.
+      // The legacy facade reads the same tenant, entitled until the paid-until
+      // date (PBR-4).
       const assertNoForbiddenWrites = trackForbiddenWrites();
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         ...f.state.sub,

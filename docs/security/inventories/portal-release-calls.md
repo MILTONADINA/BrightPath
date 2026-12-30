@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=90 UNCATALOGUED=3982 NOT-ENABLED=654; unsuppressed failures=4636. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=90 UNCATALOGUED=3982 NOT-ENABLED=655; unsuppressed failures=4637. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -2560,6 +2560,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | GradesManager / /grades/manager | AcademicPublicationAppealsController_resolve | POST /api/v1/academic-publication/grades/appeals/:appealId/resolution | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/grade-appeals.ts:119 |
 | GradesManager / /grades/manager | AcademicPublicationAppealsController_file | POST /api/v1/academic-publication/grades/:versionId/appeals | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/grade-appeals.ts:92 |
+| GradesManager / /grades/manager | AcademicPublicationAwaitingController_list | GET /api/v1/academic-publication/grades/awaiting-publication | publication.grade.awaiting.read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-publication/grade-awaiting-publication.ts:26 |
 | GradesManager / /grades/manager | AcademicPublicationPublicationController_publish | POST /api/v1/academic-publication/grades/:versionId/publication | publication.grade.publish | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:141 |
 | GradesManager / /grades/manager | AcademicPublicationPublicationController_correct | POST /api/v1/academic-publication/grades/:versionId/corrections | publication.grade.correct | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:154 |
 | GradesManager / /grades/manager | AcademicPublicationPublicationController_withdraw | POST /api/v1/academic-publication/grades/:versionId/withdrawal | publication.grade.withdraw | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:167 |

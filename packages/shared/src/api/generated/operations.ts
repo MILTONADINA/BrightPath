@@ -265,6 +265,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/appeals/{appealId}/resolution',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationAwaitingController_list: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/awaiting-publication',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationBulkController_bulkMark: {
     method: 'POST',
     path: '/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark',
@@ -9468,6 +9473,26 @@ export const API_OPERATIONS = {
   LocalePolicySubjectInForceController_inForce: {
     method: 'GET',
     path: '/api/v1/academic/subject-versions/in-force',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants',
     tags: ['Locale Policy'],
   },
   LogsController_logDebug: {

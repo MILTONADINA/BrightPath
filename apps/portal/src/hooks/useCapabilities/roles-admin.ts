@@ -285,7 +285,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
 // List A: the school administrator also holds BP-INVITATION-ISSUE-001/-REVOKE-001
 // and BP-LEARNER-ONBOARD-001 (first-school-role.catalogue.ts); exact screens only.
 ADMIN_ROLES.school_administrator = {
-  routes: ['/admin/role-grants', '/identity/invitations', '/students/onboard'],
+  routes: ['/admin/role-grants', '/identity/invitations', '/students/onboard', '/students/enrol'],
   features: [],
   actions: [],
 };

@@ -209,3 +209,6 @@ export const CommunicationPreferencesPage = lazyWithRetry(() => import("@/pages/
 export const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
 // BP-LEARNER-ONBOARD-001 (list A row 50): single-learner onboarding.
 export const LearnerOnboardPage = lazy(() => import("@/pages/students/learner-onboard/LearnerOnboardPage"));
+
+// BP-ENROLMENT-CREATE-001 (J002): single-learner enrolment.
+export const EnrolLearnerPage = lazyWithRetry(() => import("@/pages/students/enrol/EnrolLearnerPage"), "EnrolLearnerPage");

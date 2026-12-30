@@ -1,9 +1,9 @@
 {
-  "verdict": "ACCEPT",
+  "verdict": "FIX",
   "head": "22b385301a05e939e5ee6711acde7262826caa02",
   "base_branch": "feature/cloud-b1229-join-payroll (still at the pinned head when read)",
   "dev": "origin/dev f6c29506a5 when run; merge base with the head is 484bfc1aa3. dev was not merged (brief). No difference between that merge base and dev under backend/src/staff, backend/src/auth/role-grants, backend/src/approver-grants or supabase/migrations.",
-  "accept_scope": "The money, tenant-scope and permission behaviour of the piece. This is not a release or join approval: payroll stays off, six-point items 3, 5 and 6 are open, and the join steps below leave CI checks red.",
+  "accept_scope": "No HIGH and no money, tenant-scope or permission defect was found. FIX is for one proof gap the binding rules name (M1). Payroll stays off; six-point items 3, 5 and 6 are open, and the join steps below leave CI checks red.",
   "criteria": [
     "Rule a, adjacent runs (verdict 0e3949 H1): CLOSED. Each line is the cumulative calendar-day share of the monthly figure (backend/src/staff/payroll/payroll-period-share.ts:52-100; applied at payroll-calculation.ts:133-134). Four weekly runs equal one monthly run for unchanged terms and rules (payroll-period-once.spec.ts:426-432). Sub-minor-unit limit in follow_ups.",
     "Rule a, overlap (M2): CLOSED. Unequal overlap is refused in the writing transaction behind an advisory lock (payroll-period.ts:72-91); an equal period falls to payroll_runs_period_version_key. The lock is modelled in memory only.",
@@ -16,9 +16,22 @@
     "Repair report claims: HOLD for those checked. Test counts, tsc, [36] count, unbounded-queries and god-files reproduce. Red lines before the code and the 87-suite extra run were not re-run.",
     "Tenant and school boundary: no crossing found by reading. Run reads, overlap reads, return-id lookup, stored sources and pay terms all name tenant and school; the new table is deny-direct RLS.",
     "Permission and sign-in: no sign-in guard changed. The capability guard refuses impersonation and passes this session's second factor (payroll-capability.guard.ts:87-117). Approval needs a school-named approver and is never the preparer, both stricter than dev. dev bound DenyAll grants; this piece binds the stored named school grants (D29-GRANTS, work-leave D43-GRANTS), which is its purpose.",
-    "Admitting cases over the real route with access_grants only: HOLDS. payroll-grant-world.spec-helper.ts:131 has an empty user_roles table and :214 is the only guard override (SupabaseGuard). The reconciliation route admits a grant holder over HTTP (payroll-grant-binding.spec.ts); its SETTLED and RETURNED recording is proven by direct controller calls only (follow_ups)."
+    "Admitting cases over the real route with access_grants only: PARTLY. The return route is proven (payroll-period-once.spec.ts:537-628; payroll-grant-world.spec-helper.ts:131 empty user_roles, :214 the only guard override). The reconciliation route is not (finding M1).",
+    "Payroll stays off: HOLDS. The diff changes no release list, profile, screen or school capability catalogue row. It adds the approver family payroll.run_approval (approver-grants/approver-families.ts:97), which D29-APPROVER needs, and no route. PAYROLL_ENABLED and the restricted-runtime check (payroll-profile.ts) are unchanged."
   ],
-  "findings": [],
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "No route test records a payment reconciliation; the only admitted cases call the controller directly with a fixture grant source",
+      "where": "backend/src/staff/payroll/payroll-fr-017.spec.ts:50 (f.authority.grant) and :105 (f.reconciliation.record); payroll-grant-binding.spec.ts:40 (empty body)",
+      "what": "D29-RETURN-BOUND also rules reconciliation: RETURNED only at the instruction's exact amount and currency, never a second return. Both are proven only by direct controller calls. Over HTTP, payroll-grant-binding sends {} to POST /payroll/payment-reconciliations and accepts 201, 404 or 422, so it shows the guards pass but never that the service's own payroll.reconcile check (payroll-reconciliation.service.ts, authority.capabilitiesOf) admits a stored grant holder. 'prepares, approves, exports, initiates and reads recovery on stored grants' leaves reconcile out.",
+      "basis": "By reading the specs. The code reads correct; no wrong behaviour is claimed.",
+      "rule": "Briefs branch rules, THE ADMITTING CASE and THE BAR points 1 and 2: calling the controller directly, or a faked grant port, is a FIX in a verdict.",
+      "repair": "One test in payroll-period-once.spec.ts: a grant-only payroll.reconcile holder over the real route records RETURNED from provider evidence seeded through PayrollProviderEvidenceService or its stored row, then is refused a second return and a different amount. No product code change expected. While there, the case 'instructs returned value again' (:141-156, :192-201) seeds ACCEPTANCE and RETURN facts straight into the table and could go through the routes.",
+      "latent": "Payroll is off."
+    }
+  ],
   "follow_ups": [
     "JOIN, new with this piece and not listed by the builder: check-restore-note-dependencies fails because the note of 20261110124529_29_payroll_core.sql does not say to revert 20261223231200_29_payroll_stored_figures first.",
     "JOIN, new with this piece and not listed by the builder: check-domain-persistence-contract reports payroll_pay_terms.document as UNREGISTERED_JSON_EXTENSION (FR-008).",
@@ -28,16 +41,18 @@
     "Rule a, sub-unit: each part-month run is rounded down on its own cumulative figure, so a set covering only part of a month (for example the second half) can exceed the exact day-weighted amount by under one minor unit per line, also after a terms change inside the month. A whole month with unchanged terms is exact.",
     "A period has no upper length. A preparer can freeze several future months or years and, once approved, all of them can be instructed; a very long period also makes calculation slow. Consider a maximum and a not-yet-earned rule.",
     "BM-200: POST /payroll/runs/:runId/corrections takes deltaNet from the request (dto/payroll-correction.dto.ts:32). It creates no instruction and no file today; it must not move money without a stored-record source.",
-    "The reconciliation success path has no HTTP test, and provider evidence has no route (payroll-provider-evidence.service.ts), so only a test can produce it.",
     "Batch acceptance signs batchId|evidenceRef|environment, naming no run, so one acceptance can be replayed onto another run (dev behaviour, payroll-evidence.ts). It releases no value.",
     "The return route has no step-up (same as dev; FR-032 does not list it).",
     "By reading: a date with month 13 passes the DTO pattern and reaches Prisma as an invalid Date before requireRealPeriod, so it is likely an unmapped 500 with nothing written.",
-    "Carried from the builder: return id uniqueness across runs has no database constraint; the FR-011 oracle does not check shares; runs frozen before this change keep request-supplied figures (their rule sets name no frequency, so they are not instructed or exported)."
+    "Carried from the builder: return id uniqueness across runs has no database constraint; the FR-011 oracle does not check shares; runs frozen before this change keep request-supplied figures (their rule sets name no frequency, so they are not instructed or exported).",
+    "Provider evidence has no route (payroll-provider-evidence.service.ts), so in the product no reconciliation can succeed (six-point item 6).",
+    "By reading: the pay-terms trigger lets an open version be ended at any date (migration 20261223231200, payroll_pay_terms_guard). A future authoring route could then replace terms for days already paid; overlap and per-version netting stop a second run of a different period, so the effect needs a ruling when that route is built.",
+    "Corrections checked: approvedNet and the correction versions are read only by the correction, persist, hydrate and run-read code, never by initiation, export or payslip."
   ],
   "six_points": {
     "40 payroll": {
-      "1": "holds",
-      "2": "holds for grant-only holders; sign-in guard, database, step-up reader and limit counter replaced",
+      "1": "holds for runs, returns, bank files; does not hold for reconciliation recording (M1)",
+      "2": "holds for grant-only holders except the reconciliation service check (M1); sign-in guard, database, step-up reader and limit counter replaced",
       "3": "does not hold: no screen",
       "4": "holds by reading for the grants; does not hold for rule sets and pay terms (no product route writes them)",
       "5": "does not hold: no way in",

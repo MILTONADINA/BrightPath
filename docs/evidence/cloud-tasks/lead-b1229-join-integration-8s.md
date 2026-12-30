@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-29, order O99: merge; no repairs, no verifiers). Rules:
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS where they differ.
-> Base `origin/feature/q-integration-7-20261229` (714f011b3f; if it has merged, `origin/dev`). Deliver ONE new branch `feature/q-integration-8s-20261229`; push only
+> Base `origin/feature/q-integration-8b-20261229` at `8c619afd5a` (cut from that commit). Deliver ONE new branch `feature/q-integration-8s-20261229`; push only
 > that branch, after EVERY piece; open no pull request; merge nothing into dev; no rebase, no force. Call no MCP tool.
 
 Merge these pieces, in this order, ONE merge commit per piece:
@@ -10,7 +10,8 @@ Merge these pieces, in this order, ONE merge commit per piece:
 - research J020 J021: `cb8fc07918` (branch origin/feature/build-research-20261229)
 
 RULES (SIMPLE AND FAST):
-0. FIRST merge `origin/dev` (1fafd7060c or later: staff admission is on it) into the new branch.
+0. DO NOT merge `origin/dev` (the Mac does that on 8b at the same moment; the CTO brings this lane up to date when it is READY).
+   The research piece: DROP its J022 family-activation controller, service, routes and ids (that piece comes with lane 8e).
 1. Per piece: `git merge`; the generators and pin writers (never by hand); tsc; commit; push. NOTHING ELSE runs: no tests, sections or checks.
 2. Lists and the prisma schema keep both sides' entries; a product line changed on both sides is kept together when both effects fit; list each as
    file:line. No guard, predicate or test is dropped. No conflict marker staged.

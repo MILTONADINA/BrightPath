@@ -20,8 +20,10 @@ import {
 import { payrollDigest } from './payroll-digest';
 import { sandboxEvidenceSignature } from './payroll-evidence';
 import type { PayrollRuleSet } from './payroll-policy';
+import { PayrollProviderEvidenceService } from './payroll-provider-evidence.service';
 import {
   createRunDto,
+  ORG,
   PAYROLL_ENV,
   RULE_SET,
   runRequest,
@@ -154,6 +156,16 @@ function returned(w: World, runId: string, employeeId: string) {
     });
   }
 }
+
+/** A statement signed with the sandbox provider key. */
+const statement = (batchId: string, evidenceRef: string) => ({
+  evidenceRef,
+  environment: 'SANDBOX' as const,
+  signature: sandboxEvidenceSignature(
+    PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY,
+    { batchId, evidenceRef, environment: 'SANDBOX' },
+  ),
+});
 
 describe('D29-PERIOD-ONCE-001 a later version supersedes, it never adds', () => {
   it('instructs only the difference, and nothing when nothing is left', async () => {
@@ -539,15 +551,6 @@ describe('D29-RETURN-BOUND a return binds to one instruction, once', () => {
   const APPLIED = [409, 'payroll.return_already_applied'];
   const UNBOUND = [422, 'payroll.provider_evidence_unauthenticated'];
 
-  const statement = (batchId: string, evidenceRef: string) => ({
-    evidenceRef,
-    environment: 'SANDBOX' as const,
-    signature: sandboxEvidenceSignature(
-      PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY,
-      { batchId, evidenceRef, environment: 'SANDBOX' },
-    ),
-  });
-
   /** One accepted run and a way to post a return signed for any reference. */
   async function accepted() {
     const w = await start();
@@ -571,7 +574,7 @@ describe('D29-RETURN-BOUND a return binds to one instruction, once', () => {
         ...statement(signed, `bank-${returnId}`),
       });
     const facts = () => w.db.__tables.payroll_instruction_facts.length;
-    return { runId, reference, send, facts };
+    return { w, runId, reference, send, facts };
   }
 
   it.each([
@@ -625,5 +628,76 @@ describe('D29-RETURN-BOUND a return binds to one instruction, once', () => {
       },
     );
     expect(refusal(other)).toEqual(APPLIED);
+  });
+
+  it('records a reconciled return for a stored grant holder, whole and once', async () => {
+    const f = await accepted();
+    const instructionId = `${f.runId}:${STAFF1}`;
+    const exact = instructions(f.w, f.runId).find(
+      (i) => i.id === instructionId,
+    )!.amount_text as string;
+    /** A verified bank return, as the sandbox provider adapter stores it. */
+    const evidence = (evidenceId: string, amount: string) =>
+      app.get(PayrollProviderEvidenceService).ingest(
+        {
+          tenantId: TENANT,
+          principalId: OFFICER,
+          organizationScope: { tenantWide: false, organizationIds: [ORG] },
+        },
+        f.runId,
+        {
+          evidenceId,
+          instructionId,
+          kind: 'RETURN',
+          amount,
+          currency: 'ZAR',
+          ...statement(
+            `RETURN|${evidenceId}|${instructionId}|${amount}|ZAR`,
+            `bank-${evidenceId}`,
+          ),
+        },
+      );
+    const reconcile = (reconciliationId: string, providerEvidenceId: string) =>
+      call(app, 'post', '/payroll/payment-reconciliations', OFFICER, {
+        reconciliationId,
+        runId: f.runId,
+        instructionId,
+        providerEvidenceId,
+        outcome: 'RETURNED',
+      });
+    const written = () => [
+      f.facts(),
+      f.w.db.__tables.payroll_returns.length,
+      f.w.db.__tables.payroll_reconciliations.length,
+    ];
+    await evidence('pev-short', '1.00');
+    await evidence('pev-whole', exact);
+    await evidence('pev-again', exact);
+
+    const before = written();
+    expect(refusal(await reconcile('rec-short', 'pev-short'))).toEqual([
+      422,
+      'payroll.return_reference_mismatch',
+    ]);
+    expect(written()).toEqual(before);
+
+    const recorded = await reconcile('rec-whole', 'pev-whole').expect(201);
+    expect(recorded.body).toEqual({
+      instructionId,
+      replay: false,
+      state: 'RETURNED',
+    });
+    expect(f.w.db.__tables.payroll_reconciliations).toEqual([
+      expect.objectContaining({
+        instruction_id: instructionId,
+        outcome: 'RETURNED',
+        provider_evidence_id: 'pev-whole',
+        recorded_by: OFFICER,
+      }),
+    ]);
+
+    const after = written();
+    expect(refusal(await reconcile('rec-again', 'pev-again'))).toEqual(APPLIED);
+    expect(written()).toEqual(after);
   });
 });

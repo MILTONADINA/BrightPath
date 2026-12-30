@@ -281,6 +281,23 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the choice lists of the academic screens (feature 31
+  // FR-005.b). Ledger BM-242. Reason: they are new reads with no row in the
+  // product requirement register, and a list A id would grow a release list.
+  // Review: docs/evidence/cloud-reports/b1229-pickers-cohort-assignment-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.year.choices_read',
+    requirement: 'BP-ACADEMIC-YEAR-CHOICES-001',
+    binding: 'GET /api/v1/academic/calendar-years',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.assignment.staff_choices_read',
+    requirement: 'BP-ACADEMIC-STAFF-CHOICES-001',
+    binding: 'GET /api/v1/academic/assignments/staff-choices',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

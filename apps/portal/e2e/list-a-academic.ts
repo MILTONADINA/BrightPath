@@ -104,9 +104,14 @@ async function openAcademicScreen(page: Page, path: string, heading: RegExp): Pr
 const refusalTitle = (page: Page, title: string) =>
   page.getByRole('alert').filter({ hasText: title }).first();
 
+/** Picks the option that carries the server's id; nothing is typed (FR-005.b). */
+async function chooseById(page: Page, field: string, id: string): Promise<void> {
+  await page.getByRole('combobox', { name: field, exact: true }).click();
+  await page.locator(`[role="option"][data-value="${id}"]`).click();
+}
+
 async function showCalendarYear(page: Page): Promise<void> {
-  await page.getByLabel('Academic year (UUID)').fill(SEEDED.academicYearId);
-  await page.getByRole('button', { name: 'Show versions' }).click();
+  await chooseById(page, 'Academic year', SEEDED.academicYearId);
 }
 
 /** Values one journey hands to the next (serial order). */
@@ -186,7 +191,7 @@ export function declareAcademicSetupJourneys(): void {
       }) => {
         const calendar = requireId(calendarVersionId, 'published calendar version');
         await openAcademicScreen(page, '/academic/cohort-versions', /classes and cohorts/i);
-        await page.getByLabel('Published calendar version (UUID)').fill(calendar);
+        await chooseById(page, 'Published calendar version', calendar);
         await page.getByLabel('Cohort name').fill(COHORT_NAME);
         await page.getByLabel('Grade level code').fill(SEEDED.gradeLevelCode);
         await page.getByLabel('Capacity').fill('30');
@@ -213,8 +218,8 @@ export function declareAcademicSetupJourneys(): void {
       }) => {
         const cohort = requireId(cohortVersionId, 'published cohort version');
         await openAcademicScreen(page, '/academic/staff-assignments', /teaching assignments/i);
-        await page.getByLabel('Staff member (UUID)').fill(SEEDED.teacherStaffId);
-        await page.getByLabel('Published cohort version (UUID)').fill(cohort);
+        await chooseById(page, 'Staff member', SEEDED.teacherStaffId);
+        await chooseById(page, 'Published cohort version', cohort);
         await page.getByLabel('Subject code').fill(SUBJECT_CODE);
         await page.getByLabel('First day (YYYY-MM-DD)').fill(day(0));
         await page.getByRole('button', { name: 'Save assignment' }).click();

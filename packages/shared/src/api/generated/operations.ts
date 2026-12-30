@@ -105,6 +105,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/calendars/{id}/validation',
     tags: ['Academic versions'],
   },
+  AcademicCalendarYearChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/calendar-years',
+    tags: ['Academic versions'],
+  },
   AcademicCohortVersionController_history: {
     method: 'GET',
     path: '/api/v1/academic/cohorts/{cohortKey}/versions',
@@ -378,6 +383,11 @@ export const API_OPERATIONS = {
   AcademicResourceVersionController_supersede: {
     method: 'POST',
     path: '/api/v1/academic/resources/{resourceKey}/supersede',
+    tags: ['Academic versions'],
+  },
+  AcademicStaffChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/assignments/staff-choices',
     tags: ['Academic versions'],
   },
   AcademicStandingAppealController_decide: {

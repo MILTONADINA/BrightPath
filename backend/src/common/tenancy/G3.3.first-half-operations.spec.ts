@@ -312,6 +312,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.onboard.create',
     'publication.policy.current.read',
     'academic.year.create',
+    'academic.year.choices_read',
+    'academic.assignment.staff_choices_read',
     'academic.calendar.draft',
     'academic.calendar.publish',
     'academic.cohort.publish',

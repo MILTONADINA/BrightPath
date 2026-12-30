@@ -6,12 +6,15 @@ import { VersionTransitionAction } from './VersionTransitionAction';
 import {
   academicTransitionFailure, codeValue, dateValue, requiredValue, uuidValue, withLocalValidation,
 } from './academic-transition-helpers';
+import { withCurrent, type Choice } from './academic-choice-hooks';
 
-export function CohortSupersedeAction({ row, online }: { row: CohortVersion; online: boolean }) {
+export function CohortSupersedeAction({ row, online, calendars = [] }:
+  { row: CohortVersion; online: boolean; calendars?: Choice[] }) {
   return <VersionTransitionAction operation="BP-ACADEMIC-COHORT-001" label={`Supersede cohort ${row.name}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[
-      { name: 'calendar_version_id', label: 'New calendar version (UUID)', value: row.calendar_version_id },
+      { name: 'calendar_version_id', label: 'New calendar version', value: row.calendar_version_id,
+        options: withCurrent(calendars, row.calendar_version_id, 'Current calendar version (not in the loaded list)') },
       { name: 'name', label: 'New cohort name', value: row.name },
       { name: 'level_code', label: 'New grade level code', value: row.level_code },
       { name: 'capacity', label: 'New capacity', value: String(row.capacity) },
@@ -27,11 +30,13 @@ export function CohortSupersedeAction({ row, online }: { row: CohortVersion; onl
     }, (body) => supersedeCohort(row.cohort_key, body))} />;
 }
 
-export function AssignmentSupersedeAction({ row, online }: { row: AssignmentVersion; online: boolean }) {
+export function AssignmentSupersedeAction({ row, online, cohorts = [] }:
+  { row: AssignmentVersion; online: boolean; cohorts?: Choice[] }) {
   return <VersionTransitionAction operation="BP-ACADEMIC-ASSIGNMENT-001" label={`Supersede assignment ${row.subject_code}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[
-      { name: 'cohort_version_id', label: 'New cohort version (UUID)', value: row.cohort_version_id },
+      { name: 'cohort_version_id', label: 'New cohort version', value: row.cohort_version_id,
+        options: withCurrent(cohorts, row.cohort_version_id, 'Current cohort version (not in the loaded list)') },
       { name: 'subject_code', label: 'New subject code', value: row.subject_code },
       { name: 'effective_from', label: 'New first day (YYYY-MM-DD)', value: row.effective_from },
       { name: 'effective_to', label: 'New last day (YYYY-MM-DD, optional)', value: row.effective_to ?? '' },

@@ -6,7 +6,8 @@
  * sibling school's period; this screen shows its answer and never guesses.
  * Online-only: nothing is queued.
  *
- * Calls (backend/openapi.json): GET /academic/cohorts and POST /academic/cohorts.
+ * Calls (backend/openapi.json): GET /academic/cohorts, POST /academic/cohorts and
+ * GET /academic/calendar-years (the published calendars to choose from).
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
@@ -29,9 +30,10 @@ import {
   AcademicOfflineBanner,
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
+import { useCalendarChoices } from './academic-choice-hooks';
+import { ServerChoiceField } from './ServerChoiceField';
 import { CohortSupersedeAction } from './AcademicTransitionActions';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LEVEL_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 
 export default function CohortVersionsPage() {
@@ -52,6 +54,8 @@ export default function CohortVersionsPage() {
     retry: false,
   });
 
+  const calendars = useCalendarChoices(online);
+
   const publish = useMutation({
     mutationFn: publishCohort,
     onSuccess: (row) => {
@@ -67,13 +71,13 @@ export default function CohortVersionsPage() {
     setFormError(null);
     setMessage(null);
     const seats = Number(capacity);
-    if (!UUID.test(calendarVersionId.trim())) return setFormError('Enter the published calendar version id (UUID).');
+    if (!calendarVersionId) return setFormError('Choose the published calendar version.');
     if (!name.trim() || name.trim().length > 120) return setFormError('Enter a cohort name of up to 120 characters.');
     if (!LEVEL_CODE.test(levelCode.trim())) return setFormError('Enter the grade level code (letters, digits, _ or -).');
     if (!Number.isInteger(seats) || seats < 1 || seats > 5000) return setFormError('Enter a capacity from 1 to 5000.');
     publish.mutate({
       intent_id: intentId,
-      calendar_version_id: calendarVersionId.trim(),
+      calendar_version_id: calendarVersionId,
       name: name.trim(),
       level_code: levelCode.trim(),
       capacity: seats,
@@ -117,7 +121,7 @@ export default function CohortVersionsPage() {
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
                   <Box component="code">{c.id}</Box>
                 </TableCell>
-                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} />}</TableCell>
+                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} calendars={calendars.choices} />}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -133,10 +137,12 @@ export default function CohortVersionsPage() {
           Publish a cohort
         </Typography>
         <Stack spacing={2} sx={{ maxWidth: 560 }}>
-          <TextField
-            label="Published calendar version (UUID)"
+          <ServerChoiceField
+            label="Published calendar version"
             value={calendarVersionId}
-            onChange={(e) => setCalendarVersionId(e.target.value)}
+            onChange={setCalendarVersionId}
+            list={calendars}
+            emptyText="No published calendar yet. Publish one under School calendar versions."
           />
           <TextField label="Cohort name" value={name} onChange={(e) => setName(e.target.value)} />
           <TextField label="Grade level code" value={levelCode} onChange={(e) => setLevelCode(e.target.value)} />

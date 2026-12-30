@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 
 // feature-19 FR-034 PLAN-TABLE-1: the legacy plan table is out of running code.
+// INV-VERIFY-024-CLASS: Enumerates every runtime backend source file for one table.
 const SRC = join(__dirname, '..');
 const USE =
   /\.subscription_plans\b|\b(?:from|join|into|update)\s+(?:"?public"?\.)?"?subscription_plans\b/i;

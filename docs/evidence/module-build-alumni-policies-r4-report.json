@@ -1,0 +1,199 @@
+{
+  "verdict": "DONE",
+  "verdict_note": "J137 and J174 are fully coded inside the lane. They are unreachable, and two catalogue scripts exit 1, until the registration owner and the catalogue owner act (see owners_must_add).",
+  "out_of_lane_first": [
+    "backend/src/alumni/alumni.module.ts: register AlumniDirectoryDisclosurePolicyController and AlumniCostApprovalController BEFORE AlumniController (its @Get(':id') shadows static paths) and provide ALUMNI_POLICY_PORTS. Until then check-release-catalogue.mjs and generate-operation-catalogue.mjs --check exit 1 with 'controller ... is not registered in any @Module controllers array'",
+    "release catalogue: seven new route bindings need entries (after registration they are unmapped)",
+    "error contract registry: new codes"
+  ],
+  "audit_ids": {
+    "J137": {
+      "status": "FULLY CODED",
+      "trace": "alumni_directory_disclosure_policies: one reader (backend/src/alumni/alumni-directory-mentorship.helper.ts, currentDisclosurePolicy), test doubles, generated types, Prisma model and migration 20261110124446; no production writer, seed, trigger writer or edge function"
+    },
+    "J174": {
+      "status": "FULLY CODED",
+      "trace": "alumni_cost_owner_approvals: one reader (backend/src/alumni/alumni-consent-dispatch.helper.ts, formerly costApprovalCurrent), test doubles, generated types, Prisma model and migration 20261110124420; no production writer, seed, trigger writer or edge function"
+    }
+  },
+  "owning_spec": {
+    "J137": "features/feature-45-alumni-directory-mentorship.md FR-004 (the brief named 47 or 48; the directory is owned by 45)",
+    "J174": "features/feature-47-alumni-jobs-community.md FR-007, with the quiet-hours sentence the brief asked for"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "brief AC1",
+      "test": "trace only, no test: rg over model, table and raw SQL names",
+      "red": "no writer found, so nothing to fail",
+      "green": "see audit_ids.*.trace",
+      "code": "none"
+    },
+    {
+      "criterion": "AC2 (J137)",
+      "clause": "feature-45 FR-004 lifecycle",
+      "test": "governed-policies/directory-disclosure.spec.ts :: AC2 J137 drafts, publishes by a different named person, and applies a replay once",
+      "red": "before code: Cannot find module './directory-disclosure.service'; mutant 'drafter may publish': Received promise resolved instead of rejected",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "governed-policies/directory-disclosure.service.ts"
+    },
+    {
+      "criterion": "AC2 (J174)",
+      "clause": "feature-47 FR-007 cost-owner lifecycle",
+      "test": "governed-policies/cost-approval.spec.ts :: AC2 J174 approves by a different named person with exact minor units; AC2 J174 revocation needs a named approver and a standing approval",
+      "red": "before code: Cannot find module './cost-approval-read.helper'; mutants 'requester may approve' and 'revoke without named approver': Received promise resolved instead of rejected",
+      "green": "Tests: 8 passed at that run; 9 with the added isolation test",
+      "code": "governed-policies/cost-approval.service.ts"
+    },
+    {
+      "criterion": "AC3 (J137)",
+      "clause": "feature-45 FR-004 lifecycle",
+      "test": "directory-disclosure.spec.ts :: AC3 J137 the reader takes only the published version in force; AC3 J137 with no policy in force search and count disclose exactly what they did before; AC3 J137 a published policy never discloses a person without live consent, and withdrawal wins",
+      "red": "mutant 'reader takes the newest row': 1 failed; 'reader ignores the end of the version': Received {minCohort: 30}; 'reader takes a draft': 7 failed",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "alumni-directory-mentorship.helper.ts currentDisclosurePolicy"
+    },
+    {
+      "criterion": "AC3 (J174)",
+      "clause": "feature-47 FR-007",
+      "test": "cost-approval.spec.ts :: AC3 J174 counts only the latest approval in force",
+      "red": "mutants 'takes a request or revocation', 'oldest decision', 'expiry ignored': Expected false, Received true; 'newest regardless of time': Expected true, Received false",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "governed-policies/cost-approval-read.helper.ts, alumni-consent-dispatch.helper.ts"
+    },
+    {
+      "criterion": "AC4 (J137)",
+      "clause": "CLAUDE.md rule 8",
+      "test": "directory-disclosure.spec.ts :: AC4 J137 keeps every query to its own tenant and school",
+      "red": "each of tenant and school removed from reader, draft lookup, list and window-close read: KILLED (8 mutants; 'window close without tenant' survived once, test strengthened, then KILLED)",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "directory-disclosure.service.ts, directory-disclosure-helper.ts, governed-policy-helper.ts listReceipts"
+    },
+    {
+      "criterion": "AC4 (J174)",
+      "clause": "CLAUDE.md rule 8",
+      "test": "cost-approval.spec.ts :: AC4 J174 (three tests)",
+      "red": "tenant, school, purpose, channel and revoked_at removed from the row read; tenant and school from the decision read and the request lookup: KILLED (the two decision-read mutants survived once, test added, then KILLED: Expected true, Received false)",
+      "green": "Tests: 9 passed (in the 57 passed folder run)",
+      "code": "cost-approval-read.helper.ts, cost-approval.service.ts"
+    },
+    {
+      "criterion": "AC4 (equivalent predicates)",
+      "clause": "CLAUDE.md rule 8",
+      "test": "none possible",
+      "red": "not mutated: the scope on closeReplacedDisclosureRows' receipt lookup and updateMany follows ids already read under scope, so removing it changes nothing observable",
+      "green": "n/a",
+      "code": "directory-disclosure-helper.ts"
+    },
+    {
+      "criterion": "AC5 (routes, replay, release refusal)",
+      "clause": "standing answer A6",
+      "test": "both specs :: AC5 ... refuses every step in a release runtime until admitted and bound; AC5 ... routes act for the server-resolved school and validate their DTOs",
+      "red": "mutants 'publish not admitted' / 'approve not admitted': 1 failed; 'stamp enters the replay digest': Received promise rejected instead of resolved; projection ratchet before the fix: Expected <= 3151, Received 3158",
+      "green": "Test Suites: 3 passed; Tests: 22 passed (ratchet plus both specs)",
+      "code": "cost-approval.controller.ts, directory-disclosure-policy.controller.ts, governed-policy.dto.ts, cost-approval.dto.ts"
+    },
+    {
+      "criterion": "AC5 (persistence)",
+      "clause": "brief AC5",
+      "test": "governed-policies/persistence-proof.mjs (run by persistence.repo-contract.test.ts)",
+      "red": "mutant (window closing skips the published rows): PrismaClientKnownRequestError P2002, Unique constraint failed on the constraint: alumni_dir_policies_one_open; restored",
+      "green": "PASS alumni persistence: 738 migrations replayed; exact baseline; ... disclosure-policy publication windows; cost approval and supersession; immutable history; direct access denied",
+      "code": "migrations 20261223202000 and 20261223202100"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "standing answer A5",
+      "test": "directory-disclosure.spec.ts :: AC6 J137 never rewrites an open row that no publication created; governed-policy-edges.spec.ts :: leaves a bounded row no publication created exactly as it is",
+      "red": "mutant 'legacy open row not protected': Received promise resolved instead of rejected",
+      "green": "Tests: 57 passed, 57 total (governed-policies folder)",
+      "code": "directory-disclosure-helper.ts"
+    }
+  ],
+  "commits": [
+    "581c8dbe75 feat(alumni): governed directory disclosure-policy lifecycle (J137)",
+    "53a05f157a feat(alumni): governed cost-owner approval lifecycle (J174)",
+    "24658195de test(alumni): cover the governed-policy edge refusals",
+    "fa2e7f8b48 fix(alumni): project the governed-policy route responses",
+    "plus the commit that adds this report"
+  ],
+  "migrations": [
+    "supabase/migrations/20261223202000_alumni_policy_receipt_disclosure_operations.sql",
+    "supabase/migrations/20261223202100_alumni_policy_receipt_cost_approval_operations.sql"
+  ],
+  "migration_note": "Each drops and re-adds the receipt table's operation CHECK with a longer list and adds one independent-actor CHECK. No row, column or table changes. The table is this branch's own, not yet merged.",
+  "ports": [
+    "admitted(actor, operation)",
+    "canPreparePolicy(actor, family)",
+    "isNamedApprover(organizationId, family, personId)",
+    "actingOrganizationId(tenantId, userId, family) (new: the server-resolved school for the routes)",
+    "families: alumni.quiet_hours, alumni.directory_disclosure, alumni.cost_owner; the default of every port refuses"
+  ],
+  "behaviour_changes": [
+    "A cost-owner approval row with no governed decision no longer counts (no writer existed). Paid channels refuse or drop as before when none is in force.",
+    "The directory reader takes the highest published version that has started, and nothing once it ends. With no row it discloses nothing, as before. A row already in the table is still read."
+  ],
+  "picks_for_the_owner": [
+    "Owner and counsel: which facts about a former learner may be disclosed, to which audience and on what lawful basis. No policy is seeded; audiences and fields are unchanged.",
+    "Owner and counsel: consent for a minor, and consent given through a representative. Nothing built.",
+    "Direct lookup of one published person is gated by consent only, not by the cohort policy (unchanged). Should a school policy also gate it?",
+    "The approved amount is recorded but not metered: no per-message cost is stored anywhere. Should dispatch enforce a ceiling, and from which cost source?",
+    "Any approver named for alumni.cost_owner may revoke, including the person who approved. Confirm.",
+    "A disclosure policy is ended by publishing a successor that has an end date; there is no separate retire step. Confirm.",
+    "An open-ended disclosure row that no publication created blocks publication until you reconcile it; nothing is rewritten.",
+    "Existing cost approval rows are not imported or mapped."
+  ],
+  "owners_must_add": {
+    "module_registration": "controllers AlumniDirectoryDisclosurePolicyController and AlumniCostApprovalController before AlumniController; provider ALUMNI_POLICY_PORTS (the application cannot boot with the controllers registered and no provider)",
+    "catalogue_routes": [
+      "POST /api/v1/alumni/directory-disclosure-policies (alumni.directory_disclosure.propose)",
+      "POST /api/v1/alumni/directory-disclosure-policies/:id/publish (alumni.directory_disclosure.publish)",
+      "GET /api/v1/alumni/directory-disclosure-policies (alumni.directory_disclosure.read)",
+      "POST /api/v1/alumni/cost-owner-approvals (alumni.cost_owner.request)",
+      "POST /api/v1/alumni/cost-owner-approvals/:id/approve (alumni.cost_owner.approve)",
+      "POST /api/v1/alumni/cost-owner-approvals/revocations (alumni.cost_owner.revoke)",
+      "GET /api/v1/alumni/cost-owner-approvals (alumni.cost_owner.read)"
+    ],
+    "catalogue_follow_on": "move the G3.4 whole-chain census pin; regenerate operation catalogue, OpenAPI and clients",
+    "error_codes": {
+      "403_new": ["ALUMNI_POLICY_SCHOOL_NOT_GRANTED"],
+      "400_new": ["ALUMNI_DIRECTORY_POLICY_LEGACY_RECONCILIATION_REQUIRED", "ALUMNI_COST_APPROVAL_NOT_CURRENT"],
+      "also": "the codes listed in the round 3 report"
+    },
+    "approver_grant_builder": "families alumni.directory_disclosure and alumni.cost_owner"
+  },
+  "checks": {
+    "alumni_tests": "jest src/alumni/ --testPathIgnorePatterns repo-contract --maxWorkers=2: Test Suites: 193 passed; Tests: 1430 passed (before the 5 edge tests)",
+    "coverage": "src/alumni before the edge spec: Statements 99.43% (7225/7266), Functions 99.91%, Lines 99.63%, 6 changed statements uncovered; governed-policies folder after it: Statements 100% (461/461), Functions 100%, Lines 100%. Round 3 recorded 99.49% for the module; the module was not re-run after the edge spec.",
+    "typescript": "tsc --noEmit --incremental false -p tsconfig.json, 16 GB heap: exit 0, no errors (before the two-controller projection fix, which ran under jest and eslint)",
+    "eslint": "changed TypeScript files, --max-warnings=0: exit 0, no output",
+    "preflight_g3_4": "tests 319, pass 319, fail 0",
+    "census_specs": "src/release-catalogue + three censuses: 35 suites passed, 3 failed: projection ratchet (mine, fixed in fa2e7f8b48 and rerun green), rows-views row 41 and list-paging attendance routes (see inherited_reds)",
+    "catalogue_scripts": "check-release-catalogue.mjs and generate-operation-catalogue.mjs --check: exit 1, controller not registered (mine, needs the registration owner)",
+    "repo_contract": "jest -c jest.repo-contract.config.js: Test Suites: 1 failed, 89 passed; Tests: 1 failed, 516 passed, 517 total (the one failure: see inherited_reds)",
+    "tenancy": "436 findings; 114 current / 114 recorded identities",
+    "inventories": "security inventories: current",
+    "jest_mount_scope": "PASS: 7078 backend jest specs (INV-VERIFY-097)",
+    "spec_traceability": "PASS",
+    "script_tests_registered": "tests 15, pass 15, fail 0",
+    "features_check_specs": "exit 1, 19 anchor/write-path problems; the checker does not read the sections edited here; not run on the base"
+  },
+  "inherited_reds": [
+    "release-catalogue-rows-views.spec.ts row 41 and release-catalogue-list-paging.census.spec.ts (four attendance routes): no file under backend/src/attendance, finance, release-catalogue or common differs between a58aefcd1d and HEAD. Not re-run on the base.",
+    "surface-repo-conformance.repo-contract.test.ts FR-011 dart digest: packages/, backend/openapi.json and scripts/ are unchanged since a58aefcd1d. Not re-run on the base.",
+    "semgrep-invariants-ratchet.sh: FAIL, 2 new brightpath-portal-export-owner findings in apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20; apps/ is unchanged since a58aefcd1d. Not re-run on the base."
+  ],
+  "not_run": [
+    "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden): the assembly owner must run it",
+    "Nest application boot with the new controllers",
+    "concurrent lock behaviour on independent PostgreSQL connections"
+  ],
+  "lessons": [
+    "A hook refused a number-typed amountMinor field | used exact decimal text, which the brief allows; no justification comment added | brief says integer minor units OR decimal text | the hook is the class check | refusal, then the write of the string form accepted",
+    "Seven new routes raised the unprojected-route ratchet | ProjectedResponse on each | AC5 asks for Swagger decorators but not projection | existing ratchet | 3158 over 3151, then green",
+    "AC5 asks for routes while registration belongs to another owner, and both catalogue scripts hard-fail on an unregistered controller | reported first | brief template | brief should put the registration line in the builder's lane or ask for no controllers | exit 1 quoted in checks",
+    "A test double used the wrong grant field names and ts-jest did not type-check it | fixed to revokedAt/windowStart | transpile-only tests | the consent test itself failed | 1 failed, then 10 passed",
+    "Two tenant/school mutants survived first runs | tests strengthened | a second query's scope masked the first | mutate each predicate separately | SURVIVED then KILLED",
+    "agent-lessons.jsonl not appended: it is outside the only checkout this job may change"
+  ]
+}

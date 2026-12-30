@@ -1,0 +1,53 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-b1229-verify-manage-roles-3-99e380.md",
+  "ledger": "BM-218",
+  "head": "99e380c454",
+  "dev_head_seen": "f6c29506a5",
+  "summary": "R1 and R2 are closed on the pinned head. R3 (no grant-only admitting case) is still open under ruling F3 and is not counted against this repair. No new HIGH or MEDIUM found. No tenant or school boundary is crossed and no guard is weaker than on dev.",
+  "criteria": [
+    "R1 closed (a removal after a failed save is not silently ignored), while the Users & Roles page stays mounted: HOLDS. apps/portal/src/components/admin/useEditUserRoleTicks.ts:40-42 marks the person, resets the read and invalidates the list; :23 keeps boxes and Save locked until the read is in; :24 takes shown_roles from that read. EditUserRoleDialog.tsx:90-91 does this for every failure; :259 keeps Save locked after an unconfirmed one.",
+    "R2 closed (head merges with dev, both behaviours kept): HOLDS. git merge-tree of origin/dev f6c29506a5 and the head is clean; dev commits since 608fe21afb change no users or role-dialog file. ManageRolesDialog.tsx:129 and EditUserRoleDialog.tsx:81 pass ownOutcomeNotice; ManageRolesDialog.tsx:137-153 and EditUserRoleDialog.tsx:92 keep the unconfirmed handling.",
+    "R3 (grant-only admitting case): DOES NOT HOLD. Open by ruling F3 (admit nobody new). backend/src/users/user-roles.controller.ts:46,99 admit role labels only, as on dev.",
+    "Claim R1a (unticking a role stored by a failed save removes it): HOLDS. Test EditUserRoleDialog.failed-save.test.tsx:138, three failure kinds.",
+    "Claim R1b (only changed boxes are replayed; a role removed elsewhere is not written back): HOLDS. useEditUserRoleTicks.ts:25-28; test :158.",
+    "Claim R1c (locked until read; failed read says so and offers retry): HOLDS. useEditUserRoleTicks.ts:23,57; EditUserRolesReadStatus.tsx:13-31 (48 px Retry, Alert announces); test :169.",
+    "Claim R1d (reopen after a failed save reads again): HOLDS. useEditUserRoleTicks.ts:9-18; test :188.",
+    "Earlier P1, P2 (no write-back of a shown role; no school role made tenant-wide): HOLDS. backend/src/users/user-role-set-replacement.helper.ts:115-117.",
+    "Earlier F2 (failed Manage roles save reads again): HOLDS. ManageRolesDialog.tsx:138-145, boxes and Save locked at :107, :229, :249.",
+    "Tenant boundary: HOLDS. helper :93-105 and :151-158 keep tenant_id and user_id on every role read and delete.",
+    "School boundary: HOLDS. The cross-school removal scope (helper :90-91) applies only when the write school is null, which needs a tenant-wide administration row or no administration row, and the latter is refused earlier (backend/src/users/user-role-admin-authority.helper.ts). The role ceiling (helper :125-131) and owner continuity (:133-135) run on the removals.",
+    "Permission and sign-in checks not weaker than dev: HOLDS. No guard or role decorator changed; the only controller change passes shown_roles (user-roles.controller.ts:120). PUT /user-roles/:id passes no shown set and keeps the old scope.",
+    "Admitting cases over the real route with access_grants rows only: DOES NOT HOLD (R3, as above).",
+    "Claim 'the role boxes moved and the dialog is under 300 lines, ceiling call stays in the dialog': HOLDS. EditUserRoleDialog.tsx is 267 lines; :248.",
+    "Claim changed_assertions: HOLDS for 8f0851dd4a to head: no expectation removed or weakened. No skip, only, todo, as any, as unknown as, eslint-disable or ts-ignore added against dev. No protected path, script, workflow, migration or generated file changed.",
+    "Claim red lines for R1a to R1d: NOT EXECUTED (no reverts; spec tests only).",
+    "Spec tests: HOLDS. edit-user http 7/7; user-roles.controller 6/6; SEC-117/118 9/9; EditUserRoleDialog.failed-save 6/6; EditUserRoleDialog 23/23; g52-role-dialog-receipt 16/16; manage-roles-dialog-reset 9/9; ManageRolesDialog.stale-roles 6/6; pending-save 4/4; person-isolation 2/2; ManageRolesDialog 9/9.",
+    "Type checks: HOLDS. Portal typecheck 0 errors (baseline 0) PASS; backend tsc --noEmit exit 0.",
+    "Required checks: unbounded-queries 'PASS: 8509 backend files, 1749 findMany calls, zero unbounded'; god-files 'PASS: 8329 source files scanned with four per-tree floors'."
+  ],
+  "findings": [],
+  "six_point_bar": {
+    "1_real_route_or_screen": "Holds for the account route over HTTP; the screens are mounted with a transport fake, not through the router.",
+    "2_stored_holder": "Does not hold (R3).",
+    "3_capability_ids": "None asked for.",
+    "4_stored_record_chain": "Does not hold (R3).",
+    "5_way_in": "No new screen; the existing Edit button.",
+    "6_record_producible": "No new record kind."
+  },
+  "follow_ups": [
+    "LOW: the failed-save mark lives in the mounted dialog (useEditUserRoleTicks.ts:9). Leaving the page and returning before the list is read again can show old ticks. An untick is not ignored in that state, because a role the screen does not show cannot be unticked. Untested; disclosed by the builder.",
+    "LOW, same on dev: if a save for one person fails as unconfirmed after another person's dialog is opened, the notice and the Save lock attach to the person on screen (apps/portal/src/components/staff/useRoleChangeOutcome.ts).",
+    "backend/openapi.json and the generated clients do not carry shown_roles: regenerate at the join; an older portal bundle is refused (400) until reloaded.",
+    "Clause ids are still needed for R1a to R1d, EU-1 to EU-4 and F2.",
+    "No expected-state check on PUT /user-roles/:id or /:id/account.",
+    "Owner questions stand: newly ticked roles by a tenant-wide admin are tenant-wide; rows already widened or re-granted by the old behaviour are not cleaned."
+  ],
+  "not_done": [
+    "R3: no grant-only admitting case (ruling F3).",
+    "Red runs not repeated.",
+    "Gate sections and ratchets [36], [43], [44] not run (owner order: spec tests only for a verifier).",
+    "No browser run, no Docker, no database. Dev was not merged.",
+    "The advisor review tool was rate limited; no second review."
+  ]
+}

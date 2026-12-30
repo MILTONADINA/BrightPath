@@ -1,8 +1,9 @@
 /**
  * Feature 57 FR-032 (features/feature-57-api-sync.md), ledger BM-246: a sync
  * delete of an existing record proceeds only when its base is the exact stored
- * version, on DELETE /sync/record/:table/:id and on a POST /sync/intents
- * delete.
+ * version, on DELETE /sync/record/:table/:id, on a POST /sync/intents delete
+ * and (ledger BM-251) when a retained delete conflict is applied on
+ * POST /sync/conflicts/:conflictId/resolution.
  *
  * Real routes, pipe, error filter, RolesGuard, delete authorization and
  * services. SupabaseGuard is stubbed only to say who is signed in and the
@@ -26,6 +27,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
+import { SyncConflictReadController } from './sync-conflict-read.controller';
+import { SyncConflictReadService } from './sync-conflict-read.service';
+import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SyncOperationStatusService } from './sync-operation-status.service';
@@ -76,6 +80,7 @@ function world() {
     },
   ];
   const conflicts: Row[] = [];
+  const resolutions: Row[] = [];
   const first = (rows: Row[]) =>
     jest.fn(({ where }: { where: Row }) =>
       Promise.resolve(rows.find((row) => matches(row, where)) ?? null),
@@ -106,6 +111,16 @@ function world() {
           return Promise.resolve({ count: data.length });
         }),
       },
+      sync_conflict_resolutions: {
+        findFirst: first(resolutions),
+        count: jest.fn(() => Promise.resolve(resolutions.length)),
+        create: jest.fn(({ data }: { data: Row }) => {
+          const row = { ...data, created_at: SERVER };
+          resolutions.push(row);
+          return Promise.resolve(row);
+        }),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     },
     [{ role: 'teacher', organization_id: SCHOOL }],
   );
@@ -134,7 +149,7 @@ function world() {
   models.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
     work(models),
   );
-  return { prisma: asPrisma(models), registers, conflicts };
+  return { prisma: asPrisma(models), registers, conflicts, resolutions };
 }
 
 let app: INestApplication | undefined;
@@ -146,8 +161,22 @@ async function serve(w: ReturnType<typeof world>) {
   const upsert = new SyncUpsertService(w.prisma, audit as never);
   const deletes = new SyncDeleteAuthzService(w.prisma);
   const moduleRef = await Test.createTestingModule({
-    controllers: [SyncOperationController, SyncRecordController],
+    controllers: [
+      SyncOperationController,
+      SyncRecordController,
+      SyncConflictReadController,
+    ],
     providers: [
+      { provide: SyncConflictReadService, useValue: {} },
+      {
+        provide: SyncConflictResolutionService,
+        useValue: new SyncConflictResolutionService(
+          w.prisma,
+          helper,
+          upsert,
+          deletes,
+        ),
+      },
       { provide: PrismaService, useValue: w.prisma },
       { provide: SyncHelperService, useValue: helper },
       { provide: SyncUpsertService, useValue: upsert },
@@ -285,5 +314,68 @@ describe('FR-032 POST /sync/intents delete: the exact stored version', () => {
 
     expect(res.status).toBe(201);
     expect(w.registers).toEqual([]);
+  });
+});
+
+describe('FR-032 applying a retained delete conflict: the exact stored version', () => {
+  /** Files the conflict through the real DELETE route, on an older base. */
+  async function fileDeleteConflict(w: ReturnType<typeof world>) {
+    const http = await serve(w);
+    const refused = await http
+      .delete(`/sync/record/attendance_records/${ID.record}`)
+      .query({ _base_updated_at: ALREADY_REFUSED[1][1] });
+    expect(refused.status).toBe(409);
+    const conflictId = refused.body.error.details.conflict_id as string;
+    return () =>
+      http.post(`/sync/conflicts/${conflictId}/resolution`).send({
+        resolution_version: 1,
+        action: 'APPLY_AUTHORED',
+        intent_id: id(700),
+        idempotency_key: 'resolution-delete-version-1',
+      });
+  }
+
+  it.each([
+    ['a record changed since', new Date('2026-06-03T11:00:00.000Z')],
+    ['a record with an earlier version', new Date('2026-06-03T09:30:00.000Z')],
+  ])('%s: 409 conflict, record kept, nothing appended', async (_name, now) => {
+    const w = world();
+    const apply = await fileDeleteConflict(w);
+    w.registers[0].updated_at = now;
+
+    const res = await apply();
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('SYNC.CONFLICT');
+    expect(res.body.error.details).toMatchObject({
+      server_id: ID.record,
+      server_updated_at: now.toISOString(),
+    });
+    expect(w.registers).toHaveLength(1);
+    expect(w.resolutions).toEqual([]);
+  });
+
+  it('no retained server version: 409 conflict, record kept', async () => {
+    const w = world();
+    const apply = await fileDeleteConflict(w);
+    w.conflicts[0].server_updated_at = null;
+
+    const res = await apply();
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('SYNC.CONFLICT');
+    expect(w.registers).toHaveLength(1);
+    expect(w.resolutions).toEqual([]);
+  });
+
+  it('the retained version still stored: deletes and appends', async () => {
+    const w = world();
+    const apply = await fileDeleteConflict(w);
+
+    const res = await apply();
+
+    expect(res.status).toBe(201);
+    expect(w.registers).toEqual([]);
+    expect(w.resolutions).toHaveLength(1);
   });
 });

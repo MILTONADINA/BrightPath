@@ -29,9 +29,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -40,13 +48,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -65,8 +77,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('LmsOfflineContentController (generated delegation)', () => {
@@ -75,7 +92,10 @@ describe('LmsOfflineContentController (generated delegation)', () => {
       quizzes: makeDep('quizzes'),
       media: makeDep('media'),
     };
-    const controller = new LmsOfflineContentController(deps.quizzes as never, deps.media as never);
+    const controller = new LmsOfflineContentController(
+      deps.quizzes as never,
+      deps.media as never,
+    );
     return { deps, controller };
   }
 
@@ -88,7 +108,11 @@ describe('LmsOfflineContentController (generated delegation)', () => {
     const target = deps.quizzes.offlinePackage;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(lmsOfflineActor(req), quizId, query.organization_id);
+    expect(target).toHaveBeenCalledWith(
+      lmsOfflineActor(req),
+      quizId,
+      query.organization_id,
+    );
   });
 
   it('representations delegates to media.representations', async () => {
@@ -96,11 +120,20 @@ describe('LmsOfflineContentController (generated delegation)', () => {
     const materialId: any = '00000000-0000-4000-8000-000000000001';
     const query: any = { __arg: 'representations.query' };
     const req: any = makeReq();
-    const result = await (controller as any).representations(materialId, query, req);
+    const result = await (controller as any).representations(
+      materialId,
+      query,
+      req,
+    );
     const target = deps.media.representations;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(lmsOfflineActor(req), materialId, query.organization_id, query.decoders ?? []);
+    expect(target).toHaveBeenCalledWith(
+      lmsOfflineActor(req),
+      materialId,
+      query.organization_id,
+      query.decoders ?? [],
+    );
   });
 
   it('print delegates to media.print', async () => {

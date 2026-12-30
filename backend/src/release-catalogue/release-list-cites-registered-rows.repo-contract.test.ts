@@ -358,8 +358,8 @@ const PENDING_REGISTRATION = [
   // requirement. Ledger BM-242. Reason: the six recruitment register rows are
   // product rows on no release list; no registered id is borrowed and the
   // routes stay disabled.
-  // Review: verifier report to be named at the join (this cloud build:
-  // docs/evidence/cloud-reports/b1229-b3-recruitment-finish-report.json)
+  // Verifier report on the lane these routes come from:
+  // docs/evidence/cloud-verify-b1229-q-hr-recruitment-4dca75-report.json
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'recruitment.staff.policy.draft',

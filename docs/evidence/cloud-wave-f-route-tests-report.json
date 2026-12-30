@@ -185,8 +185,8 @@
   "repair_round_2": {
     "verdict": "DONE (the verdict's one HIGH or MEDIUM finding; the earlier deferred items stay open below)",
     "verdict_repaired": "feature/cloud-verify-b1229-wave-f-route-tests-8f2419: docs/evidence/cloud-verify-b1229-wave-f-route-tests-8f2419-report.json",
-    "dev_merged": "551def0f0a, merged first and fetched again before the final checks (already up to date)",
-    "head": "f3f5c79d41 (last code commit; only this report changes after it)",
+    "dev_merged": "551def0f0a first, then 608fe21afb (merge 295fa2b8dc); the spec, type check and every check below were re-run on the last",
+    "head": "295fa2b8dc (last dev merge; the last code commit of the repair is f3f5c79d41; only this report changes after)",
     "findings": {
       "medium_ratchet_44": "Fixed. backend/src/common/errors/error-contract-wave-f.spec.ts enumerates the wave f LMS folders to collect the codes they send, so it carries the INV-VERIFY-024-CLASS marker the gate provides for a source-corpus check. It is an exemption, not a new behavioural proof; no assertion, baseline or gate script changed."
     },

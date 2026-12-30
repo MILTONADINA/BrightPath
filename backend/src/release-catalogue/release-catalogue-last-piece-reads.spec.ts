@@ -2,6 +2,9 @@ import { AcademicAssessmentAssignmentsController } from '../academic/academic-as
 import { AcademicAssessmentReadController } from '../academic/academic-assessment-read.controller';
 import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
 import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
+import { LocalePolicyLevelStructureController } from '../locale-policy/locale-policy-level-structure.controller';
+import { LocalePolicySubjectController } from '../locale-policy/locale-policy-subject.controller';
+import { LocalePolicySettingsController } from '../settings/locale-policy.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { handlerBindings } from './release-catalogue-binding.helper';
@@ -91,5 +94,35 @@ it('BP-ACADEMIC-ASSIGNMENT-001 FR-001: the assignment list read is catalogued an
     requirement: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
     controller: AcademicAssignmentVersionController,
     handler: AcademicAssignmentVersionController.prototype.list,
+  });
+});
+
+it('BP-ACADEMIC-LEVEL-001 FR-012: the level structure list is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.level_structure.list',
+    binding: 'GET /api/v1/academic/level-structures',
+    requirement: 'BP-ACADEMIC-LEVEL-LIST-001',
+    controller: LocalePolicyLevelStructureController,
+    handler: LocalePolicyLevelStructureController.prototype.list,
+  });
+});
+
+it('BP-ACADEMIC-SUBJECT-001 FR-012: the subject list is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.subject.list',
+    binding: 'GET /api/v1/academic/subject-versions',
+    requirement: 'BP-ACADEMIC-SUBJECT-LIST-001',
+    controller: LocalePolicySubjectController,
+    handler: LocalePolicySubjectController.prototype.list,
+  });
+});
+
+it('BP-ACADEMIC-LEVEL-001 FR-012: the school locale policy read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'locale.policy.read',
+    binding: 'GET /api/v1/settings/locale-policy',
+    requirement: 'BP-LOCALE-POLICY-READ-001',
+    controller: LocalePolicySettingsController,
+    handler: LocalePolicySettingsController.prototype.view,
   });
 });

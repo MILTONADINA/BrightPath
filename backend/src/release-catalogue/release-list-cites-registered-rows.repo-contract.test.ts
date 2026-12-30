@@ -314,6 +314,33 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic/assignments',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.level_structure.list',
+    requirement: 'BP-ACADEMIC-LEVEL-LIST-001',
+    binding: 'GET /api/v1/academic/level-structures',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.subject.list',
+    requirement: 'BP-ACADEMIC-SUBJECT-LIST-001',
+    binding: 'GET /api/v1/academic/subject-versions',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'locale.policy.read',
+    requirement: 'BP-LOCALE-POLICY-READ-001',
+    binding: 'GET /api/v1/settings/locale-policy',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>

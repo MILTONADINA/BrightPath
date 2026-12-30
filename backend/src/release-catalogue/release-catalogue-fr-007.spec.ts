@@ -208,6 +208,9 @@ const PINNED: Record<string, string> = {
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_school': 'GET /api/v1/academic/assessment-assignments/school',
   'academic.assignment.list': 'GET /api/v1/academic/assignments',
+  'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
+  'academic.subject.list': 'GET /api/v1/academic/subject-versions',
+  'locale.policy.read': 'GET /api/v1/settings/locale-policy',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

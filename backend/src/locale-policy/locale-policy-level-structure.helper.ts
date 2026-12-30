@@ -168,7 +168,11 @@ export async function listStructures(
     include: STRUCTURE_INCLUDE,
   });
   const page = toPage(rows, Math.min(limit, 100));
-  return { data: page.data.map(toStructureDto), meta: page.meta };
+  return {
+    data: page.data.map(toStructureDto),
+    meta: page.meta,
+    pagination: 'LIVE_KEYSET' as const,
+  };
 }
 
 export async function getStructure(

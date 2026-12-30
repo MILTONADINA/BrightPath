@@ -362,6 +362,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.existing_batch.cancel',
   ],
   LOCALE: [
+    'locale.policy.read',
+    'academic.subject.list',
+    'academic.level_structure.list',
     'academic.level_structure.in_force',
     'academic.subject.in_force',
     'academic.level_structure.create',

@@ -3,6 +3,7 @@ import { assertAttendanceRecordMutable } from './attendance-record-authz.helper'
 import { PrismaService } from '../prisma/prisma.service';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 import { ATTENDANCE_CAPTURE_NOT_GRANTED } from './attendance-capture-grant.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // Round-16 regression: object-level authz on PATCH/DELETE /attendance/records/:id.
 // Before this guard a plain teacher could falsify or hard-delete ANOTHER class's
@@ -15,41 +16,44 @@ describe('assertAttendanceRecordMutable', () => {
     section: { class_teacher_id: string | null } | null = null,
     subjectAssignment: { id: string } | null = null,
   ) =>
-    ({
-      // FR-002: the caller holds the capture grant in the register's school.
-      ...captureGrantStore([{ organizationId: 'org-1' }]),
-      // FR-016: the register carries its class's school leaf.
-      attendance_records: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue(
-            record ? { ...record, organization_id: 'org-1' } : null,
-          ),
+    staffedAt(
+      {
+        // FR-002: the caller holds the capture grant in the register's school.
+        ...captureGrantStore([{ organizationId: 'org-1' }]),
+        // FR-016: the register carries its class's school leaf.
+        attendance_records: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue(
+              record ? { ...record, organization_id: 'org-1' } : null,
+            ),
+        },
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'teacher', organization_id: null },
+            { role: 'admin', organization_id: null },
+          ]),
+        },
+        staff: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue(section ? { id: 'staff-homeroom-tag' } : null),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            class_teacher_id: section ? 'staff-homeroom-tag' : null,
+            organization_id: 'org-1',
+          }),
+        },
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue(section ? [section] : []),
+        },
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue(subjectAssignment),
+        },
       },
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'teacher', organization_id: null },
-          { role: 'admin', organization_id: null },
-        ]),
-      },
-      staff: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue(section ? { id: 'staff-homeroom-tag' } : null),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          class_teacher_id: section ? 'staff-homeroom-tag' : null,
-          organization_id: 'org-1',
-        }),
-      },
-      class_sections: {
-        findMany: jest.fn().mockResolvedValue(section ? [section] : []),
-      },
-      class_subjects: {
-        findFirst: jest.fn().mockResolvedValue(subjectAssignment),
-      },
-    }) as unknown as PrismaService;
+      'org-1',
+    ) as unknown as PrismaService;
 
   // F-5: a record outside the tenant (or missing) answers the same no-grant
   // refusal as an unassigned class, so the answer is no existence oracle.

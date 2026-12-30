@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import { withFeeCatalogLock } from '../finance/fee-catalog-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -48,6 +49,15 @@ export async function updateGradeLevelWithFeeGuard(
 ) {
   if (args.requestedOrganization === undefined) {
     return prisma.$transaction(async (tx) => {
+      const held = await tx.grade_levels.findFirst({
+        where: {
+          id: args.id,
+          tenant_id: args.tenantId,
+          ...requiredOrganizationRecordScopeWhere(args.scope),
+        },
+        select: { source_record: true },
+      });
+      refuseDerivedRow(held?.source_record);
       const changed = await tx.grade_levels.updateMany({
         where: {
           id: args.id,
@@ -77,7 +87,7 @@ export async function updateGradeLevelWithFeeGuard(
           tenant_id: args.tenantId,
           ...requiredOrganizationRecordScopeWhere(args.scope),
         },
-        select: { id: true, organization_id: true },
+        select: { id: true, organization_id: true, source_record: true },
       });
       if (
         !current ||
@@ -85,6 +95,7 @@ export async function updateGradeLevelWithFeeGuard(
       ) {
         throw new NotFoundException('Grade level not found');
       }
+      refuseDerivedRow(current.source_record);
       assertScopeCoversOrganization(
         args.scope,
         args.requestedOrganization,

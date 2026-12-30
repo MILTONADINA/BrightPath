@@ -8,6 +8,7 @@ import {
 import { AssignmentFilesService } from './assignment-files.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /** Tenant-prefixed keys, exactly as assignment-file-uploads.service writes them. */
 const ASSIGNMENT_OBJECT = 't1/assignments/a1/uuid-notes.pdf';
@@ -20,36 +21,41 @@ describe('AssignmentFilesService', () => {
   let storageFrom: jest.Mock;
 
   beforeEach(async () => {
-    prisma = {
-      profiles: { findUnique: jest.fn() },
-      assignment_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
-      submission_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
-      students: { findFirst: jest.fn() },
-      assignment_submissions: { findFirst: jest.fn() },
-      class_subjects: { findFirst: jest.fn() },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    prisma = staffedAt(
+      {
+        profiles: { findUnique: jest.fn() },
+        assignment_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
+        submission_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
+        students: { findFirst: jest.fn() },
+        assignment_submissions: { findFirst: jest.fn() },
+        class_subjects: { findFirst: jest.fn() },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ organization_id: 'school-1' }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue(
+              [
+                'admin',
+                'teacher',
+                'class_teacher',
+                'principal',
+                'hod',
+                'hod_tvet',
+              ].map((role) => ({ role, organization_id: null })),
+            ),
+        },
+        assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
+        lms_assignments: {
+          findFirst: jest.fn(),
+          findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
+        },
       },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            [
-              'admin',
-              'teacher',
-              'class_teacher',
-              'principal',
-              'hod',
-              'hod_tvet',
-            ].map((role) => ({ role, organization_id: null })),
-          ),
-      },
-      assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
-      lms_assignments: {
-        findFirst: jest.fn(),
-        findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]),
-      },
-    };
+      'school-1',
+    );
     remove = jest.fn().mockResolvedValue({ error: null });
     storageFrom = jest.fn().mockReturnValue({ remove });
     const supabase = {

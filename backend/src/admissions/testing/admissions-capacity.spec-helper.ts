@@ -79,6 +79,10 @@ function createDouble(seed: Seed) {
     admission_outbox: [],
   };
   const prisma = {
+    $queryRaw: jest.fn(
+      (_sql: TemplateStringsArray, _tenant: string, _school: string) =>
+        Promise.resolve([{ id: SCHOOL }]),
+    ),
     admission_outbox: seed.outboxFails
       ? {
           ...outboxDelegate(() => tables.admission_outbox),

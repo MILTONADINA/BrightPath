@@ -3391,7 +3391,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dutySeparation:
       'read-only; publishing stays its own operation and refuses the preparer',
     projection:
-      'approved version rows with assessment and subject name; no learner name, rank, ability or risk field',
+      'approved version rows with assessment, subject and learner display name of the caller school; no rank, ability or risk field',
   }),
   academicPublicationRead({
     id: 'publication.grade.history.read',

@@ -55,3 +55,34 @@ export async function loadAssessmentNames(
     ]),
   );
 }
+
+/**
+ * Display names of the listed learners, inside the actor's tenant and school:
+ * the profile name, else the admission number. A learner outside them has none.
+ */
+export async function loadLearnerNames(
+  db: Prisma.TransactionClient,
+  actor: AcademicActor,
+  learnerIds: string[],
+): Promise<Map<string, string>> {
+  if (learnerIds.length === 0) return new Map();
+  const students = await db.students.findMany({
+    where: {
+      ...versionScope(actor),
+      deleted_at: null,
+      id: { in: learnerIds },
+    },
+    select: {
+      id: true,
+      admission_number: true,
+      profiles: { select: { full_name: true } },
+    },
+    take: learnerIds.length,
+  });
+  return new Map(
+    students.flatMap((s) => {
+      const name = s.profiles?.full_name?.trim() || s.admission_number;
+      return name ? [[s.id, name] as const] : [];
+    }),
+  );
+}

@@ -40,6 +40,7 @@ function item(n: number, assessment: string, value: string | null = '70') {
   return {
     assessment_name: assessment,
     subject_name: 'Mathematics',
+    learner_name: `Learner ${n}`,
     version: {
       id: `version-${n}`, assessment_id: `assessment-${n}`, learner_id: `learner-${n}`, version: 3,
       state: 'APPROVED', source: 'REVIEW', value, value_status: value === null ? 'NOT_ENTERED' : 'ENTERED',
@@ -131,13 +132,14 @@ describe('BP-GRADE-PUBLISH-001 FR-022 first publication through /grades/manager'
     const row = await screen.findByTestId('awaiting-row-version-1');
     expect(row).toHaveTextContent('Midterm');
     expect(row).toHaveTextContent('Mathematics');
-    expect(row).toHaveTextContent('learner-1');
+    expect(row).toHaveTextContent('Learner 1');
+    expect(row).not.toHaveTextContent('learner-1');
     expect(row).toHaveTextContent('70 / 100');
     expect(screen.getByTestId('awaiting-row-version-2')).toHaveTextContent('Not entered');
     expect(listReads()[0][1]).toEqual({ params: { limit: 50 } });
     expect(screen.queryByRole('textbox')).toBeNull();
 
-    fireEvent.click(within(row).getByRole('button', { name: 'Publish Midterm for learner learner-1' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Publish Midterm for learner Learner 1' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByTestId('publish-audience')).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();

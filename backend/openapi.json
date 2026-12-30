@@ -363877,6 +363877,11 @@
             "type": "string",
             "nullable": true
           },
+          "learner_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name, else admission number, of the learner of this school"
+          },
           "version": {
             "$ref": "#/components/schemas/AcademicPublicationReviewVersionDto"
           }
@@ -363884,6 +363889,7 @@
         "required": [
           "assessment_name",
           "subject_name",
+          "learner_name",
           "version"
         ]
       },

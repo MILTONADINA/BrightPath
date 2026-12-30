@@ -7012,7 +7012,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     client_versions: [],
     requirement_id: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
     acceptance_ids: ['BP-ATTENDANCE-MARKABLE-CLASS-LIST-AC-001'],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    scope_kind: 'TENANT',
     authentication_class: 'USER',
     dependencies: [],
     data_class: 'TENANT_ACADEMIC_RECORD',

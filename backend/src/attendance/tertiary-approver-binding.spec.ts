@@ -49,7 +49,8 @@ const dto = {
   intent_id: '50000000-0000-4000-8000-000000000002',
   user_id: OTHER,
   capability: 'tertiary.attendance.appeal.file' as const,
-  expires_at: '2027-04-01T00:00:00Z',
+  // Relative to the clock: a literal date fails once it has passed (SEC-019).
+  expires_at: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
   reason: 'r',
 };
 

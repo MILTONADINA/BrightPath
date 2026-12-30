@@ -76,15 +76,18 @@
     "J017: on the integration line the research capabilities are read from school nominations (commit 755ac15fb1). The J017 writer on the wave c2 branch records research_capability_grants; the joiner must settle which store is read."
   ],
   "questions": [
-    "QUESTION: migration_numbers_needed = 1, to give supervisor_conflict_declarations a withdrawal (and both stores a recorded_by and intent column). No migration was added."
+    "QUESTION: migration_numbers_needed = 1, to give supervisor_conflict_declarations a withdrawal (and both stores a recorded_by and intent column). No migration was added. The unique key supervisor_conflict_declarations_key also carries no school, so a declaration kept at a former school blocks declaring the same pair at the new one.",
+    "QUESTION: which authority decider may a route whose only door is @AdmitsSchoolGrant cite? The G3.3 census has none for the five new routes. SchoolCapabilityGuard would fail its test that a school role holds the capability. This is an open security review item, not a count to pin."
   ],
   "owner_questions": [
     "PROVISIONAL: who may record supervisor qualifications and conflicts? Default taken: a holder of a new school capability that nobody holds yet.",
     "PROVISIONAL: may a conflict be withdrawn? Default taken: no.",
-    "PROVISIONAL: may a staff member declare their own conflict without a grant? Default taken: no."
+    "PROVISIONAL: may a staff member declare their own conflict without a grant? Default taken: no.",
+    "PROVISIONAL: should both capabilities require a second factor? The tests run with none. Safest default for the listing: require it."
   ],
   "observations": [
-    "For review, FR-012: backend/src/university/university-research-examiner.service.ts, which staff record's declarations are consulted. Not changed."
+    "For review, FR-012: backend/src/university/university-research-examiner.service.ts, which staff record's declarations are consulted. Not changed.",
+    "Wire shape: the two list bodies name their array `data`, so the response envelope answers {success, data: {data: [...]}}. The spec now runs the global ResponseInterceptor and asserts that shape. Renaming the field to `items` means regenerating every client; not done."
   ],
   "changed_assertions": [
     "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED: five id lines added",
@@ -99,19 +102,21 @@
     "repo_contract": "head, whole config: 902 of 903 passed, one suite killed for memory and passed alone (2 of 2); the one failure (surface conformance, dart digest) fails on base too",
     "tsc": "exit 0",
     "eslint_changed_files": "exit 0",
-    "gate_36_43_44": "PASS",
+    "gate_36_43_44": "PASS, run with each section's --selftest half: [36] '673 Flutter test files — 0 orphans', [43] 'PASS', [44] both checkers 'PASS'",
     "unbounded_queries": "PASS: 8615 backend files, 1778 findMany calls, zero unbounded",
     "god_files": "PASS: 8349 source files scanned with four per-tree floors",
     "restore_notes": "PASS: 292 notes, 0 problems",
-    "gate_72_migration_rls_release_catalogue_wire_contract": "red with the same findings as base (platform_trial_term_versions; 6 unmapped platform pricing routes; platform_school_offers.amount_minor)",
+    "gate_72_migration_rls_release_catalogue_wire_contract": "red with the same findings as base: [72] and migration RLS name four platform pricing tables without tenant_id; release catalogue 'entries=224 failures=6 ... unmapped_new=6'; wire contract 'new unmapped field not in baseline: platform_school_offers.amount_minor' (plus its floor and stale inventory lines); check-release-catalogue-unmapped test not ok 8, 9",
     "openapi_freshness": "PASS",
     "operation_catalogue_check": "current",
-    "dart_sdk": "both generators run once with --write (Dart 3.14.0); no second run. The legacy SDK also picked up communication notification types that dev's openapi.json already had. Mobile SDK unchanged."
+    "dart_sdk": "both generators run once with --write (Dart 3.14.0); no second run. The legacy SDK also picked up communication notification types that dev's openapi.json already had. Mobile SDK unchanged.",
+    "supervisor_records_spec": "after the last spec edits (no casts, ResponseInterceptor mounted): Tests: 18 passed, 18 total; tsc and eslint exit 0. src/university and src/release-catalogue rerun after them: 322 suites, 3038 tests passed."
   },
   "commits": [
     "9f95e29392",
     "32e7c6db4d",
-    "55b75533bb"
+    "55b75533bb",
+    "0a93137841"
   ],
   "owner_must_add": [
     "Register rows for BP-RESEARCH-QUALIFICATION-RECORD-001, -END-001, -READ-001, BP-RESEARCH-CONFLICT-RECORD-001, -READ-001 (ledger BM-242).",
@@ -120,9 +125,10 @@
   "not_done": [
     "J016, J017: not on dev; need the wave c2 join and its open FIX.",
     "Join step: backend/src/common/guards/release-operation-disabled.census.G5.5 pins (+5 compiled, +5 typed).",
-    "Join step: backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts pins (147 to 152) and a reviewed decider for a route whose only door is @AdmitsSchoolGrant; G3.3.first-half-operations.spec.ts rows for the five ids.",
-    "Join step: backend/src/release-authority/production-mode-admission-census.spec.ts committed matrix.",
-    "Join step: Dart surface digest baseline (already stale on base).",
-    "Grant-only admitting case over the real catalogue waits for the capability listing."
+    "Join step: backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json (compiledBindings 3284 to 3289, typedCatalogueBindings 212 to 217). `node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings` was run and wrote nothing: it refuses while any catalogued tenant route has no decider.",
+    "Join step: backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json (cataloguedTenantRoutes 147 to 152; the writer also refuses this: deciderCounts.NONE 0 to 5); G3.3.first-half-operations.spec.ts rows for the five ids (each needs its own prover; the NOT_PROVEN list may not grow).",
+    "Join step: docs/security/inventories/production-mode-admission-census.{json,md} (writer: that jest spec with --updateSnapshot, then `node scripts/vendor-backend-jest-inputs.mjs --write`).",
+    "Grant-only admitting case over the real catalogue waits for the capability listing.",
+    "No pin was moved. The rules file says no pin changes; the brief says each count is moved by its writer, and the writer refused."
   ]
 }

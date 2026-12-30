@@ -80,7 +80,11 @@ export class StaffCoreService {
     });
     if (begun.status === 'completed') {
       const existing = await this.prisma.staff.findFirst({
-        where: { tenant_id: tenantId, user_id: begun.accountId },
+        where: {
+          tenant_id: tenantId,
+          organization_id: context.organizationId,
+          user_id: begun.accountId,
+        },
       });
       if (existing) return existing;
       throw new ConflictException('Completed staff provisioning is incomplete');

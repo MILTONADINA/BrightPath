@@ -297,8 +297,7 @@ const PINNED: Record<string, string> = {
   // it is not release admission.
   'assessments.assessment.read': 'GET /api/v1/assessments/:id',
   // Feature 30 FR-052: the operator's named-tenant claims read; listed only.
-  'profile.claims.tenant_read':
-    'GET /api/v1/profile/claims/tenants/:tenantId',
+  'profile.claims.tenant_read': 'GET /api/v1/profile/claims/tenants/:tenantId',
   // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':

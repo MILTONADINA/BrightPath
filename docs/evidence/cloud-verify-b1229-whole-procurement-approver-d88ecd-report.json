@@ -5,7 +5,7 @@
   "criteria": [
     "Tenant and school boundaries: HOLDS as read. Procurement draft read, lock, version and in-force reads predicate tenant and school or caller scope (backend/src/finance/procurement-governance-store.helper.ts:23-45, procurement-governance-read.helper.ts:40-49). Governance school, draft, version and grant reads predicate tenant and school (finance-governance-store.helper.ts:30-60 and lockGovernanceSchool). Caller scope is checked before a named school is used (finance-governance.controller.ts actor; procurement-governance.service.ts draft). No scope means an empty scope (common/request-identity.ts requestRoleScope). The one cross-tenant read, plan in use, returns a yes or no only (finance-platform-writes-plan.helper.ts:38-52).",
     "Permission and sign-in not weaker than dev: HOLDS as read. The six new routes carry SupabaseGuard, RolesGuard and admin/finance/bursar; governance also needs a current school grant; procurement publish also needs a named approver other than the drafter (procurement-governance-publish.helper.ts assertNamedApprover); impersonation is refused (requestGrantPrincipalId). All six are refused in a release-restricted runtime. No existing controller guard is changed.",
-    "Money exact, never charged or recorded twice: HOLDS in the backend. Order totals are computed by the database from exact decimal text (supabase/migrations/20261223205000_finance_procurement_governance.sql, finance_procurement_draft_total); intents replay once; a fund cannot be published twice live (finance-governance-store.helper.ts assertFundNotLive); a retired or superseded fund or decision admits no new allocation or operation. DOES NOT HOLD on one portal screen that shows a missing annual price as 0.00 (finding 2).",
+    "Money exact, never charged or recorded twice: HOLDS in the backend. Order totals are computed by the database from exact decimal text (supabase/migrations/20261223205000_finance_procurement_governance.sql, finance_procurement_draft_total); intents replay once; a fund cannot be published twice live (finance-governance-store.helper.ts assertFundNotLive); a retired or superseded fund or decision admits no new allocation or operation. One portal screen can now show a missing annual price as 0.00 (finding 2).",
     "Admitting cases over the real route with access_grants only: DOES NOT HOLD. No grant-only draft or publish can succeed while the routes keep the role gate. Procurement AC-5 is a named role-label case over the real guard chain (procurement-approver-binding.repo-contract.test.ts). Fund and provider routes have no admitting case on the real chain (finding 3).",
     "J100 (price list, FR-034): point 1 not shown (finance-legacy-plan-table.repo-contract.test.ts calls the services, not the route); 2, 4 platform-administrator path unchanged, not re-proved; 3 no new capability id; 5 the screen /platform/subscription-plans exists and now shows wrong values (finding 2); 6 plan rows come from POST /platform/subscription-plans.",
     "J106: no product change in this diff; its repo-contract test passed in the folder run. Six points not applicable.",
@@ -16,21 +16,21 @@
     {
       "severity": "MEDIUM",
       "title": "Branch-added red in backend/src/common: api-dto-errors-fr-002.spec.ts finds a local ValidationPipe in the piece's own test.",
-      "detail": "Received: finance/procurement-approver-binding.repo-contract.test.ts::(module):new-validation-pipe. Passes on 484bfc1aa3 and on 9552fc3fe6, fails on this head alone and in the folder run. The test builds its own pipe (the app.useGlobalPipes call), so it also does not prove the production pipe. Fix: build the test pipe from the production options (common/validation/brightpath-validation.pipe.ts) in a form the scan accepts."
+      "detail": "Received: finance/procurement-approver-binding.repo-contract.test.ts::(module):new-validation-pipe. Green on 484bfc1aa3 and 9552fc3fe6, red on this head, alone and in the folder run. The scan (backend/src/common/testing/api-dto-errors-source-scan.ts, scanValidationPipeOverrides) reports any 'new ValidationPipe' outside the one allowed file, and it reads this repo-contract test."
     },
     {
       "severity": "MEDIUM",
-      "title": "The platform Subscription Plans screen now shows every price-list plan as Inactive and a missing annual price as 0.00 (FR-034).",
-      "detail": "GET /finance/subscription-plans now returns price-list rows with no is_active and with price_annually null when there is no definition (backend/src/finance/finance-subscription-catalog-plans.helper.ts:14-58). apps/portal/src/pages/platform/SubscriptionPlansManager.tsx, unchanged, filters on p.is_active (Active 0, every row badge Inactive) and formats p.price_annually ?? '0.00'. On dev the list came from a table with no writer, so the screen was empty. Found by reading; the screen was not rendered."
+      "title": "The platform Subscription Plans screen now lists price-list plans all as Inactive, with a missing annual price shown as 0.00 (FR-034).",
+      "detail": "GET /finance/subscription-plans returns no is_active, and price_annually null when a plan has no definition (backend/src/finance/finance-subscription-catalog-plans.helper.ts:14-58). apps/portal/src/pages/platform/SubscriptionPlansManager.tsx filters on p.is_active (Active 0, every badge Inactive) and formats p.price_annually ?? '0.00'. Dev has the same screen code and its route also sent no is_active, but its list came from a table with no writer, so nothing showed. This piece fills the list and makes the mismatch visible. Found by reading; the screen was not rendered."
     },
     {
       "severity": "MEDIUM",
-      "title": "Fund and provider governance routes have no admitting case on the real guard chain; the only route test overrides RolesGuard and mocks the services.",
-      "detail": "backend/src/finance/finance-governed-routes.spec.ts:79-82 overrides SupabaseGuard and RolesGuard, with both services mocked. It proves body validation and release refusal, not that a stored holder is admitted. The rules make an overridden RolesGuard in an admitting case a FIX."
+      "title": "Fund and provider governance routes have no admitting case over HTTP on the real guard chain.",
+      "detail": "backend/src/finance/finance-governed-routes.spec.ts:79-82 overrides SupabaseGuard and RolesGuard with both services mocked. backend/src/common/tenancy/G3.3.finance-governance-rows.spec-helper.ts:209-365 does run the real RolesGuard and the real service, and admits draft, publish and list, but calls the controller directly over a database double with seeded role rows and grants. The pglite runner calls the service. The rules do not accept a direct controller call or an overridden guard as an admitting case. No permission defect was found."
     }
   ],
   "tests": {
-    "note": "Base runs used a separate worktree at merge-base 484bfc1aa3 (and 9552fc3fe6 where said); only the suites red on the head were rerun there, so there are no whole-folder base counts.",
+    "note": "Base runs used a separate worktree at merge-base 484bfc1aa3 (and 9552fc3fe6 where said).",
     "head_finance_and_release_catalogue": "Test Suites: 4 failed, 416 passed, 420 total; Tests: 7 failed, 5585 passed, 5592 total (one of the 4 was a worker out of memory; it passed on rerun)",
     "head_common_and_release_authority": "Test Suites: 8 failed, 794 passed, 802 total; Tests: 57 failed, 12694 passed, 12751 total",
     "head_repo_contract_tests_of_those_folders": "Test Suites: 3 failed, 52 passed, 55 total; Tests: 3 failed, 354 passed, 357 total",
@@ -44,7 +44,8 @@
       "fr-020-no-direct-secret-env.spec.ts",
       "SEC-F18.run-anchored-pattern.spec.ts (timing)",
       "openapi-projected-response.spec.ts",
-      "boot-baseline-v2.repo-contract.test.ts"
+      "boot-baseline-v2.repo-contract.test.ts",
+      "The failure lines of the five list-style suites above match between head and merge-base"
     ],
     "reds_on_merge_base_and_fixed_on_dev_9552fc3fe6": [
       "adr007-cohort-change.spec.ts",
@@ -64,18 +65,24 @@
     "migration_rls": "FAIL: same output as dev",
     "restore_note_dependencies": "FAIL: 5 problems, as on dev",
     "release_catalogue": "FAIL: unmapped_new=6, as on dev",
-    "wire_contract": "FAIL: branch adds finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount and raises the inventory above its floor; platform_school_offers.amount_minor and the floor line are on dev"
+    "wire_contract": "FAIL: branch adds finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount and raises the inventory above its floor; platform_school_offers.amount_minor and the floor line are on dev",
+    "base_484bfc1aa3_finance_and_release_catalogue": "Test Suites: 4 failed, 410 passed, 414 total; Tests: 7 failed, 5447 passed, 5454 total",
+    "base_484bfc1aa3_common_and_release_authority": "Test Suites: 7 failed, 795 passed, 802 total; Tests: 56 failed, 12680 passed, 12736 total",
+    "base_484bfc1aa3_repo_contract": "Test Suites: 2 failed, 48 passed, 50 total; Tests: 2 failed, 346 passed, 348 total",
+    "release_artifact_http_census": "built backend; FAIL on head (164 expected, 193) and on merge-base (158 expected, 187); not run on 9552fc3fe6",
+    "packages_shared_tests": "Test Files 4 passed (4); Tests 25 passed (25)"
   },
   "follow_ups": [
     "Owner decision: which stored grant admits procurement drafting and publishing, and governance holders without a role row; then redo the admitting cases with access_grants-only holders.",
     "Join steps: persistence-contract registration (4 columns), wire-contract mapping or baseline (2 columns), dart tree digest review, regeneration of generated files.",
     "Join step: origin/dev 9552fc3fe6 conflicts with this head in operation-catalogue.json, the G5.5 and G3.3 catalogue-scope censuses, release-artifact-http-census.test.mjs and wire-contract-inventory.json.",
     "Join step: migrations 20261223204000 and 20261223205000 need numbers from main.",
-    "The six new catalogue rows cite the registered BP-RELEASE-OPERATIONS-001, not a new pending id on PENDING_REGISTRATION as ruling BM-242 asks. They are on no release list and refused today, so no admission risk.",
-    "Low: a governance publisher can publish the same draft again, so a retired provider decision, or an older policy, can be brought back by one person with no new draft (finance-governance-publish.helper.ts has no draft-already-published check).",
+    "The six new catalogue rows cite the registered BP-RELEASE-OPERATIONS-001, not a new pending id on PENDING_REGISTRATION as ruling BM-242 asks. Kept as a follow-up because the harm that ruling guards against is absent: release-root-selected-ids and release-list-cites-registered-rows pass (23 of 23), so no root selects them.",
+    "Low: a governance publisher can publish the same draft again, so a retired provider decision, or an older policy, can be brought back by one person with no new draft (finance-governance-publish.helper.ts has no draft-already-published check). Read, not exercised.",
     "Low: a plan written without an annual price is stored with yearly_price 0 and lists as 0.00, not as absent (platform-plan-catalog-write.helper.ts:88).",
     "Low: loadExactDecisions and gateway status filter current publications after the bounded take and query once per row (provider-operation-store.helper.ts, gateway-operation-admission-status.helper.ts). Fails closed.",
-    "Low: the comment in finance-governance-store.helper.ts says these operations cannot be issued yet; on dev they are catalogued grantable capabilities."
+    "Low: the comment in finance-governance-store.helper.ts says these operations cannot be issued yet; on dev they are catalogued grantable capabilities.",
+    "scripts/release-artifact-http-census.test.mjs is red on 484bfc1aa3 (pin 158, measured 187) and on this head (pin 164, measured 193): the piece moved the pin by its six routes, but its comment calling 164 measured is not true of this head."
   ],
   "not_done": [
     "No mutants, probes or race test (owner order). No Docker, browser or real PostgreSQL run.",

@@ -134,5 +134,95 @@
   "blocked_evidence": {
     "command": "git grep -n 'admissions/schools' -- backend/openapi.json",
     "last_line": "(no output, exit 1)"
+  },
+  "repair_after_verify_1f19db": {
+    "verdict": "PARTIAL",
+    "verdict_reason": "The HIGH and the wave-j MEDIUM are repaired. The portal screen MEDIUM stays open. Route-piece checks are red on files a cloud lane may not edit.",
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-routes-admissions-1f19db (head 1f19dbdcc0)",
+    "code_head": "4d9bee26c09d0c7e0051e518a044f4f8dc084d23",
+    "dev_merged": "none in this round (brief: verdict first)",
+    "spec_map": [
+      {
+        "criterion": "HIGH: 65 publication tests red after the dev merge",
+        "clause": "FR-025, FR-026 (existing rows; test harness only, no product change)",
+        "test": "admissions-policy-publication, -provenance, -authority, -window specs",
+        "red": "Tests: 65 failed, 1164 passed, 1229 total (three folders, at 1f19dbdcc0)",
+        "green": "policy + provenance: 75 passed, 75 total; authority + window: 65 passed, 65 total",
+        "code": "backend/src/admissions/admissions-policy-publication.spec-helper.ts (access_duty_conflicts double); relative dates in the authority and window specs"
+      },
+      {
+        "criterion": "MEDIUM: wave-j entries test says the wave serves no HTTP route",
+        "clause": "FR-026 (the policy routes have no catalogue entry)",
+        "test": "wave-j.entries.repo-contract.test.ts 'serves the twelve policy routes and catalogues none of them'",
+        "red": "is empty, because this wave serves no HTTP route: Expected [] Received the 12 routes",
+        "green": "Tests: 5 passed, 5 total",
+        "code": "backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts"
+      }
+    ],
+    "admitting_case": "Unchanged: the three route specs, real guard chain past SupabaseGuard, access_grants rows only. AppModule's global guards are not mounted there.",
+    "changed_assertions": [
+      {
+        "file": "wave-j.entries.repo-contract.test.ts",
+        "old": "compiled routes of WaveJWiringModule equal []; fragment equals []",
+        "new": "compiled routes equal the 12 named bindings; fragment equals []"
+      },
+      {
+        "file": "admissions-publication-authority.spec.ts",
+        "old": "'has not started' uses 2026-12-23",
+        "new": "starts one hour after the shared NOW"
+      },
+      {
+        "file": "admissions-publication-window.spec.ts",
+        "old": "window ends 2026-12-22T11:00, clock moved to 12:00",
+        "new": "window ends NOW+11h, clock moved to NOW+12h"
+      }
+    ],
+    "folders": {
+      "admissions + admissions-publication-http + release-catalogue": {
+        "base": "121 suites: 4 failed; 65 failed, 1164 passed, 1229 total",
+        "head": "121 passed; 1229 passed, 1229 total"
+      },
+      "repo-contract (release-authority, release-catalogue, FR-003 survival, wave-j)": {
+        "base": "2 suites failed; 2 failed, 270 passed, 272 total",
+        "head": "1 suite failed; 1 failed, 271 passed, 272 total"
+      },
+      "remaining_red": "release-authority/boot-baseline-v2 'owner show produces exact baseline, school and WIDEN bytes...': red on the base too, outside this piece"
+    },
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "checks": {
+      "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+      "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+    },
+    "ratchets": {
+      "[36]": "PASS: 671 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "route_piece_checks": {
+      "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION (evidence_provenance on admission_capacity_versions, admission_expiry_policy_versions, admission_policy_versions)",
+      "migration_rls": "PASS: 1484 public tables in 755 migrations, 0 baselined violations",
+      "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems (shown lines name this piece's admissions migrations)",
+      "release_catalogue": "entries=189 failures=0 unmapped_new=0",
+      "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale; jest wire-contract-roundtrip 6 passed",
+      "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source; operation-catalogue.test 22 pass, 2 fail"
+    },
+    "owner_must_add": [
+      "Join: register the three evidence_provenance JSON extensions for [72].",
+      "Join: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs.",
+      "Join: regenerate backend/operation-catalogue.json and scripts/wire-contract-inventory.json, plus the OpenAPI export and clients already listed above."
+    ],
+    "correction": "The administrator's school grant is written by the operator through POST /access/role-grants, not POST /access/role-grants/platform as this report said above (that route writes only the platform operator grant). The specs seed it.",
+    "owner_questions": [
+      "QUESTION: the portal screen for J118-J120 needs an OpenAPI export (generated file) and a decided BP-* capability id for a named person. Which signal should show it? Default taken: no screen, nobody new admitted."
+    ],
+    "not_done": [
+      "Portal screen, way in and capability gate for J118, J119, J120 (bar points 3 and 5).",
+      "The route-piece reds above.",
+      "No PostgreSQL, Docker, full suite or lint run.",
+      "The two carried LOW findings."
+    ],
+    "commits": [
+      "4d9bee26c0 test(admissions): repair the publication specs after the dev merge and assert the wave's policy routes"
+    ]
   }
 }

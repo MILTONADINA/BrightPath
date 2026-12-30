@@ -12,7 +12,7 @@
     "apps/portal/src/tests/components/staff/manage-roles-dialog-reset.test.tsx (whole file): dev's version kept, which also has the phone staff-card case.",
     "docs/architecture/PREFLIGHT_CHECKLIST.md:277: the piece's sentence taken; dev's line read as two sentences run together.",
     "docs/architecture/PREFLIGHT_CHECKLIST.md:315: dev's G3.3 row kept.",
-    "docs/evidence/cloud-build-p1-16-criteria-map.json:463-468: dev's G3.3 'missing' entry kept, matching the checklist row."
+    "docs/evidence/cloud-build-p1-16-criteria-map.json:461-467: dev's G3.3 'missing' entry kept, matching the checklist row."
   ],
   "product_lines_brought_in": [
     "apps/portal/src/lib/queryClient.ts:35-37: mutations use networkMode 'always', so a write made offline fails instead of being queued (from 91d0c44f78)."

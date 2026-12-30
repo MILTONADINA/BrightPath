@@ -204,6 +204,8 @@ function database(world: World = {}) {
         : [],
     ),
     platform_grant_revocations: table(),
+    // No recorded owner: the owner operations are answered to nobody here.
+    tenant_owner_records: table(),
     organizations: table([school(SCHOOL), school(SIBLING)]),
     profiles: table([
       profile(ADMIN, SCHOOL),
@@ -219,8 +221,13 @@ function database(world: World = {}) {
     public_users: table(),
     user_sessions: table(),
     user_mfa: table(),
-    $queryRaw: () =>
-      Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]),
+    // No published duty rule in the typed tables; other reads are the clock.
+    $queryRaw: (parts?: { join?: (s: string) => string }) =>
+      Promise.resolve(
+        parts?.join?.('?').includes('access_duty_')
+          ? []
+          : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
+      ),
   };
 }
 
@@ -360,6 +367,23 @@ describe('FR-009e the approve duty of a named approver', () => {
   ])('FR-009e: %s is not answered it', async (_who, sub) => {
     await expect(answered(sub)).resolves.not.toContain(DUTY);
   });
+
+  it.each([
+    ['academic.subject_catalogue', 'BP-SUBJECT-DESIGNATION-001'],
+    ['progression.policy', 'BP-PROGRESSION-POLICY-001'],
+    ['access.duty_conflicts', 'BP-BLUEPRINT-0420-001'],
+  ])(
+    'J115 J165 J168: the person named for %s is answered its approve duty',
+    async (family, row) => {
+      const nomination = { operations: [`school.named_approver.${family}`] };
+      await expect(answered(APPROVER, { nomination })).resolves.toContain(
+        `${row}:APPROVE`,
+      );
+      await expect(answered(TEACHER, { nomination })).resolves.not.toContain(
+        `${row}:APPROVE`,
+      );
+    },
+  );
 
   it('FR-009e: under a signed profile the named person is answered it where the row is listed', async () => {
     const reader = signed([ROW]);

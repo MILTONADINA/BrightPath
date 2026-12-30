@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:5289c37bb1be2dc6ddc96ecb019e68cc4c5e5e304cd8a31f4f94a7baf4440615",
+  "count": 3384,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21772,6 +21772,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/governance/decision-vocabularies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/governance/decision-vocabularies",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-vocabularies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/governance/examiner-rules",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/governance/examiner-rules",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-examiner-rules.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/governance/family-activations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/governance/family-activations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-family-activations.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
@@ -45544,6 +45586,90 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervisor.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/governance/decision-vocabularies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/governance/decision-vocabularies",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-vocabularies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/governance/decision-vocabularies/:id/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/governance/decision-vocabularies/:id/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-vocabularies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/governance/examiner-rules",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/governance/examiner-rules",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-examiner-rules.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/governance/examiner-rules/:id/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/governance/examiner-rules/:id/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-examiner-rules.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/governance/family-activations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/governance/family-activations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-family-activations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/governance/family-activations/:id/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/governance/family-activations/:id/revoke",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-family-activations.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/university/research/progress-rules",

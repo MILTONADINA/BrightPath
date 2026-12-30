@@ -123,6 +123,7 @@ import 'package:brightpath_api/src/model/activate_award_rule_dto.dart';
 import 'package:brightpath_api/src/model/activate_gpa_rule_dto.dart';
 import 'package:brightpath_api/src/model/activate_grading_scale_dto.dart';
 import 'package:brightpath_api/src/model/activate_language_dto.dart';
+import 'package:brightpath_api/src/model/activate_research_family_dto.dart';
 import 'package:brightpath_api/src/model/activated_subscription_response.dart';
 import 'package:brightpath_api/src/model/active_enrollment_count_response_dto.dart';
 import 'package:brightpath_api/src/model/activities_event_schedule_controller_schedule201_response.dart';
@@ -1214,6 +1215,9 @@ import 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.da
 import 'package:brightpath_api/src/model/comm_moderation_restriction_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_item_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_list_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
@@ -1241,6 +1245,7 @@ import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_api/src/model/committed_session_view_dto.dart';
+import 'package:brightpath_api/src/model/communication_broadcasts_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';
@@ -1650,6 +1655,8 @@ import 'package:brightpath_api/src/model/decide_leave_dto.dart';
 import 'package:brightpath_api/src/model/decide_standing_appeal_dto.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/decision_base_versions_dto.dart';
+import 'package:brightpath_api/src/model/decision_vocabulary_page.dart';
+import 'package:brightpath_api/src/model/decision_vocabulary_view.dart';
 import 'package:brightpath_api/src/model/declare_exam_conflict_dto.dart';
 import 'package:brightpath_api/src/model/declare_placement_conflict_dto.dart';
 import 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
@@ -1918,6 +1925,8 @@ import 'package:brightpath_api/src/model/evidence_hold_controller_read_snapshot2
 import 'package:brightpath_api/src/model/evidence_hold_response_dto.dart';
 import 'package:brightpath_api/src/model/evidence_snapshot_response_dto.dart';
 import 'package:brightpath_api/src/model/exam_clock_provenance_dto.dart';
+import 'package:brightpath_api/src/model/examiner_rule_page.dart';
+import 'package:brightpath_api/src/model/examiner_rule_view.dart';
 import 'package:brightpath_api/src/model/exeat_reason_dto.dart';
 import 'package:brightpath_api/src/model/execute_retention_plan_dto.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
@@ -2160,6 +2169,7 @@ import 'package:brightpath_api/src/model/generate_seating_dto.dart';
 import 'package:brightpath_api/src/model/generate_support_cue_dto.dart';
 import 'package:brightpath_api/src/model/generate_verification_dto.dart';
 import 'package:brightpath_api/src/model/get_parents_by_ids_dto.dart';
+import 'package:brightpath_api/src/model/governance_page_meta.dart';
 import 'package:brightpath_api/src/model/gpa_projection_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/gpa_projection_dto.dart';
 import 'package:brightpath_api/src/model/gpa_projection_response_dto.dart';
@@ -3427,9 +3437,11 @@ import 'package:brightpath_api/src/model/publish_award_projection_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
 import 'package:brightpath_api/src/model/publish_catalogue_closure_dto.dart';
 import 'package:brightpath_api/src/model/publish_consent_policy_dto.dart';
+import 'package:brightpath_api/src/model/publish_decision_vocabulary_dto.dart';
 import 'package:brightpath_api/src/model/publish_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/publish_enrolment_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_exam_seat_plan_dto.dart';
+import 'package:brightpath_api/src/model/publish_examiner_rule_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_fine_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_learner_record_dto.dart';
@@ -3746,6 +3758,8 @@ import 'package:brightpath_api/src/model/research_authority_family_dto.dart';
 import 'package:brightpath_api/src/model/research_authority_status_dto.dart';
 import 'package:brightpath_api/src/model/research_capstone_activity_dto.dart';
 import 'package:brightpath_api/src/model/research_capstone_status_dto.dart';
+import 'package:brightpath_api/src/model/research_family_activation_page.dart';
+import 'package:brightpath_api/src/model/research_family_activation_view.dart';
 import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/research_projects_page_response_dto.dart';
 import 'package:brightpath_api/src/model/research_review_examiner_dto.dart';
@@ -4953,6 +4967,8 @@ import 'package:brightpath_api/src/model/university_research_correction_controll
 import 'package:brightpath_api/src/model/university_research_correction_cycle_view.dart';
 import 'package:brightpath_api/src/model/university_research_data_grant_view.dart';
 import 'package:brightpath_api/src/model/university_research_deadline_state_view.dart';
+import 'package:brightpath_api/src/model/university_research_decision_vocabulary_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_research_decision_vocabulary_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/university_research_defence_controller_issue_decision201_response.dart';
 import 'package:brightpath_api/src/model/university_research_defence_controller_record_defence201_response.dart';
 import 'package:brightpath_api/src/model/university_research_defence_view.dart';
@@ -4965,6 +4981,10 @@ import 'package:brightpath_api/src/model/university_research_ethics_controller_r
 import 'package:brightpath_api/src/model/university_research_examination_decision_view.dart';
 import 'package:brightpath_api/src/model/university_research_examiner_appointment_view.dart';
 import 'package:brightpath_api/src/model/university_research_examiner_controller_appoint201_response.dart';
+import 'package:brightpath_api/src/model/university_research_examiner_rule_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_research_examiner_rule_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/university_research_family_activation_controller_activate201_response.dart';
+import 'package:brightpath_api/src/model/university_research_family_activation_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/university_research_grants_controller_create_grant201_response.dart';
 import 'package:brightpath_api/src/model/university_research_grants_controller_participant_data_access200_response.dart';
 import 'package:brightpath_api/src/model/university_research_minimised_examiner_view.dart';
@@ -5445,6 +5465,7 @@ part 'serializers.g.dart';
   ActivateGpaRuleDto,
   ActivateGradingScaleDto,
   ActivateLanguageDto,
+  ActivateResearchFamilyDto,
   ActivatedSubscriptionResponse,
   ActiveEnrollmentCountResponseDto,
   ActivitiesEventScheduleControllerSchedule201Response,
@@ -6536,6 +6557,9 @@ part 'serializers.g.dart';
   CommModerationRestrictionResponseDto,
   CommModerationStepResponseDto,
   CommModerationTriageDto,
+  CommNotificationItemDto,
+  CommNotificationListDto,
+  CommNotificationPageMetaDto,
   CommOutboxAudienceDto,
   CommOutboxControllerEnqueue200Response,
   CommOutboxControllerList200Response,
@@ -6563,6 +6587,7 @@ part 'serializers.g.dart';
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,
+  CommunicationBroadcastsControllerGetNotifications200Response,
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationLocaleControllerActivateLanguage201Response,
   CommunicationLocaleControllerRecordTemplate201Response,
@@ -6972,6 +6997,8 @@ part 'serializers.g.dart';
   DecideStandingAppealDto,
   DecideTransferDto,
   DecisionBaseVersionsDto,
+  DecisionVocabularyPage,
+  DecisionVocabularyView,
   DeclareExamConflictDto,
   DeclarePlacementConflictDto,
   DedupGuardianDto,
@@ -7240,6 +7267,8 @@ part 'serializers.g.dart';
   EvidenceHoldResponseDto,
   EvidenceSnapshotResponseDto,
   ExamClockProvenanceDto,
+  ExaminerRulePage,
+  ExaminerRuleView,
   ExeatReasonDto,
   ExecuteRetentionPlanDto,
   ExitEnrollmentDto,
@@ -7482,6 +7511,7 @@ part 'serializers.g.dart';
   GenerateSupportCueDto,
   GenerateVerificationDto,
   GetParentsByIdsDto,
+  GovernancePageMeta,
   GpaProjectionControllerPublish201Response,
   GpaProjectionDto,
   GpaProjectionResponseDto,
@@ -8749,9 +8779,11 @@ part 'serializers.g.dart';
   PublishBulkGradesDto,
   PublishCatalogueClosureDto,
   PublishConsentPolicyDto,
+  PublishDecisionVocabularyDto,
   PublishEnrollmentDto,
   PublishEnrolmentPolicyDto,
   PublishExamSeatPlanDto,
+  PublishExaminerRuleDto,
   PublishFeePolicyDto,
   PublishFinePolicyDto,
   PublishLearnerRecordDto,
@@ -9068,6 +9100,8 @@ part 'serializers.g.dart';
   ResearchAuthorityStatusDto,
   ResearchCapstoneActivityDto,
   ResearchCapstoneStatusDto,
+  ResearchFamilyActivationPage,
+  ResearchFamilyActivationView,
   ResearchProjectsControllerFindAll200Response,
   ResearchProjectsPageResponseDto,
   ResearchReviewExaminerDto,
@@ -10275,6 +10309,8 @@ part 'serializers.g.dart';
   UniversityResearchCorrectionCycleView,
   UniversityResearchDataGrantView,
   UniversityResearchDeadlineStateView,
+  UniversityResearchDecisionVocabularyControllerList200Response,
+  UniversityResearchDecisionVocabularyControllerPublish201Response,
   UniversityResearchDefenceControllerIssueDecision201Response,
   UniversityResearchDefenceControllerRecordDefence201Response,
   UniversityResearchDefenceView,
@@ -10287,6 +10323,10 @@ part 'serializers.g.dart';
   UniversityResearchExaminationDecisionView,
   UniversityResearchExaminerAppointmentView,
   UniversityResearchExaminerControllerAppoint201Response,
+  UniversityResearchExaminerRuleControllerList200Response,
+  UniversityResearchExaminerRuleControllerPublish201Response,
+  UniversityResearchFamilyActivationControllerActivate201Response,
+  UniversityResearchFamilyActivationControllerList200Response,
   UniversityResearchGrantsControllerCreateGrant201Response,
   UniversityResearchGrantsControllerParticipantDataAccess200Response,
   UniversityResearchMinimisedExaminerView,

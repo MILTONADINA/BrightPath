@@ -16261,6 +16261,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/corrections',
     tags: ['University'],
   },
+  UniversityResearchDecisionVocabularyController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/governance/decision-vocabularies/{id}/end',
+    tags: ['University'],
+  },
+  UniversityResearchDecisionVocabularyController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/governance/decision-vocabularies',
+    tags: ['University'],
+  },
+  UniversityResearchDecisionVocabularyController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/research/governance/decision-vocabularies',
+    tags: ['University'],
+  },
   UniversityResearchDefenceController_issueDecision: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/decisions',
@@ -16299,6 +16314,36 @@ export const API_OPERATIONS = {
   UniversityResearchExaminerController_appoint: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/examiners',
+    tags: ['University'],
+  },
+  UniversityResearchExaminerRuleController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/governance/examiner-rules/{id}/end',
+    tags: ['University'],
+  },
+  UniversityResearchExaminerRuleController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/governance/examiner-rules',
+    tags: ['University'],
+  },
+  UniversityResearchExaminerRuleController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/research/governance/examiner-rules',
+    tags: ['University'],
+  },
+  UniversityResearchFamilyActivationController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research/governance/family-activations',
+    tags: ['University'],
+  },
+  UniversityResearchFamilyActivationController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/governance/family-activations',
+    tags: ['University'],
+  },
+  UniversityResearchFamilyActivationController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research/governance/family-activations/{id}/revoke',
     tags: ['University'],
   },
   UniversityResearchGrantsController_createGrant: {

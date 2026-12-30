@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { authorizeExistingRecord } from './enrolment-batch-existing-record.helper';
 import {
   createEnrolmentInTransaction,
   mapConcurrentWriteError,
@@ -81,7 +82,7 @@ export async function commitEnrolmentBatchItem(
       ctx.organizationId,
       'the enrolment school',
     );
-    if (!item.student_id || !item.prerequisite_record_id)
+    if (!item.student_id)
       throw new NotFoundException({
         code: 'ENROLMENT_BATCH_LEARNER_NOT_FOUND',
       });
@@ -103,6 +104,14 @@ export async function commitEnrolmentBatchItem(
     snapshot = observed
       ? { capacity: observed.capacity, active: observed.active }
       : null;
+    const prerequisiteRecordId =
+      item.prerequisite_record_id ??
+      (await authorizeExistingRecord(tx, ctx.actorId, policy, {
+        tenantId: ctx.tenantId,
+        organizationId: ctx.organizationId,
+        cohortVersionId: ctx.cohortVersionId,
+        learnerId: item.student_id,
+      }));
     const membership = await createEnrolmentInTransaction(
       tx,
       ctx.tenantId,
@@ -112,10 +121,24 @@ export async function commitEnrolmentBatchItem(
         learner_id: item.student_id,
         cohort_version_id: ctx.cohortVersionId,
         effective_from: ctx.effectiveFrom,
-        prerequisite_record_id: item.prerequisite_record_id,
+        prerequisite_record_id: prerequisiteRecordId,
         intent_id: item.item_id,
       },
     );
+    if (!item.prerequisite_record_id) {
+      // The item keeps the record it consumed, so the committed check still
+      // requires its membership id.
+      await tx.learner_batch_items.updateMany({
+        where: {
+          tenant_id: ctx.tenantId,
+          organization_id: ctx.organizationId,
+          batch_id: ctx.batchId,
+          item_index: index,
+          outcome: 'pending',
+        },
+        data: { prerequisite_record_id: prerequisiteRecordId },
+      });
+    }
     await recordLearnerBatchItemOutcome(tx, { ...ctx, policyVersion }, item, {
       outcome: 'committed',
       error_code: null,

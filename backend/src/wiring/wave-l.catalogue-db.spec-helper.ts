@@ -147,7 +147,7 @@ export function catalogueDatabase() {
       return Promise.resolve(1);
     }
     if (sql.text.includes('INSERT INTO public.governed_catalogue_sources')) {
-      const body: StoredBody = JSON.parse(String(sql.values[7]));
+      const body = JSON.parse(String(sql.values[7])) as StoredBody;
       const key = keyOf(sql.values.slice(0, 3));
       // The primary key is global: it spans every tenant.
       if (sources.has(key)) {
@@ -177,7 +177,7 @@ export function catalogueDatabase() {
       draft.sourceRef,
       draft.sourceVersion,
     ]);
-    const body: StoredBody = JSON.parse(JSON.stringify(draft));
+    const body = JSON.parse(JSON.stringify(draft)) as StoredBody;
     sources.set(key, { author: draft.authorId, body });
     decisions.set(key, [
       {

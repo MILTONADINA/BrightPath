@@ -419,7 +419,7 @@ function principalFor(entry: CatalogueEntry): Principal {
   const added = ADDED_OPERATIONS.get(entry.catalogue_operation_id);
   if (added) return added.principal;
   // Operator routes: a school principal would record a false refusal cause.
-  if (entry.catalogue_operation_id.startsWith('platform.provider_contract.'))
+  if (CONTRACT_SOURCE_IDS.includes(entry.catalogue_operation_id))
     return 'PLATFORM_OPERATOR';
   if (entry.scope_kind === 'CONTROL_PLANE') return 'PLATFORM_OPERATOR';
   return entry.scope_kind === 'TENANT' ? 'TENANT_ADMIN' : 'SCHOOL_LEAF';
@@ -513,6 +513,12 @@ function firstRelease(entry: CatalogueEntry): boolean {
     ].includes(entry.catalogue_operation_id)
   );
 }
+const CONTRACT_SOURCE_IDS = [
+  'platform.provider_contract.source.stage',
+  'platform.provider_contract.source.read',
+  'platform.provider_contract.source.decide',
+  'platform.provider_contract.source.publish',
+];
 const GAP_OPERATIONS = new Set([
   'meta.version_policy.check',
   'public.lead.contact_submit',
@@ -524,10 +530,7 @@ const GAP_OPERATIONS = new Set([
   'sync.reconciliation.conflict_read',
   'finance.provider.callback',
   // J138: catalogued disabled; no platform execution adapter names them yet.
-  'platform.provider_contract.source.stage',
-  'platform.provider_contract.source.read',
-  'platform.provider_contract.source.decide',
-  'platform.provider_contract.source.publish',
+  ...CONTRACT_SOURCE_IDS,
 ]);
 const BEARER_CLAUSE =
   'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)';

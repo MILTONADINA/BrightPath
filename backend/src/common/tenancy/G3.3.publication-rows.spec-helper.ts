@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { ValidationPipe, type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import type { App } from 'supertest/types';
 import { approverOperation } from '../../approver-grants/approver-families';
 import {
   at,
@@ -164,7 +165,7 @@ async function attemptOnce(
       ? `/integrations/video/schools/${school}/evidence-sources`
       : '/platform/provider-contracts/sources';
   const send = (path: string, body: object) =>
-    request(app.getHttpServer())
+    request(app.getHttpServer() as App)
       .post(path)
       .set('Idempotency-Key', randomUUID())
       .send({ intent_id: randomUUID(), ...body });
@@ -204,7 +205,7 @@ async function attemptOnce(
     method === 'stage'
       ? send(base(school), draft)
       : method === 'read'
-        ? request(app.getHttpServer()).get(one(school))
+        ? request(app.getHttpServer() as App).get(one(school))
         : method === 'decide'
           ? send(`${one(school)}/decisions`, DECISION)
           : send(`${one(school)}/publications`, {});

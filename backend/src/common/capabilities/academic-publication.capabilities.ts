@@ -25,6 +25,9 @@ export const ACADEMIC_PUBLICATION_OPERATIONS = {
   GRADE_PUBLISHED_READ: 'academic-publication.grade.published.read',
   GRADE_HISTORY_READ: 'academic-publication.grade.history.read',
   GRADE_REVIEW_QUEUE_READ: 'academic-publication.grade.review-queue.read',
+  /** FR-022: the publisher's own input choices (approved, unpublished versions). */
+  GRADE_AWAITING_PUBLICATION_READ:
+    'academic-publication.grade.awaiting-publication.read',
   /** INV-AUTHZ-046: the draft operation's own input choices (its roster) and read-back (its versions). */
   GRADE_DRAFT_COHORT_READ: 'academic-publication.grade.draft.cohort.read',
 } as const;
@@ -56,6 +59,7 @@ export const ACADEMIC_PUBLICATION_GRANTS: Readonly<
   [OPS.GRADE_PUBLISHED_READ]: [],
   [OPS.GRADE_HISTORY_READ]: [],
   [OPS.GRADE_REVIEW_QUEUE_READ]: [],
+  [OPS.GRADE_AWAITING_PUBLICATION_READ]: [],
   [OPS.GRADE_DRAFT_COHORT_READ]: [],
 });
 

@@ -163,6 +163,8 @@ describe('FR-021 minimum disclosure of conduct data (route level)', () => {
           tenant_id: 'tenant-1',
           principal_id: 'user-1',
           organization_id: 'org-1',
+          withdrawals: { none: {} },
+          OR: [{ expires_at: null }, { expires_at: { gt: expect.any(Date) } }],
         },
       }),
     );

@@ -14,6 +14,7 @@ part 'create_programme_draft_version_dto.g.dart';
 /// Properties:
 /// * [intentId] - Idempotency key for this draft intent
 /// * [organizationId] - Leaf school owning the programme
+/// * [academicProgramId] - Academic-programmes record this version belongs to: of this school, published, in force and offered
 /// * [programmeKey]
 /// * [baseVersion] - Latest version the author read for this programme key in this school (0 when none exists)
 /// * [components] - Component course keys, all in the same school
@@ -32,6 +33,10 @@ abstract class CreateProgrammeDraftVersionDto
   /// Leaf school owning the programme
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
+
+  /// Academic-programmes record this version belongs to: of this school, published, in force and offered
+  @BuiltValueField(wireName: r'academic_program_id')
+  String get academicProgramId;
 
   @BuiltValueField(wireName: r'programme_key')
   String get programmeKey;
@@ -94,6 +99,11 @@ class _$CreateProgrammeDraftVersionDtoSerializer
     yield r'organization_id';
     yield serializers.serialize(
       object.organizationId,
+      specifiedType: const FullType(String),
+    );
+    yield r'academic_program_id';
+    yield serializers.serialize(
+      object.academicProgramId,
       specifiedType: const FullType(String),
     );
     yield r'programme_key';
@@ -170,6 +180,13 @@ class _$CreateProgrammeDraftVersionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.organizationId = valueDes;
+          break;
+        case r'academic_program_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.academicProgramId = valueDes;
           break;
         case r'programme_key':
           final valueDes = serializers.deserialize(

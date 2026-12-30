@@ -16,19 +16,21 @@
     "Admitting case over the real route with access_grants only: NOT MET and not possible on this head (deny-all grant source). No role label was seeded in its place. The repair report lists it under not_done.",
     "Builder default 1 (class_subjects has no start date): SAFE. The only writer (timetable/timetable-teacher-assignment.helper.ts:62) takes effect at once; no weaker than dev.",
     "Builder default 2 (class and homeroom columns carry no dates, section is_active only): SAFE against dev, strictly narrower. A still-active section of a past academic year counts (follow-up 3, owner question).",
-    "Report claim, red before the code: CONFIRMED. The currency spec against dev's helper gives 6 failed, 2 passed; the 2 are inclusion and cross-tenant.",
+    "Report claim, red before the code: CONFIRMED. The currency spec against dev's helper gives 6 failed, 2 passed; by inference (dev's helper has no date or is_active predicate) the 2 passing are inclusion and cross-tenant.",
     "Report claim, green: currency 8/8; fr-011-capability-grants 10/10; feature-63-requirement-proofs-shared 3/3; src/analytics 144 suites and 1276 tests; repo-contract analytics 9/9; separation-of-duty census 6/6; backend tsc exit 0.",
-    "Report claim, ratchets: [36] 0 orphans (7440 backend, 673 Flutter), [43] 0/0/0 unapplied, [44] both scripts PASS; unbounded-queries PASS (8608 files); god-files PASS (8345 files).",
+    "Report claim, ratchets: [36] 0 orphans (3424 portal, 61 Playwright, 10 marketing, 7440 backend, 673 Flutter), [43] exit 0, [44] both scripts exit 0; each script's --selftest exit 0. unbounded-queries PASS (8608 files); god-files PASS (8345 files).",
     "Report claim, changed_assertions: CONFIRMED fixture-only (tenants.findUnique added to two fakes).",
     "Report claim, rule_deviation: CONFIRMED. e510ab4fe5 and 8b9f76bb1b carry a Co-Authored-By line.",
-    "Spec text: features/feature-63 FR-011 matches the code, marked PROVISIONAL; INV clause id still needed."
+    "Spec text: features/feature-63 FR-011 matches the code, marked PROVISIONAL; INV clause id still needed.",
+    "Report claim, sweep completeness: CONFIRMED. git grep finds exactly three production callers, those in sweep_callers.",
+    "Report claim, past_assignment_callers: CONFIRMED. The diff adds no flag and no second helper; features/feature-63-lms-analytics-recognition.md:103 says access ends with the assignment."
   ],
   "findings": [
     {
       "id": "M1",
       "severity": "MEDIUM",
       "title": "A deleted (deactivated) class section still counts for its subject and timetable teachers",
-      "detail": "Deleting a class only sets class_sections.is_active and classes.is_active to false (classes/class-soft-delete.helper.ts:18-22, also used by the offline delete path); class_subjects rows, timetable entries and enrolments survive. participation-assignment.helper.ts:41-64 does not read the section's is_active on those two branches, and participation-indicator-prisma.store.ts:38-45 does not either. Such a teacher passes all three callers for that section's enrolled learners, and the class indicator read also writes indicator values. A probe with the homeroom query matching nothing returned true for each of the two branches alone, and neither query references class_sections. The same person as homeroom teacher of that section is refused.",
+      "detail": "Deleting a class only sets class_sections.is_active and classes.is_active to false (classes/class-soft-delete.helper.ts:18-22, also used by the offline delete path); class_subjects rows, timetable entries and enrolments survive (the classes case comment in sync/sync-soft-delete.helper.ts says the soft-deactivate preserves them). participation-assignment.helper.ts:41-64 does not read the section's is_active on those two branches, and participation-indicator-prisma.store.ts:38-45 does not either. Such a teacher passes all three callers for that section's enrolled learners, and the class indicator read also writes indicator values. A probe with the homeroom query matching nothing returned true for each of the two branches alone, and neither query references class_sections. The same person as homeroom teacher of that section is refused.",
       "scope": "Latent (all routes refuse under the deny-all grant source). Not weaker than dev. The canonical loader has the same gap, and the repair report discloses following it (design_choices 3).",
       "fix": "Require an active section for every branch (class_sections: { is: { is_active: true } } on the timetable_entries and class_subjects queries), add one test per branch, and drop the homeroom-only wording in FR-011."
     }

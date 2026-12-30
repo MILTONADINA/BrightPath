@@ -1,0 +1,35 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e1a1445097",
+  "diff_base": "git diff origin/dev...HEAD (merge base 0359a2d4a9)",
+  "answers": {
+    "1": "No path found that acts without a stored grant (or the unchanged role label), or outside tenant or school. The new door is declared per handler (classes.controller.ts:35, staff.controller.ts:54), refuses impersonation and a missing tenant, requires a UUID school in the body and every other named school to equal it (school-grant-route.ts:47-52), reads live non-revoked school grants at active leaf schools (school-grant-route.ts:53-59; school-capability-grants.helper.ts:104-197) and narrows the scope to that school (school-grant-route.ts:60-62). Class writes and their references stay inside it (class-scoped-write.helper.ts:16-25; class-fk-guard.ts:56-113). Staff writes use exactly it and only the role teacher (staff-grant-provisioning.helper.ts:22-34; staff-core.service.ts:84). A grant-only school administrator is in the second-factor population by grant (request-authorization-snapshot.helper.ts:277; role-grant.resolver.ts:395-430; mfa-policy.guard.ts:58-62), read in code, not run.",
+    "2": "No money in the diff: none of the changed production files (route-admission.helper.ts, school-grant-route.ts, roles.guard.ts, classes.controller.ts, staff-core.service.ts, staff-grant-provisioning.helper.ts, staff-mutation-contract.helper.ts, staff-provisioning-context.helper.ts, staff.controller.ts, staff.service.ts) reads or writes an amount.",
+    "3": "The diff adds two create doors (classes.controller.ts:33-35, staff.controller.ts:52-54) and no end, approve or revoke act, so no second person or state check is involved.",
+    "4": "No secret and no edited gate, baseline or pin. The only stand-ins are in the two new specs: SupabaseGuard is the one guard overridden, admitting cases hold no role label, and the persistence and identity provider are synthetic. One check is less strict than on the sibling route (finding F1)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "LOW",
+      "title": "The grant path on POST /staff asks no recent re-authentication, which the home route of the same capability does. No effect is reachable on current wiring because the create is refused before any write or invitation. Becomes MEDIUM once a signed profile admits employment_terms. Recorded by the builder as PROVISIONAL, and it is not the stricter default.",
+      "file": "backend/src/staff/staff.controller.ts:52-54; backend/src/identity/identity-invitations.controller.ts:90; backend/src/staff/staff-core-create.helper.ts:18-23; backend/src/staff/staff.module.ts:140; features/feature-30-principal-capabilities.md (FR-096)"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Join blocker, taken from the builder's report and not run here: BP-GRANT-REBIND-RATCHET is red because two controllers now name a list A id and are absent from its allowlist. The check was not edited and admission is not widened by it.",
+      "file": "backend/src/auth/role-grants/role-grant-rebinding.spec.ts:87,209,404; docs/evidence/cloud-reports/b1229-build-school-setup-doors-report.json (owner_questions, QUESTION 2)"
+    }
+  ],
+  "tests_run": [
+    "src/staff/staff-create-school-grant.FR-096.spec.ts: Tests: 18 passed, 18 total",
+    "src/classes/class-create-school-grant.FR-095.spec.ts: Tests: 15 passed, 15 total"
+  ],
+  "not_done": [
+    "BP-GRANT-REBIND-RATCHET, the existing label-path specs and every other suite were not run (the brief limits runs to the branch's own test files).",
+    "Not read: the provisioning saga begin and fingerprint, createStaffIdentityRows, the class-section report, and the full bodies of the two new specs (read in part and searched for overrides and seeded labels).",
+    "Global guards are not mounted by either spec and there was no database run; grant-only admission through authentication waits for staff admission on dev.",
+    "The release catalogue rows for the two routes (builder's QUESTION 5) were not checked."
+  ]
+}

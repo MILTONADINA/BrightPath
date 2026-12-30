@@ -144,6 +144,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
+  // activity result or participation capability (release-catalogue drafting note).
+  '/records/learners': 'activity.result.record',
+  // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
+  // the milestone definitions; department membership drafting is department.manage.
+  '/records/staff': 'department.manage',
+  // Feature 63 ParticipationDefinitionsPage calls
+  // /analytics/participation/definition-drafts and definition-versions. The
+  // catalogue operation; who publishes is the school-named approver.
+  '/records/participation-indicators': 'analytics.participation_definition.version_list',
 });
 
 /**
@@ -154,6 +164,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/records/learners': 'activity.participation.record',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

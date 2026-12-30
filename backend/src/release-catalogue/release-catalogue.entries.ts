@@ -6985,6 +6985,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
+  ...dutyRuleEntries(),
+  ...subjectDesignationEntries(),
 ];
 
 /**
@@ -7114,6 +7116,116 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+// J168 and J115: listed DISABLED under PENDING REGISTRATION ids (ledger BM-242,
+// supervisor ruling 2026-12-23, owner confirms before main). Listing is not
+// enabling; no release list names these rows.
+function pendingRow(row: {
+  id: string;
+  binding: string;
+  requirement: string;
+  gates: string[];
+  purpose: string;
+  duty: string;
+  data: string;
+  scope: CatalogueEntry['scope_kind'];
+  resource: string;
+}): CatalogueEntry {
+  const write = row.binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: row.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: row.binding,
+    client_versions: [],
+    requirement_id: `BP-${row.requirement}-001`,
+    acceptance_ids: [`BP-${row.requirement}-AC-001`],
+    scope_kind: row.scope,
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: row.data,
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: ['supabase-session', ...row.gates, 'manifest-admission'],
+    signals: ['operation_gate_denied_total'],
+    audit_policy: write
+      ? 'append-only-record-and-audit-fact'
+      : 'denial-audited-no-payload',
+    recovery_path: write
+      ? 'intent replay returns the first answer'
+      : 'stateless read; no effect to replay',
+    purpose: row.purpose,
+    duty_separation: row.duty,
+    projection: 'declared response fields only',
+    resource_scope: row.resource,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${row.id}`,
+  };
+}
+
+function dutyRuleEntries(): CatalogueEntry[] {
+  const of = (kind: 'platform' | 'school') =>
+    (
+      [
+        ['draft_list', 'GET', '', 'read duty-rule drafts and their state'],
+        ['draft', 'POST', '', 'draft a duty-rule version'],
+        ['approve', 'POST', '/:id/approvals', 'approve a duty-rule draft'],
+        ['publish', 'POST', '/:id/publications', 'publish a duty-rule version'],
+      ] as const
+    ).map(([act, verb, tail, purpose]) =>
+      pendingRow({
+        id: `access.duty_rules.${kind}.${act}`,
+        binding: `${verb} /api/v1/access/duty-rules/${kind}/drafts${tail}`,
+        requirement: 'ACCESS-DUTY-RULE',
+        gates:
+          kind === 'platform'
+            ? ['live-platform-operator']
+            : ['school-drafter-or-named-approver'],
+        purpose: `${purpose} (${kind})`,
+        duty: 'drafter and approver differ; a publication is append-only',
+        data: 'SECURITY_POLICY',
+        scope: kind === 'platform' ? 'CONTROL_PLANE' : 'TENANT_SCHOOL',
+        resource: `the ${kind} duty-rule versions`,
+      }),
+    );
+  return [...of('platform'), ...of('school')];
+}
+
+function subjectDesignationEntries(): CatalogueEntry[] {
+  const path = '/api/v1/subject-catalogue/drafts';
+  const of = (act: string, binding: string, gate: string, purpose: string) =>
+    pendingRow({
+      id: `academic.subject_catalogue.${act}`,
+      binding,
+      requirement: 'SUBJECT-DESIGNATION',
+      gates: [gate, 'tenant-school-predicate'],
+      purpose,
+      duty: 'the school-named approver publishes, never the drafter',
+      data: 'TENANT_ACADEMIC_RECORD',
+      scope: 'TENANT_SCHOOL',
+      resource: 'the core-subject designations of one school',
+    });
+  return [
+    of(
+      'draft',
+      `POST ${path}`,
+      'school-subject-write-grant',
+      'draft a core-subject designation',
+    ),
+    of(
+      'publish',
+      `POST ${path}/:draftId/publish`,
+      'school-named-approver',
+      "publish another person's designation draft",
+    ),
+    of(
+      'draft_list',
+      `GET ${path}`,
+      'school-subject-grant-or-named-approver',
+      'list the designation drafts of one school',
     ),
   ];
 }

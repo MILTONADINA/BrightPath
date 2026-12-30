@@ -253,6 +253,76 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // Ledger BM-242 (J168, J115): pending rows, disabled, on no release list.
+  // Reason: no register row names these acts yet. Verifier report:
+  // docs/evidence/cloud-reports/b1229-b2-academic-catalogues-report.json.
+  // Supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    operation: 'access.duty_rules.platform.draft_list',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'GET /api/v1/access/duty-rules/platform/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.platform.draft',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'POST /api/v1/access/duty-rules/platform/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.platform.approve',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'POST /api/v1/access/duty-rules/platform/drafts/:id/approvals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.platform.publish',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.school.draft_list',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'GET /api/v1/access/duty-rules/school/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.school.draft',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'POST /api/v1/access/duty-rules/school/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.school.approve',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'POST /api/v1/access/duty-rules/school/drafts/:id/approvals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.duty_rules.school.publish',
+    requirement: 'BP-ACCESS-DUTY-RULE-001',
+    binding: 'POST /api/v1/access/duty-rules/school/drafts/:id/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.publish',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft_list',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'GET /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

@@ -1,0 +1,40 @@
+{
+  "verdict": "PARTIAL",
+  "head": "a5ea2c7b25d517310898a503d2fa1244e14c299c (last code commit; this report is committed after it)",
+  "built": [
+    "0f7c0dbd80 programme identity writer, plain-merged"
+  ],
+  "already_on_branch": [
+    "The three DVC thesis reads (count, pending count, list) already read research_thesis_submissions on the base (4bc326ed68, Feature 77 FR-025), tenant and school predicates included. university-dvc-dashboard.helper.ts is identical to the base."
+  ],
+  "missing": {
+    "0f7c0dbd80 portal field": "ProgrammeDraftForm.tsx and lib/api/tertiary-staff.ts do not send academic_program_id, which the writer now requires: the portal programme draft form is answered 400 until they do. Needs a programme picker; not built (brief: rest of the piece unchanged). Do not promote this branch without it.",
+    "0f7c0dbd80 generated files": "backend/openapi.json, packages/shared, packages/dart-sdk, operation catalogue, wire-contract inventory and reachable manifest need regeneration at the join; docs/security/inventories may be stale after the piece merge.",
+    "0f7c0dbd80 feature text": "features/feature-02-academic-structure.md STRUCT-PROG-004 still says the writer is not changed to call the lookup.",
+    "STRUCT-PROG-003 on the DVC thesis list": "withProgrammeNamesInForce has no production caller. The FR-025 list returns no programme, and the schema shows no link from programs (the research enrolment's programme) to academic_programs."
+  },
+  "merge_resolutions": [
+    "origin/dev: release-catalogue.entries.ts keeps both waveDEntries() and hireExistingMemberEntries().",
+    "origin/dev: G5.5 census pins set to 3320 and 251; node scripts/census-pins.mjs --check passed on that merge.",
+    "origin/dev: crypto-inventory.json (and egress-inventory.json) written by scripts/security-inventories.mjs --write.",
+    "0f7c0dbd80: university-dvc-dashboard.helper.ts takes the base side."
+  ],
+  "changed_assertions": [
+    "university-dvc-dashboard.helper.spec.ts (from the piece) is now university-programme-in-force.helper.spec.ts: it calls withProgrammeNamesInForce directly instead of universityThesisSubmissions over a thesis_submissions mock. The school-scoped reader assertion namesFor([RENAMED], SCHOOL_A) was removed, as the helper takes no reader scope; thesis scoping is covered by university-thesis-read specs.",
+    "tertiary-programme-draft spec doubles: programmeDb is async on dev, so buildWriterPrisma is async and spreads tables; no assertion changed."
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "jest_6_files": "Tests: 139 passed, 139 total (before the last spec-helper return-type annotation); tertiary-programme-draft rerun after it: 26 passed",
+    "repo_contract_tertiary_programme_draft_db": "1 passed",
+    "unbounded_queries": "PASS: 8793 backend files, 1827 findMany calls, zero unbounded",
+    "god_files": "PASS: 8371 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Gate sections, whole suites and Docker, per the brief.",
+    "Portal type check: no portal file was edited here."
+  ],
+  "questions": [
+    "QUESTION: the programme version in force no longer has a caller on the DVC thesis list. Should research thesis rows show a programme (needs a stored link from programs to academic_programs and a wire change), or should university-programme-in-force.helper.ts be removed? Default taken: kept, unwired."
+  ]
+}

@@ -16,7 +16,7 @@ for (const operation of Object.values(PUBLICATION_CAPABILITIES)) {
 }
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
 const paths = [...git('diff', '--name-only', base), ...git('ls-files', '--others', '--exclude-standard')];
-const allowed = /^(backend\/src\/admissions\/|backend\/src\/common\/capabilities\/admissions\.capabilities\.ts$|backend\/prisma\/schema\.prisma$|supabase\/migrations\/20261222181|docs\/evidence\/module-admissions-)/;
+const allowed = /^(backend\/src\/admissions\/|backend\/src\/common\/capabilities\/admissions\.capabilities\.ts$|backend\/prisma\/schema\.prisma$|supabase\/migrations\/20261229203200_|docs\/evidence\/module-admissions-)/;
 assert(paths.every((p) => allowed.test(p)));
 assert.deepEqual(git('diff', '--name-only', '--diff-filter=MDR', base, '--', 'supabase/migrations'), []);
 console.log('PASS scope: only authorized paths; every previously tracked migration unchanged');

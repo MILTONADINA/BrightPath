@@ -4,7 +4,7 @@
   "branch": "feature/cloud-wave-j-fix2-20261222",
   "start_head": "d11e9ef245",
   "dev_merged": "9514c7b2b269f5116e767a8c2bf208713a7f1e45",
-  "code_head": "e6a3951f2482a3059258d06fefda101c1dedf171 (only this report follows it)",
+  "code_head": "see commits; the chain replay ran with the migrations of e6a3951f2482a3059258d06fefda101c1dedf171",
   "renames": {
     "20261222104000_admission_policy_publication.sql": "20261229203100_admission_policy_publication.sql",
     "20261222181000_admission_publication_provenance.sql": "20261229203200_admission_publication_provenance.sql",
@@ -16,11 +16,12 @@
     "docs/evidence/b86-wave-j-criteria-map.json (read by wave-j.criteria-map.repo-contract.test.ts)",
     "docs/evidence/b86-wave-j-persistence.mjs (file name constants)",
     "docs/evidence/module-admissions-publication-persistence.mjs (file name constants and replay filter)",
-    "docs/evidence/module-admissions-r3-checks.mjs (allowed-path pattern, renamed, not added)"
+    "docs/evidence/module-admissions-r3-checks.mjs (allowed-path pattern, renamed, not added)",
+    "docs/evidence/module-admissions-r4-checks.mjs (allowed-path pattern; missed in the first pass)"
   ],
   "citations_left": [
     "supabase/migrations/20261229203400_..._purpose_set.sql:2 still says 'of 20261223060300' in a comment: the brief keeps file bytes unchanged.",
-    "Historical reports under docs/evidence keep the old names."
+    "Historical reports and notes under docs/evidence (including module-admissions-20261222.md and module-admissions-r4-20261222.md) keep the old names."
   ],
   "review_declarations": "No declaration, restore-note list or replay baseline outside docs/evidence named the old files, so no generator was run for the rename.",
   "checks": {
@@ -46,15 +47,57 @@
     "migration_rls": "RED: platform pricing tables only; no admissions line; origin/dev prints the same.",
     "release_catalogue": "RED: entries=205 failures=6 unmapped_new=6 (platform pricing routes); origin/dev prints the same.",
     "wire_contract": "RED: inventoryFloor 485 is below the measured 486; new unmapped field platform_school_offers.amount_minor. Not compared with dev (the checker could not load @prisma/client in the dev worktree).",
-    "restore_note_dependencies": "RED: 292 notes, 17 problems; origin/dev has 5. The other 12 name this piece's four admissions migrations."
+    "restore_note_dependencies": "RED: 292 notes, 17 problems; origin/dev has 5. The other 12 name this piece's four admissions migrations.",
+    "chain_replay": "scripts/lib/pglite-whole-chain-replay.mjs replayChain on the renamed chain: replay failures: [] (PGlite, not real PostgreSQL; no schema column comparison)"
   },
   "owner_must_add": [
-    "Join step (open since fix2): node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. It edits existing migration notes, so it was not run under the unchanged-bytes brief.",
+    "Join step (open since fix2): node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. No file cited an old name there, so the rename gave these generators nothing to follow; not run.",
     "Join step: wire-contract inventory floor and platform_school_offers.amount_minor."
   ],
   "owner_questions": [],
   "not_done": [
     "docs/evidence/b86-wave-j-persistence.mjs and module-admissions-publication-persistence.mjs were renamed in place but not run; the latter still writes evidence_provenance as one JSON value (noted in the fix2 report).",
-    "The migration chain was not replayed on a database with the new order."
+    "The migration chain was not replayed on real PostgreSQL with the new order (PGlite replay only)."
+  ],
+  "spec_map": [
+    {
+      "criterion": "brief step 1 and 5: renames with unchanged bytes",
+      "clause": "INV-DATA-005",
+      "test": "git diff -M100% --summary; node scripts/check-migration-order.mjs",
+      "red": "none: a rename has no new test",
+      "green": "check-migration-order: PASS (771 migrations at HEAD, 4 added vs merge base, base newest 20261229200700)",
+      "code": "supabase/migrations/20261229203100..203400"
+    },
+    {
+      "criterion": "brief step 2: citations follow",
+      "clause": "brief",
+      "test": "wave-j.criteria-map.repo-contract.test.ts (repo-contract run)",
+      "red": "none: not run before the change",
+      "green": "passed within 816 of 817",
+      "code": "docs/evidence/b86-wave-j-criteria-map.json"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "docs/evidence/module-admissions-publication-persistence.mjs",
+      "old": "replay filter /^(20261222104000_|20261222181)/",
+      "new": "/^(20261229203100_|20261229203200_)/"
+    },
+    {
+      "file": "docs/evidence/module-admissions-r3-checks.mjs",
+      "old": "allows supabase/migrations/20261222104000_",
+      "new": "allows supabase/migrations/20261229203100_"
+    },
+    {
+      "file": "docs/evidence/module-admissions-r4-checks.mjs",
+      "old": "allows supabase/migrations/20261222181",
+      "new": "allows supabase/migrations/20261229203200_"
+    }
+  ],
+  "commits": [
+    "chore(admissions): move the wave j migrations to their issued numbers",
+    "e6a3951f24 merge origin/dev (9514c7b2b2)",
+    "a8eefe33b0 docs(evidence): first report",
+    "follow-up: r4 allowlist pattern and report corrections"
   ]
 }

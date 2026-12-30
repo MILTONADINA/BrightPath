@@ -20,7 +20,7 @@
     "wave_m_repo_contract_tests": "Test Suites: 2 passed; Tests: 9 passed, 9 total",
     "b86-wave-m-named-approver.test.mjs": "# pass 27, # fail 0",
     "module-conduct-persistence.test.mjs": "# pass 5, # fail 0",
-    "gate_36": "PASS: 673 Flutter test files, 0 orphans (marketing, backend and Flutter sections passed; portal argument run)",
+    "gate_36": "PASS: portal, Playwright, marketing, backend and Flutter suites, 0 orphans; exit 0",
     "gate_43": "PASS",
     "gate_44": "PASS (both checkers)",
     "unbounded_queries": "PASS: 8533 backend files, 1753 findMany calls, zero unbounded",

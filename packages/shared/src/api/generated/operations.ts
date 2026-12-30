@@ -265,6 +265,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/appeals/{appealId}/resolution',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationAwaitingController_list: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/awaiting-publication',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationBulkController_bulkMark: {
     method: 'POST',
     path: '/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark',

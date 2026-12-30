@@ -75,8 +75,10 @@ describe('wave d catalogue rows', () => {
       expect(entry.boot_route_kind).toBeUndefined();
       expect(entry.control_plane).toBeUndefined();
       expect(entry.scheduled_control_plane).toBeUndefined();
-      // Reserved for the retained release.control.* receipts (OD-RUNTIME-4).
-      expect(entry.deny_only).toBeUndefined();
+      // A platform row is refused outright; a school row waits for a manifest.
+      expect(entry.deny_only).toBe(
+        entry.scope_kind === 'CONTROL_PLANE' ? true : undefined,
+      );
       expect(entry.gates).toContain('manifest-admission');
     }
   });

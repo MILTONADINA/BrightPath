@@ -7089,6 +7089,9 @@ function waveDEntries(): CatalogueEntry[] {
       binding,
       client_versions: [],
       ...family,
+      // A platform row has no execution definition yet, so it is refused outright
+      // in a release-restricted runtime.
+      ...(family.scope_kind === 'CONTROL_PLANE' ? { deny_only: true } : {}),
       duty_separation: /\.(approve|publish|sign)$/.test(id)
         ? family.duty_separation
         : 'one authorised actor; this operation decides no draft',

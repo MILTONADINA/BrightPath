@@ -117,6 +117,11 @@ function entry(operation: Operation): CatalogueEntry {
     binding: operation.binding,
     client_versions: [],
     ...operation.family,
+    // A platform row has no execution definition yet, so it is refused outright
+    // in a release-restricted runtime.
+    ...(operation.family.scope_kind === 'CONTROL_PLANE'
+      ? { deny_only: true }
+      : {}),
     duty_separation: DECIDES.test(operation.id)
       ? operation.family.duty_separation
       : ONE_ACTOR,

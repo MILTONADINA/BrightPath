@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ProductAnalyticsGateModule } from '../analytics/product-analytics-gate.module';
+import { AdmissionsLeadPolicyModule } from './lead-policy/admissions-lead-policy.module';
 import { AdmissionsCapabilityGrantsModule } from './admissions-capability-grants.module';
 import { AdmissionsLeadController } from './admissions-lead.controller';
 import { AdmissionsLeadConversionService } from './admissions-lead-conversion.service';
@@ -20,7 +21,11 @@ import { AdmissionsReleaseGuard } from './admissions-release.guard';
  * until a reviewed purpose-to-school mapping is bound.
  */
 @Module({
-  imports: [AdmissionsCapabilityGrantsModule, ProductAnalyticsGateModule],
+  imports: [
+    AdmissionsCapabilityGrantsModule,
+    ProductAnalyticsGateModule,
+    AdmissionsLeadPolicyModule,
+  ],
   controllers: [AdmissionsLeadPublicController, AdmissionsLeadController],
   providers: [
     AdmissionsReleaseGuard,

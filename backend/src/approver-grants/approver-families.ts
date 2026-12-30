@@ -9,6 +9,8 @@ export const APPROVER_FAMILIES = [
   'admissions.offer_terms',
   'admissions.expiry',
   'admissions.capacity',
+  // J121 (feature 04 LP-1, PROVISIONAL): draft, publish and end lead policies.
+  'admissions.lead_policy',
   'progression.policy',
   'conduct.purpose_grants',
   'conduct.safety_appointments',

@@ -67,10 +67,21 @@ export class AdmissionsLeadIntakeService {
       },
       orderBy: { version: 'desc' },
     });
+    const ended =
+      policy &&
+      (await this.prisma.admission_lead_policy_ends.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          policy_id: policy.id,
+        },
+        select: { id: true },
+      }));
     const name = normalizeLeadName(dto.contact_name);
     const contact = normalizeLeadContact(dto.channel, dto.contact_value);
     if (
       !policy ||
+      ended ||
       !policy.allowed_channels.includes(dto.channel) ||
       policy.notice_version !== dto.notice_version ||
       dto.declares_adult_submitter !== true ||

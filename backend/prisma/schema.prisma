@@ -30357,3 +30357,100 @@ model alumni_governed_policy_receipts {
   @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
   @@schema("public")
 }
+
+model admission_lead_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  purpose           String   @db.VarChar(80)
+  allowed_channels  String[]
+  notice_version    String   @db.VarChar(60)
+  lawful_basis_ref  String   @db.VarChar(120)
+  retention_days    Int
+  max_pending_leads Int
+  base_version    Int
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, drafted_by, intent_id], map: "admission_lead_policy_drafts_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "admission_lead_policy_drafts_scope_key")
+  @@schema("public")
+}
+
+model admission_lead_policy_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  draft_id        String   @unique @db.Uuid
+  policy_id       String   @db.Uuid
+  decided_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, decided_by, intent_id], map: "admission_lead_policy_decisions_intent_key")
+  @@schema("public")
+}
+
+model admission_lead_policy_ends {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  policy_id       String   @unique @db.Uuid
+  ended_by        String   @db.Uuid
+  reason          String   @db.VarChar(500)
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model security_retention_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  record_kind     String   @db.VarChar(30)
+  retention_class String   @db.VarChar(60)
+  period_days     Int
+  base_version    Int
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, drafted_by, intent_id], map: "security_retention_policy_drafts_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "security_retention_policy_drafts_scope_key")
+  @@schema("public")
+}
+
+model security_retention_policy_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  draft_id        String   @unique @db.Uuid
+  policy_id       String   @db.Uuid
+  decided_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, decided_by, intent_id], map: "security_retention_policy_decisions_intent_key")
+  @@schema("public")
+}
+
+model security_retention_policy_ends {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  policy_id       String   @unique @db.Uuid
+  ended_by        String   @db.Uuid
+  reason          String   @db.VarChar(500)
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}

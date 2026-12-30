@@ -4,10 +4,10 @@
   "base_compared": "git diff origin/dev...HEAD, merge base 4146089a4c",
   "scope_note": "ACCEPT covers the four security questions only. It is not a statement that the nine wave-l items are delivered: the branch's own repair report is PARTIAL and lists them as blocked on owner decisions. The branch adds no route and no caller of the publication service.",
   "answers": {
-    "1": "No path found. Every command refuses an actorId that is not the signed-in subject (backend/src/platform/catalogue-publication-actor.helper.ts; catalogue-publication.service.ts:60-90; the principal sets sub at backend/src/auth/supabase.strategy.ts:285). School-scoped sources are read inside the session tenant (catalogue-publication-source.helper.ts:183,241; catalogue-publication.helper.ts:35; catalogue-publication.service.ts:78). The school is checked by the stored nomination, resolved with the session tenant and refused under support access (backend/src/approver-grants/named-approver.service.ts:71-106), for reviewer and author again at publish (catalogue-publication.helper.ts:39-52). Platform families are refused for everyone (catalogue-named-review.helper.ts:32). The new tables deny anon and authenticated by RLS and revoke direct grants (supabase/migrations/20261222192000:48-52, 20261222192001:61-68).",
-    "2": "No money amount is read, written or computed. plan_entitlements limits are integer counts (catalogue-publication-validation.helper.ts). Commercial families cannot be staged, decided or loaded from the database source (catalogue-publication-source.helper.ts:105,229-233), the database CHECK on sources excludes them (20261222192001), and PriceListPublicationSource is bound nowhere. Existing plan or map rows are never overwritten (catalogue-publication-write.helper.ts).",
+    "1": "No path found. Every command refuses an actorId that is not the signed-in subject (backend/src/platform/catalogue-publication-actor.helper.ts; catalogue-publication.service.ts:60-90; the principal sets sub at backend/src/auth/supabase.strategy.ts:285). School-scoped sources are read inside the session tenant (catalogue-publication-source.helper.ts:183,241; catalogue-publication.helper.ts:35; catalogue-publication.service.ts:78). The school is checked by the stored nomination, resolved with the session tenant and refused under support access (backend/src/approver-grants/named-approver.service.ts:71-106), for reviewer and author again at publish (catalogue-publication.helper.ts:39-52). Platform families are refused for everyone (catalogue-named-review.helper.ts:32). The new tables deny anon and authenticated by RLS and revoke direct grants (supabase/migrations/20261222192000:48-52, 20261222192001:61-68). The one existing route the diff touches, GET /platform/audit-logs, keeps an empty @Roles() (backend/src/platform/platform-admin.controller.ts:75, same on dev), which RolesGuard denies (backend/src/auth/roles.guard.ts:148-159); backend/src/wiring/wave-l.routes.spec.ts:93 also shows it refused by the release catalogue.",
+    "2": "No money amount is read, written or computed. plan_entitlements limits are integer counts (catalogue-publication-validation.helper.ts, validateCatalogueProjection, plan_entitlements case). Commercial families cannot be staged, decided or loaded from the database source (catalogue-publication-source.helper.ts:105,229-233), the database CHECK on sources excludes them (20261222192001), and PriceListPublicationSource is bound nowhere. Existing plan or map rows are never overwritten (catalogue-publication-write.helper.ts:34-50).",
     "3": "No skip found. The author cannot review or revoke their own source (catalogue-publication-source.helper.ts:188; validation.helper.ts:125; CHECK at 20261222192000:34 and 20261222192001:44). Revoked is terminal and revocation requires an earlier review (source.helper.ts:199). Publication requires the latest decision to be reviewed, read under the same source lock (source.helper.ts:236-246). Publication rows and decisions are append-only by trigger.",
-    "4": "No secret found by pattern search of the diff; the literals found are dummy test values. No stand-in in production code: the unbound defaults refuse. No existing test, gate or baseline is changed. The platform-audit-jobs change moves the same query and 100-row cap into a helper."
+    "4": "No secret found by pattern search of the diff; the literals found are dummy test values. No stand-in in production code: the unbound defaults refuse. No existing test, gate or baseline is changed. The platform-audit-jobs change moves the same query and 100-row cap into a helper. The criteria-map test carries a file-level INV-VERIFY-024-CLASS marker (backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts:1), the documented form for a test that enumerates a source corpus (scripts/check-cross-surface-source-proofs.mjs:10-20); it walks the test files, so it is not read here as a weakened check."
   },
   "findings": [
     {
@@ -28,17 +28,17 @@
     {
       "severity": "LOW",
       "title": "V4: no family can complete a publication in real wiring (no platform reviewer, no video-evidence approver family, mappings need a platform connection publication). This refuses, it does not admit; the branch discloses it as blocked",
-      "file": "backend/src/platform/catalogue-named-review.helper.ts:16-33; backend/src/platform/catalogue-publication-write.helper.ts (identifier_mappings case); docs/evidence/cloud-reports/b1229-fix-routes-wave-l-report.json"
+      "file": "backend/src/platform/catalogue-named-review.helper.ts:16-36; backend/src/platform/catalogue-publication-write.helper.ts:94; docs/evidence/cloud-reports/b1229-fix-routes-wave-l-report.json:1"
     },
     {
       "severity": "LOW",
-      "title": "V5: the publication binding spec gets school membership from seeded user_roles rows and the branch reports do not name it a role-label case; the grant-only case is not shown",
-      "file": "backend/src/approver-grants/approver-grants.spec-helper.ts:146; backend/src/wiring/wave-l.publication-binding.spec.ts"
+      "title": "V5: the publication binding spec's admitting case rests on seeded user_roles membership and is not named a role-label case; the grant-only case is not shown. Kept LOW: there is no route, and the criteria map lists the item as blocked rather than delivered",
+      "file": "backend/src/approver-grants/approver-grants.spec-helper.ts:146; backend/src/wiring/wave-l.publication-binding.spec.ts:9; docs/evidence/b86-wave-l-criteria-map.json (J195)"
     },
     {
       "severity": "LOW",
       "title": "V6: the two migration versions sort before newer dev migrations and no wave-l report found by search says they are provisional; rename at the final join",
-      "file": "supabase/migrations/20261222192000_governed_catalogue_publications.sql; supabase/migrations/20261222192001_governed_catalogue_sources.sql"
+      "file": "supabase/migrations/20261222192000_governed_catalogue_publications.sql:1; supabase/migrations/20261222192001_governed_catalogue_sources.sql:1"
     }
   ],
   "tests_run": {

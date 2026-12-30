@@ -150,14 +150,14 @@
     "verdict": "DONE",
     "reason": "F1 (HIGH), F2 and F3 (MEDIUM) repaired, red then green. Admits nobody new.",
     "verdict_repaired": "docs/evidence/cloud-verify-b1229-sync-conflict-id-2-79c9d8-report.json",
-    "dev_merged": "388c79bab4",
+    "dev_merged": "551def0f0a",
     "spec_map": [
       {
         "criterion": "F1: a register only to a caller its class read admits",
         "clause": "features/feature-57-api-sync.md FR-032",
         "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: 'an attendance register is read by its class' (replay, conflict read, resolution)",
         "red": "Expected: 404 Received: 200; replay: Expected path: not \"server_id\"",
-        "green": "Tests: 26 passed, 26 total",
+        "green": "Tests: 28 passed, 28 total",
         "code": "backend/src/sync/sync-conflict-read-rule.helper.ts attendanceAccess"
       },
       {
@@ -165,7 +165,7 @@
         "clause": "features/feature-57-api-sync.md FR-032",
         "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: unreadable grade cases and the batch cases",
         "red": "Expected: 404 Received: 200 (read), 201 (resolution); Expected path: not \"server_id\" (409, batch)",
-        "green": "Tests: 26 passed, 26 total",
+        "green": "Tests: 28 passed, 28 total",
         "code": "backend/src/sync/sync-conflict-content.interceptor.ts target and narrow; sync-conflict-content.helper.ts"
       },
       {
@@ -173,7 +173,7 @@
         "clause": "features/feature-57-api-sync.md FR-032",
         "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: 'a security round is read by the round route rule'",
         "red": "Matcher error: received value must be a non-null object",
-        "green": "Tests: 26 passed, 26 total",
+        "green": "Tests: 28 passed, 28 total",
         "code": "backend/src/sync/sync-conflict-read-rule.helper.ts roundAccess; kind from the route or operation id, not the record shape"
       },
       {
@@ -181,7 +181,7 @@
         "clause": "features/feature-57-api-sync.md FR-032",
         "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: 'the current-row read and the intent status'",
         "red": "Expected: 404 Received: 200 (register), 403 (deleted grade); conflict_id Received where undefined expected",
-        "green": "Tests: 26 passed, 26 total",
+        "green": "Tests: 28 passed, 28 total",
         "code": "backend/src/sync/sync-conflict-content.interceptor.ts assertCurrentRowReadable, narrowStatus"
       },
       {
@@ -189,12 +189,12 @@
         "clause": "FR-032",
         "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: 'a refused sync delete of a student or class'",
         "red": "None: written after the rule; a guard",
-        "green": "Tests: 26 passed, 26 total",
+        "green": "Tests: 28 passed, 28 total",
         "code": "backend/src/sync/sync-conflict-read-rule.helper.ts rosterAccess"
       }
     ],
     "spec_tests": [
-      "sync-conflict-content-read.FR-032.http: 26 passed",
+      "sync-conflict-content-read.FR-032.http: 28 passed",
       "sync-record-grade-authz.FR-032.http: 12 passed",
       "sync-record-conflict-id.FR-032: 23 passed",
       "sync-no-base-version.FR-032: 37 passed",
@@ -204,8 +204,8 @@
       "sync-security-round-race: 2 passed",
       "sync-security-round-capability.FR-007: 24 passed",
       "sync-grade-draft-grant.FR-004: 47 passed",
-      "also run, existing specs of the routes the interceptor reads before the handler: sync-write-principal.O-05-2: 11 passed; sync-conflict-read.controller.response-shape: 1 passed; sync-batch-item-validation.F-2.http: 12 passed; sync-operation.controller.response-shape: 3 passed",
-      "sync-upsert.service, security-round (both) and grade-draft-grant ran before the second code commit and the last dev merge; neither touches what they import"
+      "also run: sync-write-principal.O-05-2: 11 passed; after the second code commit, sync-conflict-read.controller.response-shape: 1, sync-batch-item-validation.F-2.http: 12, sync-operation.controller.response-shape: 3 passed",
+      "all ten files above and the write-principal spec were rerun after the dev merge 5fe2a2c3e8"
     ],
     "changed_assertions": [
       {
@@ -225,6 +225,12 @@
         "test": "deleted, withdrawn and withdrawn-learner conflict reads",
         "old": "server_version null",
         "new": "server_version null and authored_version empty"
+      },
+      {
+        "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts (tests merged from dev)",
+        "test": "unreadable register or grade: conflict read, resolution and resolution entries",
+        "old": "200 / 201 with server_version null and authored_version {}",
+        "new": "404, nothing appended; the resolution-entry case now uses a deleted grade inside the caller's scope"
       }
     ],
     "test_doubles": [
@@ -265,7 +271,7 @@
       "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: rows gained class_sections, organization_id and updated_at; a stored capture grant and leaf school are seeded"
     ],
     "join_steps": [
-      "The sibling feature/cloud-sync-base-version-fix1-20261222 rewrites sync-conflict-content.helper.ts and the same spec file, and answers 200 with emptied versions where this branch answers 404 (BM-223). Keep this branch's read rule (sync-conflict-read-rule.helper.ts) and its expectations for an unreadable record."
+      "Done: the sibling sync base-version repair reached dev (551def0f0a) and was merged here (5fe2a2c3e8). Its rule that a conflict with no retained server record carries no authored content is kept. Its expectations of 200 or 201 with emptied content for an unreadable record became 404 and nothing (BM-223, F2)."
     ],
     "six_points": {
       "F1": "Point 1 holds (real routes, release admission doubled, write authority stood in). Point 2 does not hold (seeded role row; the grant-only door is the open owner question). 3 and 5 not applicable (no screen). 4 does not hold. 6 not shown.",
@@ -280,7 +286,8 @@
       "bbefea7d13",
       "e20689c841",
       "b7a19f7deb (merge of dev)",
-      "plus the commit that updates this report"
+      "5fe2a2c3e8 (merge of dev with the sibling)",
+      "plus the commits that update this report"
     ],
     "process_deviations": [
       "Source and report files were written by shell scripts, so the edit hooks did not run; eslint on the four touched backend files exits 0.",

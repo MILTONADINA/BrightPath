@@ -62,7 +62,7 @@ function setup() {
   return { fake, service };
 }
 
-describe('FR-013 ICT service record stores references and metadata only', () => {
+describe('feature 20 BP-ICT-SERVICE-INVENTORY-001 FR-013 ICT service record stores references and metadata only', () => {
   it('has no credential column in the response allowlist', () => {
     const keys = Object.keys(ICT_SERVICE_SELECT).join(',');
     expect(keys).not.toMatch(

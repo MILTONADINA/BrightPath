@@ -34,22 +34,27 @@ import { GradeDraftService } from './grade-draft.service';
 import { GradeSubmissionService } from './grade-submission.service';
 
 const LEGACY = '33333333-3333-4333-8333-3333333333aa';
+const UNASSIGNED = '33333333-3333-4333-8333-3333333333bb';
+const OTHER_SUBJECT = '55555555-5555-4555-8555-5555555555ff';
 const GRADES = '/academic-publication/grades';
 
 describe('BP-GRADE-DRAFT-001 FR-022-AC-001 FR-022-AC-004 from the teacher list to a saved draft', () => {
   it('saves a draft against each listed identifier, of both kinds, for a grant-only teacher', async () => {
     const store = world({ storedLegacy: true });
+    const legacy = {
+      id: LEGACY,
+      tenant_id: TENANT,
+      organization_id: ORG,
+      deleted_at: null,
+      class_section_id: COHORT,
+      subject_id: SUBJECT,
+      name: 'Older maths exam',
+      max_marks_exact: new Prisma.Decimal(50),
+    };
+    // The same school, a subject the teacher is not assigned to.
     store.db.tables.assessments = [
-      {
-        id: LEGACY,
-        tenant_id: TENANT,
-        organization_id: ORG,
-        deleted_at: null,
-        class_section_id: COHORT,
-        subject_id: SUBJECT,
-        name: 'Older maths exam',
-        max_marks_exact: new Prisma.Decimal(50),
-      },
+      legacy,
+      { ...legacy, id: UNASSIGNED, subject_id: OTHER_SUBJECT },
     ];
     const module = await Test.createTestingModule({
       controllers: [

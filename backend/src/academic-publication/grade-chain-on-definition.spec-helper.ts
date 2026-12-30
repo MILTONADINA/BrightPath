@@ -27,10 +27,29 @@ const LEARNERS = [
 
 type Row = Record<string, unknown>;
 
+/** The fake table ignores OR; the list's assignment match is an OR. */
+function storedAssessments(table: Row) {
+  const findMany = table.findMany as (args: { where: Row }) => Promise<Row[]>;
+  return {
+    findFirst: table.findFirst,
+    findMany: async (args: { where: Row }) => {
+      const either = args.where.OR as Row[] | undefined;
+      const rows = await findMany(args);
+      return either
+        ? rows.filter((row) =>
+            either.some((branch) =>
+              Object.entries(branch).every(([k, v]) => row[k] === v),
+            ),
+          )
+        : rows;
+    },
+  };
+}
+
 /**
  * One store for the define path, the grant tables and the grade lifecycle.
  * `storedLegacy` answers the legacy `assessments` reads from the query's own
- * predicates, for a proof that seeds a row there.
+ * predicates, its OR branches included, for a proof that seeds rows there.
  */
 export function world(options: { storedLegacy?: boolean } = {}) {
   const seed = seedWorld();
@@ -162,7 +181,9 @@ export function world(options: { storedLegacy?: boolean } = {}) {
                 )
               : define.$queryRaw();
         // The legacy table stays empty; every read answers from its rows.
-        if (key === 'assessments' && !options.storedLegacy)
+        if (key === 'assessments' && options.storedLegacy)
+          return storedAssessments(base().assessments);
+        if (key === 'assessments')
           return {
             count: () => Promise.resolve(db.rows('assessments').length),
             findMany: () => Promise.resolve(db.rows('assessments')),

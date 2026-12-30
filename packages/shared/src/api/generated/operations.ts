@@ -11045,6 +11045,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/settings/{key}',
     tags: ['Platform Admin'],
   },
+  PlatformDutyRulesController_approve: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts/{id}/approvals',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/access/duty-rules/platform/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts/{id}/publications',
+    tags: ['Access - Duty rules'],
+  },
   PlatformHodAuditController_assignHod: {
     method: 'POST',
     path: '/api/v1/platform/hod-audit/assign',
@@ -12622,6 +12642,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/schools',
     tags: ['Organization'],
   },
+  SchoolDutyRulesController_approve: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts/{id}/approvals',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/access/duty-rules/school/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
+    tags: ['Access - Duty rules'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',
@@ -13516,6 +13556,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
     tags: ['HOD'],
+  },
+  SubjectCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
+    tags: ['Subject catalogue'],
   },
   SubjectsAdminController_create: {
     method: 'POST',

@@ -60,6 +60,11 @@ export class FakeIctPrisma {
       Promise.resolve(this.staffRows.find((r) => matches(r, where)) ?? null),
   };
 
+  /** No role grants here: the requester school comes from the staff record. */
+  access_grants = {
+    findMany: (): Promise<Row[]> => Promise.resolve([]),
+  };
+
   ict_support_tickets = {
     findFirst: ({
       where,

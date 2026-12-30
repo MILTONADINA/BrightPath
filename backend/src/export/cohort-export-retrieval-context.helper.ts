@@ -6,7 +6,7 @@ import type {
 } from './api-cohort-export.helper';
 import type {
   CohortExportActor,
-  CohortExportGrantTable,
+  CohortExportGrantSource,
 } from './cohort-export-ports';
 import { currentlyHoldsCapability } from './cohort-export-generation.helper';
 import { exportAuditRow } from './cohort-export-mapping.helper';
@@ -39,7 +39,7 @@ export interface RetrievalContext {
  */
 export async function loadRetrievalContext(
   prisma: PrismaService,
-  grants: CohortExportGrantTable,
+  grants: CohortExportGrantSource,
   actor: CohortExportActor,
   exportId: string,
 ): Promise<RetrievalContext> {
@@ -85,6 +85,7 @@ export async function loadRetrievalContext(
       row.organization_id,
       row.purpose as CohortExportPurpose,
       'RETRIEVE',
+      actor.secondFactorVerified === true,
     ),
     row.artifact_digest
       ? prisma.export_artifacts.findFirst({

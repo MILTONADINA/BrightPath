@@ -27,7 +27,11 @@ import type { Response } from 'express';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { COHORT_EXPORT_ROUTE_ROLES } from '../common/capabilities/api-cohort-export.capabilities';
+import { AdmitsAnySchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import {
+  COHORT_EXPORT_ROUTE_ROLES,
+  cohortExportDoorCapabilities,
+} from '../common/capabilities/api-cohort-export.capabilities';
 import { CohortExportLifecycleService } from './cohort-export-lifecycle.service';
 import { CohortExportRetrievalService } from './cohort-export-retrieval.service';
 import {
@@ -67,6 +71,7 @@ export class ApiCohortExportLifecycleController {
   ) {}
 
   @Post(':id/cancel')
+  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('CANCEL'))
   @HttpCode(200)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Cancel before READY; terminal and replay-safe' })
@@ -81,6 +86,7 @@ export class ApiCohortExportLifecycleController {
   }
 
   @Post(':id/revoke')
+  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('REVOKE'))
   @HttpCode(200)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
@@ -113,6 +119,7 @@ export class ApiCohortExportLifecycleController {
   }
 
   @Get(':id/content')
+  @AdmitsAnySchoolGrant(cohortExportDoorCapabilities('RETRIEVE'))
   @ReleaseOperationDisabled('cohort.export.content.read')
   @ApiProduces('application/octet-stream')
   @ApiOperation({

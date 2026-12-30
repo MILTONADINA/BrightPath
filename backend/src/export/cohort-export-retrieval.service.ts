@@ -9,7 +9,7 @@ import {
   COHORT_EXPORT_GRANT_TABLE,
   type CohortExportActor,
   type CohortExportArtifactStore,
-  type CohortExportGrantTable,
+  type CohortExportGrantSource,
 } from './cohort-export-ports';
 import {
   decideRetrieval,
@@ -50,7 +50,7 @@ export class CohortExportRetrievalService {
     @Inject(COHORT_EXPORT_ARTIFACT_STORE)
     private readonly store: CohortExportArtifactStore,
     @Inject(COHORT_EXPORT_GRANT_TABLE)
-    private readonly grants: CohortExportGrantTable,
+    private readonly grants: CohortExportGrantSource,
   ) {}
 
   async grant(

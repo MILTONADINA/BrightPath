@@ -754,7 +754,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'export/cohort-export.service.ts CohortExportService.request (assertCohortExportCapability + scopeCoversOrganization over the actor scope)',
+        'export/cohort-export.service.ts CohortExportService.request (assertExportCapabilityAt + scopeCoversOrganization over the actor scope)',
     },
   'files/dto/api-file-issuance.dto.ts::FileIssuanceSchoolScopeDto.organization_id':
     {

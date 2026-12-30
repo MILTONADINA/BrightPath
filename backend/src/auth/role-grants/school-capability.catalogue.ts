@@ -486,6 +486,37 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'finance.payout.create': { spec: '30:FR-087', mfa: 'REQUIRED' },
   'finance.prompt.send': { spec: '30:FR-087', mfa: 'REQUIRED' },
   'finance.tokenize.start': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.request': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.administrative_report.read': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.cancel': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.revoke': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.retrieve': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.request': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.read': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.cancel': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.revoke': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.retrieve': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
 });
 
 /** Never held by one person at one school, in either order (FR-084). */

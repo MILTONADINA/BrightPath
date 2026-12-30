@@ -67,6 +67,7 @@ import { AlumniServiceContributionsController } from './alumni-service-contribut
 import { AlumniEventPublicationController } from './alumni-event-publication.controller';
 import { AlumniEventCheckInController } from './alumni-event-checkin.controller';
 import { AlumniEventMediaController } from './alumni-event-media.controller';
+import { AlumniEventFeedbackGrantController } from './alumni-event-feedback-grant.controller';
 import { AlumniEventFeedbackController } from './alumni-event-feedback.controller';
 import { AlumniEventThanksController } from './alumni-event-thanks.controller';
 import {
@@ -88,6 +89,7 @@ import { ApproverGrantsModule } from '../approver-grants/approver-grants.module'
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AlumniCostApprovalController } from './governed-policies/cost-approval.controller';
 import { AlumniDirectoryDisclosurePolicyController } from './governed-policies/directory-disclosure-policy.controller';
+import { AlumniQuietHoursPolicyController } from './governed-policies/quiet-hours.controller';
 import { alumniPolicyPorts } from './governed-policies/governed-policy-approver.binding';
 import {
   ALUMNI_POLICY_AUDIT,
@@ -126,6 +128,7 @@ import {
     AlumniEventCheckInController,
     AlumniEventMediaController,
     AlumniEventFeedbackController,
+    AlumniEventFeedbackGrantController,
     AlumniEventThanksController,
     // FR-002 invitation expiry job route (internal/cron); flag-gated, disabled.
     AlumniInvitationExpiryCronController,
@@ -157,6 +160,7 @@ import {
     // J174 / J176 governed policies: static paths before AlumniController's :id.
     AlumniDirectoryDisclosurePolicyController,
     AlumniCostApprovalController,
+    AlumniQuietHoursPolicyController,
     AlumniController,
   ],
   providers: [

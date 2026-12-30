@@ -120,6 +120,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.outcomes.geography.read': { spec: '49:27', mfa: 'NONE' },
   'alumni.outcomes.regulator.correct': { spec: '49:54', mfa: 'REQUIRED' },
   'alumni.outcomes.regulator.submit': { spec: '49:54', mfa: 'REQUIRED' },
+  'alumni.quiet_hours.propose': { spec: '47:683', mfa: 'NONE' },
   'alumni.profile_consent.award.link': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.directory.administer': {
     spec: '50:36',

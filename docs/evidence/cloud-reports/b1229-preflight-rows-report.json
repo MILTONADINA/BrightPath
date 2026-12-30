@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "cef6022152db508ce9148c5519b9b23a179cd0b4 (code head; only this report is committed after it)",
+  "head": "4e9ad5819d95fbf7db985ee5793fe216ce70b97f (code head; only this report is committed after it)",
   "base": "origin/dev a562202298d64c720f3c3cdf8a2f9e08c699e1fa",
   "built": [
     {
@@ -18,11 +18,16 @@
       "green": "included in Tests: 300 passed"
     },
     {
-      "row": "G1.6 and G3.3 ledger",
-      "what": "Citations and the G3.3 missing text re-read; both rows stay PENDING.",
+      "row": "G1.6, G2.1 and G3.3 ledger",
+      "what": "Citations re-read; G3.3 missing text reworded; G2.1 count 3066 to 3063 (the baseline is untouched). The three rows stay PENDING.",
       "test": "node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
       "red": "base: pass 66, fail 8",
-      "green": "pass 68, fail 6 (the six left are G2.1, G2.6, G5.2, G6.2 and two repair checks, red on base)"
+      "green": "pass 70, fail 4 (G2.6, G5.2 twice and G6.2: outside these rows, red on base)",
+      "files": [
+        "docs/architecture/PREFLIGHT_CHECKLIST.md",
+        "docs/evidence/cloud-build-p1-16-criteria-map.json",
+        "docs/evidence/cloud-build-p1-16-report.json (an earlier builder's report: two citation line numbers in missing_by_first_blocker, which the ledger test compares)"
+      ]
     }
   ],
   "changed_assertions": [
@@ -61,7 +66,10 @@
     "Feature 77: the research catalogue module binds no school-named approver, so all three routes refuse everyone, and the family university.research_catalogue is not in approver-families. Not bound here, because that would admit new people.",
     "No new screen, route, table or catalogue row, so no menu entry or new real-route test applies. Grant-only admission of the four enrolment reads over HTTP is not added here.",
     "Join step: release-catalogue-fr-007.spec.ts (the seven read bindings are not in its expected map) and release-catalogue-rows15-22.spec.ts (the block is no longer contiguous) are red on dev and on this head.",
-    "Also red on dev and on this head, outside these rows: SEC-F18.run-anchored-pattern, build-excluded-imports, fr-020-no-direct-secret-env, raw-sql-identifier-guards, feature-79-row-proofs, fr-001-route-inventory, fr-014-list-pagination-caps, api-dto-errors-fr-002, dto-invariants, openapi-projected-response, response-projection-route-wide."
+    "Also red on dev and on this head, outside these rows: SEC-F18.run-anchored-pattern, build-excluded-imports, fr-020-no-direct-secret-env, raw-sql-identifier-guards, feature-79-row-proofs, fr-001-route-inventory, fr-014-list-pagination-caps, api-dto-errors-fr-002, dto-invariants, openapi-projected-response, response-projection-route-wide.",
+    "The new research prover was not checked by removing the guard and watching the row fail (step 4 of the spec's how-to): the owner order allows no mutants.",
+    "Join note: commit 070aa91687 (grade-publish-finish line) edits the same duty census list; expect a conflict.",
+    "Pushed-head search (git log --all -S) for the research catalogue and handover authority ids under backend/src/common found no other row for them."
   ],
   "questions": [
     {

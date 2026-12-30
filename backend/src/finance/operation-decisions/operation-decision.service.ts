@@ -12,9 +12,7 @@ import type {
   OperationDecisionDraftDto,
   OperationDecisionListQueryDto,
 } from './dto/operation-decision.dto';
-import { canonical, page, scoped } from './operation-decision-rows.helper';
-
-type Payload = Omit<OperationDecisionDraftDto, 'intent_id' | 'organization_id'>;
+import { decisionTerms, page, scoped } from './operation-decision-rows.helper';
 
 const RESOURCE = 'finance.provider_operation_decision';
 const conflict = (code: string, message: string) =>
@@ -50,7 +48,8 @@ export class OperationDecisionService {
       if (
         prior.drafted_by !== actor.userId ||
         prior.organization_id !== organization_id ||
-        canonical(prior.payload) !== canonical(payload)
+        JSON.stringify(decisionTerms(prior)) !==
+          JSON.stringify(decisionTerms(payload))
       ) {
         throw conflict('INTENT_CONFLICT', 'intent_id already used');
       }
@@ -63,7 +62,7 @@ export class OperationDecisionService {
           organization_id,
           intent_id,
           drafted_by: actor.userId,
-          payload: { ...payload },
+          ...decisionTerms(payload),
         },
       });
       await this.record(tx, actor, 'CREATE', row.id, organization_id);
@@ -87,13 +86,10 @@ export class OperationDecisionService {
             'A second person must publish the draft',
           );
         }
-        const payload = draft.payload as unknown as Payload;
         const decision = await tx.provider_operation_decisions.create({
           data: {
-            ...payload,
+            ...decisionTerms(draft),
             family: 'MONEY',
-            valid_from: new Date(payload.valid_from),
-            valid_to: new Date(payload.valid_to),
             tenant_id: actor.tenantId,
             organization_id: draft.organization_id,
             created_by: actor.userId,

@@ -30362,7 +30362,15 @@ model subscription_policy_drafts {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String?   @db.Uuid
   intent_id           String    @unique(map: "subscription_policy_drafts_intent_key") @db.Uuid
-  payload             Json
+  grace_period_hours      Int?
+  notice_hours            Int?
+  appeal_window_hours     Int?
+  skew_tolerance_seconds  Int
+  outage_rule             String?  @db.VarChar(16)
+  allows_immediate_cancel Boolean  @default(false)
+  minimum_rights          String[] @default([])
+  effective_at            DateTime @db.Timestamptz(6)
+  reason                  String   @db.VarChar(500)
   drafted_by          String    @db.Uuid
   published_policy_id String?   @db.Uuid
   published_by        String?   @db.Uuid
@@ -30377,7 +30385,16 @@ model provider_operation_decision_drafts {
   tenant_id       String    @db.Uuid
   organization_id String    @db.Uuid
   intent_id       String    @db.Uuid
-  payload         Json
+  operation       String    @db.VarChar(60)
+  provider        String    @db.VarChar(60)
+  product_version String    @db.VarChar(60)
+  account_ref     String    @db.VarChar(120)
+  environment     String    @db.VarChar(16)
+  country         String    @db.Char(2)
+  currency        String?   @db.Char(3)
+  evidence_digest String    @db.VarChar(128)
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime  @db.Timestamptz(6)
   drafted_by      String    @db.Uuid
   decision_id     String?   @db.Uuid
   published_by    String?   @db.Uuid

@@ -15,13 +15,29 @@ export function page<T extends { id: string }>(rows: T[], limit: number) {
   };
 }
 
-/** Key-order independent comparison of two flat draft payloads. */
-export function canonical(value: unknown): string {
-  const record = value as Record<string, unknown>;
-  return JSON.stringify(
-    Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort()
-      .map((key) => [key, record[key]]),
-  );
+/** The terms a draft carries and the published decision copies. */
+export function decisionTerms(row: {
+  operation: string;
+  provider: string;
+  product_version: string;
+  account_ref: string;
+  environment: string;
+  country: string;
+  currency?: string | null;
+  evidence_digest: string;
+  valid_from: Date | string;
+  valid_to: Date | string;
+}) {
+  return {
+    operation: row.operation,
+    provider: row.provider,
+    product_version: row.product_version,
+    account_ref: row.account_ref,
+    environment: row.environment,
+    country: row.country,
+    currency: row.currency ?? null,
+    evidence_digest: row.evidence_digest,
+    valid_from: new Date(row.valid_from),
+    valid_to: new Date(row.valid_to),
+  };
 }

@@ -12,8 +12,6 @@ import type {
   SubscriptionPolicyListQueryDto,
 } from './dto/subscription-policy.dto';
 
-type Payload = Omit<SubscriptionPolicyDraftDto, 'intent_id' | 'tenant_id'>;
-
 const conflict = (code: string, message: string) =>
   new ConflictException({ code, message });
 
@@ -36,7 +34,8 @@ export class SubscriptionPolicyService {
       if (
         prior.drafted_by !== actorId ||
         prior.tenant_id !== (tenant_id ?? null) ||
-        canonical(prior.payload) !== canonical(payload)
+        JSON.stringify(policyTerms(prior)) !==
+          JSON.stringify(policyTerms(payload))
       ) {
         throw conflict('LIFECYCLE.INTENT.CONFLICT', 'intent_id already used');
       }
@@ -54,7 +53,7 @@ export class SubscriptionPolicyService {
         intent_id,
         tenant_id: tenant_id ?? null,
         drafted_by: actorId,
-        payload: { ...payload },
+        ...policyTerms(payload),
       },
     });
   }
@@ -75,12 +74,11 @@ export class SubscriptionPolicyService {
             'A second operator must publish the draft',
           );
         }
-        const payload = draft.payload as unknown as Payload;
         const latest = await tx.subscription_policies.findFirst({
           where: { tenant_id: draft.tenant_id },
           orderBy: { policy_version: 'desc' },
         });
-        const effectiveAt = new Date(payload.effective_at);
+        const effectiveAt = draft.effective_at;
         if (latest && effectiveAt <= latest.effective_at) {
           throw new BadRequestException(
             'effective_at must be after the latest version',
@@ -88,8 +86,7 @@ export class SubscriptionPolicyService {
         }
         const policy = await tx.subscription_policies.create({
           data: {
-            ...payload,
-            effective_at: effectiveAt,
+            ...policyTerms(draft),
             tenant_id: draft.tenant_id,
             policy_version: (latest?.policy_version ?? 0) + 1,
             supersedes: latest?.id ?? null,
@@ -144,13 +141,27 @@ function page<T extends { id: string }>(rows: T[], limit: number) {
   };
 }
 
-/** Key-order independent comparison of two flat draft payloads. */
-function canonical(value: unknown): string {
-  const record = value as Record<string, unknown>;
-  return JSON.stringify(
-    Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort()
-      .map((key) => [key, record[key]]),
-  );
+/** The terms a draft carries and the published version copies. */
+function policyTerms(row: {
+  grace_period_hours?: number | null;
+  notice_hours?: number | null;
+  appeal_window_hours?: number | null;
+  skew_tolerance_seconds: number;
+  outage_rule?: string | null;
+  allows_immediate_cancel?: boolean;
+  minimum_rights: unknown;
+  effective_at: Date | string;
+  reason: string;
+}) {
+  return {
+    grace_period_hours: row.grace_period_hours ?? null,
+    notice_hours: row.notice_hours ?? null,
+    appeal_window_hours: row.appeal_window_hours ?? null,
+    skew_tolerance_seconds: row.skew_tolerance_seconds,
+    outage_rule: row.outage_rule ?? null,
+    allows_immediate_cancel: row.allows_immediate_cancel ?? false,
+    minimum_rights: row.minimum_rights as string[],
+    effective_at: new Date(row.effective_at),
+    reason: row.reason,
+  };
 }

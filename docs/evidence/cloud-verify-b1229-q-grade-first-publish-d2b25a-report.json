@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d2b25a4eda",
+  "compared_with": "origin/dev f673a99282, three-dot diff (merge base b8d7ce5c5b)",
+  "answers": {
+    "1": "No. The read needs a live stored grant of BP-GRADE-PUBLISH-001: academic-publication-awaiting.controller.ts:33,41,54; no user_roles label is read. The raw selection and its cursor subquery carry tenant and granted leaf school (grade-awaiting-publication.service.ts:24-40); row hydration and assessment names use the same scope; subject names are tenant-scoped. Who may read unpublished values: see finding F1.",
+    "2": "No money is involved. The piece writes nothing new: it reads versions and opens the existing publish dialog. Grade values leave as strings (grade-awaiting-publication.service.ts:64 through grade-version-view.helper).",
+    "3": "No. No ending, approval or revocation is added. Publishing is unchanged and still requires state APPROVED and refuses a preparer (grade-publication.service.ts:48-65). The list takes the newest version of a chain before filtering on APPROVED (grade-awaiting-publication.service.ts:33-40).",
+    "4": "No secret found. The test stand-ins are the session guard and the row hydration, and the selection SQL runs in PGlite. The census and pin edits in the diff only add the new id. The pending requirement is refused in a release-restricted runtime, and release-list-cites-registered-rows.repo-contract.test.ts covers the new row through it.each over PENDING_REGISTRATION."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "LOW",
+      "title": "Feature text not reconciled: FR-009 says no list may expose an unpublished value, and the read-scope table limits unpublished values to authorized history. The new list gives approved, unpublished values to a publish-only holder, whom history does not admit. Ranked LOW because it is the publisher's own input choice (INV-AUTHZ-046) inside their school, the operation is on no release list, and the builder raised it as an owner question. Settle the wording before the requirement is registered; if FR-009 is meant literally, this becomes a FIX.",
+      "file": "features/feature-01-academic-publication.md:179,235,306; backend/src/auth/role-grants/role-grant-module-adapters.ts:70"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "The PENDING_REGISTRATION comment does not yet name a verifier report file (join step).",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:39-40"
+    }
+  ],
+  "tests_run": {
+    "backend/src/academic-publication/fr-022.awaiting-publication.route.spec.ts": "3 passed, 3 total",
+    "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts": "34 passed, 34 total",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts": "6 passed, 6 total",
+    "backend/src/common/separation-of-duty.census.spec.ts": "6 passed, 6 total",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts": "225 passed, 225 total",
+    "apps/portal/src/tests/routes/FR-022.awaiting-publication-route.test.tsx": "7 passed (7)"
+  },
+  "not_done": [
+    "No runs beyond the branch's own test files: no type check, lint, gates or freshness checks. The builder reports the G5.5 census, the G3.3 catalogue-scope census and the production-mode admission census red until the join; not re-run here.",
+    "Generated files (backend/openapi.json, backend/operation-catalogue.json, packages/shared operations.ts) were not regenerated or compared with a generator.",
+    "Admitting case: the grant is seeded by the test, not written through product routes (six-point bar 4 and 6 not proven, as the builder states)."
+  ]
+}

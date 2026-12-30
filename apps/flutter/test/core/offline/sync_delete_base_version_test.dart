@@ -2,6 +2,7 @@
 // version, and a refused delete is held as a conflict with its row kept.
 
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
+import 'package:brightpath/core/offline/sync_record_dispatch.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
@@ -122,5 +123,18 @@ void main() {
     expect(server.effects, 1);
     expect(queue.pendingCount, 0);
     expect(queue.conflictedCount, 0);
+  });
+
+  test('FR-032 the generic record dispatch also sends the stored base',
+      () async {
+    final server = _DeleteServer();
+
+    await dispatchSyncRecord(server, _delete(base: _stored));
+
+    expect(
+      server.deletes.single.queryParameters,
+      {'_base_updated_at': _stored},
+    );
+    expect(server.effects, 1);
   });
 }

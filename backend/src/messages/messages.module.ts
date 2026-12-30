@@ -27,6 +27,10 @@ import {
   COMM_CAPABILITY_GRANTS,
   DenyAllCommCapabilityGrants,
 } from '../communication/outbox/comm-capability-grants';
+import {
+  CONVERSATION_GROUP_MANAGE_GRANTS,
+  DenyAllConversationGroupManageGrants,
+} from './conversation-group-manage-grants';
 
 @Module({
   imports: [PrismaModule, NotificationModule, FilesModule],
@@ -57,6 +61,11 @@ import {
     // FR-024 / OWNER-GRANT-001: the same deny-by-default grant source the
     // communication module binds; no grant source exists, so sends refuse.
     { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // FR-029 rule 1: no grant source gives group management either.
+    {
+      provide: CONVERSATION_GROUP_MANAGE_GRANTS,
+      useClass: DenyAllConversationGroupManageGrants,
+    },
     MessageVersionsService,
   ],
   exports: [MessagesService],

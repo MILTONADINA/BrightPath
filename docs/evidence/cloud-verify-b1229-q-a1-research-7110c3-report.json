@@ -1,0 +1,81 @@
+{
+  "verdict": "FIX",
+  "head": "7110c386d1",
+  "answers": {
+    "1": "No. Every new route sits behind SupabaseGuard and RolesGuard with no role declared, so only the stored school grant opens it (backend/src/auth/roles.guard.ts:135-149, backend/src/auth/role-grants/school-grant-door.helper.ts:38-77). Services predicate tenant and school (backend/src/university/examination-policies/policy-lifecycle.helper.ts:11-26, backend/src/university/panels/research-governance-query.service.ts:24-99). Publish, withdraw and record also require a named approver (backend/src/university/university-research-named-approver.helper.ts:22-46).",
+    "2": "No money. The diff adds no money column or amount handling; 'research.grant.issue' is a data-access capability.",
+    "3": "The second person is enforced: policy publish and withdraw (policy-lifecycle.helper.ts:60-78), the publish trigger (supabase/migrations/20261222152000_research_policy_publication_events.sql), actor differs from subject on decisions (research-governance-authority.helper.ts:22-25, CHECK in 20261222151000). One state rule on ending and revocation is not met: finding M2.",
+    "4": "No secret found. One stand-in in a required check: finding M1."
+  },
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "The separation-of-duty census names policy-validation.spec.ts as the proof for six two-actor operations. That file has no self-approval or self-decision assertion and mocks the named-approver check, and no spec on this head runs ResearchGovernanceService. The census has a findings list for unproven separation and these rows do not use it. The builder report discloses only the four decision rows.",
+      "where": [
+        "backend/src/common/separation-of-duty.census.spec.ts:237-261",
+        "backend/src/university/examination-policies/policy-validation.spec.ts:1-25"
+      ]
+    },
+    {
+      "id": "M2",
+      "severity": "MEDIUM",
+      "title": "FR-031 says a recorded ending or revocation stops the authority on the next request. The service accepts only an effective time at or after the server clock and accepts later times, the authority reads honour an ending only from that time, and each base takes one ending. An accepted later-dated ending therefore leaves the authority in force and cannot be replaced through the product; for a row recorded outside the ledger the date has no upper bound.",
+      "where": [
+        "backend/src/university/panels/research-governance.service.ts:78-82",
+        "backend/src/university/panels/research-governance-write.helper.ts:45-90",
+        "backend/src/university/panels/research-governance-read.helper.ts:11-30",
+        "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql"
+      ]
+    },
+    {
+      "id": "L1",
+      "severity": "LOW",
+      "title": "A publication scheduled for later is the head: the version in force before it cannot be withdrawn, and no earlier-dated version can follow, until that date.",
+      "where": ["backend/src/university/examination-policies/policy-lifecycle.helper.ts:44-70"]
+    },
+    {
+      "id": "L2",
+      "severity": "LOW",
+      "title": "Publish writes rule rows keyed on academic_programs.id while the existing research readers look them up by programs.id, so no existing route reads a publication (disclosed by the builder, fails closed). Withdrawal appends to the ledger only and leaves those rows, which matters if the two keys are ever mapped.",
+      "where": [
+        "backend/src/university/examination-policies/policy-projection.helper.ts:16-88",
+        "backend/src/university/university-research-examiner.service.ts:98-106"
+      ]
+    },
+    {
+      "id": "L3",
+      "severity": "LOW",
+      "title": "research_policy_events has no TRUNCATE guard; the decisions table has one.",
+      "where": ["supabase/migrations/20261222152000_research_policy_publication_events.sql"]
+    },
+    {
+      "id": "L4",
+      "severity": "LOW",
+      "title": "No test on this head pins the release-restricted refusal for the 13 new operations (rules, BM-242 paragraph).",
+      "where": ["backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:284-376"]
+    },
+    {
+      "id": "JOIN1",
+      "severity": "LOW",
+      "title": "production-mode-admission-census.spec.ts is red: the committed matrix has no row for the new operations (first failure university.research_decision.end, BFF_SESSION, expected row undefined; the computed row is CONFORMANT). The spec stops at the first mismatch, so the other new rows were not compared. Regenerating the inventory is a join step; disclosed by the builder.",
+      "where": [
+        "backend/src/release-authority/production-mode-admission-census.spec.ts:1150",
+        "docs/security/inventories/production-mode-admission-census.json"
+      ]
+    }
+  ],
+  "tests": {
+    "command": "pnpm --filter backend exec jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts src/common/separation-of-duty.census.spec.ts src/auth/role-grants/authority-source.research.spec.ts src/university/examination-policies src/university/research-controllers.impersonation-census.FR-022.spec.ts src/university/research-supervision-row-proof-fr016-023.spec.ts src/university/university-research- --maxWorkers=2",
+    "suites": "Test Suites: 1 failed, 126 passed, 127 total",
+    "tests": "Tests:       1 failed, 1134 passed, 1135 total",
+    "operation_ids": "13 new ids, 0 under three segments"
+  },
+  "not_done": [
+    "Not compared with a run on the base",
+    "Portal: screen components, governed dialog and panel files not reviewed; only policy-api.ts and the navigation entry diff were read; no portal tests or type check run",
+    "Generated backend/openapi.json, operation-catalogue.json (ids only) and packages/shared diffs not reviewed",
+    "backend/prisma/schema.prisma additions read only in part; policy-test.spec-helper.ts and the one-line test-fake edits not read",
+    "Migrations read but not applied to a database"
+  ]
+}

@@ -17,6 +17,10 @@ import {
   FinanceAdjustmentsMoneyDto,
   MONEY_STRING,
 } from './finance-adjustments-settlement.dto';
+import {
+  PayerText,
+  PAYER_TEXT_MAX_LENGTH,
+} from './finance-adjustments-payer.decorator';
 
 /** Distinct transitions under BP-FIN-ADJUSTMENT-001 (FR-011). */
 export const CORRECTION_KINDS = [
@@ -98,6 +102,16 @@ export class FinanceAdjustmentsPrepareCorrectionDto {
   @IsString()
   @Length(1, 200)
   destination_ref?: string;
+
+  @ApiPropertyOptional({
+    maxLength: PAYER_TEXT_MAX_LENGTH,
+    description: "Payer as written; omitted, the source settlement's payer",
+  })
+  @ValidateIf(
+    (o: FinanceAdjustmentsPrepareCorrectionDto) => o.payer_text !== undefined,
+  )
+  @PayerText()
+  payer_text?: string;
 }
 
 export const CORRECTION_DECISIONS = ['approved', 'refused'] as const;

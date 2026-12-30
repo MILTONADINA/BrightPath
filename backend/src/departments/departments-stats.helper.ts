@@ -1,6 +1,5 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-
 export async function getDepartmentStats(
   prisma: PrismaService,
   departmentId: string,

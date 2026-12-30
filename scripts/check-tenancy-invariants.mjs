@@ -771,7 +771,11 @@ export const TRIAGE_SIZE = 298;
 // owner confirms before main.
 // Integration 6: the digest of the joined rows (pull request 983's citation moves with BM-217's);
 // same rows, classes and size. Computed with parseBlindspotTriage.
-export const TRIAGE_SHA256 = '60b5d21db4739fed049867779c58fedfb8aef6cba703102434383dc8ee36ba52';
+// Wave a1 join: on top of those, wave a1's principal-approvals citation (:32 -> :49);
+// same 298 identities, classes and rationales.
+// Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
+// organization-init-authz :82 -> :86 and :46 -> :50); same identities, classes and rationales.
+export const TRIAGE_SHA256 = '2022311037d6bdd7a74f697d7008e5875999dc49a480366c03487ce117c68d29';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

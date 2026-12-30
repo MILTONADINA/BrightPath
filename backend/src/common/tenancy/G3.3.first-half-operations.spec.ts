@@ -120,6 +120,10 @@ import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
+  proveLearnerRecord,
+  proveSchoolRecord,
+} from './G3.3.record-rows.spec-helper';
+import {
   proveOpsSignal,
   provePlatformInvitation,
   proveReleaseControl,
@@ -161,6 +165,8 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  SCHOOL_RECORD: proveSchoolRecord,
+  LEARNER_RECORD: proveLearnerRecord,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
@@ -371,6 +377,24 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.read',
     'access.named_approver.issue',
     'access.named_approver.withdraw',
+  ],
+  SCHOOL_RECORD: [
+    'staffing.department_membership.version.draft',
+    'staffing.department_membership.version.publish',
+    'staffing.department_membership.version.list',
+    'staffing.subject_assignment.version.draft',
+    'staffing.subject_assignment.version.publish',
+    'staffing.subject_assignment.version.list',
+    'institution.milestone_definition.version.draft',
+    'institution.milestone_definition.version.publish',
+    'institution.milestone_definition.version.list',
+  ],
+  LEARNER_RECORD: [
+    'learner.achievement_record.version.draft',
+    'learner.certificate_record.version.draft',
+    'learner.team_membership_record.version.draft',
+    'learner.record.version.publish',
+    'learner.record.version.list',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

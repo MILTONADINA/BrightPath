@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { governedMemberships } from '../departments/school-records/department-membership.readers';
 import {
   createDelegationIdempotent,
   findHeadedDepartment,
@@ -49,7 +50,26 @@ export async function assertDelegateDepartmentMembership(
     },
     select: { id: true },
   });
-  if (!staff) {
+  // feature-62 SR-004: or a governed membership in force at that school.
+  const isGovernedMember = async () => {
+    const governed = await governedMemberships(prisma, {
+      tenantId,
+      schoolIds: [department.organization_id as string],
+      departmentId: department.id,
+    });
+    if (governed.length === 0) return false;
+    const delegate = await prisma.staff.findFirst({
+      where: {
+        tenant_id: tenantId,
+        user_id: delegateUserId,
+        deleted_at: null,
+        id: { in: governed.map((m) => m.staff_id) },
+      },
+      select: { id: true },
+    });
+    return delegate !== null;
+  };
+  if (!staff && !(await isGovernedMember())) {
     throw new NotFoundException(
       'Delegate must be active staff in the target department and school',
     );

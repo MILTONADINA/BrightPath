@@ -395,6 +395,10 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
 
+### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
+
+- **OQ-SCREENS-88-1** (PROVISIONAL default: nobody new is admitted). May the registration routes (submit, add, drop, swap, withdraw, correct), gated today by role labels only, be bound to named school grants? The provisional OWNER-GRANT-001 table (branch `docs/owner-grant-001-provisional-20261223`, `a43d35e025`) lists `TERTIARY_REGISTRATION_SUBMIT`, `_ADD`, `_DROP`, `_SWAP`, `_WITHDRAW` and `_CORRECT`: a named grant plus the module assignment or relationship check, second factor required. It also lists `TERTIARY_DRAFT_DELEGATE` twice, once as "no holder: refused" and once as a named grant; the owner settles which row stands. The school-capability catalogue in `backend/src/auth/role-grants` lists none of the six registration ids, and no release operation id covers these routes. The learner's own path stays excluded (LB-08). Until answered, the routes are unchanged and no portal screen is built for them.
+
 ---
 
 ## Testing Strategy & Quality Gates

@@ -137,6 +137,7 @@ export class EventsService {
     );
     return {
       events: page.map(responseEvent),
+      pagination: 'LIVE_KEYSET',
       next_cursor: this.cursors.encode(
         principal.tenantId,
         principal.userId,
@@ -161,6 +162,7 @@ export class EventsService {
     }
     return {
       events: [],
+      pagination: 'LIVE_KEYSET',
       next_cursor: this.cursors.encode(
         principal.tenantId,
         principal.userId,

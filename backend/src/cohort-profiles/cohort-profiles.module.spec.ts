@@ -50,7 +50,7 @@ describe('CohortProfilesModule', () => {
     );
   });
 
-  it('exports the admission seams and registers five controllers', () => {
+  it('exports the admission seams and registers six controllers', () => {
     const exports = Reflect.getMetadata(
       'exports',
       CohortProfilesModule,
@@ -59,6 +59,6 @@ describe('CohortProfilesModule', () => {
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
     expect(
       Reflect.getMetadata('controllers', CohortProfilesModule),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
   });
 });

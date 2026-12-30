@@ -120,7 +120,12 @@ export interface PlatformFields {
 export interface SchoolFields {
   family: string;
   evidence_hold?: Stored<typeof holdColumns>;
-  exam_result?: Stored<typeof examColumns>;
+  /** A numeric column reads back as a decimal object. */
+  exam_result?:
+    | (Omit<ReturnType<typeof examColumns>, 'mean_score'> & {
+        mean_score: number | { toString(): string } | null;
+      })
+    | null;
 }
 
 export interface CallbackFields {

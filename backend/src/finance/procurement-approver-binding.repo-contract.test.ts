@@ -24,7 +24,6 @@ import {
   Logger,
   type Provider,
   type Type,
-  ValidationPipe,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
@@ -34,6 +33,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -182,13 +182,7 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication({ logger: false });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 

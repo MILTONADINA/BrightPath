@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "f39cac0cda9fd111641e0e37d1b48e16d8dd4544",
+  "head": "9a03f423af16f8a4306215ac3ea855f70ea00a52",
   "base": "origin/dev a562202298 (already merged; nothing newer at the last fetch)",
   "built": [
     {
@@ -28,14 +28,26 @@
     "security_content_repo_contract": "Tests: 10 passed, 10 total",
     "related_script_tests": "6 files: # pass 41, # fail 0",
     "backend_typecheck": "tsc --noEmit: exit 0",
-    "ratchets_36_43_44": "PASS on f39cac0cda or its parent code ([43] 0/0/0; [44] both checkers PASS)",
     "spec_traceability": "PASS",
     "provider_key_custody": "PASS",
     "unbounded_queries": "PASS: 8823 backend files, 1845 findMany calls, zero unbounded",
     "god_files": "PASS: 8405 source files scanned with four per-tree floors",
     "domain_persistence_contract": "FAIL on base and branch alike (569 findings, 554 recorded debt; the NEW rows are platform_* tables of origin/dev)",
     "migration_rls": "FAIL on base and branch alike (platform_pricing migration of origin/dev)",
-    "restore_note_dependencies": "FAIL on base and branch alike (292 notes, 20 problems)"
+    "restore_note_dependencies": "FAIL on base and branch alike (292 notes, 20 problems)",
+    "ratchet_36": "PASS: 673 Flutter test files — 0 orphans",
+    "ratchet_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 9129 files; last line PASS",
+    "ratchet_44": "check-behavioural-proofs: PASS; check-cross-surface-source-proofs: PASS",
+    "security_inventories": "security inventories: current",
+    "inventory_and_canary_script_tests": "# pass 57, # fail 0; scripts/masterpiece/test_reachability.py: OK",
+    "backend_script_lint": "backend/scripts is outside the eslint project (parsing error: not found by the project service), so the edited script was formatted with prettier but not linted or in the tsc run",
+    "jest_failures_shared_with_base": [
+      "rows 15-22 entries form one contiguous block in catalogue order",
+      "FR-007 catalogue_operation_id values are immutable and one per binding",
+      "FR-014 / FR-015 every string, array, nested object and page size is bounded",
+      "FR-014 no page-size field lacks a literal @Max <= 100",
+      "feature 79 row proofs BP-BLUEPRINT-0422-001 FR-005"
+    ]
   },
   "missing": [
     "Owed: a capture against the exact deployed CDN and API responses, bound to the deployed artifact digest. No deployed evidence is claimed.",
@@ -45,12 +57,15 @@
     "Join step: raise the custody test floor in .github/workflows/workflow-guard-tests.yml from 7 to 10 (earlier verdict follow-up 4).",
     "Not built: INV-SEC-290 says 'deploy script' but the custody check reads only shell and Compose files under deploy/selfhost (earlier verdict follow-up 1); follow-ups 2, 3, 5 and 6 also remain.",
     "Owner acts, unchanged: portal target CSP promotion (rollout step 5 to 6) and ADR-005 activation.",
-    "Not swept: other start-now items. Items 7, 11 and 38 are recorded as built locally by the earlier P6-53 reports."
+    "Not swept: other start-now items. Items 7, 11 and 38 are recorded as built locally by the earlier P6-53 reports.",
+    "Limit: past 100 recorded rows for one artifact, a required kind can fall off the page and a good artifact is refused (fail-closed)."
   ],
   "questions": [
     "roadmap/roadmap.json is not in the repository, so the P6-53 item text was not read. Scope comes from the brief line and the earlier P6-53 reports.",
     "PROVISIONAL: --record refuses targets that are not https or that carry credentials, so a local response cannot become release evidence.",
     "PROVISIONAL: evidence rows are append-only, so one failed capture refuses that artifact id for good; a fix is redeployed and captured under a new id.",
-    "Should INV-SEC-290 cover JavaScript, TypeScript and Python deploy scripts, or be narrowed to shell and Compose?"
-  ]
+    "Should INV-SEC-290 cover JavaScript, TypeScript and Python deploy scripts, or be narrowed to shell and Compose?",
+    "PROVISIONAL: the rules file forbids script and gate changes, but the brief names the canary secret-name sources, which live only in scripts/secret-canary-scan.mjs (gate 76) and its test. Commit bd84d56ac5 and the later spacing fix change only that; they widen the names read and are separable from the feature 79 commits."
+  ],
+  "head_note": "head is the code head; the report commit follows it"
 }

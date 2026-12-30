@@ -71,8 +71,28 @@ const batch = {
 
 const itemsPage = {
   data: [
-    { id: 'i1', sequence: 1, item_intent_id: 'x1', student_id: 'st1', outcome: 'issued' as const, refusal_reason: null, invoice_id: 'inv1', amount: '1500.00', currency: 'KES' },
-    { id: 'i2', sequence: 2, item_intent_id: 'x2', student_id: 'st2', outcome: 'refused' as const, refusal_reason: 'missing_currency', invoice_id: null, amount: null, currency: null },
+    {
+      id: 'i1',
+      sequence: 1,
+      item_intent_id: 'x1',
+      student_id: 'st1',
+      outcome: 'issued' as const,
+      refusal_reason: null,
+      invoice_id: 'inv1',
+      amount: '1500.00',
+      currency: 'KES',
+    },
+    {
+      id: 'i2',
+      sequence: 2,
+      item_intent_id: 'x2',
+      student_id: 'st2',
+      outcome: 'refused' as const,
+      refusal_reason: 'missing_currency',
+      invoice_id: null,
+      amount: null,
+      currency: null,
+    },
   ],
   next_cursor: null,
   complete: true,
@@ -83,7 +103,7 @@ function wrap(ui: ReactNode, entry: string) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>{ui}</MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -118,7 +138,11 @@ describe('FR-019 issue obligations', () => {
   it('shows the declared counts with the separate item page and resumes through its own route', async () => {
     api.getObligationBatch.mockResolvedValue(batch);
     api.listObligationItems.mockResolvedValue(itemsPage);
-    api.resumeObligationBatch.mockResolvedValue({ ...batch, status: 'completed', counts: { pending: 0, issued: 2, refused: 1 } });
+    api.resumeObligationBatch.mockResolvedValue({
+      ...batch,
+      status: 'completed',
+      counts: { pending: 0, issued: 2, refused: 1 },
+    });
     wrap(<ObligationIssuePage />, '/finance/collection/issue?batch=b1');
 
     expect(await screen.findByText(/Learners in list: 3/)).toBeInTheDocument();
@@ -140,5 +164,37 @@ describe('FR-019 issue obligations', () => {
     wrap(<ObligationIssuePage />, '/finance/collection/issue?batch=b1');
     expect(await screen.findByText('No learner results yet')).toBeInTheDocument();
     expect(Object.keys(batch)).not.toContain('items');
+  });
+
+  it('FR-019 offers the year terms only when a line needs one, and sends the chosen term', async () => {
+    api.getFeePolicy.mockResolvedValue({
+      ...version,
+      requires_term: true,
+      term_choices: [
+        { id: 't1', name: 'Term 1' },
+        { id: 't2', name: 'Term 2' },
+      ],
+    });
+    api.issueObligationBatch.mockResolvedValue(batch);
+    wrap(<ObligationIssuePage />, '/finance/collection/issue?version=v1');
+
+    const button = await screen.findByRole('button', { name: 'Issue invoices from this version' });
+    expect(button).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: /Term/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Term 2' }));
+    await userEvent.click(button);
+    expect(api.issueObligationBatch).toHaveBeenCalledWith(expect.any(String), 'v1', 't2');
+  });
+
+  it('FR-019 sends no term and offers none when no line needs one', async () => {
+    api.getFeePolicy.mockResolvedValue({ ...version, requires_term: false, term_choices: [] });
+    api.issueObligationBatch.mockResolvedValue(batch);
+    wrap(<ObligationIssuePage />, '/finance/collection/issue?version=v1');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Issue invoices from this version' })
+    );
+    expect(screen.queryByRole('combobox', { name: /Term/ })).not.toBeInTheDocument();
+    expect(api.issueObligationBatch).toHaveBeenCalledWith(expect.any(String), 'v1', undefined);
   });
 });

@@ -9,7 +9,9 @@ import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
@@ -46,7 +48,10 @@ function VersionPreview({
     queryFn: () => getFeePolicy(versionId),
     retry: false,
   });
-  const issue = useCollectionAction((intentId) => issueObligationBatch(intentId, versionId));
+  const [termId, setTermId] = useState('');
+  const issue = useCollectionAction((intentId) =>
+    issueObligationBatch(intentId, versionId, termId || undefined)
+  );
 
   if (version.isPending) return <CollectionLoading label="Loading fee version" />;
   if (version.isError) {
@@ -140,6 +145,28 @@ function VersionPreview({
         The learner list is taken once when issuing starts. Later enrolment changes do not alter
         this run; a new run sees them. Each learner gets at most one invoice from this run.
       </Typography>
+      {published && v.requires_term && (
+        <TextField
+          select
+          required
+          fullWidth
+          label="Term"
+          value={termId}
+          onChange={(event) => {
+            // Another term is another request, never a retry of the last one.
+            issue.abandon();
+            setTermId(event.target.value);
+          }}
+          helperText="This fee version has a term fee: choose the term to bill."
+          sx={{ mb: 2, maxWidth: 360 }}
+        >
+          {(v.term_choices ?? []).map((term) => (
+            <MenuItem key={term.id} value={term.id}>
+              {term.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
       {issue.failure && (
         <CollectionFailureNotice
           failure={issue.failure}
@@ -155,7 +182,8 @@ function VersionPreview({
           !published ||
           issue.phase === 'running' ||
           !v.currency ||
-          scope.blocked !== null
+          scope.blocked !== null ||
+          (v.requires_term === true && !termId)
         }
         onClick={() => void start()}
         sx={TARGET_SX}

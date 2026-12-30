@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FeePolicyListQueryDto } from './dto/fee-policy.dto';
 import { feePolicyReadScopeWhere } from './fee-policy-scope.helper';
 import { withDraftPreview } from './fee-policy-lines.helper';
+import { withTermChoices } from './fee-policy-term-choices.helper';
 import {
   FEE_POLICY_NAMES_INCLUDE,
   withFeePolicyNames,
@@ -64,5 +65,6 @@ export async function readFeePolicy(
   });
   if (!row) throw new NotFoundException('Fee policy not found');
   const [shown] = await withDraftPreview(prisma, tenantId, [row]);
-  return withFeePolicyNames(shown, scope, tenantId);
+  const offered = await withTermChoices(prisma, tenantId, shown);
+  return withFeePolicyNames(offered, scope, tenantId);
 }

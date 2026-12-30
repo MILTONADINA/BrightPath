@@ -85,6 +85,28 @@ export class FeePolicyVersionReadResponseDto extends FeePolicyVersionResponseDto
   @IsString()
   @MaxLength(255)
   school_name!: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Get only: a line bills per term or is bound to one, so a batch needs a term.',
+  })
+  requires_term?: boolean;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    maxItems: 20,
+    items: {
+      type: 'object',
+      required: ['id', 'name'],
+      properties: {
+        id: { type: 'string', format: 'uuid' },
+        name: { type: 'string' },
+      },
+    },
+    description:
+      'Get only: the terms of the version year, empty unless a term is needed.',
+  })
+  term_choices?: { id: string; name: string }[];
 }
 
 export class FeePolicyPageMetaResponseDto {

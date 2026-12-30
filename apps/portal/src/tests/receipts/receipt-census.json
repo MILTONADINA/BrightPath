@@ -730,12 +730,12 @@
     },
     "pages/students/enrol/enrol-api.ts": {
       "suites": [
-        "pages/students/enrol/EnrolLearnerPage.g52-commit-receipt.test.tsx"
+        "tests/pages/students/g52-enrol-learner-receipt.test.tsx"
       ]
     },
     "pages/students/enrol/useEnrolLearner.ts": {
       "suites": [
-        "pages/students/enrol/EnrolLearnerPage.g52-commit-receipt.test.tsx"
+        "tests/pages/students/g52-enrol-learner-receipt.test.tsx"
       ]
     },
     "pages/students/learner-onboard/useLearnerOnboard.ts": {

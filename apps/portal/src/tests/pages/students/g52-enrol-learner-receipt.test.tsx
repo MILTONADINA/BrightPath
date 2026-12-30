@@ -25,7 +25,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
-import EnrolLearnerPage from './EnrolLearnerPage';
+import EnrolLearnerPage from '@/pages/students/enrol/EnrolLearnerPage';
 
 const answered = (status: number, code?: string) =>
   Object.assign(new Error('answered'), { response: { status, data: { error: { code } } } });

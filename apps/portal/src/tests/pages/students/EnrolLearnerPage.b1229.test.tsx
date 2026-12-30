@@ -32,7 +32,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
-import EnrolLearnerPage from './EnrolLearnerPage';
+import EnrolLearnerPage from '@/pages/students/enrol/EnrolLearnerPage';
 
 const LEARNER = { id: 'learner-1', first_name: 'Amani', last_name: 'Otieno', admission_number: 'ADM-7' };
 const COHORT = {

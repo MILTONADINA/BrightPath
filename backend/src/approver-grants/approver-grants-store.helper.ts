@@ -1,3 +1,4 @@
+import { PENDING_SCHOOL_ADMISSIONS } from '../auth/role-grants/pending-route-admissions';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
@@ -42,7 +43,7 @@ export async function nominationAuthority(
     tenantId: actor.tenantId,
     organizationId,
     principalId: actor.principalId,
-    roles: ['school_administrator'],
+    roles: [PENDING_SCHOOL_ADMISSIONS.named_approver.role],
     now: at,
   });
   if (

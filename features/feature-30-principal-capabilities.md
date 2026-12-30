@@ -386,6 +386,8 @@ Added 2026-12-30: the routes that assert a research capability had no release ca
 - **AS-R10-AC2**: On each of those routes a person named at a sibling school only and a support session of a named holder are refused, and no row is written.
 - **AS-R10-AC3**: A named holder whose only role label grants nothing is refused on both data grant routes, and no grant row changes.
 
+Tests: AS-R10-AC1 to AC3 are in `backend/src/university/research-capability-routes.FR-071.spec.ts`. The FR-098 bindings are also pinned in `backend/src/release-catalogue/release-catalogue-fr-007.spec.ts`, and their pending registration in `backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+
 ### Tenant owner record (FR-074, FR-075)
 
 These clauses define the record FR-090 reads.

@@ -225,6 +225,23 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
   },
   // Wiring wave a2: the drafter or placer never approves their own record.
+  // Feature 30 FR-064, FR-069 and feature 77 FR-024.
+  {
+    id: 'university.research_ethics_approval.record',
+    proofs: ['src/university/university-research-ethics.drafter.spec.ts'],
+  },
+  {
+    id: 'university.research_supervisor_assignment.record',
+    proofs: ['src/university/university-research-supervisor.service.spec.ts'],
+  },
+  {
+    id: 'university.research_examiner_appointment.record',
+    proofs: ['src/university/university-research-examiner.service.spec.ts'],
+  },
+  {
+    id: 'university.research_data_grant.issue',
+    proofs: ['src/university/university-research-grants.FR-024.spec.ts'],
+  },
   { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
   { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
   {
@@ -501,6 +518,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Research acts with no second actor (feature 30 FR-098).
+  'university.research_ethics_approval.revoke',
+  'university.research_supervision_capacity.read',
+  'university.research_result.issue',
+  'university.research_review_receipt.record',
+  'university.research_review_state.read',
+  'university.research_defence.record',
+  'university.research_data_grant.revoke',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

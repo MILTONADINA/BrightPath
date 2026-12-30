@@ -26,6 +26,14 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { UniversityResearchEthicsController } from '../../university/university-research-ethics.controller';
+import { UniversityResearchSupervisorController } from '../../university/university-research-supervisor.controller';
+import { UniversityResearchSupervisionReadController } from '../../university/university-research-supervision-read.controller';
+import { UniversityResearchResultController } from '../../university/university-research-result.controller';
+import { UniversityResearchExaminerController } from '../../university/university-research-examiner.controller';
+import { UniversityResearchReviewReceiptController } from '../../university/university-research-review-receipt.controller';
+import { UniversityResearchDefenceController } from '../../university/university-research-defence.controller';
+import { UniversityResearchGrantsController } from '../../university/university-research-grants.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -80,6 +88,8 @@ type Decider =
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
+  // The service asks the research capability before the act (feature 30 FR-058).
+  | 'ResearchCapabilityService'
   | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
@@ -108,6 +118,23 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+];
+
+/** Matched on the handler: the same controllers hold relationship routes. */
+const RESEARCH_HANDLERS: ReadonlyArray<
+  readonly [{ prototype: object }, string]
+> = [
+  [UniversityResearchEthicsController, 'recordApproval'],
+  [UniversityResearchEthicsController, 'revokeApproval'],
+  [UniversityResearchSupervisorController, 'assign'],
+  [UniversityResearchSupervisionReadController, 'capacity'],
+  [UniversityResearchResultController, 'issue'],
+  [UniversityResearchExaminerController, 'appoint'],
+  [UniversityResearchReviewReceiptController, 'record'],
+  [UniversityResearchReviewReceiptController, 'state'],
+  [UniversityResearchDefenceController, 'recordDefence'],
+  [UniversityResearchGrantsController, 'createGrant'],
+  [UniversityResearchGrantsController, 'revokeGrant'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
@@ -177,6 +204,14 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
+  if (
+    RESEARCH_HANDLERS.some(
+      ([controller, method]) =>
+        r.controller === controller &&
+        r.handler === Reflect.get(controller.prototype, method),
+    )
+  )
+    return 'ResearchCapabilityService';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

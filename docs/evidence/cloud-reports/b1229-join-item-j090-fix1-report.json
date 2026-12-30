@@ -26,7 +26,7 @@
   ],
   "migration_renamed": {
     "from": "20261223090000_boarding_guardian_diet_limits.sql",
-    "to": "20261223232600_boarding_guardian_diet_limits.sql",
+    "to": "20261229214200_boarding_guardian_diet_limits.sql",
     "references_updated": [
       "backend/src/boarding/boarding-diet-limit-authority.helper.ts",
       "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs",
@@ -88,7 +88,7 @@
   },
   "environment": "Dart 3.14.0 was downloaded to the session scratch directory and rsync installed with apt for the two SDK generators. The legacy SDK generation took about 30 minutes here.",
   "owner_must_add": [
-    "Apply migration 20261223232600. The other owner items in docs/evidence/cloud-item-j090-report.json still stand."
+    "Apply migration 20261229214200. The other owner items in docs/evidence/cloud-item-j090-report.json still stand."
   ],
   "not_done": [
     "Outside this piece, from dev bbd700918d: scripts/check-wire-contract-roundtrip.mjs fails on 'new unmapped field not in baseline: platform_school_offers.amount_minor' and on inventoryFloor 485 below the measured 486. The baseline was not edited.",

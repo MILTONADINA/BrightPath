@@ -239,6 +239,12 @@ const OWNER_SETTLED_ALL_APPLIES = cells([
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
 ]);
 
+// Set by a builder for two pending requirement ids (LH-1, JP-1), PROVISIONAL.
+// No signed receipt covers these cells: the owner confirms before main.
+const BUILDER_SET_UNSIGNED_ALL_APPLIES = cells([
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+]);
+
 export const LOCALE_POLICY_APPLICABILITY: Record<
   string,
   Record<string, ApplicabilityCell>
@@ -247,9 +253,8 @@ export const LOCALE_POLICY_APPLICABILITY: Record<
   'BP-ACADEMIC-SUBJECT-001': ATOMIC,
   'BP-RIGHTS-ERASE-001': ATOMIC,
   'BP-RIGHTS-INTAKE-001': ATOMIC,
-  // PROVISIONAL (LH-1, JP-1): pending registration; every criterion applies.
-  'BP-PRIVACY-LEGAL-HOLD-001': OWNER_SETTLED_ALL_APPLIES,
-  'BP-JURISDICTION-PROFILE-PUBLISH-001': OWNER_SETTLED_ALL_APPLIES,
+  'BP-PRIVACY-LEGAL-HOLD-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
+  'BP-JURISDICTION-PROFILE-PUBLISH-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
   'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001': cells([13]),
 };
 

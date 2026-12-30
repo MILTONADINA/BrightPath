@@ -48,7 +48,8 @@
     "catalogue row for the pending theses read": "It is the shared GET /university/dvc/pending/:kind route with offset paging; a row for it fails INV-VERIFY-202. Needs keyset paging first.",
     "capability id on the menu entry and a way in in a release build": "GET /me/capabilities emits no id for a learner, so the entry names none (as its sibling entries do) and a projected menu hides it. /student/* is absent from release builds.",
     "grant-only admitting case": "Waits for staff admission on dev. The route test is a role-label case: a 'student' role row supplies the school scope; the student relationship is students.profile_id.",
-    "Dart client": "Not regenerated (brief). The two Dart conflicts of the merge were additive lists, both sides kept; regenerate at the join."
+    "Dart client": "Not regenerated (brief). The two Dart conflicts of the merge were additive lists, both sides kept; regenerate at the join.",
+    "persistence findings on tables not on origin/dev (brief: these are this branch's)": "NOT REPAIRED. Inherited from the base head 5dc1b382e7; no table or migration added here, no baseline or class entry added: access_duty_platform_rule_approvals, access_duty_platform_rule_drafts (and .pairs), access_duty_platform_rule_publications, access_duty_school_rule_drafts.pairs, profile_cell_drafts (and .cells), profile_cell_publications. The other findings are on platform_* tables that are on origin/dev."
   },
   "six_points": {
     "own projects and screen": "1 yes (route test; screen test renders the component, not the routed app). 2 role-label case only. 3 no id asked. 4 not proved. 5 dev and test builds only. 6 the research project is created through the academic research-projects routes, not re-proved here.",
@@ -72,11 +73,11 @@
     "unbounded_queries": "PASS: 8903 backend files, 1868 findMany calls, zero unbounded",
     "god_files": "PASS: 8426 source files scanned with four per-tree floors",
     "census_pins": "PASS compiledBindings=3347 typedCatalogueBindings=269 cataloguedTenantRoutes=166",
-    "release_catalogue_and_admission_census": "621 passed, 5 failed of 626; on the merge commit without this work 618 passed, 5 failed of 623. Same five test names. The census matrix stops at its first unclassified entry (access.duty_rules.platform.approve), so the new rows are NOT proved against it.",
-    "university_and_common_guards": "3446 passed, 3 failed of 3449 before the census-list fixes; the rerun of those files: 104 passed, 1 failed (research-catalogue.http 404 vs 403, also red on the merge commit).",
-    "portal_folders": "4574 passed, 14 failed of 4588; after restoring a reader this work had dropped, the rerun of pages/student, release, receipts, capability-ids: 382 passed, 3 failed (useListAdmission.ts capability; PlaceLearnersForm.tsx census; three intent-less writers, none from this work).",
+    "release_catalogue_and_admission_census": "621 passed, 5 failed of 626. rows15-22 and FR-007 are also red on origin/dev a562202298. Paging census, progression policy entry and admission census matrix are GREEN on origin/dev and could not run or fail on the base head (its operation-catalogue.json has conflict markers): they come from the base branch's pieces once merged, not from dev. The same five names fail on the merge commit without this work. The matrix stops at access.duty_rules.platform.approve, so the new rows are NOT proved against it.",
+    "university_and_common_guards": "3446 passed, 3 failed of 3449 before the census-list fixes; rerun of those files 104 passed, 1 failed (research-catalogue.http 404 vs 403, also red on origin/dev).",
+    "portal_folders": "4574 passed, 14 failed of 4588; after restoring a reader this work had dropped, rerun of pages/student, release, receipts, capability-ids: 382 passed, 3 failed. The same three tests are red on origin/dev (on the base head 5dc1b382e7 only the intent-less writers one is).",
     "portal_base_run": "not run on the base",
-    "gate_36": "PASS",
+    "gate_36": "exit 0; PASS: 3444 portal test files, 0 orphans",
     "gate_43": "PASS (0/0/0 unapplied)",
     "gate_44": "PASS (both checkers)",
     "persistence_72": "23 NEW findings, the same number as on the base head 5dc1b382e7; this work adds no migration or table. profile_cell_* and others are not on origin/dev and belong to the base branch's pieces.",
@@ -84,11 +85,13 @@
     "restore_notes": "FAIL 26 problems (dev 20, base 6); no note or migration touched here",
     "wire_contract": "FAIL: stale inventory, floors, platform_school_offers.amount_minor; same lines on the merge commit",
     "portal_release_calls": "exit 1, findings=4647, inventory CURRENT; no thesis line",
-    "openapi_freshness": "the script FAILS on this tree (see owner_must_add); a scratch copy of it that excludes that one file passes"
+    "openapi_freshness": "the script FAILS on origin/dev too (its out-of-tree build cannot find jest types for app-module-routes.spec-helper, reached from guardian-routes.census.ts). `tsc -p tsconfig.build.json --noEmit` inside backend/ on origin/dev is clean; nest build not run.",
+    "repo_contract_tests": "jest.repo-contract.config.js over release-catalogue, university, release-root-selected-ids: 104 passed, 3 failed of 107 (8 of 9 suites green, pending registration included). The 3 are release-root-selected-ids (enrolment.membership.list, enrolment.prerequisite-policy.read), the same 3 red on origin/dev; the test file is unchanged and no id from this work is selected.",
+    "operation_catalogue_check": "sha256:9eeac03f1236aced252c201bbac9307f16625899afb003ede8e9011425cc00ab count=3438 unclassified=67 check"
   },
   "owner_must_add": [
-    "backend/src/auth/role-grants/guardian-routes.census.ts (from origin/dev) imports common/testing/app-module-routes.spec-helper, so `nest build` (tsconfig.build.json) fails with TS2304 'jest'. Rename it to a build-excluded name or exclude it. This likely breaks the dev deploy build.",
-    "Join: regenerate scripts/wire-contract-inventory.json, the admission census matrix, the Dart client; run the whole gate set."
+    "scripts/check-openapi-freshness.mjs fails on origin/dev: backend/src/auth/role-grants/guardian-routes.census.ts is a shipped-named file importing a test helper. Rename or exclude it.",
+    "Join: the items under join_items, then the whole gate set."
   ],
   "questions": [
     "Which capability and which issuing route admit the DVC thesis reads by stored grant?",
@@ -101,5 +104,16 @@
     "backend: own-project read and catalogue rows",
     "portal: screen and menu entry",
     "841ed65688 census fixes"
+  ],
+  "merge_resolutions": [
+    "release-catalogue.entries.ts and app.module.ts: both sides kept.",
+    "packages/dart-sdk brightpath_api.dart and serializers.dart: both sides of additive lists kept; not regenerated.",
+    "openapi.json, operation-catalogue.json, packages/shared operations.ts, security inventories and census pins: rewritten by their generators on the merged tree.",
+    "The base head 5dc1b382e7 carries unresolved conflict markers in backend/operation-catalogue.json; this branch's file is regenerated."
+  ],
+  "join_items": [
+    "Rewritten after the merge and to be redone at the join: census pins (G5.5 compiledBindings 3346 -> 3347, typedCatalogueBindings 266 -> 269; G3.3), backend/openapi.json, backend/operation-catalogue.json, packages/shared, crypto inventory.",
+    "backend/openapi.json came from a scratch copy of check-openapi-freshness.mjs that excludes src/auth/role-grants/guardian-routes.census.ts; re-export with the real script.",
+    "scripts/wire-contract-inventory.json, admission census matrix, Dart client."
   ]
 }

@@ -288,8 +288,54 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // Wiring wave a2: eight immutable bindings, all disabled.
+  'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
+  'university.programme.publish':
+    'POST /api/v1/university/programmes/drafts/:draftId/publish',
+  'university.programme.draft_list': 'GET /api/v1/university/programmes/drafts',
+  'university.programme.list': 'GET /api/v1/university/programmes',
+  'analytics.participation_definition.draft':
+    'POST /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.publish':
+    'POST /api/v1/analytics/participation/definition-drafts/:draftId/publication',
+  'analytics.participation_definition.draft_list':
+    'GET /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.version_list':
+    'GET /api/v1/analytics/participation/definition-versions',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Wave c1: sixteen governed TVET and alumni bindings, none admitted.
+  'tvet.assessor_qualification_request.create':
+    'POST /api/v1/tvet/assessor-qualification-requests',
+  'tvet.assessor_qualification_request.list':
+    'GET /api/v1/tvet/assessor-qualification-requests',
+  'tvet.assessor_qualification_request.review':
+    'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+  'tvet.placement_record_request.create':
+    'POST /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.list':
+    'GET /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.review':
+    'POST /api/v1/tvet/placement-record-requests/:requestId/review',
+  'alumni.directory_disclosure_policy.draft':
+    'POST /api/v1/alumni/directory-disclosure-policies',
+  'alumni.directory_disclosure_policy.publish':
+    'POST /api/v1/alumni/directory-disclosure-policies/:id/publish',
+  'alumni.directory_disclosure_policy.list':
+    'GET /api/v1/alumni/directory-disclosure-policies',
+  'alumni.cost_owner_approval.request':
+    'POST /api/v1/alumni/cost-owner-approvals',
+  'alumni.cost_owner_approval.revoke':
+    'POST /api/v1/alumni/cost-owner-approvals/revocations',
+  'alumni.cost_owner_approval.approve':
+    'POST /api/v1/alumni/cost-owner-approvals/:id/approve',
+  'alumni.cost_owner_approval.list': 'GET /api/v1/alumni/cost-owner-approvals',
+  'alumni.wire_prerequisite.list':
+    'GET /api/v1/alumni/international/wire-prerequisites',
+  'alumni.wire_prerequisite.draft':
+    'POST /api/v1/alumni/international/wire-prerequisites',
+  'alumni.wire_prerequisite.publish':
+    'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

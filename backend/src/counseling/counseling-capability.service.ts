@@ -1,4 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
+import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
 import type { CounselingCapabilityId } from '../common/capabilities/counseling.capabilities';
 
 /** Named handles onto the closed capability ids (see counseling.capabilities.ts). */
@@ -27,29 +32,62 @@ export const COUNSELING_CAPABILITY = {
 } as const satisfies Record<string, CounselingCapabilityId>;
 
 /**
- * Source of counseling capabilities. OWNER-GRANT-001 is OPEN: until it is
- * decided, role labels create no authority and grant operations stay disabled.
- * This service therefore grants no capability from any source; every counseling
- * operation that needs one is refused. There is no grant table and no grant
- * route (CTO decision, 2026-11-10). Tests supply their own stub.
+ * Source of counseling capabilities: the stored named grant, answered by the
+ * one school-capability reader (feature 30 FR-072; feature 10 FR-007,
+ * PROVISIONAL). A role label creates no authority, and an id the school
+ * catalogue does not list is refused. `actorId` is the real signed-in person:
+ * callers refuse impersonation first. No counseling route has a proven second
+ * factor to pass, so an id that needs one admits nobody.
  */
 @Injectable()
 export class CounselingCapabilityService {
-  has(
-    _tenantId: string,
-    _organizationId: string,
-    _actorId: string,
-    _capability: string,
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * One school, already known from the record asked about. The reader's step-up
+   * refusal is answered as no: thrown here, it would tell a holder that the
+   * record exists, where FR-007 gives one existence-hiding refusal.
+   */
+  async has(
+    tenantId: string,
+    organizationId: string,
+    actorId: string,
+    capability: string,
   ): Promise<boolean> {
-    return Promise.resolve(false);
+    try {
+      return await holdsCapability(
+        tenantId,
+        organizationId,
+        capability,
+        actorId,
+        new Date(),
+        this.prisma,
+      );
+    } catch (error) {
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+      )
+        return false;
+      throw error;
+    }
   }
 
-  /** The schools of the tenant in which the actor holds the capability. */
+  /**
+   * The schools of the tenant in which the actor holds the capability. Names no
+   * record, so the reader's step-up refusal reaches the caller.
+   */
   organizationsWith(
-    _tenantId: string,
-    _actorId: string,
-    _capability: CounselingCapabilityId,
+    tenantId: string,
+    actorId: string,
+    capability: CounselingCapabilityId,
   ): Promise<string[]> {
-    return Promise.resolve([]);
+    return schoolsHolding(
+      tenantId,
+      actorId,
+      capability,
+      new Date(),
+      this.prisma,
+    );
   }
 }

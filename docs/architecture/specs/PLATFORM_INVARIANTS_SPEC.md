@@ -5730,7 +5730,9 @@ operations from hand-written lists and dependencies, not from the register.
 
 **Normative:** Any change to a controller or DTO MUST be
 accompanied by a regenerated `backend/openapi.json`, and the committed document
-MUST match a deterministic fresh export exactly.
+MUST match a deterministic fresh export exactly. Every
+`{name}` in a path key MUST be declared as an `in: path` parameter at path or
+operation level.
 
 **Falsified by:** changing a controller route, DTO field, validation rule, or
 response schema and obtaining a different fresh OpenAPI export than the
@@ -9127,6 +9129,87 @@ name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
 undefined name fail, files outside `scripts/` and
 `deploy/` are not linted, and the gate step fails closed).
 
+### INV-STRUCT-013 — Each feature 24 record table MUST have one writer, its lifecycle
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** `institution_schema_variants` MUST be written only by
+`backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts`,
+`jurisdiction_profiles` only by
+`backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts` and
+`privacy_legal_holds` only by
+`backend/src/locale-policy/locale-policy-legal-hold.helper.ts` (feature 24
+LC-001). Any other module, another lifecycle included, MUST NOT call a Prisma
+create, upsert, update or delete on that table. The lifecycle service of each
+record, driven for real, MUST NOT change another lifecycle's record table.
+
+**Falsified by:** a direct Prisma model call writing one of the three tables
+from any other non-test file under `backend/src` that the rule of that table
+does not report; or a lifecycle run that changes a table outside its own set.
+The rules read direct model calls only: an aliased delegate or raw SQL is not
+reported.
+
+**Why:** Product code reads all three as authority (schema variant in force,
+jurisdiction in force, active legal hold). A second writer skips the draft,
+the second person and the append-only evidence of the lifecycle. The rule
+replaces a unit test that read production source text, which gate `[44]`
+refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-single-writer-institution-schema-variants`,
+`brightpath-single-writer-jurisdiction-profiles` and
+`brightpath-single-writer-privacy-legal-holds`; and
+`backend/src/locale-policy/locale-policy-lifecycle.repo-contract.test.ts`
+(every table of the replayed schema is compared before and after each real
+lifecycle).
+
+### INV-STRUCT-014 — The governed alumni evidence lifecycle MUST declare no route
+
+**Applies to:** the non-test source of
+`backend/src/alumni-outcomes/governed-evidence`.
+
+**Normative:** That folder MUST NOT declare a Nest controller, module or route
+handler. The lifecycle is reached only through the services the alumni outcomes
+module registers (feature 49 AC5).
+
+**Falsified by:** a `@Controller`, `@Module` or route-handler decorator in that
+folder that the rule does not report. The rule reads that folder only: it says
+nothing about a controller elsewhere that injects the service.
+
+**Why:** Submit and publish of governed evidence have no release admission of
+their own on any route. A route declared beside the lifecycle would open them.
+The rule replaces a unit test that read the folder's source text, which gate
+`[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-alumni-evidence-lifecycle-has-no-route`; its canaries in gate
+`[30]` (`scripts/test_brightpath_semgrep_rules.py`).
+
+### INV-STRUCT-015 — A school id MUST enter refusal details only at the two approval refusals
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** A `school_id`, `organization_id` or `organizationId` MUST NOT be
+put into a refusal's details outside
+`backend/src/alumni-outcomes/governed-evidence/evidence-guard.ts` and
+`backend/src/alumni/governed-policies/governed-policy-helper.ts`.
+
+**Falsified by:** an object literal carrying one of those keys, written as the
+`details` property, as an argument of `new DomainException` or as the result of
+a `*Prompt` function, in another non-test file that the rule does not report.
+The rule reads object literals written there: a payload built in a variable and
+passed by name is not reported.
+
+**Why:** An unregistered refusal code passes its details to the caller
+unchanged, so no redaction protects a school id another emitter adds
+(feature 30 FR-027). The rule replaces a unit test that parsed production
+source, which gate `[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-school-id-in-refusal-details`; its canaries in gate `[30]`
+(`scripts/test_brightpath_semgrep_rules.py`); and the redaction of registered
+codes in `backend/src/common/errors/error-contract-wave-c1-rows.school-id.spec.ts`.
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready
@@ -10294,10 +10377,13 @@ The invitee's session status
 is admitted by the SCHOOL cohort its school is assigned to, never by widening
 PUBLICATION. Every intent id the
 practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be
-`sha256:<64 lowercase hex>`: the served lookup binds the intent id itself as its
+`sha256:<64 lowercase hex>`: the served lookup binds such an id itself as its
 step-up idempotency key, and the prerequisite binding accepts only that shape.
 The driver MUST check the shape before any control act, so no effect is
-committed whose outcome cannot be read back.
+committed whose outcome cannot be read back. An intent recorded under any other
+accepted id (a UUID, for example) MUST stay readable: its lookup step-up is
+bound to the sha256 digest of the id, derived by the server, with the evidence
+digest still that of the id itself (finding SEC-126).
 Practice MUST provision first, then sign the SCHOOL profile and cohort-change
 membership for exactly the returned tenant and leaf school using that practice
 root's own keys. Admit-profile, change-cohort and SCHOOL DISABLED -> STAGED

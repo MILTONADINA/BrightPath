@@ -553,7 +553,14 @@ export const proveSetupCompletion: Prover = async (route) => {
     const controller = await fromModule(RecoveryCeremonyController, {}, [
       {
         provide: WEB_CEREMONIES_RUNTIME,
-        useValue: { invitationSetup, recovery },
+        useValue: {
+          invitationSetup,
+          recovery,
+          // Authority only: the release term is stood down here. It refuses
+          // in this production runtime while cell 005 is PENDING (BM-193),
+          // proven in recovery-ceremony.controller.spec.ts.
+          admitInvitationSetup: () => undefined,
+        },
       },
     ]);
     const complete = async (dto: Rec) => {

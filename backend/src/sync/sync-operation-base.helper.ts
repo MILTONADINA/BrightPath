@@ -79,6 +79,7 @@ export function assertBaseCurrentAgainst(
     throw new DomainException(
       ErrorCode.SYNC_BASE_VERSION_REQUIRED,
       'An update of an existing record must carry base_version',
+      { server_id: id, server_updated_at: serverUpdatedAt.toISOString() },
     );
   }
   if (serverUpdatedAt.getTime() > new Date(baseVersion).getTime()) {

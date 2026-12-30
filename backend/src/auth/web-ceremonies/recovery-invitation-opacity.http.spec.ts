@@ -17,6 +17,7 @@ import {
 } from './ceremony-catalogue';
 import { InvitationSetupCeremony } from './invitation-setup.helper';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
+import { invitationSetupAdmission } from './first-school-invitation-setup.helper';
 
 const NOW = Date.parse('2026-12-08T00:00:00Z');
 const USER = '20000000-0000-4000-8000-000000000001';
@@ -153,6 +154,14 @@ const completeBody = {
   token: 'A'.repeat(43),
   new_password: PASSWORD,
   intent_id: INTENT,
+};
+
+/** These invitation cases run where acceptance is admitted (BM-193). */
+const ADMITS_ACCEPTANCE = {
+  admitted: new Set(['BP-INVITATION-ACCEPT-001'] as const),
+  cellOverrides: {
+    'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' as const },
+  },
 };
 
 describe('Security-uniform recovery/invitation HTTP opacity (INV-SEC-020 INV-SEC-082)', () => {
@@ -316,7 +325,10 @@ describe('Security-uniform recovery/invitation HTTP opacity (INV-SEC-020 INV-SEC
           return last;
         },
       });
-      const app = await uniformApp({ invitationSetup: ceremony });
+      const app = await uniformApp({
+        invitationSetup: ceremony,
+        admitInvitationSetup: invitationSetupAdmission(ADMITS_ACCEPTANCE),
+      });
       try {
         const response = await uniformPost(app, 'setup/complete', {
           ...completeBody,

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7be6fed823b3bad4a8cc3386009cb437feabe54014eadece3ed419578dc361b7",
-  "count": 3406,
+  "digest": "sha256:61e470022a7c4b79ab48143cf211381ea103087d855d3250290f71d701a7da3e",
+  "count": 3408,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18638,6 +18638,19 @@
       "source": "backend/src/students/students.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/students/picker",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/students/picker",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/students/students-picker.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/students/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -21356,7 +21369,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/university/university-dashboard.controller.ts"
+      "source": "backend/src/university/university-thesis-list.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/exams/clock",
@@ -21963,6 +21976,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/mine",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/mine",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-mine.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",

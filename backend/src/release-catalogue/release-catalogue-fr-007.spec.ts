@@ -222,6 +222,8 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.list': 'GET /api/v1/academic/level-structures',
   'academic.subject.list': 'GET /api/v1/academic/subject-versions',
   'locale.policy.read': 'GET /api/v1/settings/locale-policy',
+  'grading.scale_version.current.read': 'GET /api/v1/grades/scale-versions/current',
+  'grading.gpa_rule.current.read': 'GET /api/v1/grades/gpa-rules/current',
   'academic.assessment_assignment.list_mine': 'GET /api/v1/academic/assessment-assignments',
   'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
   'access.named_approver.read':

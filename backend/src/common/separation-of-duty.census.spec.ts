@@ -325,6 +325,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.list',
   // Supporting read of a screen: read-only; no second actor.
   'locale.policy.read',
+  // Supporting reads of the grade configuration screens: no second actor.
+  'grading.scale_version.current.read',
+  'grading.gpa_rule.current.read',
   // Supporting read of a screen: read-only; no second actor.
   'academic.assessment_assignment.list_mine',
   // Supporting read of a screen: read-only; no second actor.

@@ -111,7 +111,7 @@
    "severity": "MEDIUM",
    "title": "Latent: the NFC high-water mark can leave a reader quarantined",
    "where": "tertiary-attendance/tertiary-attendance-prisma-nfc.helper.ts (advance filters outcome 'review')",
-   "what": "A batch ending in a refused swipe does not advance past it, so later batches are a sequence gap. Reported by a reading sub-reviewer; not re-read by the lead."
+   "what": "A batch ending in a refused swipe does not advance past it, so later batches are a sequence gap. Confirmed by reading lines 137-174."
   }
  ],
  "follow_ups": [
@@ -126,7 +126,7 @@
  "not_done": [
   "origin/dev not merged; dev 0359a2d4a9 not judged.",
   "No database, Docker or persistence runner: migrations, triggers, FOR SHARE locks and RLS were read, not run.",
-  "Not read in full: most spec files, many DTO, contract and response files, most of the wave-f catalogue fragment, approver nomination lifecycle. Much of the reading was by four read-only sub-reviewers; the lead re-checked the lines behind the denominator, UUID case, callback routing, approver families and every red listed, not every LOW.",
+  "Not read in full: most spec files, many DTO, contract and response files, most of the wave-f catalogue fragment, approver nomination lifecycle. Much of the reading was by four read-only sub-reviewers; the lead re-checked the lines behind the denominator, NFC mark, UUID case, callback routing, approver families and every red listed, not every LOW.",
   "Dev comparison runs used a dev worktree with head's node_modules and generated Prisma client.",
   "packages/** freshness not checked. No screens in the diff, so no portal or Flutter run."
  ]

@@ -167,6 +167,13 @@ async function seed(): Promise<void> {
   await prisma.$executeRaw`INSERT INTO public.staff
     (id, tenant_id, organization_id, user_id, staff_number, employee_type, designation, gender, phone, hire_date)
     VALUES (${staff}::uuid, ${tenant}::uuid, ${school}::uuid, ${subject}::uuid, 'S-1', 'teacher', 'Proof duty', 'other', '0000000000', '2026-01-01')`;
+  // Never in the picker: staff of the sibling school, and a departed one.
+  await prisma.$executeRaw`INSERT INTO public.staff
+    (id, tenant_id, organization_id, user_id, staff_number, employee_type, designation, gender, phone, hire_date)
+    VALUES (${ref(22)}::uuid, ${tenant}::uuid, ${sibling}::uuid, ${unnamed}::uuid, 'S-2', 'teacher', 'Sibling duty', 'other', '0000000000', '2026-01-01')`;
+  await prisma.$executeRaw`INSERT INTO public.staff
+    (id, tenant_id, organization_id, user_id, staff_number, employee_type, designation, gender, phone, hire_date, deleted_at)
+    VALUES (${ref(23)}::uuid, ${tenant}::uuid, ${school}::uuid, ${issuer}::uuid, 'S-3', 'teacher', 'Departed duty', 'other', '0000000000', '2026-01-01', now())`;
   await prisma.$executeRaw`INSERT INTO public.dormitories(id, tenant_id, organization_id, name, capacity)
     VALUES (${dormitory}::uuid, ${tenant}::uuid, ${school}::uuid, 'Proof dormitory', 1)`;
   await prisma.$executeRaw`INSERT INTO public.hr_employments

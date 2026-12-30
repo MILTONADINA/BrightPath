@@ -500,6 +500,7 @@ describe('BP-BOARDING-PLACE-001 placement end admission', () => {
     await expect(occupied()).resolves.toBe(before - 1);
   });
 
+  // INV-VERIFY-024-CLASS: Enumerates every controller for one forbidden import.
   it('AS-PR-AC10: no controller imports the soft-delete cascade', () => {
     const src = resolve(__dirname, '..');
     const importers = readdirSync(src, { recursive: true, encoding: 'utf8' })

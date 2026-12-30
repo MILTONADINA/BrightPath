@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:8bee154ff05810a746ed0e20e6be540f299d09bff7f8402efc4443af506e2b6a",
-  "count": 3383,
+  "digest": "sha256:127fb00c8e0d603e67675a1c04421286a76865b348565e56caf0faaefe713f7e",
+  "count": 3389,
   "unclassified_count": 67,
   "operations": [
     {
@@ -5760,6 +5760,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/boarding/boarding-rooms.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/boarding/schools/:schoolId/placement-assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/boarding/schools/:schoolId/placement-assignments",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-placement-assignments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/boarding/schools/:schoolId/welfare-assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/boarding/schools/:schoolId/welfare-assignments",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-welfare-assignments.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/boarding/stats",
@@ -18198,6 +18226,20 @@
       "source": "backend/src/staff/work-leave/work-leave-leave-requests.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/staff/schools/:schoolId/hr-assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/staff/schools/:schoolId/hr-assignments",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hr-staff-assignments.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/staff/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -28827,6 +28869,7 @@
       "owning_module": "boarding",
       "auth_class": "supabase-session",
       "guards": [
+        "PlacementRoomSchoolGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29023,6 +29066,7 @@
       "owning_module": "boarding",
       "auth_class": "supabase-session",
       "guards": [
+        "PlacementRoomSchoolGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29037,6 +29081,7 @@
       "owning_module": "boarding",
       "auth_class": "supabase-session",
       "guards": [
+        "PlacementRoomSchoolGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29140,6 +29185,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/boarding/boarding-rooms.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/boarding/schools/:schoolId/placement-assignments/decisions",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-placement-assignments.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/boarding/schools/:schoolId/welfare-assignments/decisions",
+      "owning_module": "boarding",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/boarding/boarding-welfare-assignments.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/boarding/warden/allocations",
@@ -41683,6 +41756,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/staff/work-leave/work-leave-terms.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/staff/schools/:schoolId/hr-assignments/decisions",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hr-staff-assignments.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/staff/time-observations/biometric",

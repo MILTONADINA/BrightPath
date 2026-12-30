@@ -23,6 +23,9 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
+import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
+import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -63,6 +66,9 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  // Roles only resolve the school; the service asks the school-named approver
+  // for that school in the writing transaction (feature-30 FR-022, FR-026).
+  | 'AssignmentNamedApprover'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -73,6 +79,11 @@ type Decider =
   | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
 
+const ASSIGNMENT_CONTROLLERS: readonly unknown[] = [
+  BoardingWelfareAssignmentsController,
+  BoardingPlacementAssignmentsController,
+  HrStaffAssignmentsController,
+];
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
   SubjectAssignmentController,
@@ -125,6 +136,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
+    return 'AssignmentNamedApprover';
   if (
     r.controller === SchoolCapabilityGrantsController &&
     guards.includes(ApproverPathSchoolGuard)

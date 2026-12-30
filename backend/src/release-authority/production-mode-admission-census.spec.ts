@@ -11,6 +11,7 @@
  * one first-release entry's class in memory; no catalogue source is edited.
  */
 import { mkdtempSync } from '../../test/temp-root';
+import { SentryService } from '../common/monitoring/sentry.service';
 import {
   chmodSync,
   readFileSync,
@@ -880,7 +881,11 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         },
       ],
     })
-      .useMocker(() => ({}))
+      // A boarding route's filter reports a 5xx refusal; without this member
+      // the census would read its 503 as a 500.
+      .useMocker((token) =>
+        token === SentryService ? { captureException: () => undefined } : {},
+      )
       .overrideProvider(PrismaService)
       .useValue(fakePrisma)
       .overrideProvider(ReleaseAuthorityStore)
@@ -1093,7 +1098,12 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         ]);
         expect(seenChannel).toBe(channel === 'NONE' ? null : channel);
         const observed = reached ? 'ADMITTED' : 'REFUSED';
-        const responseCode: unknown = response.body.code;
+        // A route with its own filter answers the shared envelope (error.code).
+        const body = response.body as {
+          code?: unknown;
+          error?: { code?: unknown };
+        };
+        const responseCode = body.code ?? body.error?.code;
         const code = typeof responseCode === 'string' ? responseCode : null;
         const reason =
           observed === 'ADMITTED'

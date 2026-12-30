@@ -119,6 +119,7 @@ import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -171,6 +172,7 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  ASSIGNMENT_APPROVER: proveAssignmentApprover,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
@@ -407,6 +409,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  ASSIGNMENT_APPROVER: [
+    'boarding.welfare_assignments.decide',
+    'boarding.welfare_assignments.history',
+    'boarding.placement_assignments.decide',
+    'boarding.placement_assignments.history',
+    'staff.hr_assignments.decide',
+    'staff.hr_assignments.history',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

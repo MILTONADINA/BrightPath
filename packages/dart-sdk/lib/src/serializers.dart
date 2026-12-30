@@ -879,8 +879,11 @@ import 'package:brightpath_api/src/model/assignable_teacher_page_dto.dart';
 import 'package:brightpath_api/src/model/assignable_teacher_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/assigned_student_identity_dto.dart';
 import 'package:brightpath_api/src/model/assigned_student_identity_dto_profiles.dart';
+import 'package:brightpath_api/src/model/assignment_list_item_dto.dart';
+import 'package:brightpath_api/src/model/assignment_page_dto.dart';
 import 'package:brightpath_api/src/model/assignment_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/assignment_page_response_dto.dart';
+import 'package:brightpath_api/src/model/assignment_receipt_dto.dart';
 import 'package:brightpath_api/src/model/assignment_submissions_controller_grade200_response.dart';
 import 'package:brightpath_api/src/model/attach_logbook_evidence_dto.dart';
 import 'package:brightpath_api/src/model/attendance_commit_read_controller_committed200_response.dart';
@@ -1034,6 +1037,8 @@ import 'package:brightpath_api/src/model/boarding_roll_call_submission_result_vi
 import 'package:brightpath_api/src/model/boarding_roll_call_view.dart';
 import 'package:brightpath_api/src/model/boarding_student_identity_view.dart';
 import 'package:brightpath_api/src/model/boarding_student_profile_name_view.dart';
+import 'package:brightpath_api/src/model/boarding_welfare_assignments_controller_decide201_response.dart';
+import 'package:brightpath_api/src/model/boarding_welfare_assignments_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/boarding_welfare_event_controller_record_welfare_event201_response.dart';
 import 'package:brightpath_api/src/model/boarding_welfare_event_page_view.dart';
 import 'package:brightpath_api/src/model/boarding_welfare_event_view.dart';
@@ -1738,12 +1743,14 @@ import 'package:brightpath_api/src/model/durable_process_read_envelope_dto.dart'
 import 'package:brightpath_api/src/model/durable_process_read_residual_exposure_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_release_profile_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_retract_message_dto.dart';
+import 'package:brightpath_api/src/model/duty_assignment_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/edit_conversation_message_dto.dart';
 import 'package:brightpath_api/src/model/edit_recruitment_requisition_dto.dart';
 import 'package:brightpath_api/src/model/elevation_ceremony_controller_elevate200_response.dart';
 import 'package:brightpath_api/src/model/employment_appeal_controller_open_appeal201_response.dart';
 import 'package:brightpath_api/src/model/employment_appeal_controller_record_restoration201_response.dart';
 import 'package:brightpath_api/src/model/employment_appeal_view.dart';
+import 'package:brightpath_api/src/model/employment_assignment_ending_view.dart';
 import 'package:brightpath_api/src/model/employment_assignment_view.dart';
 import 'package:brightpath_api/src/model/employment_case_evidence_item_dto.dart';
 import 'package:brightpath_api/src/model/employment_case_evidence_page_dto.dart';
@@ -2227,6 +2234,9 @@ import 'package:brightpath_api/src/model/health_controller_get_database_health20
 import 'package:brightpath_api/src/model/health_controller_get_health200_response.dart';
 import 'package:brightpath_api/src/model/hold_dto.dart';
 import 'package:brightpath_api/src/model/hold_page_dto.dart';
+import 'package:brightpath_api/src/model/hr_assignment_decision_dto.dart';
+import 'package:brightpath_api/src/model/hr_assignment_receipt_dto.dart';
+import 'package:brightpath_api/src/model/hr_staff_assignments_controller_decide201_response.dart';
 import 'package:brightpath_api/src/model/ict_custody_event_page_dto.dart';
 import 'package:brightpath_api/src/model/ict_custody_event_view_dto.dart';
 import 'package:brightpath_api/src/model/ict_device_custody_correction_dto.dart';
@@ -3168,6 +3178,7 @@ import 'package:brightpath_api/src/model/placement_assessment_outcome_dto.dart';
 import 'package:brightpath_api/src/model/placement_assessment_schema_component_dto.dart';
 import 'package:brightpath_api/src/model/placement_assessment_schema_dto.dart';
 import 'package:brightpath_api/src/model/placement_assessment_submission_dto.dart';
+import 'package:brightpath_api/src/model/placement_assignment_decision_dto.dart';
 import 'package:brightpath_api/src/model/placement_case_catalogue_entry_dto.dart';
 import 'package:brightpath_api/src/model/placement_case_list_response_dto.dart';
 import 'package:brightpath_api/src/model/placement_case_open_dto.dart';
@@ -5277,6 +5288,7 @@ import 'package:brightpath_api/src/model/webhook_subscription_page_view.dart';
 import 'package:brightpath_api/src/model/webhook_subscription_view_dto.dart';
 import 'package:brightpath_api/src/model/webhook_update_subscription_dto.dart';
 import 'package:brightpath_api/src/model/webhook_verification_view.dart';
+import 'package:brightpath_api/src/model/welfare_assignment_decision_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_approver_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_collection_policy_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
@@ -6218,8 +6230,11 @@ part 'serializers.g.dart';
   AssignableTeacherPageMetaDto,
   AssignedStudentIdentityDto,
   AssignedStudentIdentityDtoProfiles,
+  AssignmentListItemDto,
+  AssignmentPageDto,
   AssignmentPageMetaDto,
   AssignmentPageResponseDto,
+  AssignmentReceiptDto,
   AssignmentSubmissionsControllerGrade200Response,
   AttachLogbookEvidenceDto,
   AttendanceCommitReadControllerCommitted200Response,
@@ -6373,6 +6388,8 @@ part 'serializers.g.dart';
   BoardingRollCallView,
   BoardingStudentIdentityView,
   BoardingStudentProfileNameView,
+  BoardingWelfareAssignmentsControllerDecide201Response,
+  BoardingWelfareAssignmentsControllerList200Response,
   BoardingWelfareEventControllerRecordWelfareEvent201Response,
   BoardingWelfareEventPageView,
   BoardingWelfareEventView,
@@ -7077,12 +7094,14 @@ part 'serializers.g.dart';
   DurableProcessReadResidualExposureDto,
   DurableProcessReleaseProfileDto,
   DurableProcessRetractMessageDto,
+  DutyAssignmentPageMetaDto,
   EditConversationMessageDto,
   EditRecruitmentRequisitionDto,
   ElevationCeremonyControllerElevate200Response,
   EmploymentAppealControllerOpenAppeal201Response,
   EmploymentAppealControllerRecordRestoration201Response,
   EmploymentAppealView,
+  EmploymentAssignmentEndingView,
   EmploymentAssignmentView,
   EmploymentCaseEvidenceItemDto,
   EmploymentCaseEvidencePageDto,
@@ -7566,6 +7585,9 @@ part 'serializers.g.dart';
   HealthControllerGetHealth200Response,
   HoldDto,
   HoldPageDto,
+  HrAssignmentDecisionDto,
+  HrAssignmentReceiptDto,
+  HrStaffAssignmentsControllerDecide201Response,
   IctCustodyEventPageDto,
   IctCustodyEventViewDto,
   IctDeviceCustodyCorrectionDto,
@@ -8507,6 +8529,7 @@ part 'serializers.g.dart';
   PlacementAssessmentSchemaComponentDto,
   PlacementAssessmentSchemaDto,
   PlacementAssessmentSubmissionDto,
+  PlacementAssignmentDecisionDto,
   PlacementCaseCatalogueEntryDto,
   PlacementCaseListResponseDto,
   PlacementCaseOpenDto,
@@ -10616,6 +10639,7 @@ part 'serializers.g.dart';
   WebhookSubscriptionViewDto,
   WebhookUpdateSubscriptionDto,
   WebhookVerificationView,
+  WelfareAssignmentDecisionDto,
   WithdrawApproverDto,
   WithdrawCollectionPolicyDto,
   WithdrawCourseEnrollmentDto,

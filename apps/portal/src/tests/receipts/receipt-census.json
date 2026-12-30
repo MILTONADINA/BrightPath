@@ -434,7 +434,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/academic/EnrolmentPolicyPanel.tsx": {
-      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+      "suites": [
+        "pages/academic/EnrolmentPolicyPanel.g52-commit-receipt.test.tsx"
+      ]
     },
     "pages/activities/ActivityPanelStates.helpers.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -725,6 +727,16 @@
     },
     "pages/staff/recruitment/components/useRecruitmentIntent.ts": {
       "residue": "Reviewed 2026-12-18 by reading only, not proven: isDefiniteRefusal keeps the intent for no answer, 408, 429 and any 5xx and replaces it only after a definite 4xx; no receipt suite drives it yet."
+    },
+    "pages/students/enrol/enrol-api.ts": {
+      "suites": [
+        "pages/students/enrol/EnrolLearnerPage.g52-commit-receipt.test.tsx"
+      ]
+    },
+    "pages/students/enrol/useEnrolLearner.ts": {
+      "suites": [
+        "pages/students/enrol/EnrolLearnerPage.g52-commit-receipt.test.tsx"
+      ]
     },
     "pages/students/learner-onboard/useLearnerOnboard.ts": {
       "suites": [

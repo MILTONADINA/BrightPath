@@ -28,13 +28,20 @@ export interface Membership {
   effective_from: string;
 }
 
+export function newEnrolIntentId(): string {
+  return crypto.randomUUID();
+}
+
+/** Each write carries its intent in the body and as the Idempotency-Key header. */
+const keyed = (intentId: string) => ({ headers: { 'Idempotency-Key': intentId } });
+
 export async function authorizePrerequisite(input: PrerequisiteInput): Promise<{ id: string }> {
-  const { data } = await backendApi.post<{ id: string }>('/enrolment-prerequisites', input);
+  const { data } = await backendApi.post<{ id: string }>('/enrolment-prerequisites', input, keyed(input.intent_id));
   return data;
 }
 
 export async function createMembership(input: MembershipInput): Promise<Membership> {
-  const { data } = await backendApi.post<Membership>('/enrolment-memberships', input);
+  const { data } = await backendApi.post<Membership>('/enrolment-memberships', input, keyed(input.intent_id));
   return data;
 }
 

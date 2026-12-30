@@ -91,7 +91,7 @@ describe('BP-ENROLMENT-CREATE-001 EnrolmentPolicyPanel', () => {
     typeKinds('ACCEPTED_OFFER');
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
     await waitFor(() =>
-      expect(screen.getByText(/could not be saved/i)).toBeInTheDocument(),
+      expect(screen.getByText(/not confirmed/i)).toBeInTheDocument(),
     );
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
     await waitFor(() =>

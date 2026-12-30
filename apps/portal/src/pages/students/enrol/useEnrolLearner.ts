@@ -6,7 +6,14 @@
  * same authorized record. Nothing is queued offline.
  */
 import { useRef, useState } from 'react';
-import { authorizePrerequisite, createMembership, failureOf, isReleaseRefusal, type Membership } from './enrol-api';
+import {
+  authorizePrerequisite,
+  createMembership,
+  failureOf,
+  isReleaseRefusal,
+  newEnrolIntentId,
+  type Membership,
+} from './enrol-api';
 import { ENROL_COPY, refusalText } from './enrol.strings';
 
 export interface EnrolDetails {
@@ -28,7 +35,7 @@ const DROP_PREREQUISITE = ['ENROLMENT_PREREQUISITE_NOT_AUTHORIZED', 'ENROLMENT_I
 function intentFor(store: Map<string, string>, key: string): string {
   const existing = store.get(key);
   if (existing) return existing;
-  const created = crypto.randomUUID();
+  const created = newEnrolIntentId();
   store.set(key, created);
   return created;
 }

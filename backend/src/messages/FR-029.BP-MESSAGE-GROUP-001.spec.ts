@@ -39,6 +39,8 @@ function build(opts: {
   senderRoles: string[];
   blocks?: Array<{ blocker_id: string; blockee_id: string }>;
   relationshipRows?: Array<{ id: string; full_name: string }>;
+  /** Holders of the stored group grant (FR-029 rule 1). */
+  managers?: string[];
 }) {
   const members = opts.members;
   const tx = {
@@ -103,7 +105,7 @@ function build(opts: {
           where.tenant_id === 't1'
             ? where.id.in
                 .filter((id) => id !== 'foreign-user')
-                .map((id) => ({ id }))
+                .map((id) => ({ id, organization_id: 'school-a' }))
             : [],
       ),
       findUnique: jest.fn().mockResolvedValue({ full_name: 'Teacher A' }),
@@ -176,6 +178,10 @@ function build(opts: {
     prisma as never,
     conversations,
     policy,
+    {
+      isGranted: ({ actorId }) =>
+        Promise.resolve((opts.managers ?? ['teacher-a']).includes(actorId)),
+    },
   );
   return {
     prisma,
@@ -321,6 +327,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven) a gro
       members: [row('parent-1', 'admin')],
       senderRoles: ['parent'],
       relationshipRows: [],
+      managers: ['parent-1'],
     });
     // The caller manages the group, so the relationship rule is what refuses.
     w.prisma.conversations.findFirst.mockResolvedValue({

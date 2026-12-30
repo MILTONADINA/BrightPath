@@ -93,6 +93,7 @@ describe('FR-002 BP-COMMS-EMAIL-DISCLOSURE-AC-001: attachment renewal after revo
         tenant_id: TENANT,
         left_at: null,
       },
+      include: { conversations: { select: { type: true, created_by: true } } },
     });
     expect(prisma.conversation_messages.findMany).not.toHaveBeenCalled();
     expect(prisma.file_records.findFirst).not.toHaveBeenCalled();

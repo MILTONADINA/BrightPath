@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertGroupManageGrant,
@@ -8,8 +8,32 @@ import {
   CONVERSATION_GROUP_MANAGE_GRANTS,
   type ConversationGroupManageGrantSource,
 } from './conversation-group-manage-grants';
+import { ConversationType } from './dto/conversation-crud.dto';
 import { groupSchoolId } from './conversation-membership-record.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+
+/** Without the group-creation provider nobody starts a group. */
+export const NO_GROUP_CREATION = {
+  assertCanCreate: () =>
+    Promise.reject(new ForbiddenException('Group creation is unavailable')),
+};
+
+/** A group asks the group grant; a direct conversation, the send policy. */
+export function assertCanOpenConversation(
+  opening: {
+    type: ConversationType;
+    memberIds: readonly string[];
+    callerId: string;
+    tenantId: string;
+  },
+  sendPolicy: Pick<ConversationSendPolicyService, 'assertCanStartConversation'>,
+  groups: Pick<ConversationGroupCreationService, 'assertCanCreate'>,
+): Promise<void> {
+  const { type, memberIds, callerId, tenantId } = opening;
+  return type === ConversationType.GROUP
+    ? groups.assertCanCreate(memberIds, callerId, tenantId)
+    : sendPolicy.assertCanStartConversation(memberIds, callerId, tenantId);
+}
 
 /**
  * features/feature-31 FR-029 rules 1 and 5: who may start a group. The group's

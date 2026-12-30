@@ -10,6 +10,7 @@ import {
   ConversationMessageType,
 } from './dto/conversation-crud.dto';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { ConversationGroupCreationService } from './conversation-group-creation.service';
 
 describe('ConversationsCrudService', () => {
   let service: ConversationsCrudService;
@@ -48,6 +49,7 @@ describe('ConversationsCrudService', () => {
   };
   let send: { sendMessage: jest.Mock };
   let sendPolicy: { assertCanStartConversation: jest.Mock };
+  let groups: { assertCanCreate: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -107,6 +109,9 @@ describe('ConversationsCrudService', () => {
       assertCanStartConversation: jest.fn().mockResolvedValue(undefined),
     };
 
+    // FR-029 rule 1: a group is opened under the group grant, not the send one.
+    groups = { assertCanCreate: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ConversationsCrudService,
@@ -114,6 +119,7 @@ describe('ConversationsCrudService', () => {
         { provide: MessagesConversationsService, useValue: conversations },
         { provide: MessagesSendService, useValue: send },
         { provide: ConversationSendPolicyService, useValue: sendPolicy },
+        { provide: ConversationGroupCreationService, useValue: groups },
       ],
     }).compile();
     service = module.get(ConversationsCrudService);
@@ -146,11 +152,12 @@ describe('ConversationsCrudService', () => {
         (d: { user_id: string }) => d.user_id,
       );
       expect(memberIds).toEqual(expect.arrayContaining(['u-1', 'u-2']));
-      expect(sendPolicy.assertCanStartConversation).toHaveBeenCalledWith(
+      expect(groups.assertCanCreate).toHaveBeenCalledWith(
         ['u-2'],
         'u-1',
         't-1',
       );
+      expect(sendPolicy.assertCanStartConversation).not.toHaveBeenCalled();
       expect(res).toEqual({ id: 'c-1', type: 'group', title: 'Team' });
     });
 

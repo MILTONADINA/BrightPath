@@ -14,7 +14,7 @@ import {
   visibleConversationHistoryWhere,
 } from './message-visibility.helper';
 import { assertConversationRelationshipsCurrent } from './messages-current-reader.helper';
-import { isOutsideSchool } from './conversation-group-school.helper';
+import { assertActiveParticipant } from './conversation-participant-access.helper';
 
 /** FR-006: the contentType marker of a message shown only as its moderated projection. */
 export const MODERATED_CONTENT_TYPE = 'moderated';
@@ -136,35 +136,11 @@ export class MessagesConversationsService {
     tenantId: string,
     options: { leaving?: boolean } = {},
   ): Promise<void> {
-    const participant = await this.prisma.conversation_participants.findFirst({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-        left_at: null,
-      },
-      include: { conversations: { select: { type: true, created_by: true } } },
-    });
-    const group =
-      participant?.conversations?.type === 'group' && !options.leaving;
-
-    // FR-029 rule 5: a member outside the group's school reads and sends nothing.
-    if (
-      !participant ||
-      (group &&
-        (await isOutsideSchool(
-          this.prisma,
-          tenantId,
-          participant.conversations.created_by,
-          userId,
-        )))
-    ) {
-      throw new DomainException(
-        ErrorCode.OPERATION_NOT_PERMITTED,
-        'You are not a participant of this conversation',
-        { conversationId },
-      );
-    }
+    await assertActiveParticipant(
+      this.prisma,
+      { conversationId, userId, tenantId },
+      options,
+    );
   }
 
   /**

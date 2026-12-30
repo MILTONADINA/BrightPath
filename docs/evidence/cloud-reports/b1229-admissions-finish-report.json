@@ -1,0 +1,66 @@
+{
+  "verdict": "DONE",
+  "head": "0d45e50524446a9493520ad5bcb7e39f502a8284",
+  "head_note": "Code head. This report is one commit on top of it.",
+  "merge_commit": "ab25b679916818080d1693f791f99fc54746bab6",
+  "fix_commit": "12761ae19496a9d701328397b10d27ad178d6d50",
+  "commits": [
+    "ab25b679916818080d1693f791f99fc54746bab6 merge of origin/dev 78531b332b (five conflicts, both sides kept)",
+    "12761ae19496a9d701328397b10d27ad178d6d50 the fix (the delta verifier's commit)",
+    "0d45e50524446a9493520ad5bcb7e39f502a8284 controller count in the cohort-profiles module spec (outside the fix commit)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1 / BM-294",
+      "clause": "RP-1 (features/feature-33-security-operations.md, sentence added)",
+      "test": "security-incident-evidence.service.spec.ts 'RP-1: ending a policy stops new collection and keeps the expiry of evidence already held'",
+      "red": "Received promise resolved instead of rejected (Tests: 1 failed, 4 passed)",
+      "green": "passes inside the three-folder run: Tests: 1163 passed, 1163 total",
+      "code": "backend/src/security-ops/security-incident-evidence.helper.ts heldRetentionPolicy, used by authorizeEvidenceRead"
+    },
+    {
+      "criterion": "F4 lead intake double",
+      "clause": "BP-LEAD-CAPTURE-001 (FR-013)",
+      "test": "admissions/fr-013-lead-intake.spec.ts",
+      "red": "TypeError: Cannot read properties of undefined (reading 'findFirst')",
+      "green": "passes inside the three-folder run: Tests: 1163 passed, 1163 total",
+      "code": "backend/src/admissions/testing/admissions-lead.spec-helper.ts admission_lead_policy_ends"
+    },
+    {
+      "criterion": "F3 unsigned applicability cells",
+      "clause": "BP-GLOBAL-AC-013 (FR-008)",
+      "test": "locale-policy.FR-008, locale-policy.ADM-1, feature-24-fr-008-applicability (none edited)",
+      "red": "FR-008: 2 failed; ADM-1: 2 failed; feature-24-fr-008: 1 failed",
+      "green": "locale-policy folder passes; repo-contract: Tests: 64 passed, 64 total",
+      "code": "backend/src/locale-policy/locale-policy-operations.catalogue.ts"
+    }
+  ],
+  "runs": {
+    "jest security-ops admissions locale-policy": "Test Suites: 158 passed, 158 total; Tests: 1163 passed, 1163 total",
+    "repo-contract security-ops admissions locale-policy": "Test Suites: 9 passed, 9 total; Tests: 64 passed, 64 total",
+    "jest cohort-profiles": "Test Suites: 42 passed, 42 total; Tests: 279 passed, 279 total",
+    "tsc --noEmit": "no output",
+    "unbounded-queries": "PASS: 8776 backend files, 1820 findMany calls, zero unbounded",
+    "god-files": "PASS: 8376 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    "cohort-profiles.module.spec.ts: controllers toHaveLength(5) -> toHaveLength(6). Dev's OperatorDraftsController plus this branch's ProfileCellLifecycleController. The pre-merge branch head asserted 4 and had already added a controller."
+  ],
+  "owner_must_add": [
+    "A signed receipt for the applicability cells before any legal-hold or jurisdiction operation can be admitted."
+  ],
+  "questions": [
+    "The branch had set all thirteen applicability cells to APPLIES for BP-PRIVACY-LEGAL-HOLD-001 and BP-JURISDICTION-PROFILE-PUBLISH-001 with no signed receipt. They are back to dev's values: the two ids are removed and the seven operations cite BP-RIGHTS-ERASE-001 and BP-RIGHTS-INTAKE-001 again, whose cells are PENDING. The legal-hold and jurisdiction routes are mounted but refused in every runtime. New pending ids can return with a receipt. No register or receipt was edited.",
+    "Merged feature-24 text contradicts itself: the dev section on schema variants says jurisdiction profiles keep no route and the refusing port, while this branch (LH-1, JP-1, the module) mounts them. Which text should win?",
+    "UNMOUNTED_LOCALE_OPERATIONS is empty after the merge: dev listed the hold and jurisdiction operations, the branch listed the variant operations, and all are now mounted.",
+    "The merged dev head is 78531b332b, not the head the rules name. dev moved again during the session (111eac2725) and was not re-merged, per 'verdict first'."
+  ],
+  "missing": [
+    "F2, F5, F6 and F7 of the verifier report are untouched (the brief said fix only BM-294, the lead double and the cells).",
+    "The F1 proof is at service level over the fake database, not through the route.",
+    "No intake case for an ended lead policy was added.",
+    "backend/openapi.json and the generated clients were not regenerated for the new routes.",
+    "The three migration versions (20261229213600, 213700, 213800) come from the base branch and stay provisional.",
+    "Not run, per the brief: gate [72], check-migration-rls, restore-note dependencies, release catalogue, wire contract, ratchets [36] [43] [44]."
+  ]
+}

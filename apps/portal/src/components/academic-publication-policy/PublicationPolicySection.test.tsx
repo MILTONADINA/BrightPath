@@ -99,6 +99,8 @@ describe('publication policy receipts', () => {
     ['a failed read', answered(503), 'Could not load. Try again.'],
     ['a release that does not offer it', answered(404, 'RELEASE.OPERATION.DISABLED'),
       "This is not available in your school's release."],
+    ['an unavailable release authority', answered(503, 'RELEASE_AUTHORITY_UNAVAILABLE'),
+      "This is not available in your school's release."],
   ])('%s of the pending draft is never shown as no draft', async (_label, error, copy) => {
     mount(null, null, async (url: string) => {
       if (url.endsWith('/drafts/pending')) throw error;

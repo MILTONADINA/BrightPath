@@ -6,6 +6,10 @@ import {
   type PendingPublicationPolicy, type PublicationPolicy,
 } from '@/lib/api/academic-publication/policy';
 
+const NOT_IN_RELEASE = new Set([
+  'RELEASE.OPERATION.DISABLED', 'RELEASE.AUTHORITY.UNAVAILABLE', 'RELEASE_AUTHORITY_UNAVAILABLE',
+]);
+
 export function PendingPolicyDraft({ query, disabled, onReview }: {
   query: UseQueryResult<PendingPublicationPolicy>;
   disabled: boolean;
@@ -13,7 +17,7 @@ export function PendingPolicyDraft({ query, disabled, onReview }: {
 }) {
   if (query.isPending) return <Typography role="status">Loading the draft awaiting signature…</Typography>;
   if (query.isError) {
-    if (policyFailureCode(query.error) === 'RELEASE.OPERATION.DISABLED') {
+    if (NOT_IN_RELEASE.has(policyFailureCode(query.error) ?? '')) {
       return <Alert severity="info">This is not available in your school&apos;s release.</Alert>;
     }
     return (

@@ -41,8 +41,10 @@ function resultBody(report: ReportProjectionResponse) {
   );
 }
 
-export default function ReportProjectionView() {
-  const { projection = '' } = useParams<{ projection: string }>();
+/** `named` is for a page that is one report itself (FR-023, /hod/mean-scores). */
+export default function ReportProjectionView({ named }: { named?: string } = {}) {
+  const params = useParams<{ projection: string }>();
+  const projection = named ?? params.projection ?? '';
   const online = useOnlineStatus();
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const cursor = cursors[cursors.length - 1];

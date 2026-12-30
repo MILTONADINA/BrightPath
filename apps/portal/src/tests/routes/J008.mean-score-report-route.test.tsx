@@ -155,7 +155,7 @@ describe('J008 FR-020-AC-004 school mean score report', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByRole('table', { name: 'Mean scores by assessment' }, PAGE_LOAD);
 
-    expect(cells('CAT-1')).toEqual([SCHOOL, 'CAT-1', 'Mathematics', '76.25', '100', '2', '1']);
+    expect(cells('CAT-1')).toEqual([SCHOOL, 'CAT-1', 'Mathematics', '76.25', '100', '2', '1', '-', '-']);
     expect(cells('CAT-2')[3]).toBe('Not shown: maximum marks differ');
     expect(cells('CAT-3')[3]).toBe('Not shown: no score entered');
     expect(get).toHaveBeenCalledWith('/reports/assessment-mean-scores', { params: { limit: 25 } });

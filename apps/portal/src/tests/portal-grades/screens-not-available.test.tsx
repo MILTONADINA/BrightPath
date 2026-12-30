@@ -20,7 +20,6 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import CourseCreditsPage from '@/pages/academic/CourseCreditsPage';
-import MeanScoresDashboard from '@/pages/hod/MeanScoresDashboard';
 import { HODDashboard } from '@/components/department-head/HODDashboard';
 import {
   computeMeanScoresRPC, createTranscriptRequest,
@@ -71,18 +70,6 @@ describe('screens say not available (PG-90-2)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Course Credits' })).toBeInTheDocument();
     expect(requested()).toContain('/grades/students/u1/gpa/current');
     expect(requested().filter((url) => UNPUBLISHED.test(url))).toEqual([]);
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('mean scores shows only the not-available state, with no form, figures or request', async () => {
-    const { container } = show(<MeanScoresDashboard />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Mean Scores Dashboard' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Mean scores are not available');
-    expect(screen.queryByText(/coming soon/i)).toBeNull();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByText(/%/)).toBeNull();
-    expect(requested()).toEqual([]);
     expect(await axe(container)).toHaveNoViolations();
   });
 

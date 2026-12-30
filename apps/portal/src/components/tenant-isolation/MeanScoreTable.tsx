@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import type { AttributedReportRow } from '@/lib/api/tenant-isolation-reports';
 
 /**
- * Feature 01 FR-020: one row per assessment from the assessment-mean-scores
+ * Feature 01 FR-020 and FR-023: one row per assessment from the assessment-mean-scores
  * projection. Every figure is the server's string or count; nothing is
  * calculated here, and a mean the server withholds says why.
  */
@@ -25,6 +25,13 @@ function text(value: unknown): string {
 function meanText(detail: Record<string, unknown>): string {
   if (typeof detail.mean_score === 'string') return detail.mean_score;
   return WITHHELD[String(detail.mean_status)] ?? 'Not shown';
+}
+
+/** FR-023: the department's own figure, its withheld reason, or a dash for no department. */
+function departmentMean(detail: Record<string, unknown>): string {
+  if (typeof detail.department_mean_score === 'string') return detail.department_mean_score;
+  if (detail.department_mean_status == null) return '-';
+  return WITHHELD[String(detail.department_mean_status)] ?? 'Not shown';
 }
 
 export function MeanScoreTable({ rows }: { rows: readonly AttributedReportRow[] }) {
@@ -53,6 +60,10 @@ export function MeanScoreTable({ rows }: { rows: readonly AttributedReportRow[] 
               <TableCell scope="col" align="right">
                 Not entered
               </TableCell>
+              <TableCell scope="col">Department</TableCell>
+              <TableCell scope="col" align="right">
+                Department mean
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -65,6 +76,8 @@ export function MeanScoreTable({ rows }: { rows: readonly AttributedReportRow[] 
                 <TableCell align="right">{text(row.detail.max_value)}</TableCell>
                 <TableCell align="right">{text(row.detail.scored_count)}</TableCell>
                 <TableCell align="right">{text(row.detail.not_entered_count)}</TableCell>
+                <TableCell>{text(row.detail.department_name)}</TableCell>
+                <TableCell align="right">{departmentMean(row.detail)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

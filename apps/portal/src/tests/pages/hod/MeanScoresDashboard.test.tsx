@@ -1,75 +1,94 @@
+/**
+ * Feature 01 FR-023 (J066): /hod/mean-scores shows the published mean score
+ * report with each department's mean, in place of the earlier not-available
+ * notice. Only the network is a stand-in.
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import type { ComponentProps } from 'react';
+import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { axe } from 'jest-axe';
 
-const analytics = vi.hoisted(() => ({
-  useMeanScores: vi.fn(() => ({ data: [], isLoading: false })),
-  useAssessmentCoverage: vi.fn(() => ({ data: [], isLoading: false })),
-  useComputeMeanScores: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
-}));
-vi.mock('@/hooks/useMeanScores', () => analytics);
-// The real PageHeader, wrapped so the page's use of it can be asserted.
-vi.mock('@/components/shared/PageHeader', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/components/shared/PageHeader')>();
-  return {
-    PageHeader: (props: ComponentProps<typeof real.PageHeader>) => (
-      <div data-testid="pageheader"><real.PageHeader {...props} /></div>
-    ),
-  };
-});
+const api = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 
 import MeanScoresDashboard from '@/pages/hod/MeanScoresDashboard';
 
-const mount = () => render(<MemoryRouter><MeanScoresDashboard /></MemoryRouter>);
+const row = (name: string, detail: Record<string, unknown>) => ({
+  id: `${name}:school-1`, source_organization_id: 'school-1', currency: null, amount: null,
+  detail: {
+    assessment_name: name, subject_name: 'Physics', scored_count: 2, not_entered_count: 0,
+    max_value: '100', mean_score: '55.00', mean_status: 'CALCULATED', ...detail,
+  },
+});
 
-describe('MeanScoresDashboard', () => {
-  beforeEach(() => vi.clearAllMocks());
+const REPORT = {
+  projection: 'assessment-mean-scores', version: '1', rule_version: 'r1',
+  consistency: {
+    label: 'LIVE', labels: ['LIVE'], complete_exact_cohort: false,
+    as_of: '2026-12-30T10:00:00Z', statement: 'Live view',
+  },
+  cohort: 'Authorized records',
+  result: {
+    shape: 'NETWORK_PAGE',
+    rows: [
+      row('Mechanics', {
+        department_name: 'Sciences', department_mean_score: '60.00', department_mean_status: 'CALCULATED',
+      }),
+      row('Essay', {
+        department_name: 'Languages', department_mean_score: null, department_mean_status: 'MIXED_MAXIMUM',
+      }),
+      row('Club', { department_name: null, department_mean_score: null, department_mean_status: null }),
+    ],
+  },
+  meta: { consistency: 'LIVE_KEYSET', complete_cohort: false, limit: 25, hasMore: false, nextCursor: null },
+};
 
-  it('renders page header', () => {
-    mount();
-    expect(screen.getByTestId('pageheader')).toBeTruthy();
+function mount() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/hod/mean-scores']}>
+        <main>
+          <Routes>
+            <Route path="/hod/mean-scores" element={<MeanScoresDashboard />} />
+          </Routes>
+        </main>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const cells = (name: string) =>
+  within(screen.getByRole('row', { name: new RegExp(name) })).getAllByRole('cell').map((c) => c.textContent);
+
+describe('MeanScoresDashboard (FR-023-AC-003)', () => {
+  beforeEach(() => {
+    api.get.mockReset();
   });
 
-  it('renders the real page heading', () => {
-    mount();
-    expect(screen.getByRole('heading', { name: 'Mean Scores Dashboard', level: 1 })).toBeInTheDocument();
-  });
+  it('FR-023-AC-003: shows each department with its mean, or why it is withheld', async () => {
+    api.get.mockResolvedValue({ data: REPORT });
+    const { container } = mount();
+    await screen.findByRole('table', { name: 'Mean scores by assessment' });
 
-  it('removes unusable parameter inputs rather than asking for arbitrary resource IDs', () => {
-    mount();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-  });
-
-  // PG-90-2: no promise of a later release and no disabled form.
-  it('says mean scores are not available and offers no input or action', () => {
-    mount();
-    expect(screen.getByRole('alert')).toHaveTextContent('Mean scores are not available');
+    expect(cells('Mechanics').slice(-2)).toEqual(['Sciences', '60.00']);
+    expect(cells('Essay').slice(-2)).toEqual(['Languages', 'Not shown: maximum marks differ']);
+    expect(cells('Club').slice(-2)).toEqual(['-', '-']);
+    expect(api.get).toHaveBeenCalledWith('/reports/assessment-mean-scores', { params: { limit: 25 } });
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByText(/coming soon/i)).toBeNull();
+    expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('replaces fabricated metric summary cards with an explicit unavailable answer', () => {
+  it('FR-023-AC-003: a failed read is a failure with a retry, never an empty report', async () => {
+    const config = { headers: new AxiosHeaders() };
+    api.get.mockImplementation(() => Promise.reject(new AxiosError('failed', 'ERR_BAD_RESPONSE', config, {}, {
+      status: 500, statusText: 'Error', headers: {}, config, data: {},
+    })));
     mount();
-    expect(screen.getByRole('alert')).toHaveTextContent('Not available');
-    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
-    expect(screen.queryByText('Avg Mean')).not.toBeInTheDocument();
-    expect(screen.queryByText('No mean scores')).not.toBeInTheDocument();
-  });
 
-  it('replaces the unavailable Recompute action with a way back to the department dashboard', () => {
-    mount();
-    expect(screen.queryByRole('button', { name: /Recompute/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to department dashboard' })).toHaveAttribute('href', '/hod/dashboard');
-  });
-
-  it('does not instantiate unavailable read or mutation hooks', () => {
-    mount();
-    expect(screen.getByRole('alert')).toHaveTextContent('No scores or coverage have been loaded.');
-    expect(analytics.useMeanScores).not.toHaveBeenCalled();
-    expect(analytics.useAssessmentCoverage).not.toHaveBeenCalled();
-    expect(analytics.useComputeMeanScores).not.toHaveBeenCalled();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

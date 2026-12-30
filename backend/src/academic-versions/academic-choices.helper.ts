@@ -94,7 +94,9 @@ export async function listStaffChoices(
     select: {
       id: true,
       staff_number: true,
-      users: { select: { first_name: true, last_name: true } },
+      users: {
+        select: { tenant_id: true, first_name: true, last_name: true },
+      },
     },
     orderBy,
     take,
@@ -102,6 +104,10 @@ export async function listStaffChoices(
   return page(rows, limit, (row) => ({
     id: row.id,
     staff_number: row.staff_number,
-    name: `${row.users.first_name} ${row.users.last_name}`.trim(),
+    // The user relation is not keyed on tenant: another tenant's row names nobody.
+    name:
+      row.users.tenant_id && row.users.tenant_id !== tenantId
+        ? 'Name unavailable'
+        : `${row.users.first_name} ${row.users.last_name}`.trim(),
   }));
 }

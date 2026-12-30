@@ -79,6 +79,9 @@ const STAFF_ROWS = [
   member(3, { tenant_id: TENANT_B }),
   member(4, { deleted_at: new Date('2026-01-01') }),
   member(5),
+  member(6, {
+    users: { tenant_id: TENANT_B, first_name: 'Other', last_name: 'Tenant' },
+  }),
 ];
 
 describe('B1229 academic choice lists on a school grant', () => {
@@ -188,6 +191,8 @@ describe('B1229 academic choice lists on a school grant', () => {
       data: [
         { id: id(201), staff_number: 'S-1', name: 'Amina Otieno 1' },
         { id: id(205), staff_number: 'S-5', name: 'Amina Otieno 5' },
+        // A user row of another tenant lends no name.
+        { id: id(206), staff_number: 'S-6', name: 'Name unavailable' },
       ],
       pagination: 'LIVE_KEYSET',
       meta: { limit: 25, hasMore: false, nextCursor: null },

@@ -1,0 +1,91 @@
+{
+  "verdict": "FIX",
+  "head": "00514d7cf174daf7c1c96b3275949c7e3500a37b",
+  "base": "feature/q-integration-4-20261223 at the head above; judged: what changed since 744e86ccf6; dev not merged",
+  "criteria": {
+    "a": {
+      "holds": "PARTLY",
+      "note": "One chooser: AssignedAssessmentPicker, the typed 'Assessment ID' field and the name read are gone from grade entry (apps/portal/src/pages/grades/GradeEntry.tsx:142). The list uses the relationship draft and submit enforce (backend/src/academic-publication/grade-draft-assessments.helper.ts; grade-target.helper.ts, assertLiveAssignment). Admitted: a live school grant of BP-GRADE-DRAFT-001 alone, which only the teacher role holds (backend/src/auth/role-grants/first-school-role.catalogue.ts:231); impersonation refused. A holder with no current assignment is admitted and gets an empty page; a holder in a school with no signed academic policy can read the list but cannot save a draft yet. Not proven as claimed: 'both kinds on the real route' (see finding M1)."
+    },
+    "b": {
+      "holds": "YES, with notes",
+      "note": "Titles 1 to 5 of the deleted BP-GRADE-DRAFT-001.assessment-picker.test.tsx live in apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx at lines 113, 146, 137, 137 and 169/188. Title 4 (period has no assessment) is covered by title 3's empty list on the screen: the server answers both with no items. The separate wording is gone, and no backend case seeds 'assigned, but no assessment defined'. Title 5 is restored and passes, but its first case states a release fact for a non-release cause (finding M3)."
+    },
+    "c": {
+      "holds": "YES",
+      "note": "apps/portal/src/tests/receipts/intentless-writers.json:2 and :90 carry the reason, Ledger BM-234, the review file name and the ruling words. True: the callers mint the intent (ClassTeachersPanel.tsx:94-105, AcademicYearChoice.tsx:88-103) and no receipt suite drives them. g52-receipt-census 11 passed. The named review file merge-receipts/verifier-integration4-744e86ccf6.json is in no commit of this clone."
+    },
+    "d": {
+      "holds": "YES",
+      "note": "201800, 201900 and 202000 have the same blob ids as at pull request 1062 head 27cf54e7a9 (1514a31c, 066d23b2, 9de4a585). 20261229202200_academic_class_teacher_intent.sql is this join's own. No duplicate version number. The edit to 20261110124523 is a comment (restore note)."
+    },
+    "e": {
+      "holds": "YES",
+      "note": "Six routes: four in 7bd89085f4 (3155 back to 3151), two in 08e8b53380 (3151 to 3149), at backend/src/common/validation/response-projection-route-wide.spec.ts:27, 3 passed. 17 labels (7 and 10) in school-capability.labels.ts, labels spec 366 passed. The four stand-ins add definition reads only, change no assertion, and no test asserts on what they return; specs pass (12, 10, 13, 3). The definition segment's scoping is not tested by those specs, which was not their subject."
+    },
+    "f": {
+      "holds": "NO",
+      "note": "Neither part reaches a saved draft as described (finding M2). Portal part is real from sidebar to roster (FR-022.grade-entry-list.test.tsx:113; only network and session stubbed) and stops there: no score is typed or saved. Backend route spec runs the real guards over HTTP with grant-only holders (grade-chain-route-admission.spec.ts:278) but discards the list answer and takes the id from the seed (:246)."
+    }
+  },
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "11 existing grade-entry tests in 4 files are red at this head",
+      "detail": "GradeEntry.tsx:47 now calls useCapabilityProjection (changed by 6ce2d37ad4). GradeEntry.test.tsx:15 (2 failed), fr-004.grade-draft-cohort-read.test.tsx:25 (5 failed), fr-018.unknown-state.test.tsx:28 (1 failed, 5 passed) and g58-assessment-replacement-unsaved-input.test.tsx:11 (3 failed) mock only useIsOperationAdmitted: '[vitest] No \"useCapabilityProjection\" export is defined on the ... mock'. The repair report ran only FR-022 and g52 and lists not_done empty. The portal type check does not see it."
+    },
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "'Both kinds, proven on the real route' is not proven",
+      "detail": "The route and journey specs keep the legacy assessments table empty (grade-chain-on-definition.spec-helper.ts:120,161), and the route spec asserts only status 200 for the holder's list (grade-chain-route-admission.spec.ts:414). The legacy kind is proven only by calling readGradeDraftAssessments directly (grade-draft-assessments.FR-022.spec.ts:191). The code reads both; the proof does not."
+    },
+    {
+      "id": "M2",
+      "severity": "MEDIUM",
+      "title": "Menu-to-saved-draft without a typed id is not proven",
+      "detail": "Portal test never saves a draft. No backend test links list id, roster and draft over HTTP: the route spec uses a seeded id (:246); the journey spec links the ids but calls controller methods directly, which is not the route."
+    },
+    {
+      "id": "M3",
+      "severity": "MEDIUM",
+      "title": "A person with no grant is told the school's release does not offer the list",
+      "detail": "GradeEntry.tsx:51-54 treats 'ready and BP-GRADE-DRAFT-001 not admitted' as not offered. GET /me/capabilities answers published AND granted (backend/src/ux-journeys/ux-journeys-capabilities.service.ts), so a role-label teacher without a live grant, in a release that offers the operation, gets the release notice. The test case at FR-022.grade-entry-list.test.tsx:169 ('the list operation is not admitted') pins this. By reading; not run against a real release."
+    },
+    {
+      "id": "M4",
+      "severity": "MEDIUM",
+      "title": "The list A browser journey for draft and submit still fills the removed field",
+      "detail": "apps/portal/e2e/list-a-teacher-grades.ts:33-34 fills 'Assessment ID' and presses 'Open assessment'; this join removed both. The review journey in list-a-grades.spec.ts consumes that submission. By reading; the browser suite was not run."
+    }
+  ],
+  "earlier_f0": "enrolment_membership_ends.ended_on is no longer reported. scripts/check-wire-contract-roundtrip.mjs is still red at this head: 'inventoryFloor 486 is below the measured 487' and 'new unmapped field not in baseline: platform_school_offers.amount_minor'. That field is the price list's (in dev's inventory at 6044e217d4, not in its baseline), so it is read as dev's BM-228 and not counted against this piece.",
+  "runs": {
+    "FR-022.grade-entry-list": "Tests 7 passed (7)",
+    "GradeEntry.test": "Tests 2 failed (2)",
+    "fr-004.grade-draft-cohort-read": "Tests 5 failed (5)",
+    "fr-018.unknown-state": "Tests 1 failed | 5 passed (6)",
+    "g58-assessment-replacement-unsaved-input": "Tests 3 failed (3)",
+    "portal-version-actions": "Tests 31 passed (31)",
+    "g52-receipt-census": "Tests 11 passed (11)",
+    "grade-draft-assessments.FR-022": "Tests 6 passed",
+    "grade-chain-route-admission": "Tests 1 passed",
+    "grade-chain-on-definition.journey": "Tests 1 passed",
+    "response-projection-route-wide": "Tests 3 passed",
+    "school-capability.labels": "Tests 366 passed",
+    "assessments-list-read.INV-AUTHZ-046": "Tests 12 passed",
+    "grades-assessment-detail-read.INV-AUTHZ-046": "Tests 10 passed",
+    "keyset-cursor-seven-routes": "Tests 13 passed",
+    "fr-021.approver-way-in": "Tests 3 passed",
+    "portal typecheck": "PASS, 0 errors",
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8481 backend files, 1776 findMany calls, zero unbounded",
+    "god-files": "PASS: 8338 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Browser (Playwright) journeys were not run.",
+    "Postgres-backed *.repo-contract tests (including the enrolment reads one that exercises two of the projected routes) were not run: no Docker.",
+    "Ratchet sections [36], [43], [44] and the two required-check scripts were not run; the owner order limits a verifier to the spec tests."
+  ]
+}

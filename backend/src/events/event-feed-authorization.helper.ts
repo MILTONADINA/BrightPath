@@ -9,6 +9,7 @@ import {
 import { attendanceClassReadWhere } from '../attendance/attendance-read-scope.helper';
 import { assertStudentGradeAccess } from '../grades/grades-read-authorization.helper';
 import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
+import { mayAccessGroupMessage } from '../messages/conversation-group-window.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   EVENT_TYPES,
@@ -71,7 +72,7 @@ export async function ownHintStillReadable(
     );
   }
   if (event.entity_type === 'conversation_message') {
-    return Boolean(
+    const visible = Boolean(
       await prisma.conversation_messages.findFirst({
         where: {
           id: event.entity_id,
@@ -90,6 +91,16 @@ export async function ownHintStillReadable(
         },
         select: { id: true },
       }),
+    );
+    // FR-029: a group message sent before the member joined raises no hint.
+    return (
+      visible &&
+      mayAccessGroupMessage(
+        prisma,
+        principal.tenantId,
+        principal.userId,
+        event.entity_id,
+      )
     );
   }
   if (event.entity_type === 'conversation') {

@@ -19,6 +19,8 @@ import {
   scopeCoversLeaf,
 } from '../../common/capabilities/ict-support.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SCHOOL_ROLES } from '../../auth/role-grants/first-school-role.catalogue';
+import { isStaffMemberOfSchool } from '../../auth/role-grants/school-capability-holding.helper';
 
 export interface IctActor {
   readonly tenantId: string;
@@ -39,6 +41,8 @@ type PrincipalLike = {
 };
 
 const denialLogger = new Logger('IctAccess');
+/** Live role grant rows looked at for the requester school. */
+const ROLE_GRANT_SCAN = 100;
 
 /**
  * Redacted denial log (FR-001, rule 8): operation family and reason class
@@ -91,12 +95,15 @@ export function requireIctActor(
 /**
  * Actor's leaf for the requester path ("any enabled staff principal; leaf =
  * actor's leaf"): the school of the actor's live (non-deleted) staff record in
- * this tenant. No staff record means no requester leaf: the actor can neither
- * raise tickets nor see requester-own tickets. Role labels are not consulted.
+ * this tenant; without a record, the one school where the actor is a staff
+ * member by live role grant (FR-072). No school, or more than one, means no
+ * requester leaf: the actor can neither raise tickets nor see requester-own
+ * tickets. Role labels are not consulted.
  */
 export async function resolveActorLeaf(
   prisma: PrismaService,
   actor: IctActor,
+  now = new Date(),
 ): Promise<string | null> {
   const staff = await prisma.staff.findFirst({
     where: {
@@ -106,7 +113,35 @@ export async function resolveActorLeaf(
     },
     select: { organization_id: true },
   });
-  return staff?.organization_id ?? null;
+  return staff?.organization_id ?? roleGrantLeaf(prisma, actor, now);
+}
+
+async function roleGrantLeaf(
+  prisma: PrismaService,
+  { tenantId, actorId }: IctActor,
+  now: Date,
+): Promise<string | null> {
+  const named = await prisma.access_grants.findMany({
+    where: {
+      tenant_id: tenantId,
+      principal_id: actorId,
+      scope_kind: 'SCHOOL',
+      role: { in: [...SCHOOL_ROLES] },
+      status: 'ACTIVE',
+      effective_from: { lte: now },
+      OR: [{ effective_to: null }, { effective_to: { gt: now } }],
+    },
+    select: { organization_id: true },
+    orderBy: { id: 'asc' },
+    take: ROLE_GRANT_SCAN,
+  });
+  const schools: string[] = [];
+  for (const id of new Set(named.map((row) => row.organization_id))) {
+    // Revocation, profile and school liveness are the shared reader's answer.
+    if (id && (await isStaffMemberOfSchool(tenantId, id, actorId, now, prisma)))
+      schools.push(id);
+  }
+  return schools.length === 1 ? schools[0] : null;
 }
 
 export async function loadIctActorContext(

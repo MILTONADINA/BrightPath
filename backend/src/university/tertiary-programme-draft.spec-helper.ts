@@ -152,12 +152,12 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
   });
 }
 
-export function buildWriterPrisma(
+export async function buildWriterPrisma(
   state: State,
-  programmes = programmeTables(),
+  programmes?: Awaited<ReturnType<typeof programmeTables>>,
 ) {
   const tx = {
-    ...programmes.prisma,
+    ...(programmes ?? (await programmeTables())).prisma,
     organizations: {
       findFirst: ({ where }: { where: Row }) =>
         state.schools.find((s) => matches(s, where)) ?? null,

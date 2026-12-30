@@ -1,0 +1,115 @@
+{
+  "verdict": "PARTIAL",
+  "head": "ea0b42f081",
+  "base_dev": "a562202298",
+  "built": [
+    "J111 to J114: portal plan catalogue screen /platform-admin/plan-catalogue (features, parameters, add-ons, pricing rules: list, create, activate, retire, no typed id), menu entry and grant-only route on platform.plan.catalogue.entry.list",
+    "Billing storage in typed columns (no JSON that code decides from); provider charges keyed by provider and merchant account, one school per charge",
+    "Term calendar table review items 1 to 5 (SELECT only, version first, overlap exclusion, country from the school's stored record, spec section)",
+    "P8-66 price reading: PriceListBillingPrices adapter reads the approved price list in force at the period start (adapter only, see missing)",
+    "Verifier MEDIUM: production-mode admission census green, the unadmitted operations classified GAP; admission not widened"
+  ],
+  "already_on_branch": [
+    "J111 to J114 backend (feature/cloud-b1229-item-billing-catalogues 63db89a323, merged)",
+    "P8-66 price tables and their mounted routes (feature/cloud-bind-price-list-20261222 a408fcc537, merged)"
+  ],
+  "missing": [
+    "P8-66 is not live: the writing BillingPeriodService is still not mounted (learner count, payment and standing ports have no bound source; learner-count refusal kept; trial-lifecycle standing sink not built). PriceListBillingPrices and SchoolCountryBillingScope are tested as units and registered in no module",
+    "PLC-4: the generate-subscription-invoice edge function does not yet refuse draft or cancelled instances (LOW, not fixed)",
+    "Other LOW verifier findings not fixed (only HIGH and MEDIUM were required)",
+    "Dart client not regenerated (by order)"
+  ],
+  "questions": [
+    "QUESTION: migration numbers needed = 4 (20261223231300, 231400, 231500, 231600 are provisional and sort before dev's newest).",
+    "QUESTION: FR-006 flags platform_billing_quote_charges.unique(provider,merchant_account_id,provider_ref) as a namespace without tenant_id. The CTO ruling requires exactly that key. It also turns feature-14-contract-rows.spec.ts BP-BLUEPRINT-0036-001 red. Not registered and the test not edited: who reviews it?",
+    "QUESTION: billing_term_calendars stays unclassified (check-migration-rls, FR-014) until the table review; not allowlisted.",
+    "QUESTION: the brief asks for a menu entry gated on a BP-* id. The operator plan operations have only pending catalogue ids, so the screen follows the operator-invitation convention (INV-AUTHZ-343) and gates on the route operation id. No release opens it yet, so today nobody is shown it. Confirm or give the id."
+  ],
+  "design_choices": [
+    "School country for billing = the organization's row in tenant_country_profile_selections; price-list school offers use tenants.country_code",
+    "Database trigger bp_billing_charge_one_school refuses one provider charge for a second school across events, excess charges and quote charges",
+    "platform.plan.catalogue.entry.list appended to PLATFORM_ROUTE_OPERATION_IDS: projection vocabulary only, published from a release admission of the route"
+  ],
+  "six_point_bar": {
+    "J111-J114": "1 holds (routed screen test; backend route tests). 2 and 4 hold on the backend (live platform-operator grant). 3 does NOT hold (route operation id, not BP-*, and not emitted until a release admits it). 5 holds. 6 holds (the operator creates the records on the screen)",
+    "P8-66": "not finished: no route writes a billing period"
+  },
+  "spec_map": [
+    {
+      "criterion": "PLC-AC9",
+      "clause": "PLC-7",
+      "test": "apps/portal/src/tests/pages/platform/plan-catalogue.test.tsx",
+      "red": "Tests 9 failed | 1 passed (10) against an empty page",
+      "green": "Tests 10 passed (10)",
+      "code": "apps/portal/src/pages/platform/plan-catalogue/PlanCataloguePage.tsx:19"
+    },
+    {
+      "criterion": "typed billing storage and charge ownership",
+      "clause": "feature 93, Billing storage section",
+      "test": "backend/src/platform-billing/billing-storage.repo-contract.test.ts",
+      "red": "6 failed of 6",
+      "green": "all pass (platform-billing repo-contract 32 of 32 before the dev merge)",
+      "code": "supabase/migrations/20261223231300_platform_billing_period_snapshots.sql"
+    },
+    {
+      "criterion": "country from the school's stored record",
+      "clause": "feature 93, Billing storage section",
+      "test": "backend/src/platform-billing/billing-school-country.spec.ts",
+      "red": "3 failed of 3 against a stub",
+      "green": "3 passed",
+      "code": "backend/src/platform-billing/billing-school-country.adapter.ts"
+    },
+    {
+      "criterion": "verifier MEDIUM admission census",
+      "clause": "INV-AUTHZ-167",
+      "test": "backend/src/release-authority/production-mode-admission-census.spec.ts",
+      "red": "failed on the merged branch before the classification",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
+    }
+  ],
+  "changed_assertions": [
+    "FR-010.prototypeModulesAbsent.test.ts: binding list gains the plan catalogue row",
+    "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx: operator route operations are now two",
+    "FR-010.everyBoundScreenEntry.test.tsx: plan catalogue listed as not in a release build",
+    "billing-canonical-handoff.spec.ts: paid payload carries provider and merchantAccountId",
+    "platform-billing-periods.route.spec.ts: broken-period cases break typed columns",
+    "billing repair, provisional and isolation repo-contract tests and runners: typed constraint names and errors, BILLING_SCOPE_MISMATCH, charge identity",
+    "merge resolutions in release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows and the duty and G3.3 censuses: both sides kept"
+  ],
+  "commits": [
+    "6a1689fd5f",
+    "a1f20483e1",
+    "b4ae40ab37",
+    "2fa2b5c505",
+    "c79e804eae",
+    "ea0b42f081"
+  ],
+  "conflicts_left_with_dev": [],
+  "test_runs": {
+    "backend_jest_touched_folders": "ours: 41 failed, 15911 passed; dev a562202298: 41 failed, 15747 passed. One new failure name: feature-14 FR-006 row (see questions)",
+    "backend_repo_contract_touched_folders": "ours: 8 failed, 503 passed. No failure left that dev lacks: the wire-contract date mismatch and the staff-grant quiz 429 reproduce on dev when run alone",
+    "portal_vitest_navigation_hooks_routes_platform_release": "500 files, 4467 passed (base not run; all green)",
+    "portal_typecheck": "0 errors (baseline 0)"
+  },
+  "gates_last_lines": {
+    "[36]": "PASS (orphan tests: 0 orphans)",
+    "[43]": "PASS",
+    "[44]": "PASS (behavioural and cross-surface)",
+    "unbounded-queries": "PASS: 8867 backend files, 1852 findMany calls, zero unbounded",
+    "god-files": "PASS: 8420 source files scanned with four per-tree floors",
+    "[72] persistence contract": "RED: 571 findings, 554 recorded debt. Mine beyond dev: FR-006 quote_charges and FR-014 billing_term_calendars (see questions); the rest is on dev",
+    "check-migration-rls": "RED: mine billing_term_calendars unclassified; platform_trial_term_versions and others are on dev",
+    "check-restore-note-dependencies": "RED: 292 notes, 23 problems (dev 20). Mine: 20261110124436's restore note does not name 20261223231300 and 231400 (join step, with the renumbering)",
+    "release catalogue check": "RED: entries=264 failures=11 unmapped_new=11 (dev: 17)",
+    "wire-contract check": "RED: inventory stale, floors below measured, plan_addon_catalog.price now mapped, platform_school_offers.amount_minor unmapped (join step; no baseline edited)",
+    "openapi freshness": "script fails to type-check: src/auth/role-grants/guardian-routes.census.ts (identical on dev) imports a spec helper. The export from a normal build matched openapi.json"
+  },
+  "guard_refusal": "PreToolUse:Bash hook error: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work. Command: git checkout HEAD -- src/release-authority/production-mode-admission-census.spec.ts. Not retried; I edited my own added lines with a normal edit instead.",
+  "owner_must_add": [],
+  "not_done": [
+    "mounting the billing writer and binding its ports",
+    "LOW verifier findings",
+    "join steps: migration renumbering, restore note, wire-contract inventory, Dart client"
+  ]
+}

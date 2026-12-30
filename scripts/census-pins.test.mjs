@@ -30,7 +30,7 @@ function tree(t) {
 
 const contents = (root) =>
   Object.values(PIN_FILES).map((path) => readFileSync(join(root, path), 'utf8'));
-const run = (mode, root, measured) => runCensusPins(mode, { root, measured });
+const run = (mode, root, measured, named = []) => runCensusPins(mode, { root, measured, named });
 
 test('fresh pins pass --check and --write changes no byte', (t) => {
   const root = tree(t);
@@ -42,7 +42,7 @@ test('fresh pins pass --check and --write changes no byte', (t) => {
   assert.deepEqual(contents(root), before);
 });
 
-test('a stale pin fails --check naming it, and --write fixes it', (t) => {
+test('a stale pin fails --check naming it, and --write with its name fixes it', (t) => {
   const root = tree(t);
   const measured = clone();
   measured.g55.compiledBindings = 31;
@@ -58,44 +58,87 @@ test('a stale pin fails --check naming it, and --write fixes it', (t) => {
   assert.match(report, /deciderCounts\.TimetableCapabilityGuard: pinned 0, measured 1/);
   assert.deepEqual(contents(root), before, '--check writes nothing');
 
-  assert.equal(run('--write', root, measured).code, 0);
+  const named = [
+    'compiledBindings',
+    'cataloguedTenantRoutes',
+    'deciderCounts.TimetableCapabilityGuard',
+  ];
+  assert.equal(run('--write', root, measured, named).code, 0);
   assert.equal(run('--check', root, measured).code, 0);
 });
 
-test('a shrink of any count is refused by name and nothing is written', (t) => {
-  const shrinks = {
-    compiledBindings: (m) => (m.g55.compiledBindings = 29),
-    typedCatalogueBindings: (m) => (m.g55.typedCatalogueBindings = 7),
-    cataloguedTenantRoutes: (m) => (m.g33.cataloguedTenantRoutes = 4),
-    'deciderCounts.SchoolCapabilityGuard': (m) => (m.g33.deciderCounts.SchoolCapabilityGuard = 2),
-    'deciderCounts.RoleGrantsController': (m) => delete m.g33.deciderCounts.RoleGrantsController,
-  };
-  for (const [name, shrink] of Object.entries(shrinks)) {
-    const root = tree(t);
-    const measured = clone();
-    // A permitted growth in the other file must not be written either.
-    if (name.startsWith('compiled') || name.startsWith('typed'))
-      measured.g33.cataloguedTenantRoutes = 9;
-    else measured.g55.compiledBindings = 99;
-    shrink(measured);
-    const before = contents(root);
-    const result = run('--write', root, measured);
-    assert.equal(result.code, 1, name);
-    assert.ok(
-      result.lines.some((line) => line.startsWith('REFUSED') && line.includes(name)),
-      `${name}: ${result.lines.join(' | ')}`
-    );
-    assert.deepEqual(contents(root), before, name);
-  }
+/** Every pin, moved by `delta`; a decider pin moved to 0 is absent. */
+const MOVES = {
+  compiledBindings: (m, d) => (m.g55.compiledBindings += d),
+  typedCatalogueBindings: (m, d) => (m.g55.typedCatalogueBindings += d),
+  cataloguedTenantRoutes: (m, d) => (m.g33.cataloguedTenantRoutes += d),
+  'deciderCounts.SchoolCapabilityGuard': (m, d) => (m.g33.deciderCounts.SchoolCapabilityGuard += d),
+  'deciderCounts.RoleGrantsController': (m, d) => {
+    m.g33.deciderCounts.RoleGrantsController += d > 0 ? d : -2;
+    if (d < 0) delete m.g33.deciderCounts.RoleGrantsController;
+  },
+};
+
+for (const [direction, delta] of [
+  ['growth', 1],
+  ['shrink', -1],
+]) {
+  test(`an unnamed ${direction} of any pin is refused and nothing is written`, (t) => {
+    for (const [name, move] of Object.entries(MOVES)) {
+      const root = tree(t);
+      const measured = clone();
+      move(measured, delta);
+      const before = contents(root);
+      const result = run('--write', root, measured);
+      assert.equal(result.code, 1, name);
+      assert.ok(
+        result.lines.some((line) => line.startsWith(`REFUSED ${name}:`)),
+        `${name}: ${result.lines.join(' | ')}`
+      );
+      assert.deepEqual(contents(root), before, name);
+    }
+  });
+
+  test(`a ${direction} of a pin is written when the writer is called with its name`, (t) => {
+    for (const [name, move] of Object.entries(MOVES)) {
+      const root = tree(t);
+      const measured = clone();
+      move(measured, delta);
+      const result = run('--write', root, measured, [name]);
+      assert.equal(result.code, 0, `${name}: ${result.lines.join(' | ')}`);
+      assert.equal(run('--check', root, measured).code, 0, name);
+    }
+  });
+}
+
+test('naming one pin does not carry another: the unnamed move refuses the whole write', (t) => {
+  const root = tree(t);
+  const measured = clone();
+  measured.g55.compiledBindings = 31;
+  measured.g33.cataloguedTenantRoutes = 4;
+  const before = contents(root);
+  const result = run('--write', root, measured, ['compiledBindings']);
+  assert.equal(result.code, 1);
+  assert.match(result.lines.join('\n'), /REFUSED cataloguedTenantRoutes:/);
+  assert.doesNotMatch(result.lines.join('\n'), /REFUSED compiledBindings/);
+  assert.deepEqual(contents(root), before);
 });
 
-test('a route with no decider is never written, though NONE only grows', (t) => {
+test('a name that is no pin is an error and nothing is written', (t) => {
+  const root = tree(t);
+  const before = contents(root);
+  for (const name of ['compiledBinding', 'deciderCounts', 'deciderCounts.Nobody', '--force'])
+    assert.throws(() => run('--write', root, clone(), [name]), /unknown pin name/);
+  assert.deepEqual(contents(root), before);
+});
+
+test('a route with no decider is never written, even when named', (t) => {
   const root = tree(t);
   const measured = clone();
   measured.g33.cataloguedTenantRoutes = 6;
   measured.g33.deciderCounts.NONE = 1;
   const before = contents(root);
-  const result = run('--write', root, measured);
+  const result = run('--write', root, measured, ['cataloguedTenantRoutes', 'deciderCounts.NONE']);
   assert.equal(result.code, 1);
   assert.match(result.lines.join('\n'), /REFUSED.*NONE/);
   assert.deepEqual(contents(root), before);
@@ -110,9 +153,10 @@ test('a missing or unparsable measurement or pin file is an error, never a pass'
   assert.throws(() => run('--write', root, clone()), /release-operation-disabled/);
 });
 
-test('only --check and --write are accepted; no flag overrides a refusal', (t) => {
+test('only --check and --write are accepted, and --check takes no pin name', (t) => {
   const root = tree(t);
   for (const mode of ['--force', '', undefined]) {
     assert.throws(() => run(mode, root, clone()), /usage/);
   }
+  assert.throws(() => run('--check', root, clone(), ['compiledBindings']), /usage/);
 });

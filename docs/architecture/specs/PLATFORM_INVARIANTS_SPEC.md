@@ -20878,5 +20878,5 @@ equals the measured value from a written one, so the direction rule binds the wr
 and a pin file change still needs review.
 
 **Enforced by:** gate `[100]`: `scripts/census-pins.mjs` `--check` and
-`scripts/census-pins.test.mjs` (floor 11).
+`scripts/census-pins.test.mjs` (floor 14).
 

@@ -3385,7 +3385,7 @@ node scripts/security-inventories.mjs --check
 
 hr; echo "[100] The G5.5 and G3.3 census pins equal the measured values; a pin moves only by name (INV-VERIFY-240)."
 echo "     Measured in jest over the compiled AppModule graph, so backend dependencies must be installed."
-node_test_floor 'census pin writer refusals' scripts/census-pins.test.mjs 11
+node_test_floor 'census pin writer refusals' scripts/census-pins.test.mjs 14
 [ $? -ne 0 ] && fail=1
 node scripts/census-pins.mjs --check
 [ $? -ne 0 ] && fail=1

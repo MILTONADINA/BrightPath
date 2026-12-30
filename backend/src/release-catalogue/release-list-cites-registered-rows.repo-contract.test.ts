@@ -87,6 +87,22 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
   },
+  // PENDING REGISTRATION: hire an existing member (BM-070), one requirement.
+  // Reason: no register row names hiring an existing member.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.existing_member.candidates.read',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'GET /api/v1/schools/:organizationId/staff-candidates',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'employment.existing_member.hire',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'POST /api/v1/schools/:organizationId/staff-records',
+    ledger: 'BM-070',
+  },
   {
     operation: 'progression.policy.version.draft',
     requirement: 'BP-PROGRESSION-POLICY-001',

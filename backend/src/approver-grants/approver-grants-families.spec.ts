@@ -90,6 +90,10 @@ const ASKED = [
   'evidence_hold',
   // boarding and staff assignment routes
   'employment.assignments',
+  // enrolment read helper: features/feature-96-workflow-identity-enrolment.md
+  // FR-013, "a different person whom the school named as approver of
+  // `cohort_section_link` publishes it"
+  'cohort_section_link',
 ] as const;
 
 /** Second spellings a consumer must map, and authorities no school can name. */

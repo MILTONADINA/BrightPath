@@ -12,6 +12,7 @@ import {
   writeOwnerInvitation,
   type WrittenOwnerInvitation,
 } from './tenant-provisioning-owner-invitation.helper';
+import type { ProvisioningTrial } from './tenant-provisioning-trial.port';
 
 export interface ProvisioningCommitInput {
   intentRowId: string;
@@ -43,6 +44,7 @@ export function commitProvisioning(
   audit: Pick<AuditService, 'logAwait'>,
   ports: InvitationPolicyPorts,
   input: ProvisioningCommitInput,
+  startTrial?: ProvisioningTrial,
 ): Promise<ProvisioningCommit> {
   return prisma.$transaction(async (tx) => {
     await consumeProvisioningElevation(tx, input.elevation, input.dto);
@@ -53,6 +55,12 @@ export function commitProvisioning(
       preset: input.preset,
     });
     const leaf = aggregate.organizationIds[0];
+    // Ledger BM-262: the trial commits or rolls back with the school.
+    await startTrial?.(tx, {
+      tenantId: aggregate.tenantId,
+      organizationId: leaf,
+      operatorId: input.operatorId,
+    });
     const invitation = await writeOwnerInvitation(tx, ports, {
       tenantId: aggregate.tenantId,
       organizationId: leaf,

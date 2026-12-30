@@ -21,6 +21,7 @@ export interface PriceListVersionView {
 export interface PriceListPage {
   items: PriceListVersionView[];
   next_cursor: string | null;
+  pagination: 'LIVE_KEYSET';
 }
 
 /** FR-033: every part approved and in force; there is no partial answer. */

@@ -1,0 +1,189 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c, then plain merges of 71a9d47017 (sign-up, verified ACCEPT) and a408fcc537 (price list). origin/dev moved to 69af72fa8f during the session and was not merged.",
+  "code_head_before_this_report": "the commit before this one",
+  "built": [
+    "BM-262 (takes effect only once a price list, region map and trial terms are approved; see bm_262.precondition)",
+    "P8-59 (part: way in from the sign-in page, development builds)",
+    "P8-61 (part: School Plan screen, route and menu entry)",
+    "P8-64 (part: abandoned sign-ups expire when a new one starts)"
+  ],
+  "bm_262": {
+    "a": "tenant-provisioning-commit.helper.ts starts the sign-up trial on the provisioning transaction (signup-provisioning-trial.helper.ts); one trial per school (school_trial_lifecycle.school_id unique; a replayed intent returns before the transaction)",
+    "b": "writes no tenant_subscription row and no new offer path; it writes the same trial-terms row in commercial_offers (no price) that sign-up writes",
+    "c": "the sign-up branch already had the record and standing helper (SchoolStanding). SubscriptionGuard now consults it in every runtime for a provisioned school with no tenant_subscription row: live trial admits, ended trial is read-only with export, no trial stays 402",
+    "precondition": "By reading the migrations: the seeded versions carry no platform_price_approvals row, so platform_price_in_force() answers nothing after migrations. Until two operators draft and approve all three through routes that are disabled in a release runtime, provisioning skips the trial and the school stays at 402."
+  },
+  "already_on_branch": [
+    {
+      "item": "P8-59",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-60",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-61",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-62",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-63",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-64",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-65",
+      "branch": "feature/cloud-b1229-signup-repair",
+      "head": "71a9d47017"
+    },
+    {
+      "item": "P8-61",
+      "branch": "feature/cloud-bind-price-list-20261222",
+      "head": "a408fcc537"
+    },
+    {
+      "item": "platform billing periods (not needed by these items, not merged)",
+      "branch": "feature/cloud-b1229-billing",
+      "head": "2624997ad5"
+    }
+  ],
+  "missing": {
+    "P8-59": [
+      "admission in a release runtime",
+      "real email delivery (practice mailbox only)",
+      "sign-up page and link exist in development builds only"
+    ],
+    "P8-60": [
+      "the brief says the school is created closed; the built flow opens it on a trial (see owner_questions)",
+      "no operator screen to publish price list and trial terms (routes exist)"
+    ],
+    "P8-61": [
+      "no operator screen to draft and approve the price list",
+      "no test of the School Plan screen"
+    ],
+    "P8-62": [
+      "no bound payment provider: the verified-payment port refuses",
+      "no pay screen or route that reopens a school"
+    ],
+    "P8-63": [
+      "TrialStandingBanner is mounted nowhere",
+      "outside a practice runtime, outbound notices and jobs are not held for an ended provisioned trial"
+    ],
+    "P8-64": [
+      "no scheduled clean-up; expiry runs only when a new sign-up starts"
+    ],
+    "P8-65": [
+      "no load proof of many schools at once; isolation proofs are the branch's own"
+    ]
+  },
+  "misses": {
+    "P8-59": [
+      "1 owed",
+      "5 development builds only",
+      "6"
+    ],
+    "P8-60": [
+      "1 owed",
+      "5 development builds only",
+      "6 no operator screen"
+    ],
+    "P8-61": [
+      "1 owed",
+      "5 development and test builds only (/school-plan is not in enabled-screens); a provisioned school's administrator sees the entry but always gets 'no sign-up offer'",
+      "6 no operator screen"
+    ],
+    "P8-62": [
+      "1 owed",
+      "2",
+      "4",
+      "5",
+      "6"
+    ],
+    "P8-63": [
+      "1 owed",
+      "5",
+      "6"
+    ],
+    "P8-64": [
+      "1 owed"
+    ],
+    "P8-65": [
+      "1 owed",
+      "5"
+    ],
+    "BM-262": [
+      "1 owed",
+      "6 needs published trial terms, by operator routes only"
+    ]
+  },
+  "not_buildable": [
+    {
+      "item": "P8-59..P8-65 admission in a release runtime",
+      "reason": "needs a signed release profile; no agent edits it"
+    },
+    {
+      "item": "P8-62 live payment",
+      "reason": "hosted provider and credentials"
+    },
+    {
+      "item": "P8-59 real email delivery",
+      "reason": "hosted mail service"
+    }
+  ],
+  "design_choices": [
+    "The one-trial identity of a provisioned school is the school, not the owner email.",
+    "With no published trial terms or no priced region, provisioning succeeds with no trial and the school stays at 402.",
+    "The trial is consulted only when there is no tenant_subscription row, so paid and lapsed rows behave as before.",
+    "A practice sign-up trial record stays inert outside practice; only records with a provisioning intent are honoured everywhere.",
+    "The School Plan menu entry is gated on BP-INVITATION-ISSUE-001, which the founder's grant holds; a non-founder holder sees 'no sign-up offer'.",
+    "Starting the trial moves the provisioned tenant from pending to active / trialing, as sign-up does. No code on the provisioning, invitation, setup or activation chain was found to require pending (read, not run)."
+  ],
+  "questions": [
+    "QUESTION: 10 migration numbers needed at the final join: the ten sign-up migrations (20261223221200 to 20261223222100) sort below dev's newest. None was added or renamed here.",
+    "QUESTION: clause id needed for BM-262 (features/feature-36-tenancy-lifecycle.md) and for the school offer read.",
+    "QUESTION: ruling BM-262 (b) says no free offer is created, but the trial record the sign-up branch writes needs an approved, unpriced 'signup-trial' row in commercial_offers, so each provisioned school now gets one. It was kept to build the trial once. Is that row an offer in the ruling's sense?"
+  ],
+  "owner_questions": [
+    "PROVISIONAL, BM-262: a provisioned school's trial is honoured by the 402 check in release-restricted runtimes too. FR-012 and OWNER-COMMERCIAL-001 are not amended by a signed decision. Blocks main.",
+    "PROVISIONAL: may one owner contact hold several provisioned schools, each with its own trial?",
+    "PROVISIONAL: should provisioning refuse, not skip the trial, when no trial terms are published?",
+    "P8-60: closed until paid, or open on a trial? The trial behaviour of the sign-up branch and BM-262 was kept.",
+    "PROVISIONAL: a provisioned tenant is now active / trialing right after provisioning instead of pending until activation."
+  ],
+  "join_steps": [
+    "Both merges kept dev's side of pins and inventories; re-measure or regenerate: release-operation-disabled.census.G5.5 pins, TRIAGE_SHA256 in scripts/check-tenancy-invariants.mjs, G3.4 counts (run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs), wire-contract inventory, crypto inventory, production admission census and its canonical-mount copy, PROFILE-R2-PER-ID-TRACEABILITY.md.",
+    "Sign-up join steps still open on 71a9d47017: restore notes, SELF_SIGNUP_HASH_KEY in the provider key census, control-plane classification of sign-up tables.",
+    "/school-plan has no route-classification row (docs/architecture/ROUTE_CLASSIFICATION.md) and is in no enabled-screens list."
+  ],
+  "owner_must_add": [],
+  "changed_assertions": [],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "unbounded_queries": "PASS: 8698 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8375 source files scanned with four per-tree floors",
+    "generated": "openapi.json, operation catalogue, shared projection, both Dart SDKs regenerated (Dart 3.14.0, checksum verified; mobile output unchanged)"
+  },
+  "not_done": [
+    "No test was written or run (brief). Existing suites were not run: subscription guard, provisioning, navigation-binding and app-module specs are the likeliest to need updates.",
+    "BM-262 has not been run against a database. The column, constraint and trigger definitions were read and nothing refusing the insert was found; any database refusal there would fail provisioning, not just skip the trial.",
+    "Grant-only admitting cases are owed with point 1."
+  ],
+  "notes": [
+    "Merging a408fcc537 mounts PlatformPricingModule, which the sign-up verifier tied to BM-244: the price list and school offer operator routes are now served (catalogue entries disabled)."
+  ]
+}

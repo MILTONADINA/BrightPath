@@ -5110,6 +5110,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -11385,6 +11395,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
   },
+  PriceListController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions/{draftId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions/in-force',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
   PrincipalAccessController_check: {
     method: 'POST',
     path: '/api/v1/access/permissions/check',
@@ -12427,6 +12457,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
   },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
+  },
   ResearchProjectsController_create: {
     method: 'POST',
     path: '/api/v1/academic/research-projects',
@@ -12732,10 +12777,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/school-topology',
     tags: ['Organization'],
   },
+  SchoolOfferController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/school-offers/{offerId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  SchoolOfferController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/schools/{schoolId}/offers',
+    tags: ['Platform Pricing'],
+  },
   SchoolRenameController_rename: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/name-versions',
     tags: ['Organization'],
+  },
+  SchoolStandingController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-standing',
+    tags: ['Practice signup'],
   },
   SearchController_getStats: {
     method: 'GET',
@@ -13321,6 +13381,36 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/signup-intents/send-resume',
     tags: ['Auth'],
+  },
+  SignupPersonBffController_bootstrap: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/bootstrap',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_confirm: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/confirm',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_register: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/register',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_resume: {
+    method: 'GET',
+    path: '/api/v1/practice/signup/resume',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_school: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/school',
+    tags: ['Practice signup'],
+  },
+  SignupSchoolOfferController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-offer',
+    tags: ['Practice signup'],
   },
   SlugClaimController_confirm: {
     method: 'POST',

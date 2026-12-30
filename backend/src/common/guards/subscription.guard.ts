@@ -5,12 +5,20 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  Inject,
+  Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
+import { isAdmittedByStanding } from '../../school-standing/school-standing.decorator';
+import { requireStandingWrite } from '../../school-standing/school-standing-admission.helper';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../../school-standing/school-standing.service';
 import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
 import { ErrorCode } from '../errors/error-codes';
 
@@ -75,6 +83,9 @@ export class SubscriptionGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -98,6 +109,9 @@ export class SubscriptionGuard implements CanActivate {
       user?: { sub?: string; tenant_id?: string };
       headers?: Record<string, string | string[] | undefined>;
     }>();
+
+    // INV-AUTHZ-555: the trial standing guard already judged this request.
+    if (isAdmittedByStanding(request)) return true;
 
     const tenantId = await this.resolveTenantId(request);
 
@@ -151,6 +165,15 @@ export class SubscriptionGuard implements CanActivate {
       return true;
     }
 
+    // Ledger BM-262: no paid row at all, so the provisioned school's trial
+    // decides. A paid row keeps the rules above.
+    if (
+      status === 'none' &&
+      (await this.admitByTrial(context, request, tenantId))
+    ) {
+      return true;
+    }
+
     this.logger.warn(
       `Subscription denied for tenant ${tenantId}: status="${status}"`,
     );
@@ -167,6 +190,24 @@ export class SubscriptionGuard implements CanActivate {
       },
       HttpStatus.PAYMENT_REQUIRED,
     );
+  }
+
+  /** False = no readable trial (402 follows). An ended trial is read-only. */
+  private async admitByTrial(
+    context: ExecutionContext,
+    request: object,
+    tenantId: string,
+  ): Promise<boolean> {
+    if (!this.standing) return false;
+    const access = await this.standing.provisionedSnapshot(request, tenantId);
+    if (!access?.mayRead) return false;
+    requireStandingWrite(
+      this.reflector,
+      context,
+      access,
+      this.standing.clock.now(),
+    );
+    return true;
   }
 
   /**

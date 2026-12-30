@@ -374,6 +374,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/analytics/participation/definition-versions',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Self sign-up. An id pinned here is identity, not release admission.
+  'signup.school-standing.read': 'GET /api/v1/practice/school-standing',
+  'signup.intent.bootstrap': 'POST /api/v1/practice/signup/bootstrap',
+  'signup.intent.resume': 'GET /api/v1/practice/signup/resume',
+  'signup.person.register': 'POST /api/v1/practice/signup/register',
+  'signup.person.confirm': 'POST /api/v1/practice/signup/confirm',
+  'signup.school.open': 'POST /api/v1/practice/signup/school',
+  'signup.school-offer.read': 'GET /api/v1/practice/school-offer',
   // Wave c1: sixteen governed TVET and alumni bindings, none admitted.
   'tvet.assessor_qualification_request.create':
     'POST /api/v1/tvet/assessor-qualification-requests',

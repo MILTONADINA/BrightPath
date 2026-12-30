@@ -117,7 +117,8 @@ export const LOCALE_POLICY_OPERATIONS = [
   },
   // Record lifecycles (LC-006). The control-plane operations carry no school
   // capability: platform-operator grant plus the family authority port.
-  // Their routes are unmounted; the services keep these ids for intent records.
+  // Only the variant routes are mounted (SV-1); the jurisdiction and hold
+  // services keep their ids for intent records.
   {
     id: 'LOCALE_VARIANT_DRAFT',
     requirement: 'BP-ACADEMIC-LEVEL-001',
@@ -200,9 +201,6 @@ export type LocalePolicyOperationId =
  */
 export const UNMOUNTED_LOCALE_OPERATIONS: ReadonlySet<LocalePolicyOperationId> =
   new Set([
-    'LOCALE_VARIANT_DRAFT',
-    'LOCALE_VARIANT_PUBLISH',
-    'LOCALE_VARIANT_VERSION_READ',
     'LOCALE_JURISDICTION_DRAFT',
     'LOCALE_JURISDICTION_PUBLISH',
     'LOCALE_JURISDICTION_VERSION_READ',

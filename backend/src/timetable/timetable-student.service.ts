@@ -73,7 +73,12 @@ export class TimetableStudentService {
    * active timetable). Same shape as the class-schedule view the portal
    * already consumes.
    */
-  async getStudentSchedule(userId: string, studentId: string) {
+  async getStudentSchedule(
+    userId: string,
+    studentId: string,
+    /** The learner's school, when a guardian relationship admitted the read. */
+    admittedSchool?: string,
+  ) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
 
@@ -82,12 +87,17 @@ export class TimetableStudentService {
         where: { id: studentId, tenant_id: tenantId, deleted_at: null },
         select: { organization_id: true },
       }),
-      resolveActorCapabilityOrganizationScope(
-        this.prisma,
-        tenantId,
-        userId,
-        TIMETABLE_STUDENT_READ_ROLES,
-      ),
+      admittedSchool
+        ? Promise.resolve({
+            tenantWide: false,
+            organizationIds: [admittedSchool],
+          })
+        : resolveActorCapabilityOrganizationScope(
+            this.prisma,
+            tenantId,
+            userId,
+            TIMETABLE_STUDENT_READ_ROLES,
+          ),
     ]);
     // INV-TENANCY-013: a missing or foreign-tenant learner gets the same 404
     // as a sibling-school one, so the answer never reveals that an id exists.

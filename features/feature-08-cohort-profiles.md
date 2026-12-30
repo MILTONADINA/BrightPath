@@ -179,6 +179,7 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09; ADR-007 and its
 | Method | Path (proposed) | Requirement | DTO / response | Notable errors |
 |--------|-----------------|-------------|----------------|----------------|
 | `GET` | `/profile/claims` | BP-BLUEPRINT-0022-001 | `ProfileClaimsDto` (cells with status `EVIDENCED` / `UNAVAILABLE`) | none (public-safe projection) |
+| `GET` | `/profile/claims/tenants/{tenantId}` | BP-BLUEPRINT-0022-001 | `ProfileClaimsDto` of the tenant a platform operator names (feature 30 FR-052, PROVISIONAL, ledger BM-237) | 403 `PROFILE.CAPABILITY.NOT_GRANTED` |
 | `POST` | `/profile/claims/check` | BP-BLUEPRINT-0022-001 | `CheckClaimsDto` (text blocks) -> unsupported-claim list | 422 `CLAIM_UNSUPPORTED` |
 | `POST` | `/profile/budgets` | BP-BLUEPRINT-0023-001 | `RecordBudgetDto` (`metric`, `device_ref`, `network_profile`, `percentile`, `sample_window`, `value`) | 422 `METHODOLOGY_MISSING` |
 | `POST` | `/profile/locales/{locale}/admission` | BP-BLUEPRINT-0024-001 | `LocaleAdmissionDto` (journeys, evidence refs) | 422 `UNTRANSLATED_CRITICAL_TEXT`, `A11Y_EVIDENCE_MISSING` |

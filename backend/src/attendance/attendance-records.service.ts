@@ -87,6 +87,7 @@ export class AttendanceRecordsService {
     page = 1,
     limit = 25,
     roles: string[] = [],
+    onlySchool?: string,
   ) {
     return findStudentAttendanceRecords(this.prisma, userId, studentId, {
       fromDate,
@@ -94,6 +95,7 @@ export class AttendanceRecordsService {
       page,
       limit,
       roles,
+      onlySchool,
     });
   }
   // Narrow allowlist (no spread) — a phantom field can never reach Prisma.

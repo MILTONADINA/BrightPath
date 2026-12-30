@@ -75,6 +75,9 @@ function table(rows: Row[]) {
       .slice(0, args.take ?? rows.length);
   return {
     rows,
+    count: jest.fn((args: { where?: Row }) =>
+      Promise.resolve(pick({ where: args.where }).length),
+    ),
     findMany: jest.fn((args: { where?: Row; take?: number }) =>
       Promise.resolve(pick(args)),
     ),
@@ -169,6 +172,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
         status,
         subject_id: `subject-${org ?? 'none'}`,
         class_section_id: null,
+        organization_id: org,
         subjects: subject(tenant, org),
       })),
     ),
@@ -180,6 +184,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
         deleted_at: null,
         verified_at: null,
         entered_by: author,
+        organization_id: org,
         subjects: subject(tenant, org),
       })),
     ),

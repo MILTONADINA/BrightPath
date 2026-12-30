@@ -438,6 +438,9 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/security-ops/round-appointments',
   'security.round.assignment.read':
     'GET /api/v1/security-ops/round-appointments',
+  // J130 pickers (PENDING REGISTRATION, ledger BM-242): listed, not admitted.
+  'security.round.assignment_option.read':
+    'GET /api/v1/security-ops/round-appointment-options',
   'security.round.assignment.revoke':
     'POST /api/v1/security-ops/round-appointments/:id/revoke',
   'security.round.assignment.reassign':

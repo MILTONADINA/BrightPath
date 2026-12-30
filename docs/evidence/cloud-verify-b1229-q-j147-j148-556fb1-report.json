@@ -1,0 +1,50 @@
+{
+  "verdict": "FIX",
+  "head": "556fb1121e",
+  "answers": {
+    "1": "No path found by which a person acts or reads without the required stored authority, or outside their tenant or school, in what was read. backend/src/attendance/tertiary-named-route.guard.ts:36-86 admits a person with no role row only to the schools of their current SCHOOL role grants; the grant and rule services then require the school-named approver (tertiary-grant-lifecycle.service.ts:44,52 and tertiary-rule-lifecycle.service.ts:43,52). Its admission of any school role grant is the builder's PROVISIONAL owner question. Guardian reads now decide from the latest decision (backend/src/lms/lms-guardian-grant.helper.ts).",
+    "2": "No money path is added or changed in what was read. Provider callback routing reads published account routes (backend/src/integrations/governed-callback-routing.helper.ts:22-48); their writer has no platform operator bound and refuses.",
+    "3": "One gap: M1. The J147/J148 rule publication and grant paths recheck on the writing transaction under the school lock; governed records compare server-derived drafter and publisher (backend/src/release-control/governed/governed-records.service.ts:88, backend/src/lms/governed-records/lms-governed-records.service.ts).",
+    "4": "No secret, type escape, disabled lint or skipped test found in the added lines searched. Some LMS and governed route tests replace RolesGuard (L3); the J147/J148 route test does not."
+  },
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "FR-014.a requires that a completion override's author is not the learner concerned; the refusal does not hold for every accepted written form of the learner id (same class as b1229 M3). Reproduced with a temporary unit probe. No database constraint backs it. Not reachable today: the unlocking enablement source always answers no.",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts:41-44 (input accepted at backend/src/lms/dto/lms-discussion-unlocking.dto.ts:235-237)",
+      "repair": "Compare normalised ids (or normalise at the DTO) and add the case to the override spec."
+    },
+    {
+      "id": "L1",
+      "severity": "LOW",
+      "title": "Same class on the capability grant self-check: the service refusal is passed (reproduced with a temporary probe on doubles); the existing table constraint tertiary_att_grants_not_self still stops the row, so the caller gets a database error instead of the typed refusal.",
+      "file": "backend/src/attendance/tertiary-grant-lifecycle.service.ts:46; supabase/migrations/20261110124406_86_tertiary_attendance_decisions.sql:40"
+    },
+    {
+      "id": "L2",
+      "severity": "LOW",
+      "title": "Same class on the access decision subject comparison (by reading, not probed). Access admission is bound to refuse.",
+      "file": "backend/src/lms/access-grants/access-governance.ts:54; backend/src/lms/access-grants/lms-access.dto.ts (guardianUserId)"
+    },
+    {
+      "id": "L3",
+      "severity": "LOW",
+      "title": "Route tests that replace RolesGuard do not prove admission (THE ADMITTING CASE).",
+      "file": "backend/src/lms/governed-records/lms-governed-routes.spec.ts:88; backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; backend/src/release-control/governed/testing/governed-http.spec-helper.ts:44"
+    }
+  ],
+  "tests_run": [
+    "tertiary-grant-and-rule.route.spec.ts: Tests: 2 passed, 2 total",
+    "tertiary-engagement-compute.route.spec.ts: Tests: 1 passed, 1 total",
+    "lms-guardian-read-revocation.route.spec.ts: Tests: 5 passed, 5 total",
+    "release-catalogue/fragments/wave-f.entries.spec.ts: Tests: 79 passed, 79 total"
+  ],
+  "not_done": [
+    "The diff is about 400 files and 47,600 added lines; it was read by risk, not in full.",
+    "Not read or only searched: most migrations and prisma/schema.prisma (including RLS on new tables), the tertiary-attendance Prisma store helpers (feature 85 capture, publication, NFC, biometric), the tertiary decision write recheck helpers, files storage GC and evidence hold apply helper, messages edit/retract, LMS evidence and media lifecycle bodies, governance store, operation catalogue and retention services, the error contract rows, all docs/evidence files.",
+    "The release-list repo-contract tests did not run: the default backend jest config matches .spec.ts files only, and no other config was tried.",
+    "Grant-only and role-label admission of the other wave f routes was not judged.",
+    "No type check, full folder run or optional checks (the brief asks for none)."
+  ]
+}

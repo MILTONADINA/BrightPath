@@ -1,11 +1,99 @@
 {
   "verdict": "FIX",
   "head": "a9e5a5f99b5c9b44ed70e8933ff48fe73ad6a122",
-  "status": "INTERIM: pushed at once for the HIGH finding; checks and review continue",
+  "head_note": "Base branch at the pinned head. Diff judged: origin/dev...HEAD (merge base 608fe21afb, 384 files). origin/dev 9552fc3fe6 was not merged; git merge-tree of head and it reports no conflict. 'dev' in every comparison below is the merge base 608fe21afb, run in a scratch worktree.",
+  "summary": "No HIGH tenant or school crossing and no money defect was found by reading. FIX: the 76 new catalogue rows cite unregistered ids and turn a gate [84] suite red; four specs about the piece's own behaviour or changed files are red; the new platform and LMS route specs stub RolesGuard, so no route has an admitting case.",
+  "criteria": [
+    "Tenant and school boundary: no crossing found in the product files read (three read-only review passes plus spot checks). Governed school records, holds, callbacks, LMS and tertiary queries carry tenant and school predicates (e.g. backend/src/attendance/tertiary-engagement-compute.service.ts:66-69).",
+    "Permission and sign-in against dev: no existing guard is weakened in the hunks read. New: backend/src/tertiary-attendance/tertiary-attendance.module.ts binds the Prisma store outside release runtimes where dev refused; the deny-all admission service still fronts those routes. LMS lifecycle routes are @SkipRoles and decide in services (backend/src/lms/lms-lifecycle-scope.service.ts:49-60).",
+    "Money: the diff adds no charge or amount write of its own. Callback receipts keep the unique key (backend/prisma/schema.prisma:15936); no double record found.",
+    "Release fence: none of the 76 rows is enableable (the 'entry a root can enable' rule passes) and release-root-selected-ids is unchanged and green; the rows' ids are neither registered nor pending (finding 1).",
+    "Admitting case with access_grants only: NOT MET for every route in the piece (finding 3 and follow_ups).",
+    "Six points, tertiary J147/J148/J149: 1 yes (route specs, SupabaseGuard stubbed only); 2 no (role-label holders, grant-only refused, waits for staff admission); 3 and 5 no (no portal file in the diff); 4 no; 6 no.",
+    "Six points, LMS J143-J146 and J183-J191: 1 partly (route specs stub RolesGuard: backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; J188 has no route); 2 no (admission ports refuse); 3, 4, 5, 6 no.",
+    "Six points, platform and school records J116/J139/J163/J170/J198/J202: 1 no as admitting proof (RolesGuard stubbed: backend/src/release-control/governed/testing/governed-http.spec-helper.ts:44-45); 2 no (operator and compiled-operation ports unbound); 3, 4, 5, 6 no.",
+    "Reds new on this branch are listed in checks; reds dev also has are listed separately."
+  ],
   "findings": [
     {
       "severity": "HIGH",
-      "title": "All 76 wave f catalogue rows cite requirement ids with no register row and no PENDING_REGISTRATION entry; gate [84] suite is red on this head and green on dev 608fe21afb"
+      "title": "All 76 wave f catalogue rows cite requirement ids with no register row and no PENDING_REGISTRATION entry",
+      "file": "backend/src/release-catalogue/fragments/wave-f.entries.ts:69-180, copied into release-catalogue.entries.ts",
+      "what": "src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts 'every catalogue entry cites a register row' fails with feature-55/66/67/69/85 clause ids; 19/19 pass on dev. It is part of gate [84]. The CTO catalogue ruling requires a new pending id per operation on the pending list. Nothing is admitted by it today."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Four specs red that are not join pins: three of the piece's LMS specs and one existing messaging spec",
+      "file": "backend/src/lms/lms-approver-transaction.spec.ts:51; lms/evidence/lms-evidence-approver-handoff.spec.ts:60; lms/governed-records/lms-governed-routes.spec.ts:207; messages/messages-sanitized-send.spec.ts",
+      "what": "The first two expect one lock and see two (dev's named-approver check now also takes the person duty lock, approver-grants/named-approver.service.ts:77-78); the third still expects APPROVER_FAMILY_UNKNOWN for families now listed; the fourth fails with 'tx.$queryRaw is not a function' because of the new row lock at messages/message-versions/message-edit.helper.ts:56. They read as stale expectations or doubles, but the approver sentinels are not proving their property while red."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Route specs replace RolesGuard with a pass-all, and the LMS scope check reads role labels",
+      "file": "backend/src/release-control/governed/testing/governed-http.spec-helper.ts:44-45; backend/src/lms/lms-lifecycle-routes.spec-helper.ts:206; backend/src/lms/lms-lifecycle-scope.service.ts:49-51",
+      "what": "The KCSE, evidence hold, callback account, operation catalogue, retention and LMS lifecycle route specs prove nothing about who the real chain admits. resolveActorOrganizationScope reads user_roles, so a school-named person holding only access_grants is answered 404 before the named-approver check."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Revoking or expiring an LMS guardian decision does not stop the content read (latent)",
+      "file": "backend/src/lms/access-grants/guardian-grant.service.ts:141-154; backend/src/lms/lms-guardian-grant.helper.ts:48-57",
+      "what": "Revoke only appends a decision; the legacy read filters lms_material_guardian_grants.revoked_at, which nothing here sets, and ignores decisions and effective_until. Re-approval reuses the old row, so a narrowed projection is not narrowed. Unreachable while LMS_ACCESS_ADMISSION refuses."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Engagement compute stores a second indicator for an upper-case offering id",
+      "file": "backend/src/attendance/tertiary-engagement-compute.service.ts:66-92",
+      "what": "cohort_key is text and takes dto.offering_id unnormalised (@IsUUID accepts upper case) while the offering lookup casts ::uuid. Two rows per course, and a later suppression deletes only the spelling sent, leaving a stale figure. Live in development and test runtimes. Found by reading; not probed."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "NFC batch append does not check that the submitter lectures the session (latent)",
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-prisma-nfc.helper.ts:89-180",
+      "what": "isAssignedLecturer is used only for card revocation in this file (:55); signals, records and QR check it. Once admitted, a lecturer of the school could file evidence for a colleague's session and advance the reader sequence. The deny-all admission service fronts it today."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "A legal hold is refused after an INDETERMINATE cleanup attempt and the next run can delete the bytes (latent)",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts:147-148; backend/src/files/usage/files-cleanup.service.ts:81",
+      "what": "An attempt recorded INDETERMINATE without any delete issued blocks placing the hold, and the object stays eligible for a later purge. Found by reading; no one can draft a hold today."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Republishing a callback account to another school makes redeliveries fail permanently (latent)",
+      "file": "backend/src/integrations/provider-callback-receipt-store.helper.ts:80-109; backend/prisma/schema.prisma:15936",
+      "what": "The duplicate lookup filters organization_id but the unique key does not, so a redelivery after the move misses, then conflicts, every time. Nothing is recorded twice. Operator port is unbound today."
     }
+  ],
+  "follow_ups": [
+    "Join steps (pins, inventories, generated files) this branch turns red and dev does not: censuses FR-004 authority-field DTOs (9 fields), FR-007, G1.6, G3.3 (3 cases), G5.5 (4 cases, count pins; the 'wrong' list is empty); gate [72] (15 JSON columns, 2 tenantless platform tables); check-migration-rls (platform_record_drafts, platform_record_publications, to be independently reviewed); check-restore-note-dependencies (29 problems against 5 on dev); check-release-catalogue (82 failures against 6 on dev); wire-contract inventory stale; check-migration-review (stale webhook_retention_policies entry).",
+    "G3.6 and the list-paging census pass once openapi.json and operation-catalogue.json are regenerated (done in a scratch worktree only).",
+    "Migrations are numbered 20261222/23, older than migrations already on dev; rename at the final join.",
+    "LMS reads await isNamedApprover and drop the answer (lms-access-reads.service.ts:81, lms-evidence-reads.service.ts:71); safe only because the bound adapter throws.",
+    "LMS evidence two-person check trusts preparedBy from the body (lms-evidence-write.helper.ts).",
+    "Grant self-check compares ids as strings (tertiary-lifecycle.helper.ts); the database constraint still stops the insert.",
+    "20261222162000 and 20261223026000 omit the REVOKE ALL from anon and authenticated that sibling migrations have (RLS deny policies are present).",
+    "Some storage delete paths do not consult legal holds (lms-material-object-delete, assignment-file-object-delete, common/storage-object); dev has these too.",
+    "Engagement missing count ignores withdrawals; rosterMembers and the scheduled-session read have no ceiling.",
+    "Waits for staff admission on dev: a grant-only admitting case for J147, J148, J149 and the other school routes."
+  ],
+  "checks": {
+    "jest_touched_folders_head": "Test Suites: 16 failed, 1611 passed, 1627 total; Tests: 21 failed, 19288 passed, 19309 total",
+    "jest_touched_folders_dev": "Test Suites: 4 failed, 1552 passed, 1556 total; Tests: 5 failed, 17968 passed, 17973 total",
+    "red_on_both": "SEC-F18.run-anchored-pattern, fr-020-no-direct-secret-env, graph-alumni-outcomes-international-acceptance (2), openapi-projected-response",
+    "repo_contract_head": "Test Suites: 3 failed, 118 passed, 121 total; Tests: 3 failed, 801 passed, 804 total",
+    "repo_contract_reds": "canonical-mount-inputs and boot-baseline-v2 are red on dev too; release-list-cites-registered-rows is new",
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "gate_36": "PASS: 673 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS (both scripts)",
+    "unbounded_queries": "PASS: 8664 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Current origin/dev was not merged and nothing was run on a merged tree.",
+    "Gates [36] [43] [44] and the migration and route checks were run as their checker scripts; their selftests and the rest of ci-local-gates.sh were not run.",
+    "The persistence runners under docs/evidence were not run; no Docker.",
+    "Not read: most new spec files and spec helpers, the .mjs runners, the schema.prisma diff beyond spot checks, unchanged tertiary helpers outside the call paths, and most of the release catalogue rows one by one.",
+    "The latent findings were found by reading; no probe or mutant was run for them."
   ]
 }

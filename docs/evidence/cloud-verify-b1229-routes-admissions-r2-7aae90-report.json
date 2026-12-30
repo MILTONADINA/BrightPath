@@ -1,7 +1,7 @@
 {
   "verdict": "FIX",
   "head": "7aae90013d5482bf80a9193a17e4f99160b4ed63",
-  "dev_compared": "b8d7ce5c5b (merge base 4146089a4c; git merge-tree with the head has no conflict)",
+  "dev_compared": "b8d7ce5c5b (git merge-tree with the head has no conflict). Product comparison used the diff from merge base 4146089a4c; dev has since changed approver-grants/named-approver.service.ts, which the piece calls and does not edit, and that change was not reviewed.",
   "summary": "No tenant or school crossing and no weaker sign-in or permission check was found, and every suite run here is green today except one that was already red. One test of the piece still compares a fixed date with the real clock: 4 cases turn red at 2027-01-01T00:00Z, about 45 hours after this run.",
   "criteria": [
     "Repaired verdict HIGH (65 red publication tests): the 65 are green. admissions, admissions-publication-http, release-catalogue: 1229 of 1229 (run with wiring: 123 suites, 1238 passed; wiring alone 2 suites, 9 passed). The cause is NOT fully removed: see findings.",
@@ -9,13 +9,13 @@
     "Repaired verdict MEDIUM (portal screen, way in, capability gate): still open. The brief names it a later step, so it is not a finding here; backend/openapi.json and backend/operation-catalogue.json hold no admissions/schools path.",
     "Repair changed no product file: 1f19dbdcc0..7aae90013d touches one spec helper, three tests and two reports. The added double (admissions-policy-publication.spec-helper.ts:194-195) answers no duty conflicts and replaces no earlier refusal case.",
     "Changed assertions are not weakened: 'has not started' still expects the specific not-found answer and zero published (admissions-publication-authority.spec.ts:355,361-362), beside the identical-twin control at :340; the window replay (admissions-publication-window.spec.ts:226-232) keeps its assertion on relative instants.",
-    "Claim 'type check exit 0; unbounded-queries and god-files PASS; [36] [43] [44] PASS; lint clean on the four edited files': confirmed by rerun, same counts.",
-    "Claim 'boot-baseline-v2 is the one repo-contract red': confirmed (release-authority, release-catalogue, FR-003, wave-j selection: 28 suites, 281 passed, 1 failed, 'owner show produces exact baseline ...'). The piece does not touch that folder. Its red on the base was not re-run here.",
+    "Claim 'type check exit 0; unbounded-queries and god-files PASS; [36] [43] [44] PASS with their selftests; lint clean on the four edited files' (the files of 1f19dbdcc0..7aae90013d): confirmed by rerun, same counts.",
+    "Claim 'boot-baseline-v2 is the one repo-contract red': confirmed (release-authority, release-catalogue, FR-003, wave-j selection: 28 suites, 281 passed, 1 failed). Unrelated to the piece: the child at backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts:667-674 (backend/scripts/hosted-release-root.mjs show-profile) exits 1 because the built module backend/dist/release-authority/manifest-admission.helper is absent here; the piece changes nothing under backend/scripts or backend/src/release-authority.",
     "Claim 'route-piece reds': confirmed for [72] (3 new FR-008 findings), restore notes (292 notes, 12 problems), wire contract (stale inventory), operation catalogue test (22 pass, 2 fail); migration RLS PASS; release catalogue entries=189 failures=0, which says nothing about the new routes because the committed catalogue does not hold them. check-openapi-freshness fails on the new paths, as expected before the export.",
     "Claim 'the administrator's school grant is written through POST /access/role-grants': the report's correction stands; the comment at publication-http.spec-helper.ts:40 still names the /platform route.",
-    "Claim 'no catalogue row, so a release-restricted runtime refuses all 12': confirmed by reading backend/src/common/guards/release-operation.guard.ts (restricted branch denies any binding that is not a compiled typed entry) and by the restricted case in publication-http.cases.spec-helper.ts:249-266 (503 before any domain read, nothing written; it mounts ReleaseAdmissionGuard only). FR-026 'no catalogue entry' was written by this piece, but the result is refusal, so the missing BM-242 row widens nothing.",
+    "Claim 'no catalogue row, so a release-restricted runtime refuses all 12': confirmed by reading backend/src/common/guards/release-operation.guard.ts:100-104 with backend/src/release-catalogue/release-catalogue-gate.service.ts:44-52 (no entry, no pass), release-operation-admission.guard.ts:85-91 (OPERATION_UNMARKED) and the restricted case at publication-http.cases.spec-helper.ts:249-266 (503 before any domain read, nothing written; it mounts ReleaseAdmissionGuard only). FR-026 'no catalogue entry' (features/feature-04-admissions.md) was written by this piece, but the result is refusal, so the missing BM-242 row widens nothing.",
     "Tenant and school: the school is the path's and tenant and person the session's (capacity-publication.controller.ts:50-86 and siblings; publication-request.helper.ts). Membership, then the school's own nomination, is required before reads or writes (publication-records.service.ts:56-67, admissions-publication-authorship.service.ts:52-60, admissions-policy-publication.service.ts:57-77). Every query of the three carries tenant_id and organization_id, including cursor, replay and author lookups. No role label or @Roles admits on the new routes.",
-    "No check weaker than on dev: the dependent operations now also require the version to be inside its window, the reservation reads the version under the school row lock, and its replay is narrowed to the school. The only global guard with a body rule that was read, AuthorityFieldGuard, rejects nothing in these bodies beyond prototype keys (no policy decorator on the handlers).",
+    "No check weaker than on dev: dependent operations now also require the version inside its window (admissions-offer.service.ts:75, admissions-expiry.service.ts:59, admissions-evidence-request.service.ts:80, admissions-evidence-item-helper.ts:345, admissions-decision-helper.ts:232,244); the reservation takes the school row lock before reading the version (admissions-capacity.service.ts:104-106) and its replay is narrowed to the school (:181). common/security-content/authority-field.guard.ts:49-57 rejects nothing in these bodies beyond prototype keys (no policy decorator on the handlers). The other global guards were not traced for these routes.",
     "Admitting case over the real route with access_grants only: holds. user_roles is emptied (publication-http.spec-helper.ts:126), only Prisma, AuditService and SupabaseGuard are replaced, staff grants and nominations are written through their product routes. The administrator's own grant is seeded and AppModule's global guards are not mounted."
   ],
   "findings": [
@@ -23,8 +23,8 @@
       "severity": "MEDIUM",
       "title": "4 cases of the piece's provenance spec turn red from 2027-01-01: the repair of the repaired verdict's HIGH left a fixed end date compared with the real clock",
       "evidence": [
-        "backend/src/admissions/admissions-publication-provenance.spec.ts:37 sets effective_to 2027-01-01T00:00:00.000Z, and admissions-publication-preconditions.helper.ts refuses a publication whose window has ended",
-        "Run with the wall clock read as 2027-01-02 (a setup file outside the repository): admissions, admissions-publication-http, wiring: 1 suite failed, 82 passed; 4 failed, 703 passed, 707 total ('persists reason, approval window and recorded evidence ...' for all four families)",
+        "backend/src/admissions/admissions-publication-provenance.spec.ts:37 sets effective_to 2027-01-01T00:00:00.000Z, and admissions-publication-preconditions.helper.ts:63-70 refuses a publication whose window has ended",
+        "Run with the wall clock read as 2027-01-02 (a setup file outside the repository): admissions, admissions-publication-http, wiring: 1 suite failed, 82 passed; 4 failed, 703 passed, 707 total ('persists reason, approval window and recorded evidence ...' for all four families). Each of the four fails with DomainException 'A publication must be in force when it is made.' from spec line 38.",
         "Run with the real clock on 2026-12-30: all pass"
       ],
       "fix": "Make that end instant relative, as the repair did elsewhere (for example at(30).toISOString() from the approver-grants spec helper); keep every assertion. Not tried here."
@@ -63,5 +63,44 @@
     "No run on the base commit; base counts are those of the earlier verdict and the repair report.",
     "No real PostgreSQL run of the migrations and triggers (read only), no Docker, no full backend suite.",
     "The 12 routes were not exercised through a full AppModule."
-  ]
+  ],
+  "the_bar": {
+    "J118": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring (AppModule global guards not mounted)",
+        "4 admitting records can be written through product routes (the administrator's own grant is seeded)",
+        "6 needed records can be produced through the product API"
+      ],
+      "does_not_hold": [
+        "3 no screen asks for a BP-* id (later step)",
+        "5 no way in (later step)"
+      ]
+    },
+    "J119": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring (AppModule global guards not mounted)",
+        "4 admitting records can be written through product routes (the administrator's own grant is seeded)",
+        "6 needed records can be produced through the product API"
+      ],
+      "does_not_hold": [
+        "3 no screen asks for a BP-* id (later step)",
+        "5 no way in (later step)"
+      ]
+    },
+    "J120": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring (AppModule global guards not mounted)",
+        "4 admitting records can be written through product routes (the administrator's own grant is seeded)",
+        "6 needed records can be produced through the product API"
+      ],
+      "does_not_hold": [
+        "3 no screen asks for a BP-* id (later step)",
+        "5 no way in (later step)"
+      ],
+      "note": "programme_id and period_id are not checked against records of the school."
+    }
+  }
 }

@@ -18,5 +18,10 @@ RULES (SIMPLE AND FAST):
 4. KEEP the migrations' present names (bytes unchanged); in READY say how many the lane adds and in which order: the CTO renumbers them at merge.
 5. The moment the branch holds two or three pieces (or your list ends), stop and report; do not wait for anything.
 The repository is public: no secret or personal data; never read .env or settings files.
+CTO RULINGS for this lane:
+- BP-GRANT-REBIND-RATCHET red from the school set-up doors piece is recorded (ledger BM-280, blocks main): add nothing to its allowlist, do not
+  edit that spec, do not hold the lane for it.
+- The route-admission helper keeps `admitRecordedTenantOwner` from staff admission.
+
 Report `docs/evidence/cloud-reports/b1229-join-integration-8n-report.json`: `verdict` (DONE or PARTIAL), `head`, `in`, `out` (reason), `hand_lines`.
 Your final message is one line: READY 8n <head>: in, out, hand lines.

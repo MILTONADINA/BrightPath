@@ -6562,7 +6562,6 @@ function waveFEntries(): CatalogueEntry[] {
   /** Facts shared by the routes of one record family. */
   interface Family {
     requirement: string;
-    accepts: readonly string[];
     scope: ScopeKind;
     data: string;
     authority: string;
@@ -6584,7 +6583,7 @@ function waveFEntries(): CatalogueEntry[] {
       binding: `${method} /api/v1/${path}`,
       client_versions: [],
       requirement_id: family.requirement,
-      acceptance_ids: family.accepts,
+      acceptance_ids: [family.requirement.replace(/-001$/, '-AC-001')],
       scope_kind: family.scope,
       authentication_class:
         family.scope === 'CONTROL_PLANE' ? 'CONTROL_PLANE' : 'USER',
@@ -6617,9 +6616,8 @@ function waveFEntries(): CatalogueEntry[] {
     routes.map((route) => entry(family, route));
 
   /** Platform control-plane records: two named operators (feature 55 GR-02). */
-  const operatorRecord = (clause: string, data: string): Family => ({
-    requirement: `feature-55:${clause}`,
-    accepts: [`feature-55:${clause}`, 'feature-55:GR-02'],
+  const operatorRecord = (requirement: string, data: string): Family => ({
+    requirement,
     scope: 'CONTROL_PLANE',
     data,
     authority: 'named-platform-operator',
@@ -6642,9 +6640,8 @@ function waveFEntries(): CatalogueEntry[] {
     ],
   ];
 
-  const schoolRecord = (clause: string, data: string): Family => ({
-    requirement: `feature-55:${clause}`,
-    accepts: [`feature-55:${clause}`, 'feature-55:GR-02'],
+  const schoolRecord = (requirement: string, data: string): Family => ({
+    requirement,
     scope: 'TENANT_SCHOOL_RESOURCE',
     data,
     authority: 'school-named-approver',
@@ -6660,7 +6657,6 @@ function waveFEntries(): CatalogueEntry[] {
     resource: string,
   ): Family => ({
     requirement,
-    accepts: [requirement],
     scope: 'TENANT_SCHOOL_RESOURCE',
     data,
     authority: 'school-named-approver',
@@ -6672,62 +6668,53 @@ function waveFEntries(): CatalogueEntry[] {
   const nobodySelf = 'nobody decides on their own request or their own record';
   const oneSchool = 'records of one leaf school in the caller tenant';
 
-  const access = lms(
-    'feature-66:FR-009.b',
-    'LEARNER_ACCESS_DECISION',
-    nobodySelf,
-    oneSchool,
-  );
+  const access = (requirement: string): Family =>
+    lms(requirement, 'LEARNER_ACCESS_DECISION', nobodySelf, oneSchool);
   const completion = lms(
-    'feature-67:FR-014.a',
+    'BP-LMS-COMPLETION-EVIDENCE-001',
     'LEARNER_COMPLETION_EVIDENCE',
     nobodySelf,
     oneSchool,
   );
   const discussion = lms(
-    'feature-67:FR-013',
+    'BP-LMS-DISCUSSION-POLICY-001',
     'INSTITUTION_DISCUSSION_POLICY',
     nobodySelf,
     oneSchool,
   );
   const media = lms(
-    'feature-66:FR-008',
+    'BP-LMS-MEDIA-REPRESENTATION-001',
     'INSTITUTION_MEDIA_EVIDENCE',
     nobodySelf,
     oneSchool,
   );
   const governance = lms(
-    'feature-66:FR-007',
+    'BP-LMS-GOVERNANCE-RECORD-001',
     'INSTITUTION_LMS_GOVERNANCE',
     nobodySelf,
     oneSchool,
   );
   const holds = lms(
-    'feature-67:FR-013.a',
+    'BP-LMS-DISCUSSION-HOLD-001',
     'SAFEGUARDING_EVIDENCE_HOLD',
     'drafted by current staff, published by a different named person who is not the author',
     oneSchool,
   );
   const retention = lms(
-    'feature-67:FR-013.b',
+    'BP-LMS-DISCUSSION-RETENTION-001',
     'INSTITUTION_RETENTION_PLAN',
     'drafted by current staff, published by a different named person who has no item in the plan',
     oneSchool,
   );
   const proofs = lms(
-    'feature-69:FR-002.a',
+    'BP-LMS-OFFLINE-QUIZ-PROOF-001',
     'OFFLINE_QUIZ_PROOF_RECEIPT',
     'drafted by current staff, published by a different named person',
     oneSchool,
   );
   const governed: Family = {
     ...holds,
-    requirement: 'feature-67:FR-013.a',
-    accepts: [
-      'feature-67:FR-013.a',
-      'feature-67:FR-013.b',
-      'feature-69:FR-002.a',
-    ],
+    requirement: 'BP-LMS-GOVERNED-PUBLICATION-001',
     data: 'GOVERNED_LMS_RECORD',
     duty: 'the publisher is a different named person from the drafter',
   };
@@ -6765,7 +6752,6 @@ function waveFEntries(): CatalogueEntry[] {
     duty: string,
   ): Family => ({
     requirement,
-    accepts: [requirement],
     scope: 'TENANT_SCHOOL_RESOURCE',
     data,
     authority,
@@ -6794,7 +6780,10 @@ function waveFEntries(): CatalogueEntry[] {
   return [
     // ------------------------------------------------ platform operations
     ...rows(
-      operatorRecord('GR-05', 'PLATFORM_PROVIDER_ACCOUNT'),
+      operatorRecord(
+        'BP-PROVIDER-CALLBACK-ACCOUNT-001',
+        'PLATFORM_PROVIDER_ACCOUNT',
+      ),
       platformRoutes(
         'integration.provider_callback_account',
         'provider-callback-accounts',
@@ -6802,7 +6791,10 @@ function waveFEntries(): CatalogueEntry[] {
       ),
     ),
     ...rows(
-      operatorRecord('GR-08', 'PLATFORM_OPERATION_CATALOGUE'),
+      operatorRecord(
+        'BP-OPERATION-CATALOGUE-PUBLISH-001',
+        'PLATFORM_OPERATION_CATALOGUE',
+      ),
       platformRoutes(
         'release.operation_catalogue_entry',
         'operation-catalogue-entries',
@@ -6810,7 +6802,7 @@ function waveFEntries(): CatalogueEntry[] {
       ),
     ),
     ...rows(
-      operatorRecord('GR-06', 'PLATFORM_RETENTION_POLICY'),
+      operatorRecord('BP-WEBHOOK-RETENTION-001', 'PLATFORM_RETENTION_POLICY'),
       platformRoutes(
         'platform.webhook_retention_policy',
         'webhook-retention-policies',
@@ -6818,7 +6810,7 @@ function waveFEntries(): CatalogueEntry[] {
       ),
     ),
     ...rows(
-      operatorRecord('GR-06', 'PLATFORM_RETENTION_POLICY'),
+      operatorRecord('BP-JOB-RETENTION-001', 'PLATFORM_RETENTION_POLICY'),
       platformRoutes(
         'platform.job_retention_policy',
         'job-retention-policies',
@@ -6826,7 +6818,7 @@ function waveFEntries(): CatalogueEntry[] {
       ),
     ),
     ...rows(
-      schoolRecord('GR-07', 'EVIDENCE_HOLD_RECORD'),
+      schoolRecord('BP-EVIDENCE-HOLD-001', 'EVIDENCE_HOLD_RECORD'),
       platformRoutes(
         'files.evidence_hold',
         'evidence-holds',
@@ -6834,7 +6826,7 @@ function waveFEntries(): CatalogueEntry[] {
       ),
     ),
     ...rows(
-      schoolRecord('GR-09', 'LEARNER_EXAM_RESULT'),
+      schoolRecord('BP-NATIONAL-EXAM-RESULT-001', 'LEARNER_EXAM_RESULT'),
       platformRoutes(
         'analytics.national_exam_result',
         'kcse-results',
@@ -6843,7 +6835,7 @@ function waveFEntries(): CatalogueEntry[] {
     ),
 
     // ------------------------------------------------ LMS lifecycles
-    ...rows(access, [
+    ...rows(access('BP-LMS-ACCESS-POLICY-001'), [
       [
         'lms.access.policy.publish',
         'POST lms/access/policies',
@@ -6854,6 +6846,8 @@ function waveFEntries(): CatalogueEntry[] {
         'lms/access/policies/:family',
         'an access policy',
       ),
+    ]),
+    ...rows(access('BP-LMS-GUARDIAN-ACCESS-001'), [
       [
         'lms.access.guardian.decide',
         'POST lms/access/guardian-decisions',
@@ -6874,6 +6868,8 @@ function waveFEntries(): CatalogueEntry[] {
         'GET lms/access/guardian-access',
         'read what a guardian may open now',
       ],
+    ]),
+    ...rows(access('BP-LMS-ACCOMMODATION-001'), [
       [
         'lms.access.accommodation.decide',
         'POST lms/access/accommodation-decisions',
@@ -6964,43 +6960,52 @@ function waveFEntries(): CatalogueEntry[] {
     ]),
 
     // ------------------------------------------------ tertiary attendance
-    ...rows(decisions('feature-85:SL-GRANT', 'ATTENDANCE_CAPABILITY_GRANT'), [
+    ...rows(
+      decisions(
+        'BP-TERTIARY-CAPABILITY-GRANT-001',
+        'ATTENDANCE_CAPABILITY_GRANT',
+      ),
       [
-        'tertiary.capability.list',
-        `GET ${CAPTURE}/capability-grants`,
-        'list capability grants of the school',
+        [
+          'tertiary.capability.list',
+          `GET ${CAPTURE}/capability-grants`,
+          'list capability grants of the school',
+        ],
+        [
+          'tertiary.capability.grant',
+          `POST ${CAPTURE}/capability-grants`,
+          'grant another person one capability for a window',
+        ],
+        [
+          'tertiary.capability.revoke',
+          `POST ${CAPTURE}/capability-grants/:grantId/revocation`,
+          'revoke one capability grant',
+        ],
       ],
+    ),
+    ...rows(
+      decisions('BP-TERTIARY-POLICY-RULE-001', 'ATTENDANCE_POLICY_RULE'),
       [
-        'tertiary.capability.grant',
-        `POST ${CAPTURE}/capability-grants`,
-        'grant another person one capability for a window',
+        [
+          'tertiary.policy_rule.list',
+          `GET ${CAPTURE}/policy-rules`,
+          'list attendance policy rules',
+        ],
+        [
+          'tertiary.policy_rule.draft',
+          `POST ${CAPTURE}/policy-rules`,
+          'draft one attendance policy rule',
+        ],
+        [
+          'tertiary.policy_rule.publish',
+          `POST ${CAPTURE}/policy-rules/:ruleId/publication`,
+          'publish one drafted attendance policy rule',
+        ],
       ],
-      [
-        'tertiary.capability.revoke',
-        `POST ${CAPTURE}/capability-grants/:grantId/revocation`,
-        'revoke one capability grant',
-      ],
-    ]),
-    ...rows(decisions('feature-85:SL-RULE', 'ATTENDANCE_POLICY_RULE'), [
-      [
-        'tertiary.policy_rule.list',
-        `GET ${CAPTURE}/policy-rules`,
-        'list attendance policy rules',
-      ],
-      [
-        'tertiary.policy_rule.draft',
-        `POST ${CAPTURE}/policy-rules`,
-        'draft one attendance policy rule',
-      ],
-      [
-        'tertiary.policy_rule.publish',
-        `POST ${CAPTURE}/policy-rules/:ruleId/publication`,
-        'publish one drafted attendance policy rule',
-      ],
-    ]),
+    ),
     ...rows(
       tertiary(
-        'feature-85:SL-ENGAGE',
+        'BP-TERTIARY-ENGAGEMENT-COMPUTE-001',
         'LEARNER_ENGAGEMENT_INDICATOR',
         'attendance-capability',
         'an indicator decides nothing about a learner',
@@ -7013,7 +7018,7 @@ function waveFEntries(): CatalogueEntry[] {
         ],
       ],
     ),
-    ...rows(capture('feature-85:FR-008'), [
+    ...rows(capture('BP-TERTIARY-SESSION-BATCH-001'), [
       [
         'tertiary.attendance.session.draft',
         `POST ${CAPTURE}/session-batches`,
@@ -7025,7 +7030,7 @@ function waveFEntries(): CatalogueEntry[] {
         'publish a drafted batch of course sessions',
       ],
     ]),
-    ...rows(capture('feature-85:FR-005'), [
+    ...rows(capture('BP-TERTIARY-SESSION-RECORD-001'), [
       [
         'tertiary.attendance.session.list',
         `GET ${CAPTURE}/sessions`,
@@ -7042,7 +7047,7 @@ function waveFEntries(): CatalogueEntry[] {
         'read the roster of one session',
       ],
     ]),
-    ...rows(capture('feature-85:FR-006'), [
+    ...rows(capture('BP-TERTIARY-ATTENDANCE-RECORD-001'), [
       [
         'tertiary.attendance.signal.submit',
         `POST ${CAPTURE}/sessions/:id/signals`,
@@ -7064,7 +7069,7 @@ function waveFEntries(): CatalogueEntry[] {
         'write the remark of one attendance record',
       ],
     ]),
-    ...rows(capture('feature-85:FR-011'), [
+    ...rows(capture('BP-TERTIARY-QR-CAPTURE-001'), [
       [
         'tertiary.attendance.qr.issue',
         `POST ${CAPTURE}/sessions/:id/qr-challenges`,
@@ -7076,7 +7081,7 @@ function waveFEntries(): CatalogueEntry[] {
         'answer a QR challenge as an enrolled learner',
       ],
     ]),
-    ...rows(capture('feature-85:FR-012'), [
+    ...rows(capture('BP-TERTIARY-NFC-CAPTURE-001'), [
       [
         'tertiary.attendance.nfc.batch',
         `POST ${CAPTURE}/nfc/batches`,
@@ -7088,7 +7093,7 @@ function waveFEntries(): CatalogueEntry[] {
         'revoke a lost or shared card',
       ],
     ]),
-    ...rows(capture('feature-85:FR-009'), [
+    ...rows(capture('BP-TERTIARY-BIOMETRIC-CAPTURE-001'), [
       [
         'tertiary.attendance.biometric.enrol',
         `POST ${CAPTURE}/biometrics/enrolments`,

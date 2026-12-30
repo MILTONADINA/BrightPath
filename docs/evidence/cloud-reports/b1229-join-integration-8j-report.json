@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
  "head": "96d028a7ac3ca6be94014e4e297738e90e9a711b",
- "head_note": "last merge commit; this report is the one commit after it",
+ "head_note": "last merge commit; after it come this report and one commit that regenerates scripts/masterpiece/reachable_files.json",
  "base": "origin/dev f047b91652",
  "in": [
   "3eb7913ddc guardian admission",
@@ -39,7 +39,8 @@
   "backend_tsc": "exit 0, no diagnostics",
   "portal_typecheck": "0 errors (baseline 0), 0 diagnostic identities, PASS",
   "remeasure_pins_verify_head": "VERIFIED: every pin ok, nothing staged",
-  "push_checks": "exit 0"
+  "push_checks": "exit 0",
+  "reachable_manifest": "reachability.py --write added one line (guardian-route.ts)"
  },
  "not_run": [
   "all test suites and sections, including guardian-route.FR-018.spec.ts (written against the older spec helper) and the row-proof specs that came with 5d9561da16"

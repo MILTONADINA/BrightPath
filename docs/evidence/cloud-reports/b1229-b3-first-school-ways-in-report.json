@@ -1,0 +1,47 @@
+{
+  "verdict": "PARTIAL",
+  "head": "7f6ef24c132cf8c1e65d97d6a3a8251cf4be5eb7 (code; this report is the commit after it)",
+  "base": "origin/dev 78531b332b, the head when the branch was cut. dev reached 111eac2725 during the build and was not merged (verdict first).",
+  "built": [
+    "P1-3: merged feature/cloud-b1229-pickers-cohort-assignment (987c5db329). Calendar, cohort and staff-assignment screens choose from server lists, not typed ids. One conflict (backend/operation-catalogue.json), resolved by regenerating it. packages/shared was regenerated.",
+    "P1-7: residual only. The grade entry assessment picker now pages past the first 100 assignments and assessments, so a listed assessment no longer needs a typed id (7f6ef24c13)."
+  ],
+  "already_on_branch": [
+    "P1-7: the list of the teacher's own assessments (feature/cloud-b1229-grade-entry-list) and grade first publish (d2b25a4eda) are both in dev.",
+    "P1-3: class section create on a stored school grant is feature/cloud-b1229-class-section-create (6b86994737), already joined with its guard hook resolved in feature/q-integration-8b-20261229. It was not merged here.",
+    "P1-20: dev already has a release mail path in code, off by default (ca38d5fc9a, INV-SEC-145): EMAIL_TRANSPORT=resend plus RESEND_API_KEY, admitted in a release-restricted runtime only by signed release authority. No environment flag was added, because it would bypass that admission."
+  ],
+  "missing": {
+    "P1-3": [
+      "Join of lane 8b (class section create).",
+      "A grant-only administrator still cannot create or list grade levels, or list academic years: those routes are role-label only on the base. The staff-grant hook is now on dev, so the join steps in b1229-year-grade-level-grant-report.json can be done; not done here (it would admit a new holder).",
+      "Class page entry gated on a capability for a grant holder (class-section report).",
+      "The end-to-end learner batch with enrolment is a recording; none made."
+    ],
+    "P1-7": [
+      "The typed Assessment ID field stays for legacy assessments rows, which the lists do not hold."
+    ],
+    "P1-20": [
+      "Signed release definitions and profile for the four communication.system_email.* ids. A search of backend/src found the candidate bindings registered only by the test helper.",
+      "Live Resend account, key, verified sender and a recorded delivery (owner)."
+    ],
+    "join_steps": [
+      "Against dev 111eac2725 a trial merge conflicts in CohortVersionsPage.tsx (dev's join 8a changed it) and backend/operation-catalogue.json (regenerate). release-list-cites-registered-rows and feature-31 auto-merge.",
+      "From the pickers branch, still owed: census pins, the production-mode admission census, wire-contract inventory, portal release-call inventory, Dart SDK (see its report). Its G5.5 and admission census reds remain until then."
+    ]
+  },
+  "questions": [
+    "P1-20: who signs ADR-007 amendment 3 (still a draft) and the release profile that installs communication.system_email.*? Default taken: nothing installed, release mail stays refused.",
+    "P1-3: who may create a grade level on a grant? Default taken: nobody new."
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors (baseline 0) PASS",
+    "picker_test": "BP-GRADE-DRAFT-001.assessment-picker.test.tsx: Tests 5 passed (5). The new paging has no test of its own.",
+    "operation_catalogue": "--check: count=3398",
+    "openapi": "scripts/check-openapi-freshness.mjs as written fails to build with two TS2304 'jest' errors: backend/src/auth/role-grants/guardian-routes.census.ts (on the base and on dev 111eac2725, not touched here) imports a spec helper. A scratch copy of the script excluding only that file: PASS. 'pnpm --filter backend build' was not run; it may hit the same error.",
+    "unbounded_queries": "PASS: 8764 backend files, 1815 findMany calls, zero unbounded",
+    "god_files": "PASS: 8373 source files scanned with four per-tree floors",
+    "not_run": "No other tests, gate sections or suites (brief). The merged pickers tests were not rerun."
+  }
+}

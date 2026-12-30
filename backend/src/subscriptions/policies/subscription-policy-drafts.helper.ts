@@ -69,14 +69,15 @@ export async function listDrafts(
   cursor: string | undefined,
   take: number,
 ) {
-  const args = {
-    where: cursor ? { id: { gt: cursor } } : {},
-    orderBy: { id: 'asc' as const },
-    take,
-  };
+  const where = cursor ? { id: { gt: cursor } } : {};
+  const orderBy = { id: 'asc' as const };
   const [own, platform] = await Promise.all([
-    db.subscription_policy_drafts.findMany(args),
-    db.platform_default_subscription_policy_drafts.findMany(args),
+    db.subscription_policy_drafts.findMany({ where, orderBy, take }),
+    db.platform_default_subscription_policy_drafts.findMany({
+      where,
+      orderBy,
+      take,
+    }),
   ]);
   return [...own, ...platform.map((row) => ({ ...row, tenant_id: null }))]
     .sort((a, b) => a.id.localeCompare(b.id))

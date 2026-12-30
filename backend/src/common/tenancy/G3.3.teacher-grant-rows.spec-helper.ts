@@ -1,3 +1,6 @@
+import type { PrismaService } from '../../prisma/prisma.service';
+import type { Reflector } from '@nestjs/core';
+import type { CanActivate } from '@nestjs/common';
 /** INV-TENANCY-099: a read a teacher's own live school grant also admits. */
 import { AssessmentListReadGuard } from '../../assessments/assessments-list-read.guard';
 import { TeacherGrantReadGuard } from '../../attendance/teacher-grant-read.guard';
@@ -29,7 +32,10 @@ import {
 /** The real additive read guard, for a caller who holds no role label. */
 const proveGrantRead =
   (
-    guardClass: typeof TeacherGrantReadGuard | typeof AssessmentListReadGuard,
+    guardClass: new (
+      reflector: Reflector,
+      prisma: PrismaService,
+    ) => CanActivate,
     published: 'teacherGrantSchools' | 'assessmentsListGrantSchools',
   ): Prover =>
   async (route) => {

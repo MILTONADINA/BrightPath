@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPT",
+  "head": "199bad164c",
+  "compared_with": "git diff origin/dev...HEAD (origin/dev 1fafd7060c, merge base 484bfc1aa3)",
+  "answers": {
+    "1": "No path found in the parts read. Governed school stores state tenant_id and organization_id (backend/src/release-control/governed/governed.stores.ts:146-233); school routes resolve the school inside the request tenant and role reach (backend/src/release-control/governed/governed-http.ts:113-129); LMS routes resolve a live school of the tenant inside the actor scope (backend/src/lms/lms-lifecycle-scope.service.ts). Platform operator ports and school drafting refuse by default or by binding (governed.ports.ts REFUSING_*, school-named-record-authority.ts:20-22); LMS access, governance, evidence and governed-record admissions are bound to refuse (lms-access-grants.module.ts, lms-governance.module.ts, lms-lifecycle-approvers.ts isOperationAdmitted, lms-governed-records.module.ts); tertiary capture is denied by the deny-all flag source (tertiary-attendance-admission.service.ts:50-64) and the lifecycle routes by TertiaryLifecycleRuntimeGuard outside development and test. Latent item: F1.",
+    "2": "No money path in the diff. Added non-test lines in backend/src have no amount, fee, payment, invoice, balance, wallet or parseFloat use; the only Prisma.Decimal uses are an exam mean score (analytics/governed-kcse-rows.helper.ts) and a battery percentage (lms/evidence/lms-measurement-evidence-lifecycle.service.ts).",
+    "3": "No skipped second person or state check found. Governed records refuse drafter = publisher and stale or already published versions under a per-record lock (release-control/governed/governed-records.service.ts:66-116); LMS access publication requires a stored draft by another current staff member and a named approver (lms/access-grants/lms-access-drafts.service.ts:179-215); governed LMS records refuse self publication (lms/governed-records/lms-governed-records.service.ts, pending()); tertiary rule publication requires DRAFT status and another person under the school lock (attendance/tertiary-rule-publish.helper.ts); grants refuse self-grant and revocation changes only an unrevoked row (attendance/tertiary-grant-revoke.helper.ts). The new migrations for platform, school and LMS governed records and rule lifecycle also carry a publisher <> drafter check.",
+    "4": "No secret found by pattern scan of the added lines outside openapi.json (the one connection string is a masked test value). No non-test file imports a spec-helper or pglite helper (import grep). The four removed test cases in modified specs follow the changed bindings (dev/test persistence, lecturer binding); release runtimes keep the refusing stores (tertiary-attendance/tertiary-attendance-runtime.helper.ts). No authorization guard override seen in the added lines."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "LOW",
+      "title": "LMS governance read routes check author role, school scope and release admission, with no named-person or capability grant. Latent: the bound admission source admits nothing. Already listed as an owner question in docs/evidence/cloud-wave-f-fix1-report.json.",
+      "file": "backend/src/lms/governance/lms-governance.controller.ts:77-103; backend/src/lms/governance/lms-governance-reads.service.ts:50,70"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "The expired-file purge sweep runs each record in a transaction with no per-record catch, so one rejected transaction (database error or timeout) ends the sweep; the remaining records wait for the next run.",
+      "file": "backend/src/files/files-storage-gc.helper.ts:444-471"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "A tertiary capability can be granted only to a person with a user_roles row in the school, so a holder known only through a stored access grant cannot receive one. Refuses rather than widens.",
+      "file": "backend/src/attendance/tertiary-grant-lifecycle.service.ts:70"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Drafting evidence holds and national exam results is refused for every caller in real wiring, so neither record can be produced through the product yet. Documented in code; fails closed.",
+      "file": "backend/src/release-control/governed/school-named-record-authority.ts:20-22"
+    }
+  ],
+  "tests_run": {
+    "command": "pnpm exec jest <spec and test files under backend/src changed by the diff> --maxWorkers=4 --coverage=false",
+    "result": "Test Suites: 106 passed, 106 total; Tests: 1808 passed, 1808 total"
+  },
+  "not_done": [
+    "Quick review of a large diff. Not read line by line: tertiary-attendance Prisma decisions, publication, batches, history, reads, policy, signals, roster and store helpers (only a grep for unscoped queries, plus selected functions); tertiary capture controllers beyond their guard stack; most DTOs; schema.prisma; openapi.json; operation-catalogue.json; release catalogue entries beyond requirement-id stems; error contract rows; LMS governance validation and views.",
+    "Migrations: checked RLS enablement, grants, definer use and selected constraints; only the published-source custody migration was read in full.",
+    "Not run: the .mjs persistence proofs, gates, type check, coverage, and any test outside the changed backend spec and test files.",
+    "No grant-only admitting case was checked (waits for staff admission on dev)."
+  ]
+}

@@ -1,6 +1,5 @@
 import {
   Controller,
-  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -46,9 +45,6 @@ export class ConductSafetyAssignmentReadController {
     @Query() query: ConductSafetyAssignmentListQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    if (req.user?.actorSub || req.user?.impersonationSessionId) {
-      throw new ForbiddenException({ code: 'CONDUCT.APPROVER.NOT_NAMED' });
-    }
     return this.assignments.list(
       {
         tenantId: requireTenantId(req.user?.tenant_id),

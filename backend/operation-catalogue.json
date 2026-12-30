@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:573217e39e716598a1e19afdd538de880cc5c96e7827b73ce30b08bbc3b2b885",
+  "count": 3377,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1762,6 +1762,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-versions/academic-assignment-version.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assignments/staff-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assignments/staff-choices",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/academic-staff-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/calendar-years",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/calendar-years",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/academic-calendar-year-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/calendars",

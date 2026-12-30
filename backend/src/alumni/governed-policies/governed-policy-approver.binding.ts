@@ -13,27 +13,33 @@ const ALUMNI_FAMILIES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Binds only the approver question to the school-named grant (feature 47
- * FR-007). Admission, preparer capability and acting school belong to other
- * owners and keep refusing. A family not yet on the closed list is refused
- * here, so it never reaches the adapter as an unknown family.
+ * Binds the approver question to the school-named grant (feature 47 FR-007),
+ * and the quiet-hours preparer to the same grant. Admission and acting school
+ * belong to other owners and keep refusing. A family not on the closed list is
+ * refused here, so it never reaches the adapter as an unknown family.
  */
 export function alumniPolicyPorts(
   named: Pick<NamedApproverService, 'isNamedApprover'>,
 ): AlumniPolicyPorts {
+  const isNamedApprover: AlumniPolicyPorts['isNamedApprover'] = (
+    schoolOrInstitutionId,
+    family,
+    personId,
+    tx,
+  ) =>
+    ALUMNI_FAMILIES.has(family) &&
+    APPROVER_FAMILIES.some((listed) => listed === family)
+      ? named.isNamedApprover(schoolOrInstitutionId, family, personId, tx)
+      : Promise.resolve(false);
   return {
     ...REFUSED_ALUMNI_POLICY_PORTS,
+    isNamedApprover,
     // PROVISIONAL (J173): quiet hours has no preparer capability in the closed
     // catalogue, so only a school-named quiet-hours approver drafts, and a
     // different one publishes.
     canPreparePolicy: (actor, family) =>
       family === 'alumni.quiet_hours'
-        ? named.isNamedApprover(actor.organizationId, family, actor.userId)
-        : Promise.resolve(false),
-    isNamedApprover: (schoolOrInstitutionId, family, personId, tx) =>
-      ALUMNI_FAMILIES.has(family) &&
-      APPROVER_FAMILIES.some((listed) => listed === family)
-        ? named.isNamedApprover(schoolOrInstitutionId, family, personId, tx)
+        ? isNamedApprover(actor.organizationId, family, actor.userId)
         : Promise.resolve(false),
   };
 }

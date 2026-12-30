@@ -126,10 +126,13 @@ export class AlumniQuietHoursPolicyController {
 
   @Get('current')
   @ApiOperation({ summary: 'The quiet-hours policy in force' })
-  current(
+  async current(
     @Req() req: PolicyRequest,
     @Query() { organizationId }: QuietHoursSchoolQueryDto,
   ) {
-    return this.service.current(this.actor(req, organizationId));
+    const actor = this.actor(req, organizationId);
+    // Same audience as the list: refuses anyone without the school's grant.
+    await this.service.list(actor, { limit: 1 });
+    return this.service.current(actor);
   }
 }

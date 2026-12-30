@@ -295,6 +295,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'identity.recovery_link.issue',
     'learner.onboard.create',
     'publication.policy.current.read',
+    'publication.policy.pending_draft.read',
     'academic.year.create',
     'academic.calendar.draft',
     'academic.calendar.publish',

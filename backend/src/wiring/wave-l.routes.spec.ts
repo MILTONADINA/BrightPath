@@ -28,7 +28,7 @@ import {
 import { controllersOf, reaches } from './wave-l.routes.spec-helper';
 import { WaveLWiringModule } from './wave-l.wiring.module';
 
-/** AC4. Wave l declares no HTTP route. J083 rides one route that already
+/** AC4. The wave l modules declare no HTTP route. J083 rides one route that already
  * existed; it is put to the real release guard in a restricted runtime. */
 const controller = PlatformAdminController;
 const handler = PlatformAdminController.prototype.getAuditLogs;
@@ -118,7 +118,7 @@ describe('wave l routes', () => {
   });
 });
 
-describe('wave l publication has no controller', () => {
+describe('wave l publication controllers', () => {
   const PUBLICATION = new Set<unknown>([
     CataloguePublicationService,
     NamedPublicationReview,
@@ -128,7 +128,9 @@ describe('wave l publication has no controller', () => {
   ]);
 
   // Imported inside the test: AppModule validates its settings when loaded.
-  it('no controller AppModule serves can reach the publication classes', async () => {
+  // J138/J192 add the two source controllers; both are disabled entries,
+  // refused in a release-restricted runtime (b1229-integrations.entries.spec).
+  it('only the two source controllers reach the publication classes', async () => {
     const restore = withPlaceholders(APP_BOOT_PLACEHOLDERS);
     try {
       const { AppModule } = await import('../app.module');
@@ -136,7 +138,10 @@ describe('wave l publication has no controller', () => {
       expect(controllers).toEqual(expect.arrayContaining([controller]));
       expect(
         controllers.filter((c) => reaches(c, PUBLICATION)).map((c) => c.name),
-      ).toEqual([]);
+      ).toEqual([
+        'ProviderContractSourcesController',
+        'VideoEvidenceSourcesController',
+      ]);
     } finally {
       restore();
     }

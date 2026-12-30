@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveCatalogueSource } from './G3.3.publication-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -156,6 +157,7 @@ import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  CATALOGUE_SOURCE: proveCatalogueSource,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -201,6 +203,16 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  CATALOGUE_SOURCE: [
+    'platform.provider_contract.source.stage',
+    'platform.provider_contract.source.read',
+    'platform.provider_contract.source.decide',
+    'platform.provider_contract.source.publish',
+    'lms.video_evidence.source.stage',
+    'lms.video_evidence.source.read',
+    'lms.video_evidence.source.decide',
+    'lms.video_evidence.source.publish',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -488,6 +500,12 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.provider_contract.source.stage',
+  'platform.provider_contract.source.decide',
+  'platform.provider_contract.source.publish',
+  'lms.video_evidence.source.stage',
+  'lms.video_evidence.source.decide',
+  'lms.video_evidence.source.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

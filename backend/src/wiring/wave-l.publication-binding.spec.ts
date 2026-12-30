@@ -476,7 +476,6 @@ describe('wave l publication through the built module', () => {
   });
 
   it.each([
-    'provider_operation_contracts',
     'exchange_connections',
     'exchange_schema_versions',
     'webhook_event_types',

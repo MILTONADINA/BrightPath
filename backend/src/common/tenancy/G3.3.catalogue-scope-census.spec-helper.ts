@@ -3,6 +3,7 @@ import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { VideoEvidenceSourcesController } from '../../integrations/video-evidence-sources.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
@@ -69,7 +70,10 @@ type Decider =
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
-  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
+  | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // Path school guard, then the publication asks the school-named approver on
+  // its own transaction (J192).
+  | 'PublicationNamedApprover';
 
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
@@ -128,6 +132,11 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'CapabilityIssuerAuthority';
+  if (
+    r.controller === VideoEvidenceSourcesController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'PublicationNamedApprover';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (

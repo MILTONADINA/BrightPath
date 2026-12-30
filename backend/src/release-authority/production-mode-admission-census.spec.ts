@@ -418,6 +418,9 @@ function principalFor(entry: CatalogueEntry): Principal {
   if (channels(entry)[0] === 'NONE') return 'NONE';
   const added = ADDED_OPERATIONS.get(entry.catalogue_operation_id);
   if (added) return added.principal;
+  // Operator routes: a school principal would record a false refusal cause.
+  if (entry.catalogue_operation_id.startsWith('platform.provider_contract.'))
+    return 'PLATFORM_OPERATOR';
   if (entry.scope_kind === 'CONTROL_PLANE') return 'PLATFORM_OPERATOR';
   return entry.scope_kind === 'TENANT' ? 'TENANT_ADMIN' : 'SCHOOL_LEAF';
 }
@@ -520,6 +523,11 @@ const GAP_OPERATIONS = new Set([
   'auth.bff.web_session_mfa_verify',
   'sync.reconciliation.conflict_read',
   'finance.provider.callback',
+  // J138: catalogued disabled; no platform execution adapter names them yet.
+  'platform.provider_contract.source.stage',
+  'platform.provider_contract.source.read',
+  'platform.provider_contract.source.decide',
+  'platform.provider_contract.source.publish',
 ]);
 const BEARER_CLAUSE =
   'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)';

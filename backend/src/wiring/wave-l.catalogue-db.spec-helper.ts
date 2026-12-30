@@ -205,5 +205,10 @@ export function catalogueDatabase() {
     fault,
     seed,
     nominate,
+    /** Rows the routes have added: sources, decisions and publications. */
+    effects: () =>
+      sources.size +
+      publications.length +
+      [...decisions.values()].reduce((total, rows) => total + rows.length, 0),
   };
 }

@@ -1,0 +1,44 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d7ece6c302",
+  "compared_with": "git diff db61ca0e7e..d7ece6c302 (3 files: one test runner, one new test helper, one evidence report), plus the conflict resolutions of merge db61ca0e7e (parents e336190be9 and 78531b332b)",
+  "answers": {
+    "1": "No. The delta adds no product code, route, guard or grant. backend/src/cohort-profiles/testing/cohort-lifecycle-db.spec-helper.ts is test-only and excluded from the build (backend/tsconfig.build.json). Merge: backend/src/release-catalogue/release-catalogue.entries.ts:7004-7006 keeps the spreads of both sides; every row of the merged backend/operation-catalogue.json matches the three-way result of the two parents (3407 rows, none lost, added or changed by the resolution).",
+    "2": "No money is read or written in the delta or in the conflict resolutions.",
+    "3": "No second person or state check is changed. backend/src/auth/duty-conflicts/duty-rules.pglite-runner.cjs:16-26 changes only how the test double passes $executeRaw to the database; the tagged-template path is the same as before and no assertion changed. The 6 real-database duty-rule cases now run and pass, which closes the earlier F1.",
+    "4": "No secret, skipped test, lint or type suppression or weakened assertion in the delta. The new helper (cohort-lifecycle-db.spec-helper.ts:19-30) replays the real migration chain behind the real PrismaService; it is not a stand-in for the database. Its suite loads and passes, which closes the earlier F2."
+  },
+  "findings": [
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Carried from the e336190be9 verdict, not re-verified: apply the duty-rule migration before this backend (it fails closed until then)",
+      "file": "backend/src/auth/principal-grant.store.ts:281-287; backend/src/auth/duty-conflicts/duty-rules-in-force.helper.ts:16-24"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Carried, not re-verified: school duty rules also apply to two tenant-wide duties, against feature 82 FR-019 (over-refuses only)",
+      "file": "backend/src/auth/principal-grant-issue.helper.ts:49-57"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Carried, not re-verified: subject publication answers not-found or self-publish before the named-approver check",
+      "file": "backend/src/billing/subject-catalogue.service.ts:106-110"
+    }
+  ],
+  "tests_run": [
+    "jest -c jest.repo-contract.config.js src/auth/duty-conflicts/duty-rules.pglite.repo-contract.test.ts: Tests: 6 passed, 6 total",
+    "jest -c jest.repo-contract.config.js src/auth/duty-conflicts/duty-rules-pending-migration.repo-contract.test.ts: Tests: 1 passed, 1 total (logs one 'Postgres idle client error', the dropped test connection the suite reconnects after)",
+    "jest -c jest.repo-contract.config.js src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts: Tests: 52 passed, 52 total"
+  ],
+  "not_done": [
+    "Merged dev content outside the two conflicted files was not reviewed.",
+    "The digest of backend/operation-catalogue.json was not rechecked: the generator was not run.",
+    "The finish report's claims about type check, subgates, the 9 default-config suites and the source commits of the carried helper were not rechecked (quick brief: no other runs).",
+    "The two subgates of the shared rules were not run by this verifier: the brief allows only test files, and this branch adds only this report.",
+    "Admitting case with a grant-only holder through the real guard chain was not run.",
+    "Whether the merged tree passes whole folders, gate sections and the required ratchets is unproven; that belongs to the join."
+  ]
+}

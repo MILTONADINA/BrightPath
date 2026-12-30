@@ -1,0 +1,264 @@
+[
+  {
+    "item": "J083",
+    "clause": "INV-DATA-012",
+    "criterion": "AC1",
+    "test": [
+      {
+        "file": "backend/src/platform/provider-auth-audit-reader.helper.spec.ts",
+        "name": "returns populated provider history unchanged using only a read capability"
+      },
+      {
+        "file": "backend/src/platform/provider-auth-audit-reader.helper.spec.ts",
+        "name": "keeps the platform service wired to the read-only boundary without writing application facts"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.wiring.module.spec.ts",
+        "name": "compiles with its real providers and binds the publication ports"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.routes.spec.ts",
+        "name": "refuses the existing J083 route, before and after the fragment"
+      }
+    ],
+    "code": [
+      "backend/src/platform/platform-audit-jobs.service.ts:26",
+      "backend/src/platform/provider-auth-audit-reader.helper.ts:14"
+    ],
+    "missing": []
+  },
+  {
+    "item": "J091",
+    "clause": "INV-AUTHZ-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the commercial family %s: no price list is bound"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:34",
+      "backend/src/platform/catalogue-price-list-source.helper.ts:25"
+    ],
+    "missing": [
+      "PlatformPriceListProjectionPort has no binding: the price list is not on the batch line",
+      "no platform catalogue reviewer source exists"
+    ]
+  },
+  {
+    "item": "J135",
+    "clause": "INV-AUTHZ-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the commercial family %s: no price list is bound"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:45",
+      "backend/src/platform/catalogue-price-list-source.helper.ts:25"
+    ],
+    "missing": [
+      "PlatformPriceListProjectionPort has no binding: the price list is not on the batch line",
+      "no platform catalogue reviewer source exists"
+    ]
+  },
+  {
+    "item": "J138",
+    "clause": "INV-AUTHZ-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:56",
+      "backend/src/platform/catalogue-named-review.helper.ts:32"
+    ],
+    "missing": [
+      "no platform catalogue reviewer source exists, so no source can be staged or published"
+    ]
+  },
+  {
+    "item": "J192",
+    "clause": "INV-TENANCY-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses video provider evidence: no approver family names it"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:61",
+      "backend/src/platform/catalogue-named-review.helper.ts:16"
+    ],
+    "missing": [
+      "no school-named approver family covers video provider evidence, so the step refuses",
+      "actual video provider, account and evidence choices stay with the owner and are not built"
+    ]
+  },
+  {
+    "item": "J193",
+    "clause": "INV-AUTHZ-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:71",
+      "backend/src/platform/catalogue-named-review.helper.ts:32"
+    ],
+    "missing": [
+      "no platform catalogue reviewer source exists, so no source can be staged or published"
+    ]
+  },
+  {
+    "item": "J194",
+    "clause": "INV-AUTHZ-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:81",
+      "backend/src/platform/catalogue-named-review.helper.ts:32"
+    ],
+    "missing": [
+      "no platform catalogue reviewer source exists, so no source can be staged or published"
+    ]
+  },
+  {
+    "item": "J195",
+    "clause": "INV-TENANCY-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "lets a named approver publish an identifier mapping for their own school"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the same approver for a sibling school"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a request from another tenant"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a named approver on their own source"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "gives an unnamed administrator, an impersonation and a request without a tenant nothing"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses publication once the publisher is no longer a named approver"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "takes the source lock before the school grant lock on every step"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses to stage under an id that is not the signed-in person"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses to decide under an id that is not the signed-in person"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses to publish under an id that is not the signed-in person"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a source whose scope names another tenant, at every step"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a mapping on a connection that was never published, with a stable code"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a mapping for %s"
+      },
+      {
+        "file": "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs",
+        "name": "wave l publication refusals on the real schema"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-named-review.helper.ts:36",
+      "backend/src/platform/platform.module.ts:117",
+      "backend/src/platform/catalogue-publication.helper.ts:40",
+      "backend/src/platform/catalogue-publication-write.helper.ts:94",
+      "backend/src/platform/catalogue-publication-actor.helper.ts:15",
+      "backend/src/platform/catalogue-publication.service.ts:60",
+      "backend/src/platform/catalogue-publication-write.helper.ts:12"
+    ],
+    "missing": [
+      "no HTTP route, so no production caller can reach the publication yet",
+      "blocked on J193: a mapping publishes only once its connection has a governed publication, and exchange_connections refuses for want of a platform reviewer",
+      "no test against real PostgreSQL through the approver adapter"
+    ]
+  },
+  {
+    "item": "J197",
+    "clause": "INV-AUTHZ-001",
+    "criterion": "AC3",
+    "test": [
+      {
+        "file": "backend/src/platform/catalogue-publication.spec.ts",
+        "name": "publishes the exact reviewed $family projection with independent review and provenance"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+      }
+    ],
+    "code": [
+      "backend/src/platform/catalogue-publication-write.helper.ts:111",
+      "backend/src/platform/catalogue-named-review.helper.ts:32"
+    ],
+    "missing": [
+      "no platform catalogue reviewer source exists, so no source can be staged or published"
+    ]
+  }
+]

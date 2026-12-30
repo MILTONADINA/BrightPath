@@ -227,5 +227,64 @@
       "4d9bee26c0 test(admissions): repair the publication specs after the dev merge and assert the wave's policy routes"
     ],
     "lint": "pnpm --filter backend exec eslint on the four edited files: no errors reported"
+  },
+  "repair_after_verify_7aae90": {
+    "verdict": "PARTIAL",
+    "verdict_reason": "The one MEDIUM finding is repaired; it reported no HIGH. The piece stays PARTIAL: no screen or way in (bar points 3 and 5, a later step) and the join-step reds below.",
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-routes-admissions-r2-7aae90 (head 7aae90013d)",
+    "code_head": "e8a582fcc13379ad8676a205968b262219d32416",
+    "dev_merged": "none (brief: verdict first); origin/dev was 85449e03ae at report time",
+    "spec_map": [
+      {
+        "criterion": "MEDIUM: 4 provenance cases turn red from 2027-01-01",
+        "clause": "FR-025, FR-026 (existing rows; test date only, no product or spec change)",
+        "test": "admissions-publication-provenance.spec.ts 'persists reason, approval window and recorded evidence ...' (four families)",
+        "red": "clock read as 2027-01-02: Tests: 4 failed, 6 passed, 10 total ('A publication must be in force when it is made.')",
+        "green": "clock read as 2027-01-02: Tests: 10 passed, 10 total",
+        "code": "backend/src/admissions/admissions-publication-provenance.spec.ts:38"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "admissions-publication-provenance.spec.ts",
+        "old": "effective_to 2027-01-01T00:00:00.000Z",
+        "new": "effective_to at(30), 30 days after the run starts; every assertion unchanged"
+      }
+    ],
+    "commits": [
+      "e8a582fcc1 test(admissions): make the provenance window's end relative so it does not expire"
+    ],
+    "folders": {
+      "src/admissions + src/admissions-publication-http, real clock": "81 suites, 698 passed, 698 total",
+      "same, clock read as 2027-01-02": "4 failed, 694 passed, 698 total. All 4 are FR-019 idempotency cases in fr-019-admissions-idempotency.spec.ts and fr-019-lead-idempotency.spec.ts; they fail the same way with the clock setup file at zero offset (src/admissions: 4 failed, 621 passed), so the setup file causes them, not the date. The setup file replaces the global Date and is not committed.",
+      "repo-contract (release-authority, release-catalogue, FR-003, wave-j)": "28 suites: 1 failed, 281 passed, 282 total (boot-baseline-v2 'owner show ...', red on the base too; same counts as the verdict's run)",
+      "base": "not rerun this round; the verdict's real-clock run at 7aae90013d passed all 1238 (with release-catalogue and wiring)"
+    },
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "lint": "prettier --check and eslint on the edited file: no errors",
+    "checks": {
+      "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+      "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+    },
+    "ratchets": {
+      "[36]": "PASS: 671 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "route_piece_checks": {
+      "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION (evidence_provenance)",
+      "migration_rls": "PASS: 1484 public tables in 755 migrations, 126 control-plane exemptions, 0 baselined violations",
+      "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems",
+      "release_catalogue": "entries=189 failures=0 unmapped_new=0 (the committed catalogue holds none of the 12 routes)",
+      "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale"
+    },
+    "owner_must_add": "Unchanged: see repair_after_verify_1f19db (join steps).",
+    "owner_questions": "Unchanged: see repair_after_verify_1f19db. No new one.",
+    "not_done": [
+      "Portal screen, way in and capability gate for J118, J119, J120.",
+      "The route-piece reds above (join steps).",
+      "The LOW follow-ups of the verdict.",
+      "No PostgreSQL, Docker or full-suite run."
+    ]
   }
 }

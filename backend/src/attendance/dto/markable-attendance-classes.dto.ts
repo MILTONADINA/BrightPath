@@ -5,14 +5,6 @@ import { queryInt } from '../../common/dto/query-int.transform';
 
 /** Bounded scan page for the canonical attendance-authorization feed. */
 export class MarkableAttendanceClassesQueryDto {
-  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100000)
-  @Transform(({ value }) => queryInt(value))
-  page = 1;
-
   @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
   @IsOptional()
   @IsInt()
@@ -24,7 +16,7 @@ export class MarkableAttendanceClassesQueryDto {
   @ApiPropertyOptional({
     format: 'uuid',
     description:
-      'Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.',
+      'Opaque cursor: the `meta.nextCursor` of the previous page.',
   })
   @IsOptional()
   @IsUUID()
@@ -37,9 +29,6 @@ export class MarkableAttendanceClassDto {
 }
 
 export class MarkableAttendanceClassesMetaDto {
-  @ApiProperty({ minimum: 1 })
-  page!: number;
-
   @ApiProperty({ minimum: 1, maximum: 100 })
   limit!: number;
 
@@ -54,9 +43,10 @@ export class MarkableAttendanceClassesMetaDto {
   nextCursor!: string | null;
 }
 
+/** The page, beside the `success` flag of the answer. */
 export class MarkableAttendanceClassesResponseDto {
-  @ApiProperty({ example: true })
-  success!: true;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 
   @ApiProperty({ type: [MarkableAttendanceClassDto] })
   data!: MarkableAttendanceClassDto[];

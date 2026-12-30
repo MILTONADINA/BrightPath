@@ -106,5 +106,5 @@ export async function listSchoolAssignments(
       ];
     },
   );
-  return { ...page, items };
+  return { ...page, items, pagination: 'LIVE_KEYSET' as const };
 }

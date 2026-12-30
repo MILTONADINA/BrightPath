@@ -3458,7 +3458,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dutySeparation:
       'read-only; publishing stays its own operation and refuses the preparer',
     projection:
-      'approved version rows with assessment and subject name; no learner name, rank, ability or risk field',
+      'approved version rows with assessment, subject and learner display name of the caller school; no rank, ability or risk field',
   }),
   academicPublicationRead({
     id: 'publication.grade.history.read',
@@ -3503,6 +3503,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other read',
     projection:
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
+  }),
+
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
+  academicPublicationRead({
+    id: 'publication.grade.review_queue.read',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    acceptanceIds: ['BP-GRADE-REVIEW-QUEUE-READ-AC-001'],
+    purpose:
+      'read the submitted versions of one assessment that are waiting for review or approval',
+    resourceScope:
+      'non-draft version rows of one assessment inside the caller tenant and leaf school, at most 100 per response',
+    dutySeparation:
+      'read-only; moderation and decision are separate operations and a preparer is flagged on each row',
+    projection:
+      'version rows, review outcomes and policy stages; no rank, ability or risk field',
   }),
 
   // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)
@@ -6778,6 +6794,314 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'the assessment with its class, subject and term labels; no learner or grade row',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.read',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'assessments.assessment.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/assessments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-LIST-READ-001',
+    acceptance_ids: ['BP-ASSESSMENT-LIST-READ-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'choose the assessment whose published or submitted grades the caller manages',
+    resource_scope:
+      'assessments inside the caller tenant, narrowed to the granted or role-scoped schools, classes and subjects; at most 100 per response',
+    duty_separation:
+      'read-only; approve, publish, correct and withdraw are separate catalogued operations',
+    projection: 'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:assessments.assessment.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.assessment_definition.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assessments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    acceptance_ids: ['BP-ASSESSMENT-DEFINITION-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the assessment definitions of one period to choose one',
+    resource_scope:
+      'definitions of one period at one school inside the session tenant; a grant-only teacher sees only assigned subject and cohort pairs; at most 100 per response',
+    duty_separation:
+      'read-only; define and change are separate operations',
+    projection: 'definition version views only; no learner or grade row',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_definition.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.assessment_assignment.list_school',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assessment-assignments/school',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
+    acceptance_ids: ['BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'name the subject, cohort and holder pairs an administrator chooses from',
+    resource_scope:
+      'live subject and cohort assignments of one granted school inside the session tenant, at most 100 per response',
+    duty_separation:
+      'read-only; publishing, superseding and ending an assignment are separate operations',
+    projection: 'assignment id, subject, cohort and holder labels only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_assignment.list_school',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.assignment.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assignments',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
+    acceptance_ids: ['BP-ACADEMIC-ASSIGNMENT-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the current assignments of the school to choose the one to change or end',
+    resource_scope:
+      'published assignment versions of the granted school inside the session tenant, at most 100 per page',
+    duty_separation:
+      'read-only; publishing, superseding and ending an assignment are separate operations',
+    projection: 'assignment version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.level_structure.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/level-structures',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-LIST-001',
+    acceptance_ids: ['BP-ACADEMIC-LEVEL-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the school\'s level structure versions to manage one',
+    resource_scope:
+      'level structure versions of one granted school inside the session tenant, keyset and at most 100 per page',
+    duty_separation:
+      'read-only; create and supersede are separate operations',
+    projection: 'level structure versions with their levels',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.subject.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/subject-versions',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-LIST-001',
+    acceptance_ids: ['BP-ACADEMIC-SUBJECT-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the school\'s subjects to manage one',
+    resource_scope:
+      'subject versions of one granted school inside the session tenant, keyset and at most 100 per page',
+    duty_separation:
+      'read-only; create, supersede and archive are separate operations',
+    projection: 'subject version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'locale.policy.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/settings/locale-policy',
+    client_versions: [],
+    requirement_id: 'BP-LOCALE-POLICY-READ-001',
+    acceptance_ids: ['BP-LOCALE-POLICY-READ-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'read the curriculum variants and jurisdiction profile a school may choose from',
+    resource_scope:
+      'one granted school inside the session tenant; the variant catalogue is narrowed to its institution type',
+    duty_separation:
+      'read-only; publishing a variant or a jurisdiction profile are separate operations',
+    projection: 'institution type, jurisdiction profile and curriculum variants',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:locale.policy.read',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.assessment_assignment.list_mine',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    acceptance_ids: ['BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the caller\'s own subject and cohort assignments to enter marks against',
+    resource_scope:
+      'the caller\'s own live assignments at one school inside the session tenant, at most 100 per page',
+    duty_separation:
+      'read-only; publishing, superseding and ending an assignment are separate operations',
+    projection: 'the caller\'s assignment ids with subject and cohort labels',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_assignment.list_mine',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'attendance.class.markable_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/markable-classes',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    acceptance_ids: ['BP-ATTENDANCE-MARKABLE-CLASS-LIST-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the classes the caller may mark attendance for',
+    resource_scope:
+      'current-year classes of the schools of a live attendance-capture grant inside the session tenant, narrowed to the classes the caller may mark; at most 100 per page',
+    duty_separation:
+      'read-only; opening and committing a session are separate operations',
+    projection: 'class ids only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.class.markable_list',
   },
   ...progressionPolicyEntries(),
   ...WAVE_A1_CATALOGUE_ENTRIES,

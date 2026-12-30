@@ -149,4 +149,28 @@ describe('BP-GRADE-DRAFT-001 grade entry assessment choice', () => {
       await screen.findByText("This is not available in your school's release.")
     ).toBeInTheDocument();
   });
+
+  it('BP-GRADE-DRAFT-001: an assessment beyond the first page is reached by Show more, not by a typed id', async () => {
+    get.mockImplementation((url: string, config?: { params?: { cursor?: string } }) => {
+      if (url === '/academic/assessment-assignments') return page(ASSIGNMENTS);
+      return config?.params?.cursor
+        ? page({
+            ...DEFINITIONS,
+            items: [{ ...DEFINITIONS.items[0], definition_id: 'definition-101', component_key: 'endterm' }],
+          })
+        : page({ ...DEFINITIONS, has_more: true, next_cursor: 'definition-1' });
+    });
+    const user = userEvent.setup();
+    open();
+    await choose(user, /period/i, /Term 1/);
+    await user.click(await screen.findByRole('button', { name: 'Show more assessments' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Show more assessments' })).toBeNull()
+    );
+    await choose(user, /your assessments/i, /Mathematics - Grade 4: endterm/);
+    expect(cohort).toHaveBeenCalledWith('definition-101');
+    expect(get).toHaveBeenCalledWith('/academic/assessments', {
+      params: { organization_id: 'school-1', period_id: 'term-1', limit: 100, cursor: 'definition-1' },
+    });
+  });
 });

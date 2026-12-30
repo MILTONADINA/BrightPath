@@ -30870,7 +30870,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AssessmentDefinitionVersionPageDto"
+                      "$ref": "#/components/schemas/AssessmentDefinitionListPageDto"
                     },
                     "message": {
                       "type": "string"
@@ -54874,21 +54874,6 @@
         "operationId": "AttendanceMarkableClassesController_findMarkableClasses",
         "parameters": [
           {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "default": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -54907,7 +54892,7 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.",
+            "description": "Opaque cursor: the `meta.nextCursor` of the previous page.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -54920,7 +54905,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarkableAttendanceClassesResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MarkableAttendanceClassesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -148516,10 +148523,13 @@
           },
           {
             "name": "limit",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
             }
           },
           {
@@ -148533,7 +148543,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Assessments returned successfully"
+            "description": "Assessments returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssessmentListPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Malformed classId/termId/subjectId UUID, limit or cursor"
@@ -239490,6 +239529,37 @@
           "responsible_actor_ids"
         ]
       },
+      "AssessmentDefinitionListPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentDefinitionVersionDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definition id (list) or version number (history) of the last item; null on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor",
+          "pagination"
+        ]
+      },
       "AssessmentDefinitionVersionPageDto": {
         "type": "object",
         "properties": {
@@ -239851,6 +239921,12 @@
       "AcademicStructureAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -239867,6 +239943,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -239920,6 +239997,12 @@
       "AcademicStructureSchoolAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -239936,6 +240019,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -253282,10 +253366,6 @@
       "MarkableAttendanceClassesMetaDto": {
         "type": "object",
         "properties": {
-          "page": {
-            "type": "number",
-            "minimum": 1
-          },
           "limit": {
             "type": "number",
             "minimum": 1,
@@ -253301,7 +253381,6 @@
           }
         },
         "required": [
-          "page",
           "limit",
           "hasMore",
           "nextCursor"
@@ -253310,9 +253389,11 @@
       "MarkableAttendanceClassesResponseDto": {
         "type": "object",
         "properties": {
-          "success": {
-            "type": "boolean",
-            "example": true
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "data": {
             "type": "array",
@@ -253325,7 +253406,7 @@
           }
         },
         "required": [
-          "success",
+          "pagination",
           "data",
           "meta"
         ]
@@ -256907,6 +256988,12 @@
       "RecordBoundaryAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -256918,6 +257005,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -321877,6 +321965,58 @@
           "status"
         ]
       },
+      "AssessmentListPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number",
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AssessmentListPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "maxItems": 100
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssessmentListPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
       "AssessmentStatisticsResponseDto": {
         "type": "object",
         "properties": {
@@ -336873,6 +337013,12 @@
       "LocalePolicyLevelStructurePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -336884,6 +337030,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -337141,6 +337288,12 @@
       "LocalePolicySubjectPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -337152,6 +337305,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -364307,6 +364461,11 @@
             "type": "string",
             "nullable": true
           },
+          "learner_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name, else admission number, of the learner of this school"
+          },
           "version": {
             "$ref": "#/components/schemas/AcademicPublicationReviewVersionDto"
           }
@@ -364314,6 +364473,7 @@
         "required": [
           "assessment_name",
           "subject_name",
+          "learner_name",
           "version"
         ]
       },

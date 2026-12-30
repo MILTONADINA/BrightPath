@@ -151,7 +151,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
+import {
+  proveAssessmentListRead,
+  proveTeacherGrantRead,
+} from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -197,6 +200,7 @@ const PROVERS = {
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
+  ASSESSMENT_LIST_READ: proveAssessmentListRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
@@ -310,8 +314,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: ['assessments.assessment.read'],
+  TEACHER_GRANT_READ: [
+    'attendance.class.markable_list','assessments.assessment.read'],
+  ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.assessment_assignment.list_mine',
+    'academic.assignment.list',
+    'academic.assessment_assignment.list_school',
+    'academic.assessment_definition.list',
+    'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
@@ -366,6 +377,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.existing_batch.cancel',
   ],
   LOCALE: [
+    'locale.policy.read',
+    'academic.subject.list',
+    'academic.level_structure.list',
     'academic.level_structure.in_force',
     'academic.subject.in_force',
     'academic.level_structure.create',

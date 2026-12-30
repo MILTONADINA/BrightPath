@@ -33,3 +33,8 @@ export class AssessmentDefinitionVersionPageDto {
   })
   next_cursor!: string | null;
 }
+
+/** The definition list states its paging mode (INV-VERIFY-202). */
+export class AssessmentDefinitionListPageDto extends AssessmentDefinitionVersionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}

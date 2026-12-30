@@ -15,8 +15,9 @@
  * cohort. The assessment read only supplies the display name, and its failure
  * never blocks entry.
  *
- * The teacher picks from their own assigned assessments (BP-GRADE-DRAFT-001);
- * the typed id stays for records that list does not hold.
+ * The teacher picks from their own assigned assessments (BP-GRADE-DRAFT-001),
+ * with further pages on request; the typed id stays for older records that list
+ * does not hold.
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';

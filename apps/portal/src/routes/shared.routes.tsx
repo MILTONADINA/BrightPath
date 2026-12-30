@@ -26,7 +26,7 @@ import {
   ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager, SMSMessagingCenter,
   WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
-  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
+  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, ReportCardDeliveries, GradesManager,
   AssessmentDetail, GradeVerificationPage, GradeScaleSnapshotPage, AttendanceTracker,
   AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
@@ -213,6 +213,8 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/grades/class-entry", ClassGradeEntry),
   rbacRoute("/grades/rubrics", RubricsManager),
   rbacRoute("/grades/report-cards", ReportCardsGenerator),
+  // J169: no role route grant and no catalogue admission yet (deny by default).
+  rbacRoute("/grades/report-card-deliveries", ReportCardDeliveries),
   rbacRoute("/grades/manager", GradesManager),
   rbacRoute("/grades/assessment/:id", AssessmentDetail),
 

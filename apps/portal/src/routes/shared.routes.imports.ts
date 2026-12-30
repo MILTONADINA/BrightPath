@@ -73,6 +73,7 @@ export const ReportCardGenerator = lazyWithRetry(() => import("@/pages/grades/Re
 export const ClassGradeEntry = lazyWithRetry(() => import("@/pages/grades/GradeEntry"), "ClassGradeEntry");
 export const RubricsManager = lazyWithRetry(() => import("@/pages/grades/RubricsManager"), "RubricsManager");
 export const ReportCardsGenerator = lazyWithRetry(() => import("@/pages/grades/ReportCardsGenerator"), "ReportCardsGenerator");
+export const ReportCardDeliveries = lazyWithRetry(() => import("@/pages/grades/delivery/ReportCardDeliveries"), "ReportCardDeliveries");
 export const GradesManager = lazyWithRetry(() => import("@/pages/grades/GradesManager"), "GradesManager");
 export const AssessmentDetail = lazyWithRetry(() => import("@/pages/grades/AssessmentDetail"), "AssessmentDetail");
 

@@ -72,7 +72,7 @@ describe('feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () =>
     const ids = new Set<string>(LOCALE_POLICY_OPERATIONS.map((op) => op.id));
     const guard = new LocalePolicyAdmissionGuard(new Reflector());
     const controllers = moduleControllers(LocalePolicyModule);
-    expect(controllers.length).toBe(5);
+    expect(controllers.length).toBe(6);
     let routes = 0;
     process.env.LOCALE_POLICY_ENABLED = 'true';
     // Release-restricted with no signed manifest (ADM-1 covers other runtimes).
@@ -108,7 +108,7 @@ describe('feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () =>
       delete process.env.LOCALE_POLICY_ENABLED;
       process.env.NODE_ENV = nodeEnv;
     }
-    expect(routes).toBe(16);
+    expect(routes).toBe(17);
     // No job: no registered cron resolves a locale-policy controller or provider.
     const owned = new Set<unknown>([
       ...controllers,

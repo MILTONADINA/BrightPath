@@ -168850,6 +168850,99 @@
         ]
       }
     },
+    "/api/v1/academic/institution-schema-variants/in-force": {
+      "get": {
+        "operationId": "LocalePolicySchoolVariantsController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Target school (ADR-006 leaf); checked against your scope",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: the last id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolSchemaVariantPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing for this school"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or unknown/foreign/sibling-school record (identical body)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List published schema choices for school setup (max 100)",
+        "tags": [
+          "Locale Policy"
+        ]
+      }
+    },
     "/api/v1/academic/level-structures": {
       "post": {
         "operationId": "LocalePolicyLevelStructureController_create",
@@ -334596,6 +334689,79 @@
           "intent_id"
         ]
       },
+      "SchoolSchemaVariantDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "curriculum",
+              "calendar",
+              "accreditor"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "code",
+          "version",
+          "effective_from"
+        ]
+      },
+      "LocalePolicyPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when this page is the last page (declared completeness)"
+          }
+        },
+        "required": [
+          "complete"
+        ]
+      },
+      "SchoolSchemaVariantPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolSchemaVariantDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LocalePolicyPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "LocalePolicyLevelInputDto": {
         "type": "object",
         "properties": {
@@ -334786,23 +334952,6 @@
           "effective_from",
           "levels",
           "base_version_no"
-        ]
-      },
-      "LocalePolicyPageMetaDto": {
-        "type": "object",
-        "properties": {
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "complete": {
-            "type": "boolean",
-            "description": "True when this page is the last page (declared completeness)"
-          }
-        },
-        "required": [
-          "complete"
         ]
       },
       "LocalePolicyLevelStructurePageDto": {

@@ -119,6 +119,9 @@ Acceptance criteria, each proven through the real routes with the real admission
 - **SV-AC3** Invalid bodies, a page over 100 and a key that differs from `intent_id` are refused with 400.
 - **SV-AC4** In a release-restricted runtime all four routes answer `RELEASE.OPERATION.DISABLED`.
 
+- **SV-4 (J049/J050 screens).** Operators choose a draft or a publication to replace from the lists, never enter record identifiers, and see why they cannot publish their own draft. The school menu lists the published schema choices for academic setup (`GET academic/institution-schema-variants/in-force`, keyset, max 100). This is a named `academic.level.read` grant (LG-1..4), not a role label or the unheld `locale.policy.read`. Use the latest feature-62 taxonomy of the active tenant/leaf school, not the authorization type `school`. Only admitted publications in force under LC-004 appear. No subject variant, draft, decision or operator data is exposed.
+- **SV-AC5** A holder sees only the matching school choices, with loading, empty and failure states. A sibling, foreign tenant or impersonator gets no data. The read is disabled in release with `RELEASE.OPERATION.DISABLED`.
+
 The wave's tenant tables that refuse the removal, measured on the whole migration chain with the finance generation fix of pull request 930 applied:
 
 | Table | Refused by | Code | Why |

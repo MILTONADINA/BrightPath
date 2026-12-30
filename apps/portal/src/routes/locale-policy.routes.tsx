@@ -12,6 +12,10 @@ const LocalePolicyPage = lazyWithRetry(
   () => import("@/pages/settings/locale-policy/LocalePolicyPage"),
   "LocalePolicyPage"
 );
+const SchoolVariantsPage = lazyWithRetry(
+  () => import("@/pages/settings/locale-policy/SchoolVariantsPage"),
+  "SchoolVariantsPage"
+);
 const LevelStructuresPage = lazyWithRetry(
   () => import("@/pages/settings/locale-policy/LevelStructuresPage"),
   "LevelStructuresPage"
@@ -32,6 +36,7 @@ const SafeguardingDomainsPage = lazyWithRetry(
 export const LOCALE_POLICY_PATHS = {
   root: "/settings/locale-policy",
   levels: "/settings/locale-policy/level-structures",
+  variants: "/settings/locale-policy/schema-variants",
   subjects: "/settings/locale-policy/subjects",
   privacyRights: "/settings/locale-policy/privacy-rights",
   safeguarding: "/settings/locale-policy/safeguarding",
@@ -40,6 +45,7 @@ export const LOCALE_POLICY_PATHS = {
 export const localePolicyRoutes: RouteObject[] = [
   rbacRoute(LOCALE_POLICY_PATHS.root, LocalePolicyPage),
   rbacRoute(LOCALE_POLICY_PATHS.levels, LevelStructuresPage),
+  rbacRoute(LOCALE_POLICY_PATHS.variants, SchoolVariantsPage),
   rbacRoute(LOCALE_POLICY_PATHS.subjects, SubjectVersionsPage),
   rbacRoute(LOCALE_POLICY_PATHS.privacyRights, PrivacyRightsConsolePage),
   rbacRoute(LOCALE_POLICY_PATHS.safeguarding, SafeguardingDomainsPage),

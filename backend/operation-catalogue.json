@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f4d49da4e555e94ae3fde690b422f0a402bd3a6c841759101b92236536ea4591",
-  "count": 3396,
+  "digest": "sha256:5370f29cd98208951dc89e38fc0d5bbd248c3511ded10c7bdf4d827d408f6417",
+  "count": 3397,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1930,6 +1930,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-grade-levels.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/institution-schema-variants/in-force",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/institution-schema-variants/in-force",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-school-variants.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/level-structures",

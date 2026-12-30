@@ -9435,6 +9435,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/privacy/rights-cases/{id}',
     tags: ['Locale Policy'],
   },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
+    tags: ['Locale Policy'],
+  },
   LocalePolicySettingsController_view: {
     method: 'GET',
     path: '/api/v1/settings/locale-policy',

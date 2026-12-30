@@ -875,6 +875,96 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+/*
+ * Feature 77 FR-026 / FR-027: supervisor qualification and conflict records.
+ * PENDING REGISTRATION (ledger BM-242): each cites its own unregistered id, on
+ * no release list, so a release-restricted runtime refuses it. No intent column
+ * exists: a repeat is matched on the record's natural key.
+ */
+function researchStaffRecordEntry(
+  id: string,
+  binding: string,
+  requirement: string,
+  effect: 'NONE' | 'ZERO_OR_ONE',
+  purpose: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-${requirement}-001`,
+    acceptance_ids: [`BP-${requirement}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: effect,
+    idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy:
+      effect === 'NONE'
+        ? 'denial-audited-no-payload'
+        : 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      effect === 'NONE'
+        ? 'repeat the read'
+        : 'repeat the same request; the stored record is returned',
+    purpose,
+    resource_scope: 'one staff record of the caller tenant and granted school',
+    duty_separation: 'nobody records their own qualification',
+    projection: 'the records of that staff member, at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const RESEARCH_STAFF_PATH = '/api/v1/university/research/staff/:staffId';
+const RESEARCH_STAFF_RECORD_ENTRIES: readonly CatalogueEntry[] = [
+  researchStaffRecordEntry(
+    'university.research_qualifications.record',
+    `POST ${RESEARCH_STAFF_PATH}/qualifications`,
+    'RESEARCH-QUALIFICATION-RECORD',
+    'ZERO_OR_ONE',
+    'record a supervisor qualification',
+  ),
+  researchStaffRecordEntry(
+    'university.research_qualifications.end',
+    `POST ${RESEARCH_STAFF_PATH}/qualifications/:qualificationId/end`,
+    'RESEARCH-QUALIFICATION-END',
+    'ZERO_OR_ONE',
+    'end a supervisor qualification',
+  ),
+  researchStaffRecordEntry(
+    'university.research_qualifications.list',
+    `GET ${RESEARCH_STAFF_PATH}/qualifications`,
+    'RESEARCH-QUALIFICATION-READ',
+    'NONE',
+    'list the qualifications of one staff record',
+  ),
+  researchStaffRecordEntry(
+    'university.research_conflicts.record',
+    `POST ${RESEARCH_STAFF_PATH}/conflicts`,
+    'RESEARCH-CONFLICT-RECORD',
+    'ZERO_OR_ONE',
+    'declare a supervisor conflict of interest',
+  ),
+  researchStaffRecordEntry(
+    'university.research_conflicts.list',
+    `GET ${RESEARCH_STAFF_PATH}/conflicts`,
+    'RESEARCH-CONFLICT-READ',
+    'NONE',
+    'list the conflict declarations of one staff record',
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -6750,6 +6840,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
+  ...RESEARCH_STAFF_RECORD_ENTRIES,
 ];
 
 /**

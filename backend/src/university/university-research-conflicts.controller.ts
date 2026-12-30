@@ -33,13 +33,13 @@ import { UniversityResearchConflictsService } from './university-research-confli
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
-@Controller('university/research/staff/:staffId/conflicts')
+@Controller('university/research')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityResearchConflictsController {
   constructor(private readonly service: UniversityResearchConflictsService) {}
 
   @AdmitsSchoolGrant(SUPERVISOR_CONFLICT_RECORD)
-  @Post()
+  @Post('staff/:staffId/conflicts')
   @ApiOperation({ summary: 'Declare a supervisor conflict of interest' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
   @ApiResponse({ status: 201, type: SupervisorConflictView })
@@ -63,7 +63,7 @@ export class UniversityResearchConflictsController {
   }
 
   @AdmitsSchoolGrant(SUPERVISOR_CONFLICT_RECORD)
-  @Get()
+  @Get('staff/:staffId/conflicts')
   @ApiOperation({ summary: 'Declarations of one staff record (at most 100)' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
   @ApiResponse({ status: 200, type: SupervisorConflictListView })

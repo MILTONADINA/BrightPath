@@ -1214,6 +1214,9 @@ import 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.da
 import 'package:brightpath_api/src/model/comm_moderation_restriction_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_item_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_list_dto.dart';
+import 'package:brightpath_api/src/model/comm_notification_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_audience_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
@@ -1241,6 +1244,7 @@ import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_api/src/model/committed_session_view_dto.dart';
+import 'package:brightpath_api/src/model/communication_broadcasts_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
 import 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';
@@ -3607,6 +3611,8 @@ import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
 import 'package:brightpath_api/src/model/record_sitting_attendance_dto.dart';
 import 'package:brightpath_api/src/model/record_source_claim_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
+import 'package:brightpath_api/src/model/record_supervisor_conflict_dto.dart';
+import 'package:brightpath_api/src/model/record_supervisor_qualification_dto.dart';
 import 'package:brightpath_api/src/model/record_support_plan_dto.dart';
 import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 import 'package:brightpath_api/src/model/record_transcript_custody_dto.dart';
@@ -4126,6 +4132,10 @@ import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/supersede_assessment_policy_dto.dart';
 import 'package:brightpath_api/src/model/supersede_exam_period_dto.dart';
 import 'package:brightpath_api/src/model/supersede_recruitment_requisition_dto.dart';
+import 'package:brightpath_api/src/model/supervisor_conflict_list_view.dart';
+import 'package:brightpath_api/src/model/supervisor_conflict_view.dart';
+import 'package:brightpath_api/src/model/supervisor_qualification_list_view.dart';
+import 'package:brightpath_api/src/model/supervisor_qualification_view.dart';
 import 'package:brightpath_api/src/model/support_action_dto.dart';
 import 'package:brightpath_api/src/model/support_cue_generated_view.dart';
 import 'package:brightpath_api/src/model/support_cues_controller_generate_from_value201_response.dart';
@@ -4949,6 +4959,8 @@ import 'package:brightpath_api/src/model/university_research_calendar_controller
 import 'package:brightpath_api/src/model/university_research_calendar_controller_record_policy201_response.dart';
 import 'package:brightpath_api/src/model/university_research_calendar_interval_view.dart';
 import 'package:brightpath_api/src/model/university_research_capstone_controller_status200_response.dart';
+import 'package:brightpath_api/src/model/university_research_conflicts_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_research_conflicts_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/university_research_correction_controller_resubmit201_response.dart';
 import 'package:brightpath_api/src/model/university_research_correction_cycle_view.dart';
 import 'package:brightpath_api/src/model/university_research_data_grant_view.dart';
@@ -4979,6 +4991,8 @@ import 'package:brightpath_api/src/model/university_research_proposal_version_pa
 import 'package:brightpath_api/src/model/university_research_proposal_version_view.dart';
 import 'package:brightpath_api/src/model/university_research_publication_controller_create_publication201_response.dart';
 import 'package:brightpath_api/src/model/university_research_publication_view.dart';
+import 'package:brightpath_api/src/model/university_research_qualifications_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_research_qualifications_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/university_research_reminder_consent_view.dart';
 import 'package:brightpath_api/src/model/university_research_reminder_controller_create_rule201_response.dart';
 import 'package:brightpath_api/src/model/university_research_reminder_controller_dispatch201_response.dart';
@@ -6536,6 +6550,9 @@ part 'serializers.g.dart';
   CommModerationRestrictionResponseDto,
   CommModerationStepResponseDto,
   CommModerationTriageDto,
+  CommNotificationItemDto,
+  CommNotificationListDto,
+  CommNotificationPageMetaDto,
   CommOutboxAudienceDto,
   CommOutboxControllerEnqueue200Response,
   CommOutboxControllerList200Response,
@@ -6563,6 +6580,7 @@ part 'serializers.g.dart';
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,
+  CommunicationBroadcastsControllerGetNotifications200Response,
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationLocaleControllerActivateLanguage201Response,
   CommunicationLocaleControllerRecordTemplate201Response,
@@ -8929,6 +8947,8 @@ part 'serializers.g.dart';
   RecordSittingAttendanceDto,
   RecordSourceClaimDto,
   RecordSubscriptionPaymentDto,
+  RecordSupervisorConflictDto,
+  RecordSupervisorQualificationDto,
   RecordSupportPlanDto,
   RecordToiletLogDto,
   RecordTranscriptCustodyDto,
@@ -9448,6 +9468,10 @@ part 'serializers.g.dart';
   SupersedeAssessmentPolicyDto,
   SupersedeExamPeriodDto,
   SupersedeRecruitmentRequisitionDto,
+  SupervisorConflictListView,
+  SupervisorConflictView,
+  SupervisorQualificationListView,
+  SupervisorQualificationView,
   SupportActionDto,
   SupportCueGeneratedView,
   SupportCuesControllerGenerateFromValue201Response,
@@ -10271,6 +10295,8 @@ part 'serializers.g.dart';
   UniversityResearchCalendarControllerRecordPolicy201Response,
   UniversityResearchCalendarIntervalView,
   UniversityResearchCapstoneControllerStatus200Response,
+  UniversityResearchConflictsControllerList200Response,
+  UniversityResearchConflictsControllerRecord201Response,
   UniversityResearchCorrectionControllerResubmit201Response,
   UniversityResearchCorrectionCycleView,
   UniversityResearchDataGrantView,
@@ -10301,6 +10327,8 @@ part 'serializers.g.dart';
   UniversityResearchProposalVersionView,
   UniversityResearchPublicationControllerCreatePublication201Response,
   UniversityResearchPublicationView,
+  UniversityResearchQualificationsControllerList200Response,
+  UniversityResearchQualificationsControllerRecord201Response,
   UniversityResearchReminderConsentView,
   UniversityResearchReminderControllerCreateRule201Response,
   UniversityResearchReminderControllerDispatch201Response,

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:21ba2b4cc147597770ef42dbcfc569dcfb8039104f0d569cc1dea010bd52a541",
+  "count": 3380,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21772,6 +21772,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/staff/:staffId/conflicts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/staff/:staffId/conflicts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-conflicts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/staff/:staffId/qualifications",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
@@ -45600,6 +45628,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-calendar.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/conflicts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/conflicts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-conflicts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/upgrade-requests",

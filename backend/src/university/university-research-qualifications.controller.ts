@@ -35,7 +35,7 @@ import { UniversityResearchQualificationsService } from './university-research-q
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
-@Controller('university/research/staff/:staffId/qualifications')
+@Controller('university/research')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityResearchQualificationsController {
   constructor(
@@ -43,7 +43,7 @@ export class UniversityResearchQualificationsController {
   ) {}
 
   @AdmitsSchoolGrant(SUPERVISOR_QUALIFICATION_MANAGE)
-  @Post()
+  @Post('staff/:staffId/qualifications')
   @ApiOperation({ summary: 'Record a supervisor qualification' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
   @ApiResponse({ status: 201, type: SupervisorQualificationView })
@@ -64,7 +64,7 @@ export class UniversityResearchQualificationsController {
   }
 
   @AdmitsSchoolGrant(SUPERVISOR_QUALIFICATION_MANAGE)
-  @Post(':qualificationId/end')
+  @Post('staff/:staffId/qualifications/:qualificationId/end')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'End a supervisor qualification now' })
   @ApiParam({ name: 'staffId', format: 'uuid' })
@@ -85,7 +85,7 @@ export class UniversityResearchQualificationsController {
   }
 
   @AdmitsSchoolGrant(SUPERVISOR_QUALIFICATION_MANAGE)
-  @Get()
+  @Get('staff/:staffId/qualifications')
   @ApiOperation({
     summary: 'Qualifications of one staff record (at most 100)',
   })

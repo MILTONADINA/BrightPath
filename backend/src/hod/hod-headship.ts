@@ -30,6 +30,7 @@ import {
   gradeReviewSchools,
   requireGradeReviewSchools,
 } from './hod-grade-verify-capability.helper';
+import { gradeAtSchools } from './grade-row-school.helper';
 
 /**
  * Object-level authorization for HOD department/grade writes.
@@ -325,12 +326,11 @@ export async function assertDepartmentPermission(
   _roles: string[] | undefined,
   permissionKey: string,
   roleRows: readonly ActorRoleRow[],
+  /** The school of the rows acted on, where it is not the department's. */
+  atSchool?: string,
 ): Promise<void> {
-  const department = await requireDepartmentTarget(
-    prisma,
-    departmentId,
-    tenantId,
-  );
+  const found = await requireDepartmentTarget(prisma, departmentId, tenantId);
+  const department = atSchool ? { ...found, organization_id: atSchool } : found;
   assertRouteRoleCoversDepartment(roleRows, department);
   if (departmentNarrowingAdmits(roleRows, department, [])) return;
   const ids = await findAuthorizedDepartmentIds(
@@ -395,12 +395,19 @@ export async function assertCanVerifyGrades(
   if (!userId || !gradeIds.length) return [];
   // The capability grants the right; headship, a delegation or a privileged
   // role row below only narrows which department's grades (feature 13 FR-002).
+  // Narrowed once per department and row school: a moved department's marks
+  // are still their own school's (Feature 30 FR-073).
+  const reviewed = new Map<string, [string, string | undefined]>();
   const departmentIds = await requireAppliedSchema(
     'HOD grade verification',
     PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
-    () => assertGradesReviewable(prisma, tenantId, { userId }, gradeIds),
+    () =>
+      assertGradesReviewable(prisma, tenantId, { userId }, gradeIds, {
+        onGrade: (department, school) =>
+          reviewed.set(`${department}:${school}`, [department, school]),
+      }),
   );
-  for (const departmentId of departmentIds) {
+  for (const [departmentId, school] of reviewed.values()) {
     await assertDepartmentPermission(
       prisma,
       departmentId,
@@ -409,6 +416,7 @@ export async function assertCanVerifyGrades(
       _roles,
       'verify_grades',
       roleRows,
+      school,
     );
   }
   return departmentIds;
@@ -460,18 +468,18 @@ export async function findVerifiableDepartmentIds(
 }
 
 /**
- * Throw unless the caller may read a department's pending-grade verification
- * queue: the same BP-GRADE-APPROVE-001 grant the verify write needs, in the
- * department's school (decided first; a sibling-school or foreign department
- * is the same 404 as a missing one), then the headship / delegation / role-row
- * narrowing. Headship alone never lists grades the caller cannot act on.
+ * The schools whose marks of this department the caller may list for
+ * verification: schools where they hold BP-GRADE-APPROVE-001 and the headship /
+ * delegation / role-row narrowing admits them, decided per school. A department
+ * outside those schools is listed only when it holds such a school's unverified
+ * marks (it moved); otherwise it is the same 404 as a missing one.
  */
 export async function assertPendingGradeQueueReadable(
   prisma: PrismaService,
   departmentId: string,
   tenantId: string,
   caller: HodCaller,
-): Promise<void> {
+): Promise<string[]> {
   const schools = await requireGradeReviewSchools(prisma, tenantId, {
     userId: caller.userId,
   });
@@ -481,18 +489,51 @@ export async function assertPendingGradeQueueReadable(
       tenant_id: tenantId,
       organization_id: { in: schools },
     },
-    select: { id: true },
+    select: { id: true, organization_id: true },
   });
-  if (!inGrantedSchool) throw new NotFoundException('Department not found');
-  await assertDepartmentPermission(
-    prisma,
-    departmentId,
-    tenantId,
-    caller.userId,
-    caller.roles,
-    'verify_grades',
-    caller.roleRows ?? [],
-  );
+  const asked: (string | undefined)[] = [];
+  if (inGrantedSchool) {
+    // The department's own school first: its refusal is the one reported.
+    const own = inGrantedSchool.organization_id ?? undefined;
+    asked.push(own, ...schools.filter((school) => school !== own));
+  } else {
+    for (const school of schools) {
+      const held = await prisma.grades.findFirst({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          verified_at: null,
+          subjects: { is: { department_id: departmentId } },
+          AND: [gradeAtSchools([school])],
+        },
+        select: { id: true },
+      });
+      if (held) asked.push(school);
+    }
+  }
+  const admitted: string[] = [];
+  let refusal: unknown;
+  for (const school of asked) {
+    try {
+      await assertDepartmentPermission(
+        prisma,
+        departmentId,
+        tenantId,
+        caller.userId,
+        caller.roles,
+        'verify_grades',
+        caller.roleRows ?? [],
+        school,
+      );
+      admitted.push(school ?? '');
+    } catch (error) {
+      if (!(error instanceof ForbiddenException)) throw error;
+      refusal ??= error;
+    }
+  }
+  if (admitted.length > 0) return admitted.filter(Boolean);
+  if (inGrantedSchool && refusal) throw refusal;
+  throw new NotFoundException('Department not found');
 }
 
 /**

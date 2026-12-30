@@ -107,7 +107,7 @@ try {
     console.log('MUTATION active: authorship guards dropped');
   }
   if (mutation === 'family') {
-    const sql = readFileSync('supabase/migrations/20261229222300_admission_policy_publication.sql', 'utf8');
+    const sql = readFileSync('supabase/migrations/20261222104000_admission_policy_publication.sql', 'utf8');
     const start = sql.indexOf('CREATE FUNCTION public.admission_publication_insert_guard()');
     const body = sql.slice(start, sql.indexOf('END $$;', start) + 'END $$;'.length);
     const predicate = 'AND g.operations = ARRAY[operation] ';
@@ -122,7 +122,7 @@ try {
       .replace(/^CREATE (OR REPLACE )?FUNCTION/, 'CREATE OR REPLACE FUNCTION');
   };
   const weakenGuard = async (predicate, replacement) => {
-    const body = guardSql('20261229222600_admission_publication_authorship_purpose_set.sql');
+    const body = guardSql('20261223060301_admission_publication_authorship_purpose_set.sql');
     assert(body.search(predicate) >= 0, 'the predicate to drop must exist');
     await admin.query(body.replaceAll(predicate, replacement));
     console.log(`MUTATION active: ${mutation}`);
@@ -131,7 +131,7 @@ try {
   if (mutation === 'content')
     await weakenGuard(/AND a\.(deadline_policy_ref|terms_version|allowed_evidence_purposes|programme_id|period_id|capacity) (IS NOT DISTINCT FROM|@>|<@) published_\w+/g, '');
   if (mutation === 'purpose-order') {
-    await admin.query(guardSql('20261229222500_admission_publication_authorship.sql'));
+    await admin.query(guardSql('20261223060300_admission_publication_authorship.sql'));
     console.log('MUTATION active: list-order guard restored');
   }
 

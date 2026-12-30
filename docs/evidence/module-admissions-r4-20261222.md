@@ -42,7 +42,7 @@ record is backfilled, imported, overwritten or deleted.
 
 ## migrations
 
-supabase/migrations/20261229222400_admission_publication_provenance.sql
+supabase/migrations/20261222181000_admission_publication_provenance.sql
 
 Adds nullable reason/effective_from/effective_to/evidence_provenance to the three
 existing version stores; null means unrecorded historical provenance, not clear

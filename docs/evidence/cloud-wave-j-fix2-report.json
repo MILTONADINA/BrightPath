@@ -11,7 +11,7 @@
       "test": "node scripts/check-domain-persistence-contract.mjs",
       "red": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
       "green": "no admission_publication_authorships line: 557 findings, 554 recorded debt (was 558), the 3 left are outside the piece",
-      "code": "supabase/migrations/20261229222500_admission_publication_authorship.sql:16"
+      "code": "supabase/migrations/20261223060300_admission_publication_authorship.sql:16"
     },
     {
       "criterion": "AC2 the record holds typed columns and no jsonb",
@@ -27,7 +27,7 @@
       "test": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
       "red": "AssertionError [ERR_ASSERTION]: the authorship record must hold no JSON column",
       "green": "PASS replay: 740 migrations, 0 failures (real PostgreSQL) ... PASS wave j persistence: 24 authorship rows, 47 audit rows",
-      "code": "supabase/migrations/20261229222600_admission_publication_authorship_purpose_set.sql:38",
+      "code": "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql:38",
       "note": "The red run stopped at the first new assertion, so the shape-check refusals and the one-changed-column refusals were not each seen red."
     }
   ],
@@ -44,10 +44,10 @@
     "god_files": "PASS: 8235 source files scanned with four per-tree floors"
   },
   "migration_changes": [
-    "20261229222500: column `content jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object')` replaced by deadline_policy_ref varchar(120), terms_version varchar(60), allowed_evidence_purposes text[] NOT NULL DEFAULT '{}', programme_id uuid, period_id uuid, capacity integer.",
-    "20261229222500: new table constraint admission_publication_authorships_values_check: each kind holds all of its own values and none of another kind's.",
-    "20261229222500: guard function reads the version row into typed variables and matches every value column with IS NOT DISTINCT FROM (purposes still in order here, as before). Tenant, school, kind and signer predicates unchanged; triggers, indexes, RLS, grants and header comment unchanged.",
-    "20261229222600: same function body, with the purposes compared by containment both ways (as before, now on the text[] column); one inner comment reworded.",
+    "20261223060300: column `content jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object')` replaced by deadline_policy_ref varchar(120), terms_version varchar(60), allowed_evidence_purposes text[] NOT NULL DEFAULT '{}', programme_id uuid, period_id uuid, capacity integer.",
+    "20261223060300: new table constraint admission_publication_authorships_values_check: each kind holds all of its own values and none of another kind's.",
+    "20261223060300: guard function reads the version row into typed variables and matches every value column with IS NOT DISTINCT FROM (purposes still in order here, as before). Tenant, school, kind and signer predicates unchanged; triggers, indexes, RLS, grants and header comment unchanged.",
+    "20261223060301: same function body, with the purposes compared by containment both ways (as before, now on the text[] column); one inner comment reworded.",
     "No migration added, renamed or removed. No existing row is touched: the table is created by this branch and is not on dev."
   ],
   "design_choices": [
@@ -84,7 +84,7 @@
     "docs(evidence): report the wave j typed-column repair (this file)"
   ],
   "outside_piece": [
-    "check-domain-persistence-contract still prints NEW FR-008 for admission_policy_versions, admission_expiry_policy_versions and admission_capacity_versions .evidence_provenance (migration 20261229222400, commit 688220e64, from the admissions base wave j was cut from). Left as they are: the brief says repair content and nothing else, and the baseline is not to be changed."
+    "check-domain-persistence-contract still prints NEW FR-008 for admission_policy_versions, admission_expiry_policy_versions and admission_capacity_versions .evidence_provenance (migration 20261222181000, commit 688220e64, from the admissions base wave j was cut from). Left as they are: the brief says repair content and nothing else, and the baseline is not to be changed."
   ],
   "owner_must_add": [
     "F3 join step, unchanged by this repair: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. Not run here.",

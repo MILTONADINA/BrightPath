@@ -53,7 +53,7 @@ export const provePlatformPricing: Prover = async (route) => {
     tenant_id: 'a-tenant',
     status: 'active',
     archived_at: null,
-  } as never);
+  });
   seedGrant(db, {
     principal_id: BOUND,
     tenant_id: null,

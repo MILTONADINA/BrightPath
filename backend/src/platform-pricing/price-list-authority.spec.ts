@@ -1,7 +1,7 @@
 import { platformOperatorAuthorityRead } from '../auth/role-grants/role-grant.resolver';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/in-memory-where';
 import {
   DenyAllPriceListAuthority,
   OperatorGrantPriceListAuthority,
@@ -12,7 +12,6 @@ jest.mock('../auth/role-grants/role-grant.resolver', () => ({
 }));
 
 const grants = jest.mocked(platformOperatorAuthorityRead);
-const prisma = {} as PrismaService;
 const refusal = async (work: Promise<void>) => {
   const error: unknown = await work.then(
     () => null,
@@ -39,14 +38,14 @@ describe('price list authority (FR-032)', () => {
 
   /** One live operator grant, `held` being the operations it stores. */
   const store = (held: string[]) =>
-    ({
+    asPrisma({
       access_grants: {
         findFirst: jest.fn(
           async ({ where }: { where: { operations: { has: string } } }) =>
             held.includes(where.operations.has) ? { id: 'grant-1' } : null,
         ),
       },
-    }) as unknown as PrismaService;
+    });
   const live = () =>
     grants.mockResolvedValue({
       rows: [{ id: 'grant-1' }] as never,

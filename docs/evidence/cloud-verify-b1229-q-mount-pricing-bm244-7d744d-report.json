@@ -1,0 +1,43 @@
+{
+  "verdict": "ACCEPT",
+  "head": "7d744dfcab",
+  "compared_with": "origin/dev 111eac2725 (three-dot; merge base 0359a2d4a9)",
+  "answers": {
+    "1": "No way found. Both controllers carry SupabaseGuard and PlatformOperatorGrantGuard (price-list.controller.ts:43, school-offer.controller.ts:38), refuse impersonation through requestGrantPrincipalId, and every service method asks the authority before the database. The authority now needs a live, tenant-less operator grant that itself stores the capability (price-list-authority.ts:51-65). These are platform control-plane routes; a school offer derives its tenant in the database from the addressed school. Admission is shown only with the capability added to the stored grant by the test: no product writer issues saas.catalog.* (route spec header; six-point bar points 4 and 6 do not hold, as the builder states). The admitting case runs the real guard chain with an empty user_roles table.",
+    "2": "No loss, doubling, unseen change or number-typed money found. Unit and minimum amounts must be strings (dto/price-list.dto.ts:60-65) and tax_rate too (dto/school-offer.dto.ts:47-49). Amounts are computed in numeric in the database (20261223232400_platform_school_offer_school_scope.sql:52) and returned as text (20261223232000_platform_school_offers.sql:63). Writes carry an intent id, and an approval replacing scheduled versions must name them (20261223232300_platform_price_approval_states_replacements.sql:52).",
+    "3": "No skip found. Price approval refuses the drafter and an already approved draft (20261223232300_platform_price_approval_states_replacements.sql:24-26; table check 20261223231900_platform_price_list_lifecycle.sql:33). School offer approval refuses the drafter and a non-draft (20261223232200_platform_school_offer_repairs.sql:109-112) and a trigger in the same file blocks approval by any other path. The diff adds no end or revoke act.",
+    "4": "No secret in the product diff; test values are literals for a doubled store. No guard is overridden in the route spec (only PrismaService and SearchService are doubled). Count pins moved by six for the six rows, under builder brief item 4; the G3.4 table count also moved 373 to 374, which the builder report does not explain (not rerun here). The six routes are catalogued disabled under new pending ids, and the branch tests show a release-restricted runtime refuses each."
+  },
+  "tests_run": {
+    "jest_branch_spec_folders": "src/platform-pricing and five changed specs: Test Suites: 11 passed, 11 total; Tests: 409 passed, 409 total",
+    "repo_contract_release_list": "Test Suites: 1 passed, 1 total; Tests: 39 passed, 39 total"
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "Join step, declared by the builder and not rerun here: the INV-AUTHZ-167 admission census is red on platform.pricing.school_offer.approve (no execution adapter; fails closed). The head is not green until this is decided.",
+      "file": "docs/evidence/cloud-reports/b1229-mount-pricing-bm244-report.json:53"
+    },
+    {
+      "severity": "LOW",
+      "title": "Join step, declared by the builder and not rerun here: the surface-repo-conformance dart tree digest baseline is red (the observed tree also carries dev SDK drift).",
+      "file": "docs/evidence/cloud-reports/b1229-mount-pricing-bm244-report.json:54"
+    },
+    {
+      "severity": "LOW",
+      "title": "The separation-of-duty census cites price-list.service.spec.ts for school_offer.approve, but that spec never drives a same-person refusal through the school offer approval (it maps same_person through the price list approve only). No database test of the school offer rule was found by a name search of supabase, backend/test, backend/src and scripts.",
+      "file": "backend/src/common/separation-of-duty.census.spec.ts:172-175; backend/src/platform-pricing/price-list.service.spec.ts:176-192"
+    },
+    {
+      "severity": "LOW",
+      "title": "The PENDING_REGISTRATION comment says the verifier report is not yet written; at join it should name this file.",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:225"
+    }
+  ],
+  "not_done": [
+    "Generated files not read line by line or freshness-checked: backend/openapi.json, packages/shared operations, packages/dart-sdk",
+    "Pricing migrations are already on dev: only the approve paths, the school offer draft and the grants and triggers around them were read in part; the price draft function and publication functions were not reviewed",
+    "No database run: the SQL rules above are read, not executed (the branch tests double the database)",
+    "Gates, subgates, censuses and whole folders not run (brief: branch test files only); no merge of current origin/dev"
+  ]
+}

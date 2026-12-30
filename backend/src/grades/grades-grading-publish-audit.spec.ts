@@ -18,7 +18,7 @@ jest.mock('./grades-assessment-publish-authz.helper', () => ({
   assertAssessmentPublishBatch: jest.fn(async () => ['a1']),
 }));
 jest.mock('../hod/grade-review-target.helper', () => ({
-  assertAssessmentsReviewable: jest.fn(async () => undefined),
+  assertAssessmentsReviewable: jest.fn(async () => ['school-a']),
 }));
 
 const T1 = 't1';

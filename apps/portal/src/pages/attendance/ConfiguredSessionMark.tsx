@@ -17,6 +17,7 @@ import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { UX_OUTCOME_CODES } from '@/components/states/view-state/outcomeFromCode';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { useStableTenantDay } from '@/hooks/useStableTenantDay';
 import {
@@ -33,6 +34,12 @@ import { useConfiguredMarking } from './configured/useConfiguredMarking';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'unavailable';
+
+/** The codes that say this school's release does not offer the read. */
+const NOT_IN_RELEASE: ReadonlySet<string> = new Set([
+  UX_OUTCOME_CODES.OPERATION_DISABLED,
+  UX_OUTCOME_CODES.LEGACY_AUTHORITY_UNAVAILABLE,
+]);
 
 /** Classes the caller may mark; the one read that also names them (BM-229). */
 async function loadCohorts(): Promise<CohortOption[]> {
@@ -69,7 +76,7 @@ export default function ConfiguredSessionMark() {
       })
       .catch((error: unknown) => {
         if (!live) return;
-        const refused = readAttendanceRefusal(error)?.code === 'RELEASE_AUTHORITY_UNAVAILABLE';
+        const refused = NOT_IN_RELEASE.has(readAttendanceRefusal(error)?.code ?? '');
         setLoad(refused ? 'unavailable' : 'failed');
       });
     return () => {

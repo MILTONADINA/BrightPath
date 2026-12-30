@@ -1,8 +1,8 @@
 /**
- * BM-229: the marking screen names each class from the markable-classes read the
- * teacher is already admitted to. GET /classes is refused in a release build, so
- * the screen must not depend on it and must never show a cut-off id as a name.
- * Only the transport is stubbed.
+ * BM-229: the marking screen names each class from the markable-classes read,
+ * which it already needs, so it depends on no second class list and never shows
+ * a cut-off id as a name. This says nothing about release admission:
+ * markable-classes has no release catalogue row. Only the transport is stubbed.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

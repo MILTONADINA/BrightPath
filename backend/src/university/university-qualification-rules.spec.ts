@@ -1,5 +1,6 @@
 /** Feature 88 J150, J151, J155, J156: the refusals that protect each record. */
 import { Logger } from '@nestjs/common';
+import * as audit from '../audit/integrity/audit-legacy-with-fact.helper';
 import { QualificationFactsService } from './qualifications/qualification-facts.service';
 import { QualificationPoliciesService } from './qualifications/qualification-policies.service';
 
@@ -132,6 +133,10 @@ describe('qualification record refusals', () => {
       rule_version: null,
       evidence_id: null,
     };
+    // The audit chain has its own specs; here it only has to be asked.
+    const audited = jest
+      .spyOn(audit, 'writeAuditWithFact')
+      .mockResolvedValue(undefined as never);
     const create = jest.fn().mockResolvedValue({ id: 'withdrawn' });
     const { facts, tx } = world({
       students: first(null),
@@ -143,18 +148,14 @@ describe('qualification record refusals', () => {
           .mockResolvedValueOnce(prior),
         create,
       },
-      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit' }) },
     });
-    await facts
-      .record(ACTOR, 'achievement', {
+    await expect(
+      facts.record(ACTOR, 'achievement', {
         ...record,
         state: 'revoked',
         supersedes_id: 'prior',
-      })
-      .catch((error: unknown) => {
-        // The audit chain is not modelled here; only the write is asserted.
-        if (create.mock.calls.length === 0) throw error;
-      });
+      }),
+    ).resolves.toMatchObject({ id: 'withdrawn' });
     expect(create.mock.calls[0][0].data).toMatchObject({
       state: 'revoked',
       version: 2,
@@ -162,5 +163,6 @@ describe('qualification record refusals', () => {
       policy_id: 'policy',
     });
     expect(tx.students.findFirst).not.toHaveBeenCalled();
+    expect(audited).toHaveBeenCalledTimes(1);
   });
 });

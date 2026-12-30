@@ -3575,6 +3575,10 @@ import 'package:brightpath_api/src/model/record_boundary_writeoff_prepare_dto.da
 import 'package:brightpath_api/src/model/record_boundary_writeoff_response_dto.dart';
 import 'package:brightpath_api/src/model/record_calendar_interval_dto.dart';
 import 'package:brightpath_api/src/model/record_career_interest_dto.dart';
+import 'package:brightpath_api/src/model/record_choice_dto.dart';
+import 'package:brightpath_api/src/model/record_choice_page_dto.dart';
+import 'package:brightpath_api/src/model/record_choice_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/record_choices_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/record_conflict_check_dto.dart';
 import 'package:brightpath_api/src/model/record_custody_gap_dto.dart';
 import 'package:brightpath_api/src/model/record_decision_dto.dart';
@@ -8920,6 +8924,10 @@ part 'serializers.g.dart';
   RecordBoundaryWriteoffResponseDto,
   RecordCalendarIntervalDto,
   RecordCareerInterestDto,
+  RecordChoiceDto,
+  RecordChoicePageDto,
+  RecordChoicePageMetaDto,
+  RecordChoicesControllerList200Response,
   RecordConflictCheckDto,
   RecordCustodyGapDto,
   RecordDecisionDto,

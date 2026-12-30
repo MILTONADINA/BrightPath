@@ -5,7 +5,6 @@
  */
 import { INestApplication } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
 import { approverOperation } from '../../approver-grants/approver-families';
 import {
   APPROVER,
@@ -139,24 +138,6 @@ function nets(w: World, runId: string): Record<string, string> {
 const minus = (a: string, b: string) =>
   new Prisma.Decimal(a).minus(b).toFixed(2);
 
-/** Stored acceptance then return, as authenticated provider evidence records. */
-function returned(w: World, runId: string, employeeId: string) {
-  const i = instructions(w, runId).find((r) => r.employee_id === employeeId)!;
-  const facts = w.db.__tables.payroll_instruction_facts;
-  for (const kind of ['ACCEPTANCE', 'RETURN']) {
-    const own = facts.filter((f) => f.instruction_id === i.id);
-    facts.push({
-      ...own[own.length - 1],
-      ledger_ordinal: own.length,
-      fact_id: randomUUID(),
-      kind,
-      evidence_authenticated: true,
-      evidence_environment: 'SANDBOX',
-      evidence_ref: `sandbox-${kind}`,
-    });
-  }
-}
-
 /** A statement signed with the sandbox provider key. */
 const statement = (batchId: string, evidenceRef: string) => ({
   evidenceRef,
@@ -166,6 +147,29 @@ const statement = (batchId: string, evidenceRef: string) => ({
     { batchId, evidenceRef, environment: 'SANDBOX' },
   ),
 });
+
+/** The provider accepts the batch, then the bank returns one instruction. */
+async function returned(w: World, runId: string, employeeId: string) {
+  w.named(OFFICER, 'payroll.reconcile');
+  const batchId = 'batch-returned';
+  await call(
+    app,
+    'post',
+    `${RUNS}/${runId}/payment-batches/acceptance`,
+    OFFICER,
+    { batchId, ...statement(batchId, 'accept-returned') },
+  ).expect(201);
+  const id = `${runId}:${employeeId}`;
+  const { amount_text } = instructions(w, runId).find((i) => i.id === id)!;
+  await call(app, 'post', `${RUNS}/${runId}/payment-returns`, OFFICER, {
+    returnId: 'ret-returned',
+    instructionId: id,
+    ...statement(
+      `return:ret-returned:${id}:${employeeId}:${amount_text as string}:ZAR`,
+      'bank-returned',
+    ),
+  }).expect(201);
+}
 
 describe('D29-PERIOD-ONCE-001 a later version supersedes, it never adds', () => {
   it('instructs only the difference, and nothing when nothing is left', async () => {
@@ -205,7 +209,7 @@ describe('D29-PERIOD-ONCE-001 a later version supersedes, it never adds', () => 
     const w = await start();
     const first = await approvedRun();
     await initiate(first).expect(201);
-    returned(w, first, STAFF1);
+    await returned(w, first, STAFF1);
     pay(w, '1000.00', '2500.00');
     const second = await successorOf(first);
     await initiate(second).expect(201);

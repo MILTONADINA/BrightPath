@@ -106,7 +106,9 @@
   "QUESTION: FR-034 cites BP-SAAS-ACTIVATE-001, which is on list A. All six disabled rows cite BP-SAAS-CATALOG-001 (registered, list C), so no release root can select them. Confirm.",
   "QUESTION: the class choice for the six tables is the owner's (verifier finding F2). Applied GLOBAL_REFERENCE (RLS lint) and PLATFORM_CATALOGUE (FR-014) under the brief's supervisor ruling; owner confirms before main.",
   "QUESTION: the new migration rewrites stored rows of append-only price history into typed columns and drops the JSON columns. PROVISIONAL, marked in feature 36. Is that acceptable for any database that already holds rows?",
-  "QUESTION: the independent review judged head 9139bb620b, before the typed columns and replaced functions. It is also the cited reviewer for the FR-014 reviewed contracts added in scope-class.helper.ts, which the brief did not name. Should the verifier review the new migration before the CTO files merge-receipts/verifier-price-list-platform-tables.json? Its grants, policies and writers are unchanged and every new function is revoked from all roles."
+  "QUESTION: the independent review judged head 9139bb620b, before the typed columns and replaced functions. It is also the cited reviewer for the FR-014 reviewed contracts added in scope-class.helper.ts, which the brief did not name. Should the verifier review the new migration before the CTO files merge-receipts/verifier-price-list-platform-tables.json? Its grants, policies and writers are unchanged and every new function is revoked from all roles.",
+  "QUESTION: deviation. The brief allows no gate script change beyond the (b) list entries, but the six entries required raising ALLOWLIST_SIZE 126 to 132 and re-pinning ALLOWLIST_SHA256 in scripts/check-migration-rls.mjs. Accept?",
+  "QUESTION: (d) says each row takes its own requirement id. All six rows share BP-SAAS-CATALOG-001, including the two school-offer rows that fall under FR-034 (BP-SAAS-ACTIVATE-001, list A). One id each or the FR-034 id would differ from this; confirm."
  ],
  "commits": [
   "87aa82a4c6 docs: mark the BM-228 pricing choices PROVISIONAL in feature 36",
@@ -124,15 +126,14 @@
  "not_done": [
   "(e) is still red: inventory, floor and openapi are pinned or generated files, and the pricing module is not mounted.",
   "[73] migration review stays red (not one of the brief's five gates).",
-  "PRICE_LIST_MUTATION mode of the lifecycle test not run; some mutation targets may no longer match the new function text.",
   "G3.4 PostgreSQL preflight and other Docker-dependent checks not run."
  ],
  "design_choices": [
   "Typed columns instead of a JSON extension registration: price and quote documents hold amounts and currency, which FR-008 requires typed. Minor units are bigint, the schema convention.",
   "Stored rows are converted by ADD COLUMN GENERATED, DROP EXPRESSION, DROP COLUMN, with an equality assertion before each drop. No trigger disabled, no UPDATE. A quote's subtotal, amount and minimum_applied are stored columns (FR-029); an amount beyond bigint fails closed.",
   "platform_school_offers keeps the stated terms as columns plus sha256 digests of the entitlements and the request. Replay comparison is now by digest, so numbers that differ only in scale (1.0 and 1.00) no longer count as equal.",
-  "All six allowlist entries are GLOBAL_REFERENCE, as for the schema-variant catalogue drafts and publications. ALLOWLIST_SIZE 126 to 132 and ALLOWLIST_SHA256 re-pinned in check-migration-rls.mjs, which the new entries require.",
-  "No INV clause id was chosen."
+  "No INV clause id was chosen.",
+  "All six allowlist entries are GLOBAL_REFERENCE, as for the schema-variant catalogue drafts and publications."
  ],
  "join_steps": [
   "CTO files merge-receipts/verifier-price-list-platform-tables.json (cited by the allowlist and the reviewed contracts; not created here). Source: origin/feature/cloud-verify-b1229-price-list-tables 203e5d2aec, verdict ACCEPT, all six SAFE.",
@@ -161,5 +162,11 @@
  "checks_before_dev_merge": {
   "check-migration-rls.test.mjs": "71 passed",
   "domain-persistence-contract.test.mjs": "3 passed"
- }
+ },
+ "mutation_proof": "node docs/evidence/platform-price-list-lifecycle-mutations.mjs on the final head: 20/20 killed, survivors 0, unmutated exit 0.",
+ "order_and_merge_notes": [
+  "(b) was not committed last: later commits store the quote amounts and rename the migration. The allowlist entries do not depend on migration content.",
+  "Merge commit feebc87724 also carries the rename to 20261229210000, the regenerated per-id receipt and the restore notes.",
+  "Besides 20261110124452, the generator rewrote two other restore notes after the dev merge: each now lists dev's 20261229200700_tvet_typed_publication_and_invalidation_reviews."
+ ]
 }

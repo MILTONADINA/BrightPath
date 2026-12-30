@@ -62,12 +62,12 @@ function failure(status: number, code: string) {
   });
 }
 
-function signIn(operations: string[]) {
+function signIn(operations: string[], roles: string[] = []) {
   session.auth = {
     user: { id: 'publisher' },
     profile: { id: 'publisher', tenant_id: 'tenant-1', full_name: 'Test User' },
-    roles: [],
-    hasRole: () => false,
+    roles: roles.map((role) => ({ role })),
+    hasRole: (role: string) => roles.includes(role),
     isLoading: false,
     getCurrentOrganizationId: () => 'school-1',
   };
@@ -203,11 +203,12 @@ describe('BP-GRADE-PUBLISH-001 FR-022 first publication through /grades/manager'
   }, SLOW);
 
   it('offers no section and reads nothing without the publish duty', async () => {
-    signIn(['BP-GRADE-APPROVE-001']);
+    // A role label opens the screen; the section still follows the operation.
+    signIn(['BP-GRADE-APPROVE-001'], ['admin']);
     openScreen();
 
-    // The approve duty alone is not given this screen.
-    await waitFor(() => expect(get).toHaveBeenCalledWith('/me/capabilities', expect.anything()), PAGE_LOAD);
+    // "Submitted grades" appears only once the projection has answered.
+    await screen.findByRole('tab', { name: 'Submitted grades' }, PAGE_LOAD);
     expect(screen.queryByRole('tab', { name: 'Awaiting publication' })).toBeNull();
     expect(listReads()).toHaveLength(0);
   }, SLOW);

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** The student columns the record lists include (see students-profile-records.helper.ts). */
 export class StudentRecordOwnerResponseDto {
@@ -69,6 +69,15 @@ export class StudentCertificateResponseDto {
   @ApiProperty({ format: 'date-time' })
   updated_at!: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Version a governed record in force was read from',
+  })
+  source_version_id?: string;
+
+  @ApiPropertyOptional({ type: 'integer' })
+  source_version?: number;
+
   @ApiProperty({ type: StudentRecordOwnerResponseDto })
   students!: StudentRecordOwnerResponseDto;
 }
@@ -127,6 +136,15 @@ export class StudentAchievementResponseDto {
 
   @ApiProperty({ format: 'date-time' })
   updated_at!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Version a governed record in force was read from',
+  })
+  source_version_id?: string;
+
+  @ApiPropertyOptional({ type: 'integer' })
+  source_version?: number;
 
   @ApiProperty({ type: StudentRecordOwnerResponseDto })
   students!: StudentRecordOwnerResponseDto;

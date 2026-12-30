@@ -48,7 +48,13 @@ const dto = (o: object = {}): any => ({
   recipient_ids: [A, 'other'],
   ...o,
 });
-const policy = { row_limit: 10, byte_limit: 100, official_document: false };
+const policy = {
+  row_limit: 10,
+  byte_limit: 100,
+  official_document: false,
+  data_classes: ['LEARNER_IDENTITY'],
+  key_custody_ref: 'custody/test-ref-v1',
+};
 
 function build(forPurpose: any = () => policy) {
   const prisma: any = {

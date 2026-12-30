@@ -272,6 +272,7 @@ describe('MessagesSendService', () => {
         'conv-1',
         senderId,
         tenantId,
+        expect.any(Function),
       );
     });
 
@@ -513,9 +514,9 @@ describe('MessagesSendService', () => {
       );
       mockPrismaService.conversations.update.mockResolvedValue({});
       // Make the in-flight notify reject after sendMessage returns.
-      mockPrismaService.conversation_participants.findMany.mockRejectedValueOnce(
-        new Error('participant lookup down'),
-      );
+      mockPrismaService.conversation_participants.findMany
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('participant lookup down'));
 
       const result = await service.sendMessage(dto as any, senderId, tenantId);
       expect(result.id).toBe('msg-1');

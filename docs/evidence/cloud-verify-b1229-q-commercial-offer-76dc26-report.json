@@ -1,0 +1,104 @@
+{
+  "verdict": "FIX",
+  "head": "76dc261086",
+  "scope": "git diff origin/dev...HEAD: origin/dev b067e4d1d7, merge base 78531b332b, 40 files",
+  "answers": {
+    "1": "No. No admission without a stored or signed record, and no cross-tenant or cross-school path, was found. Commercial offers: the added door needs a live stored platform-operator grant and a proven second factor and refuses a support session (backend/src/auth/role-grants/operator-grant-admission.helper.ts:41-45), for two named capabilities only (backend/src/auth/role-grants/role-grant-module-adapters.ts:181,211-214). Invitation revoke and re-issue: second factor, live grant, then tenant and administrator-ceiling predicates (backend/src/identity/platform-administrator-invitation-lifecycle.helper.ts:40-49). The signed operator roster is now a live second source (see L1). The new commercial-offer door has no test.",
+    "2": "No money path is changed. Price and tax stay validated decimal strings stored as Prisma.Decimal (backend/src/tenancy-lifecycle/commercial-offer.service.ts:85-86).",
+    "3": "No. The author cannot approve and only a draft not authored by the actor is updated (backend/src/tenancy-lifecycle/commercial-offer.service.ts:122,129). Draft and approve still go through authority.assert with its step-up. Revoke and re-issue keep the version and state compare-and-set and take a single-use step-up bound to the request.",
+    "4": "No secret and no stand-in found. Existing specs edited by the branch follow the new routes and rows. But required closed lists and censuses were not updated and are red or cannot hold at this head (F1-F4)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "INV-AUTHZ-350 closed list lacks the two new /platform/ routes that are outside RolesGuard (by reading; spec not run). Not in the builder's report",
+      "where": [
+        "backend/src/identity/platform-administrator-invitation-lifecycle.controller.ts:61-89",
+        "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:117 (lists only the create route)",
+        "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:190-198"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "Production-mode admission census is red (run): the committed inventory has no row for any of the 12 newly catalogued operations; the first mismatch is ops.signal_inventory.approve. Not in the builder's report",
+      "where": [
+        "backend/src/release-authority/production-mode-admission-census.spec.ts:1150",
+        "docs/security/inventories/production-mode-admission-census.json"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "Release-disabled census G5.5 is red (run): 4 of 6 tests fail on stale pins (3 more compiled bindings, 12 more typed bindings). Assertions after each first failing one did not run. The builder's join note names two routes; there are three",
+      "where": [
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "MEDIUM",
+      "title": "INV-AUTHZ-355 authority-site list has no row for either new caller of the live-operator read (by reading; spec not run). Reported by the builder",
+      "where": [
+        "backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts:243",
+        "backend/src/auth/role-grants/operator-grant-admission.helper.ts:45",
+        "backend/src/identity/platform-administrator-invitation-lifecycle.helper.ts:42"
+      ]
+    },
+    {
+      "id": "L1",
+      "severity": "LOW",
+      "title": "The installed roster source replaces the refuse-all binding for every operator-roster capability, and its two acceptance criteria are still marked owed. The roster path of the offer list read does not itself ask for a second factor; the sign-in layer was not checked",
+      "where": [
+        "backend/src/auth/role-grants/role-grants.module.ts:47-50",
+        "backend/src/auth/role-grants/operator-roster.source.ts",
+        "features/feature-30-principal-capabilities.md"
+      ]
+    },
+    {
+      "id": "L2",
+      "severity": "LOW",
+      "title": "Owner question: any live platform-operator grant answers both catalogue capabilities (same rule as PlatformOperatorGrantGuard and the price-list authority). Draft and approval still need two principals",
+      "where": [
+        "backend/src/auth/role-grants/role-grant-module-adapters.ts:181"
+      ]
+    },
+    {
+      "id": "L3",
+      "severity": "LOW",
+      "title": "Offer catalogue rows declare operator-roster gates only, and draft and approve declare an atomic control audit that the service does not write (author and approver are stored on the offer row)",
+      "where": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts (saas.catalog.offer_list, offer_draft, offer_approve)",
+        "backend/src/tenancy-lifecycle/commercial-offer.service.ts:66-143"
+      ]
+    },
+    {
+      "id": "L4",
+      "severity": "LOW",
+      "title": "Invitation revoke and re-issue have no release catalogue row, unlike the rules file's new-operation rule; feature 96 FR-013 states this is deliberate. A release-restricted runtime refuses them",
+      "where": [
+        "features/feature-96-workflow-identity-enrolment.md FR-013"
+      ]
+    }
+  ],
+  "tests": {
+    "release-catalogue folder + production-mode census (jest)": "Test Suites: 1 failed, 48 passed, 49 total; Tests: 1 failed, 569 passed, 570 total",
+    "release-catalogue folder + identity fr-008 (repo-contract config)": "Test Suites: 6 passed, 6 total; Tests: 85 passed, 85 total",
+    "operator-drafts.controller.mounting": "2 passed",
+    "release-operation-disabled.census.G5.5": "4 failed, 2 passed",
+    "identity fr-002 endpoint inputs": "1 passed",
+    "INV-AUTHZ-352 lifecycle": "46 passed"
+  },
+  "new_operation_ids": "All 12 new release catalogue ids have at least three segments.",
+  "not_done": [
+    "No run of the same suites on origin/dev. F2 and F3 are attributed to this diff by the ids and counts it adds",
+    "INV-AUTHZ-350 and INV-AUTHZ-355 specs not run (not among the branch's test files)",
+    "backend/openapi.json and the generated TypeScript and Dart files were not read or checked for freshness; the builder also reports openapi freshness unverified",
+    "Spec documents and the two earlier cloud reports were sampled, not read whole",
+    "No test drives the commercial-offer routes with a grant-only holder; that the door admits is by reading only",
+    "No type check, gate section or quality script run",
+    "F1-F4 touch closed lists, pins and generated inventories the builder was not allowed to edit: they are join steps before this can land"
+  ]
+}

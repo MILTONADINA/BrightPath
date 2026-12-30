@@ -15,8 +15,14 @@ export const PLACEMENT_PATH = '/tvet/placement-record-requests';
 export async function loadRequests(
   path: string, organizationId: string, cursor: string | null,
 ): Promise<GovernedPage<GovernedRequest>> {
-  const { data } = await backendApi.get<{ data: GovernedRequest[]; next_cursor: string | null }>(path, {
-    params: { organization_id: organizationId, limit: 100, ...(cursor ? { after_id: cursor } : {}) },
+  const read = (own?: 'true') =>
+    backendApi.get<{ data: GovernedRequest[]; next_cursor: string | null }>(path, {
+      params: { organization_id: organizationId, limit: 100, ...(cursor ? { after_id: cursor } : {}), ...(own ? { own } : {}) },
+    });
+  // Only a named approver reads everyone's requests; a drafter reads their own.
+  const { data } = await read().catch((error: unknown) => {
+    if ((error as { response?: { status?: number } })?.response?.status !== 403) throw error;
+    return read('true');
   });
   return { rows: data.data, next: data.next_cursor };
 }

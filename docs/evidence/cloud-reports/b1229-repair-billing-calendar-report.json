@@ -1,0 +1,87 @@
+{
+  "verdict": "DONE",
+  "head": "829f607a58 (code head the final billing specs ran on; this report is committed after it)",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-repair-billing-calendar.md",
+  "branch": "feature/cloud-b1229-billing",
+  "merged": ["origin/dev at 58f36fce26 (plain merge, 919dcab9f0, no conflicts)"],
+  "spec_map": [
+    {
+      "criterion": "1: the calendar is keyed by country again, with no tenant_id",
+      "clause": "PBR-6 row removed from feature 93 (withdrawn ruling); PBR-1 stands",
+      "test": "billing-period.service.spec.ts 'refuses Kenya without a published calendar, ...'; billing-provisional, billing-isolation, billing-persistence and billing-repair repo-contract tests",
+      "red": "billing-period.service.spec.ts after the revert, before its assertion was updated: Tests: 1 failed, 5 passed, 6 total (expected the tenant id as the first query value)",
+      "green": "service spec 6/6; repo-contract provisional 6/6, isolation 6/6, persistence 1/1, repair 13/13",
+      "code": "backend/src/platform-billing/billing-period.store.ts calendar, termContaining; migration 20261223225900 removed"
+    },
+    {
+      "criterion": "2: billing_term_calendars is a reviewed control-plane table",
+      "clause": "INV-TENANCY-010",
+      "test": "[62] node scripts/check-migration-rls.mjs and scripts/check-migration-rls.test.mjs",
+      "red": "with the entry and the old pin: control-plane allowlist has 127 entries, pinned size is 126 (ALLOWLIST_SIZE)",
+      "green": "PASS: migration RLS lint — 1491 public tables in 755 migrations, 127 control-plane exemptions, 0 baselined violations; # pass 71, # fail 0",
+      "code": "scripts/migration-rls-control-plane-allowlist.json; scripts/check-migration-rls.mjs ALLOWLIST_SIZE 127, ALLOWLIST_SHA256 0620e72275126699dcdbb58c622344f688a4412375a3e2df1ed3c28a9cfa08de"
+    },
+    {
+      "criterion": "3: migration numbers",
+      "clause": "CTO migration numbers",
+      "test": "the four repo-contract chain replays and [62]",
+      "red": "not applicable (rename)",
+      "green": "20261223231300 period_snapshots, 231400 period_repairs, 231500 provisional_rules, 231600 school_chains",
+      "code": "supabase/migrations/; the two header comments that named 225500 now name 231300"
+    }
+  ],
+  "billing_specs": {
+    "backend/src/platform-billing/billing-adapters.spec.ts": "2 passed",
+    "backend/src/platform-billing/billing-canonical-handoff.spec.ts": "18 passed",
+    "backend/src/platform-billing/billing-period-policy.spec.ts": "14 passed",
+    "backend/src/platform-billing/billing-period-repair.spec.ts": "12 passed",
+    "backend/src/platform-billing/billing-period.service.spec.ts": "6 passed",
+    "backend/src/platform-billing/billing-provisional-rules.spec.ts": "26 passed",
+    "backend/src/platform-billing/billing-trial-payment.spec.ts": "6 passed",
+    "backend/src/platform-billing/platform-billing-periods.route.spec.ts": "5 passed",
+    "backend/src/platform-billing/billing-provisional.repo-contract.test.ts": "6 passed (jest.repo-contract.config.js)",
+    "backend/src/platform-billing/billing-isolation.repo-contract.test.ts": "6 passed (jest.repo-contract.config.js)",
+    "backend/src/platform-billing/billing-persistence.repo-contract.test.ts": "1 passed (jest.repo-contract.config.js)",
+    "backend/src/platform-billing/billing-repair.repo-contract.test.ts": "13 passed (jest.repo-contract.config.js)",
+    "backend/src/plan-catalogue/plan-catalogue.route.spec.ts": "15 passed",
+    "backend/src/plan-catalogue/plan-instances.route.spec.ts": "3 passed",
+    "backend/src/subscriptions/lifecycle/saas-cancellation.paid-until.spec.ts": "2 passed",
+    "backend/src/subscriptions/lifecycle/saas-collection.paid-until.spec.ts": "1 passed"
+  },
+  "checks": {
+    "type check (backend tsc --noEmit)": "exit 0",
+    "[62]": "node --test: # pass 71 # fail 0; lint: PASS, 127 control-plane exemptions, 0 baselined violations",
+    "[36]": "PASS: 672 Flutter test files — 0 orphans (all five PASS lines, selftest PASS)",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
+    "unbounded-queries": "PASS: 8451 backend files, 1750 findMany calls, zero unbounded",
+    "god-files": "PASS: 8314 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    "billing-provisional.repo-contract.test.ts: removed 'PBR-6: another tenant's calendar never prices a term' with its withdrawn rule (by reverting 4b87f9b8ec). Country-keyed cover that remains: the runner's other-country and unpublished calendar rows with the pro-rata 49/91 day assertion, and the isolation runner's KE/US reads.",
+    "billing-period.service.spec.ts: calendar query values old [tenantId, 'KE', firstStartsAt, now], new ['KE', firstStartsAt, now].",
+    "billing-period.spec-helper.ts (test fake, not an assertion): the term filter read values[2] from the tenant-keyed query (501540274d); back to values[1], the instant. All 8 specs that import it passed afterwards. With that restored, backend/src/platform-billing is identical to its state before ea3fabe516: no tenant-calendar leftover."
+  ],
+  "commits": [
+    "919dcab9f0 merge origin/dev",
+    "e0b2e435a7 country-keyed calendar again",
+    "88c0df2370 renumber migrations",
+    "9f38d3ad29 control-plane entry and pin",
+    "af44875797 service spec assertion",
+    "829f607a58 spec fake reads the term instant again; spec formatting"
+  ],
+  "design_choices": [
+    "The entry is the verifier's replacement_entry with one change: its migration citation reads 20261223231300 where the proposed text had 20261223215400, because the brief says to update every reference to the old numbers.",
+    "Older evidence reports keep the old migration numbers and PBR-6 as history."
+  ],
+  "owner_questions": [
+    "Confirm the billing_term_calendars control-plane entry before main (the entry says so). Default taken: added for dev, admits nobody new, table stays empty."
+  ],
+  "owner_must_add": [
+    "merge-receipts/verifier-billing-term-calendars.json: the entry names it, it is not in this branch and the verifier's report says it was not written. No check requires the file. The review text is docs/evidence/cloud-verify-b1229-calendar-table-report.json on feature/cloud-verify-b1229-calendar-table (verdict FIX at 36d1996f8d, classification SAFE)."
+  ],
+  "not_done": [
+    "No database, Docker or deployment run. No pull request.",
+    "The open items of docs/evidence/cloud-reports/b1229-repair-billing-report.json are outside this brief and unchanged."
+  ]
+}

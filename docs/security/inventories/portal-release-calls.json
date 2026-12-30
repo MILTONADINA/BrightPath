@@ -14,10 +14,10 @@
   "catalogue_entry_count": 243,
   "counts": {
     "OK": 90,
-    "UNCATALOGUED": 4445,
+    "UNCATALOGUED": 4446,
     "NOT-ENABLED": 654
   },
-  "failures": 5099,
+  "failures": 5100,
   "screens": [
     {
       "route": "/teacher/home",
@@ -86003,6 +86003,27 @@
       "route": "/platform-admin/tenants/provisioning",
       "operation": "LifecycleTimelineController_list",
       "binding": "GET /api/v1/platform/tenants/:tenantId/lifecycle",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
+      "operation": "PlanInstanceController_list",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/plan-instances",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,

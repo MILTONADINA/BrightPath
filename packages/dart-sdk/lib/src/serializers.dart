@@ -1573,6 +1573,11 @@ import 'package:brightpath_api/src/model/create_payment_event_dto.dart';
 import 'package:brightpath_api/src/model/create_payment_method_dto.dart';
 import 'package:brightpath_api/src/model/create_payment_plan_dto.dart';
 import 'package:brightpath_api/src/model/create_pending_payment_dto.dart';
+import 'package:brightpath_api/src/model/create_plan_addon_dto.dart';
+import 'package:brightpath_api/src/model/create_plan_feature_dto.dart';
+import 'package:brightpath_api/src/model/create_plan_instance_dto.dart';
+import 'package:brightpath_api/src/model/create_plan_parameter_dto.dart';
+import 'package:brightpath_api/src/model/create_plan_pricing_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_plan_template_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_dto.dart';
@@ -3186,8 +3191,21 @@ import 'package:brightpath_api/src/model/placement_result_projection_response_dt
 import 'package:brightpath_api/src/model/placement_result_publish_dto.dart';
 import 'package:brightpath_api/src/model/placement_result_version_response_dto.dart';
 import 'package:brightpath_api/src/model/placement_supervisor_assignment_dto.dart';
+import 'package:brightpath_api/src/model/plan_catalogue_controller_feature201_response.dart';
+import 'package:brightpath_api/src/model/plan_catalogue_entry_dto.dart';
+import 'package:brightpath_api/src/model/plan_catalogue_page_dto.dart';
+import 'package:brightpath_api/src/model/plan_catalogue_state_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/plan_instance_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/plan_instance_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/plan_instance_dto.dart';
+import 'package:brightpath_api/src/model/plan_instance_page_dto.dart';
+import 'package:brightpath_api/src/model/plan_parameter_tier_dto.dart';
 import 'package:brightpath_api/src/model/platform_admin_controller_get_transfer_requests200_response.dart';
 import 'package:brightpath_api/src/model/platform_administrator_invitation_issue_dto.dart';
+import 'package:brightpath_api/src/model/platform_billing_period_dto.dart';
+import 'package:brightpath_api/src/model/platform_billing_period_page_dto.dart';
+import 'package:brightpath_api/src/model/platform_billing_periods_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/platform_billing_proration_dto.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';
@@ -6939,6 +6957,11 @@ part 'serializers.g.dart';
   CreatePaymentMethodDto,
   CreatePaymentPlanDto,
   CreatePendingPaymentDto,
+  CreatePlanAddonDto,
+  CreatePlanFeatureDto,
+  CreatePlanInstanceDto,
+  CreatePlanParameterDto,
+  CreatePlanPricingRuleDto,
   CreatePlanTemplateDto,
   CreatePolicyDraftDto,
   CreatePolicyDto,
@@ -8552,8 +8575,21 @@ part 'serializers.g.dart';
   PlacementResultPublishDto,
   PlacementResultVersionResponseDto,
   PlacementSupervisorAssignmentDto,
+  PlanCatalogueControllerFeature201Response,
+  PlanCatalogueEntryDto,
+  PlanCataloguePageDto,
+  PlanCatalogueStateControllerList200Response,
+  PlanInstanceControllerCreate201Response,
+  PlanInstanceControllerList200Response,
+  PlanInstanceDto,
+  PlanInstancePageDto,
+  PlanParameterTierDto,
   PlatformAdminControllerGetTransferRequests200Response,
   PlatformAdministratorInvitationIssueDto,
+  PlatformBillingPeriodDto,
+  PlatformBillingPeriodPageDto,
+  PlatformBillingPeriodsControllerList200Response,
+  PlatformBillingProrationDto,
   PlatformControllerGetPaymentIssues200Response,
   PlatformControllerGetPlatformMetrics200Response,
   PlatformControllerGetPlatformRevenue200Response,

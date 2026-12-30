@@ -3,10 +3,10 @@
     "fields": 492,
     "decimal": 202,
     "date": 290,
-    "mappedFields": 41,
-    "mappings": 44,
-    "unmapped": 451,
-    "handlersWithResponseDto": 919
+    "mappedFields": 42,
+    "mappings": 45,
+    "unmapped": 450,
+    "handlersWithResponseDto": 930
   },
   "mapped": [
     {
@@ -300,6 +300,17 @@
       "dtoFile": "backend/src/finance/dto/payment-by-reference-response.dto.ts",
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
+      "decimalScale": 2
+    },
+    {
+      "model": "plan_addon_catalog",
+      "field": "price",
+      "kind": "Decimal",
+      "dto": "PlanCatalogueEntryDto",
+      "property": "price",
+      "dtoFile": "backend/src/plan-catalogue/dto/plan-catalogue.dto.ts",
+      "projected": false,
+      "handler": "backend/src/plan-catalogue/plan-catalogue.controller.ts:53",
       "decimalScale": 2
     },
     {
@@ -2538,13 +2549,6 @@
       "field": "weight_percent",
       "kind": "Decimal",
       "serializer": "backend/src/tvet/tvet-placement-assessment-schema.helper.ts:239"
-    },
-    {
-      "model": "plan_addon_catalog",
-      "table": "plan_addon_catalog",
-      "field": "price",
-      "kind": "Decimal",
-      "serializer": "backend/src/billing/billing-catalog.service.ts:34"
     },
     {
       "model": "plan_definitions",

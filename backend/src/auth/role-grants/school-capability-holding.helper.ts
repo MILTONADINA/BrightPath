@@ -184,7 +184,7 @@ function overBound(capability?: string): never[] {
   return [];
 }
 
-const isStepUp = (error: unknown): boolean =>
+const isStepUp = (error: unknown): error is DomainException =>
   error instanceof DomainException &&
   error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED;
 
@@ -219,7 +219,7 @@ export async function schoolsWhereCapabilityHeld(
   const candidates = [...new Set(rows.map((row) => row.organization_id))];
   if (candidates.length > SCHOOL_BOUND) return overBound(capability);
   const held: string[] = [];
-  let stepUp: unknown;
+  let stepUp: DomainException | undefined;
   for (const school of candidates) {
     if (!school) continue;
     try {

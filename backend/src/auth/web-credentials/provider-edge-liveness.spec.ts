@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { assertBearerSessionLiveBeforeScope } from './bearer-pre-scope-revocation.helper';
 import { buildRequestAuthorizationSnapshot } from '../request-authorization-snapshot.helper';
 import { performance } from 'node:perf_hooks';
+import { stubDelegateMethod } from '../../common/testing/stub-delegate-method.spec-helper';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const SESSION = '22222222-2222-4222-8222-222222222222';
@@ -22,9 +23,10 @@ describe('SEC-059 production bearer provider-session backstop', () => {
 
   function setup() {
     const prisma = new PrismaService();
-    const local = jest
-      .spyOn(prisma.user_sessions, 'findMany')
-      .mockResolvedValue([]);
+    const local = stubDelegateMethod(
+      prisma.user_sessions,
+      'findMany',
+    ).mockResolvedValue([]);
     const provider = jest.spyOn(prisma, '$queryRaw').mockResolvedValue([]);
     const profile = jest
       .spyOn(prisma.profiles, 'findUnique')

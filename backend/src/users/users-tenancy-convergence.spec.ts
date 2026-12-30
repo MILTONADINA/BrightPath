@@ -125,6 +125,9 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
         create: jest.fn().mockResolvedValue({}),
       },
       ...assuranceTxModels(),
+      // INV-AUTHZ-355: a removal ends any operator grant and records it.
+      control_plane_audit_facts: { create: jest.fn() },
+      session_elevations: { updateMany: jest.fn() },
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: authorityAwareQueryRaw([
         { target_is_owner: false, owner_would_remain: true },

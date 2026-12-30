@@ -1,79 +1,140 @@
 {
-  "verdict": "PARTIAL",
-  "base": "origin/dev dfc57223207f11db514bdc206b4d0d1b9a978acf",
+  "verdict": "DONE",
+  "base": "origin/dev dfc57223207f11db514bdc206b4d0d1b9a978acf (dev moved to 0359a2d4a9 during the session; not merged, per the verdict-first rule)",
   "branch": "fix/bm238-tvet-typed-routes-20261229",
-  "summary": "Cause named and reproduced. No product change: the six routes answer as feature 61 requires in a release-restricted runtime. The red is the census assertion, which is a gate file, so its change is listed as a join step and is not applied. The red stays on this branch.",
   "cause": {
     "red": "scripts/release-artifact-http-census.test.mjs, 'G5.5 every typed catalogue binding is mounted and is not the disabled refusal'",
     "answers_on_base": "503 RELEASE_AUTHORITY_UNAVAILABLE x181, 404 RELEASE.OPERATION.DISABLED x6",
-    "merge": "484bfc1aa3, pull request 1071 (wave c1). Fragment commit e3ea1ca454; count pin raised 171 to 187 in a5ceafed30.",
-    "mechanism": "backend/src/tvet/tvet.module.ts applies FamilyRouteAdmissionMiddleware (706b7eb337) to every TVET controller, including the two wave c1 controllers. BP-TERTIARY is LATER_TRANCHE, so a release-restricted runtime refuses it before the release containment (feature 61 FR-003, FR-009). The census run logged coverage_family_admission_denied_total for BP-TERTIARY six times. Wave c1 added the first typed catalogue rows behind that fence; the census expects no typed binding to answer the disabled refusal."
+    "merge": "484bfc1aa3, pull request 1071 (wave c1); e3ea1ca454 is its ancestor and not an ancestor of its first parent.",
+    "mechanism": "tvet.module.ts applied FamilyRouteAdmissionMiddleware (706b7eb337) to every TVET controller. Middleware runs before global guards, so in a release-restricted runtime the family refusal (BP-TERTIARY, LATER_TRANCHE) answered before the release containment. Wave c1 added the first typed catalogue rows behind that fence."
   },
-  "bm242": "Already met: the six rows cite BP-BLUEPRINT-0613-001 and BP-BLUEPRINT-0618-001, registered and on no list A. release-root-selected-ids passes unchanged.",
   "what_changed": [
-    "docs/evidence/cloud-reports/b1229-devred-bm238-tvet-report.json"
+    "New common/family-route-admission.guard.ts: the same check, decision, refusal and log as the middleware, as a controller guard.",
+    "The two wave c1 TVET controllers list it as their first guard and are left out of the middleware in tvet.module.ts. No catalogue row, baseline, pin, gate file or holder changed.",
+    "Feature 61 FR-003: one PROVISIONAL sentence."
   ],
-  "spec_map": [],
-  "changed_assertions": [],
+  "spec_map": [
+    {
+      "criterion": "the six answer the containment while no release authority is installed",
+      "clause": "feature 61 FR-003; features 91 FR-022, 92 FR-018",
+      "test": "tvet/tvet-governed-records.family-fence.spec.ts, 'with no release authority a restricted runtime answers the containment'; the census test",
+      "red": "jest: Expected - 6, Received + 6; census: 404 RELEASE.OPERATION.DISABLED x6",
+      "green": "jest 3 passed; census: 503 RELEASE_AUTHORITY_UNAVAILABLE x187, pass 5 fail 0",
+      "code": "backend/src/common/family-route-admission.guard.ts"
+    },
+    {
+      "criterion": "past the containment the family fence still refuses before the session; unrestricted runtime unchanged",
+      "clause": "feature 61 FR-003, FR-009",
+      "test": "same file, the other two cases",
+      "red": "none: they hold before and after, and guard against losing the fence",
+      "green": "passed",
+      "code": "backend/src/tvet/tvet.module.ts"
+    },
+    {
+      "criterion": "every family controller carries the check",
+      "clause": "feature 61 FR-003",
+      "test": "common/family-route-admission.spec.ts and tvet/tvet.module.spec.ts",
+      "red": "Expected length: 28, Received length: 30",
+      "green": "passed",
+      "code": "backend/src/tvet/tvet.module.ts"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/common/family-route-admission.spec.ts",
+      "old": "forRoutes receives every controller of each family module",
+      "new": "forRoutes receives every controller except those whose first guard is FamilyRouteAdmissionGuard, and in TvetModule those are exactly the two"
+    },
+    {
+      "file": "backend/src/tvet/tvet.module.spec.ts",
+      "old": "forRoutes is called with every TVET controller",
+      "new": "every controller absent from forRoutes has FamilyRouteAdmissionGuard first, and exactly two are absent"
+    }
+  ],
   "admitting_cases": "None owed: nothing is enabled.",
+  "bm242": "The six rows cite BP-BLUEPRINT-0613-001 and BP-BLUEPRINT-0618-001, on no list A; release-root-selected-ids unchanged and passing.",
   "commands": [
     {
-      "command": "pnpm --filter backend build",
-      "last_line": "PASS: operation catalogue matches the built artifact (... count=3361 built_routes=2945 withheld=332)"
+      "command": "node --test scripts/release-artifact-http-census.test.mjs (after pnpm --filter backend build)",
+      "last_line": "tests 5, pass 5, fail 0"
     },
     {
-      "command": "node --test --test-reporter=spec scripts/release-artifact-http-census.test.mjs",
-      "last_line": "tests 5, pass 4, fail 1"
+      "command": "jest src/tvet/ src/common/ src/wiring/ src/release-catalogue/ src/auth-ceremonies/ src/files/ (branch)",
+      "last_line": "Suites 4 failed, 1010 passed, 1014; Tests 5 failed, 14008 passed, 14013"
     },
     {
-      "command": "same test, temporary copy with the proposed patch, then deleted",
-      "last_line": "tests 5, pass 5, fail 0; typed answers 503 x181 outside the six"
+      "command": "same on base dfc5722320",
+      "last_line": "Suites 4 failed, 1009 passed, 1013; Tests 5 failed, 14005 passed, 14010"
     },
     {
-      "command": "pnpm --filter backend exec jest (release-catalogue/fragments/wave-c1.entries.spec, common/family-route-admission*, tvet/tvet.module.wiring, tvet/tvet-governed-records) --maxWorkers=2",
-      "last_line": "Test Suites: 5 passed; Tests: 73 passed"
+      "command": "jest -c jest.repo-contract.config.js (branch)",
+      "last_line": "Suites 1 failed, 117 passed; Tests 1 failed, 793 passed (BFF second-factor case; bff-ceremony-routes rerun alone: 4 passed)"
     },
     {
-      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js release-list-cites-registered-rows release-root-selected-ids",
-      "last_line": "Test Suites: 2 passed; Tests: 23 passed"
+      "command": "jest -c jest.repo-contract.config.js (base)",
+      "last_line": "Suites 118 passed; Tests 794 passed"
     },
     {
-      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
-      "last_line": "PASS: 8516 backend files, 1749 findMany calls, zero unbounded"
+      "command": "tsc --noEmit --incremental false",
+      "last_line": "exit 0"
     },
     {
-      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "command": "eslint --max-warnings=0 on the seven touched files",
+      "last_line": "no lint findings (one synckit runtime warning)"
+    },
+    {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "command": "code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8517 backend files, 1749 findMany calls, zero unbounded"
+    },
+    {
+      "command": "code-quality-subgates.py god-files",
       "last_line": "PASS: 8329 source files scanned with four per-tree floors"
+    },
+    {
+      "command": "ratchets [36], [43], [44] on this head",
+      "last_line": "[36] PASS: 673 Flutter test files, 0 orphans (last printed line); [43] PASS; [44] PASS, cross-surface PASS"
     }
   ],
   "reds_left": [
     {
-      "red": "the census test above",
-      "whose": "dev, since pull request 1071",
-      "cause": "see cause.mechanism"
+      "whose": "dev (same 5 tests fail on base)",
+      "tests": [
+        "common/SEC-F18.run-anchored-pattern.spec.ts (1)",
+        "common/fr-020-no-direct-secret-env.spec.ts (1)",
+        "common/graph-alumni-outcomes-international-acceptance.spec.ts (2)",
+        "common/validation/openapi-projected-response.spec.ts (1)"
+      ],
+      "cause": "not investigated: outside this piece"
+    },
+    {
+      "whose": "intermittent",
+      "tests": [
+        "auth/web-ceremonies/bff-ceremony-routes.p1-item-2.repo-contract.test.ts, second factor case"
+      ],
+      "cause": "failed once in the full run, passed alone; cause not established; no file of this branch is in the BFF path"
     }
   ],
-  "questions": [
-    "QUESTION: how should the six be reconciled with the census? A (recommended): apply join_step_patch, which expects exactly these six to answer the family refusal and every other typed binding the containment; fence, catalogue and count pins stay as they are. B: remove the six catalogue rows (release-catalogue.entries.ts, fragments/wave-c1.entries.ts and its spec), add six lines to backend/release-catalogue-unmapped.baseline and move the pins 187 to 181 and 2751 to 2757; this goes against BM-242 and needs a baseline entry. C: run the family check after the release containment, so the six answer 503 while no authority is installed; this changes the pinned feature 61 answer for every tertiary route. Default taken: none applied."
+  "design_choices": [
+    "Guard order over the alternatives: it changes six routes only. Removing the catalogue rows needs a baseline entry and pin changes and goes against BM-242; teaching the census an exception list is an allowlist in a gate.",
+    "The guard takes the profile as optional and defaults to the unsigned empty one, so specs that compile the controller with listed providers need no edit and the default admits nothing."
   ],
-  "join_step_patch": {
-    "file": "scripts/release-artifact-http-census.test.mjs",
-    "diff": "--- a/scripts/release-artifact-http-census.test.mjs\n+++ b/scripts/release-artifact-http-census.test.mjs\n@@ -131,6 +131,20 @@\n // (1033). Non-catalogued, generic sync and probes are unchanged.\n // Then 171 -> 187: the sixteen wave c1 routes (pull request 1071).\n const TYPED_CATALOGUE_BINDINGS = 187;\n+/**\n+ * Ledger BM-238. Typed bindings behind the feature 61 family fence (BP-TERTIARY,\n+ * FR-003/FR-009): a release-restricted runtime answers each with the registered\n+ * disabled refusal, before the containment. Exact list: no other typed binding\n+ * may answer it, and none of these may answer anything else.\n+ */\n+const FAMILY_FENCED_TYPED_BINDINGS = [\n+  'GET /api/v1/tvet/assessor-qualification-requests',\n+  'GET /api/v1/tvet/placement-record-requests',\n+  'POST /api/v1/tvet/assessor-qualification-requests',\n+  'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',\n+  'POST /api/v1/tvet/placement-record-requests',\n+  'POST /api/v1/tvet/placement-record-requests/:requestId/review',\n+];\n const PROBE_BINDINGS = 2;\n \n /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */\n@@ -398,8 +412,26 @@\n test('G5.5 every typed catalogue binding is mounted and is not the disabled refusal', async () => {\n   assert.equal(sets.typed.length, TYPED_CATALOGUE_BINDINGS);\n   const answers = new Map();\n+  const fenced = [];\n   for (const r of sets.typed) {\n     const res = await call(r.binding);\n+    if (FAMILY_FENCED_TYPED_BINDINGS.includes(r.binding)) {\n+      // The family refusal carries its own message; every other member is the\n+      // registered one.\n+      assert.deepEqual(\n+        [r.binding, res.status, res.body?.error],\n+        [\n+          r.binding,\n+          404,\n+          {\n+            ...DISABLED_ERROR,\n+            message: 'This operation is not available in this release.',\n+          },\n+        ],\n+      );\n+      fenced.push(r.binding);\n+      continue;\n+    }\n     const key = `${res.status} ${res.body?.error?.code ?? '-'}`;\n     answers.set(key, [...(answers.get(key) ?? []), r.binding]);\n   }\n@@ -407,6 +439,7 @@\n     'G5.5 typed answers:',\n     [...answers].map(([k, v]) => `${k} x${v.length}`).join(', '),\n   );\n+  assert.deepEqual(fenced.sort(), [...FAMILY_FENCED_TYPED_BINDINGS].sort());\n   assert.equal(\n     [...answers.keys()].some((k) => k.includes(DISABLED_ERROR.code)),\n     false,\n"
-  },
+  "owner_questions": [
+    "PROVISIONAL: while no release authority is installed, the six now answer 503 like every other typed binding, where they answered the family 404. Feature 61 FR-009 says a restricted runtime keeps the refusal at the route family check; here that 404 applies once the containment is passed. Default taken: nothing admitted, one revert to undo."
+  ],
   "outside_this_piece": [
-    "backend/src/institution-rules/academic-programme.controller.ts (route base university/programmes) is mounted by institution-rules.module.ts, which does not apply the family middleware; its typed wave a2 bindings answer the containment, not the family refusal (feature 61 FR-003). Fixing it would add bindings to the census list above.",
-    "The family refusal message differs from the registered disabled message (common/family-route-admission.helper.ts uses LEVEL_NOT_ADMITTED_MESSAGE); feature 91/92 and O-53-4 name one registered response. The proposed patch pins the message as it is today."
+    "institution-rules/academic-programme.controller.ts (route base university/programmes) is mounted by a module that does not apply the family check (feature 61 FR-003).",
+    "The family refusal message differs from the registered disabled message (common/family-route-admission.helper.ts); features 91/92 and O-53-4 name one registered response."
   ],
   "commits": [
-    "this report commit"
+    "a7472a13be first report (PARTIAL, superseded)",
+    "fb4bc9e94c fix",
+    "762da41898 guard needs no provider",
+    "the commit of this report"
   ],
   "owner_must_add": [],
-  "design_choices": [
-    "No new jest pin added: it would pass before any code change, and the existing family-route and wiring specs already cover the fence."
-  ],
-  "not_done": [
-    "The red is not fixed; it waits for the answer to the question.",
-    "No type check: no TypeScript changed.",
-    "Whole tvet folder and ratchet sections [36], [43], [44] not run: the branch changes one evidence file only."
-  ]
+  "not_done": []
 }

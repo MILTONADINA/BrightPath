@@ -4,6 +4,7 @@ import { RoleGrantsController } from '../../auth/role-grants/role-grants.control
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
+import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
@@ -69,6 +70,7 @@ type Decider =
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'HiringAdministratorGuard'
+  | 'SectionLinkServiceAuthority'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -131,6 +133,13 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  // FR-013: the service asks the named approver (publish) or the current
+  // grant (list) for the path school.
+  if (
+    r.controller === CohortSectionLinkController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'SectionLinkServiceAuthority';
   if (
     r.controller === SchoolCapabilityGrantsController &&
     guards.includes(ApproverPathSchoolGuard)

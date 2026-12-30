@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:brightpath_api/src/model/enrolment_exit_closed_membership_view.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
@@ -15,6 +16,7 @@ part 'enrolment_exit_view.g.dart';
 /// Properties:
 /// * [exitId]
 /// * [enrolmentId]
+/// * [endedOn] - The civil day the membership ended; present when a membership was withdrawn
 /// * [effectiveAt]
 /// * [reasonCode]
 /// * [reasonText]
@@ -31,6 +33,10 @@ abstract class EnrolmentExitView
 
   @BuiltValueField(wireName: r'enrolment_id')
   String get enrolmentId;
+
+  /// The civil day the membership ended; present when a membership was withdrawn
+  @BuiltValueField(wireName: r'ended_on')
+  Date? get endedOn;
 
   @BuiltValueField(wireName: r'effective_at')
   DateTime get effectiveAt;
@@ -98,6 +104,13 @@ class _$EnrolmentExitViewSerializer
       object.enrolmentId,
       specifiedType: const FullType(String),
     );
+    if (object.endedOn != null) {
+      yield r'ended_on';
+      yield serializers.serialize(
+        object.endedOn,
+        specifiedType: const FullType(Date),
+      );
+    }
     yield r'effective_at';
     yield serializers.serialize(
       object.effectiveAt,
@@ -180,6 +193,13 @@ class _$EnrolmentExitViewSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.enrolmentId = valueDes;
+          break;
+        case r'ended_on':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.endedOn = valueDes;
           break;
         case r'effective_at':
           final valueDes = serializers.deserialize(

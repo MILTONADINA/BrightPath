@@ -181,6 +181,15 @@ const PINNED: Record<string, string> = {
   // Learner batch input reference read (feature 96, INV-AUTHZ-046):
   // supporting read of the BP-LEARNER-ONBOARD-BATCH-001 create duty.
   'enrolment.batch.options.read': 'GET /api/v1/enrollments/batches/options',
+  // Feature 96 FR-013: the cohort-to-section link routes, DISABLED.
+  'enrolment.cohort_section_link.draft':
+    'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+  'enrolment.cohort_section_link.publish':
+    'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
+  'enrolment.cohort_section_link.section_options':
+    'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
+  'enrolment.cohort_section_link.list':
+    'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',

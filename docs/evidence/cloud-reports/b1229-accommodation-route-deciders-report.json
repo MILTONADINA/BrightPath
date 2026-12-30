@@ -1,0 +1,188 @@
+{
+  "verdict": "DONE",
+  "head": "6460caa1b696329c04059264723abf7fdee4ba9e",
+  "head_note": "Code head; the commit after it only adds this report.",
+  "base": {
+    "branch": "origin/dev",
+    "first": "78531b332b",
+    "merged_last": "111eac2725",
+    "accommodation_reader": "3228a92707"
+  },
+  "routes": [
+    {
+      "route": "POST /api/v1/tertiary/hostels",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:38",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:45",
+      "had_no_decider": true
+    },
+    {
+      "route": "PATCH /api/v1/tertiary/hostels/:hostelId",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:38",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:57",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostels/:hostelId/retire",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:38",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:73",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostels/:hostelId/reopen",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:38",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts:88",
+      "had_no_decider": true
+    },
+    {
+      "route": "GET /api/v1/tertiary/hostels/:hostelId/rooms",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.view",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:42",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:47",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostels/:hostelId/rooms",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:42",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:62",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:42",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:78",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.manage",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:42",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts:94",
+      "had_no_decider": true
+    },
+    {
+      "route": "GET /api/v1/tertiary/hostel-allocations",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.view",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:45",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:53",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostel-allocations",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.allocate",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:45",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:64",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostel-allocations/:id/check-in",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.residency",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:45",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:80",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostel-allocations/:id/check-out",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.residency",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:45",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:96",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostel-allocations/:id/cancel",
+      "decider": "TertiaryAccommodationGuard",
+      "capability": "tertiary.hostel.allocate",
+      "guard": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:45",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:112",
+      "had_no_decider": true
+    },
+    {
+      "route": "POST /api/v1/tertiary/hostel-allocations/:id/charge",
+      "decider": "FinanceCollectionCapabilityGuard",
+      "capability": "finance.invoice.issue",
+      "guard": "backend/src/tertiary-accommodation/tertiary-accommodation-charge.controller.ts:44",
+      "capability_declared": "backend/src/tertiary-accommodation/tertiary-accommodation-charge.controller.ts:55",
+      "had_no_decider": false
+    }
+  ],
+  "finding": "All 13 routes already ran TertiaryAccommodationGuard; only the G3.3 census did not name it. No guard, controller, binding or admission changed by this piece beyond merging 3228a92707 and dev.",
+  "guard_behaviour": {
+    "file": "backend/src/tertiary-accommodation/tertiary-accommodation.guard.ts",
+    "impersonation_refused_before_grant_read": "requestGrantPrincipalId is called before schoolsWith",
+    "grant_source": "TertiaryAccommodationGrants, bound to DenyAllTertiaryAccommodationGrants (unchanged)",
+    "decider_named_at": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:146"
+  },
+  "spec_map": [
+    {
+      "criterion": "Each accommodation route has a decider the census can name, and it does what the census says",
+      "clause": "PREFLIGHT G3.3 (no new INV clause)",
+      "test": "G3.3.catalogue-scope-census.spec.ts: partition pinned; three added TertiaryAccommodationGuard proofs (admit and scope, unbound or role label or other tenant refused, impersonation refused before grant read)",
+      "red": "Tests: 5 failed, 8 passed, 13 total (13 routes listed as NONE; the added proofs found 0 routes)",
+      "green": "Tests: 13 passed, 13 total",
+      "code": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:146"
+    }
+  ],
+  "changed_assertions": [
+    "No assertion changed or removed; three tests added to the G3.3 census spec."
+  ],
+  "pins": {
+    "note": "old value is dev 111eac2725, written only by scripts/census-pins.mjs --write",
+    "cataloguedTenantRoutes": [
+      164,
+      178
+    ],
+    "deciderCounts.TertiaryAccommodationGuard": [
+      0,
+      13
+    ],
+    "deciderCounts.FinanceCollectionCapabilityGuard": [
+      20,
+      21
+    ],
+    "compiledBindings": [
+      3315,
+      3329
+    ],
+    "typedCatalogueBindings": [
+      235,
+      249
+    ],
+    "deciderCounts.NONE": "absent"
+  },
+  "checks": {
+    "census_spec": "Tests: 13 passed, 13 total",
+    "backend_tsc": "exit 0, no output",
+    "operation_catalogue_check": "count=3420 unclassified=67 check",
+    "openapi_freshness_real_script": "FAILS, exit 1: src/common/testing/app-module-routes.spec-helper.ts TS2304 Cannot find name 'jest'",
+    "openapi_freshness_scratch_copy": "A scratch copy of the script that also excludes src/**/*.census.ts printed: PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "openapi_failure_cause": "backend/src/auth/role-grants/guardian-routes.census.ts:5 (not a spec file name) imports a testing spec-helper. This piece touches neither file; the script was not run on the base.",
+    "unbounded_queries": "PASS: 8823 backend files, 1845 findMany calls, zero unbounded",
+    "god_files": "PASS: 8396 source files scanned with four per-tree floors"
+  },
+  "missing": [
+    "No stored holder is admitted in real wiring: the bound grant source denies all. The positive proof uses a granting test double and is not admission; it waits on the J088/J104 binding.",
+    "Dart client not regenerated (ordered), so it lacks the accommodation operations: join step.",
+    "Check-openapi-freshness.mjs itself does not pass (see checks).",
+    "Not run, as the brief limits tests to the G3.3 census spec: the accommodation specs, G5.5 census spec, whole folders, repo-contract tests, gate sections, release catalogue and wire-contract checks."
+  ],
+  "conflicts_left": [],
+  "conflicts_note": "Merged dev 111eac2725; conflicts in the catalogue, census pins and catalogue entries were resolved. Dev then moved to 2fd083dc0f (not merged again); git merge-tree reports no textual conflict. Pins may need rewriting at the join.",
+  "questions": []
+}

@@ -1,0 +1,50 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e04344b571",
+  "compared_with": "merge base 2fd083dc0f; current origin/dev a562202298",
+  "answers": {
+    "1": "No new way found. The diff adds no route, guard, service or migration. The controller keeps SupabaseGuard and PayrollCapabilityGuard with payroll.export (backend/src/staff/payroll.export.controller.ts:53,59,87), and dev binds DenyAllPayrollGrantSource (backend/src/staff/staff.module.ts:163). In a release-restricted runtime the new rows make the two bindings compiled typed entries for ReleaseOperationGuard; ReleaseAdmissionGuard, registered before it (backend/src/app.module.ts:443,449), still refuses with 503. The rows are on no release list. Tenant and school predicates are in the export service, which this diff does not change and which was not re-read.",
+    "2": "No. No money is read, written or converted by the diff. It only classifies the two existing operations (backend/src/release-catalogue/release-catalogue.entries.ts:7476-7533).",
+    "3": "No. No approve, end or revoke path changes. Step-up stays on both routes (backend/src/staff/payroll.export.controller.ts:61,89).",
+    "4": "No secret, stand-in or weakened check found in the diff. No baseline or generated file is edited. The two PENDING_REGISTRATION entries are the form the CTO catalogue rule requires (backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:341-358)."
+  },
+  "operation_ids": "payroll.bank_export.generate and payroll.bank_export.retrieve: three segments each. BP-PAYROLL-STAFF-EXPORT-001 and both ids are not found under backend, docs or features on origin/dev a562202298.",
+  "tests": {
+    "release_catalogue_folder_plus_census_merge_base": "Tests: 2 failed, 602 passed, 604 total",
+    "release_catalogue_folder_plus_census_head": "Tests: 3 failed, 606 passed, 609 total",
+    "release_catalogue_folder_plus_census_current_dev": "Tests: 2 failed, 609 passed, 611 total",
+    "reds_shared_with_base": "release-catalogue-fr-007.spec.ts (immutable ids) and release-catalogue-rows15-22.spec.ts (contiguous block)",
+    "new_red_on_head": "release-authority/production-mode-admission-census.spec.ts",
+    "payroll-bank-export.entries.spec.ts": "Tests: 5 passed, 5 total",
+    "release-list-cites-registered-rows.repo-contract.test.ts": "Tests: 50 passed, 50 total"
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "JOIN BLOCKER, not a builder defect: the production-mode admission census is red on this head and green on the merge base and current dev. The first mismatch is the new payroll rows missing from the committed matrix. The join must regenerate it (builder's JOIN STEP 2; builders may not edit generated inventories). Do not merge this head alone. Its ADMITTED/201 rows come from the census's synthetic all-enabled profile, not a real admission.",
+      "file": "docs/security/inventories/production-mode-admission-census.json"
+    },
+    {
+      "severity": "LOW",
+      "title": "A trial merge with current origin/dev a562202298 conflicts in the catalogue entries file.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:7272"
+    },
+    {
+      "severity": "LOW",
+      "title": "AC-J167-9 says RELEASE.OPERATION.DISABLED in a release-restricted runtime; the route answers, and the test pins, 503 RELEASE_AUTHORITY_UNAVAILABLE. Correct the spec wording. The restricted case passes with or without the new rows (the builder's report says so).",
+      "file": "features/feature-29-payroll.md:372; backend/src/release-catalogue/fragments/payroll-bank-export.entries.spec.ts:186"
+    },
+    {
+      "severity": "LOW",
+      "title": "The PENDING_REGISTRATION note names the build report and leaves the verifier report to be named at the join. It is docs/evidence/cloud-verify-b1229-q-j167-e04344-report.json.",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:341-346"
+    }
+  ],
+  "not_done": [
+    "G3.3 census, the other repo-contract tests and the gate scripts were not run (brief limits the runs). The builder reports two newly red G3.3 tests on the head (JOIN STEP 3): not verified here, and the join must clear them.",
+    "release-catalogue-unmapped.baseline lines (JOIN STEP 1) and check-release-catalogue: not checked.",
+    "The unchanged export service, grant guard internals and portal were not reviewed.",
+    "No admitting case with a stored grant: it waits for the payroll join, as the builder states.",
+    "No Docker or PostgreSQL run."
+  ]
+}

@@ -9,7 +9,7 @@ export const toIso = (value: string | undefined): string | null =>
  * absent from it has none: it is never guessed.
  */
 const minorDigits = (currency: string): number | undefined =>
-  Object.hasOwn(LEDGER_MINOR_EXPONENT, currency) ? LEDGER_MINOR_EXPONENT[currency] : undefined;
+  Object.prototype.hasOwnProperty.call(LEDGER_MINOR_EXPONENT, currency) ? LEDGER_MINOR_EXPONENT[currency] : undefined;
 
 /** Decimal text to whole minor units without floating arithmetic; null if invalid. */
 export function toMinorUnits(amount: string, currency: string): string | null {

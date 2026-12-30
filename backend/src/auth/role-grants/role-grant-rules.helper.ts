@@ -40,6 +40,7 @@ export type RoleGrantTx = RoleGrantClient &
     | 'audit_logs'
     | 'organizations'
     | '$executeRaw'
+    | '$queryRaw'
   >;
 
 export type RoleGrantGrantor = 'platform_operator' | 'school_administrator';

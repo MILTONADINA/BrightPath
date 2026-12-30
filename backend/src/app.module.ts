@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
+import { DutyConflictsModule } from './auth/duty-conflicts/duty-conflicts.module';
 import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
@@ -243,6 +244,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     ApproverGrantsHttpModule,
+    DutyConflictsModule,
     SchoolCapabilityGrantsModule,
     UsersModule,
     AcademicModule,

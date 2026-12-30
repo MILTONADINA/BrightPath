@@ -3,6 +3,7 @@ import { type GrantScopeKind } from '../common/capabilities/principal-capabiliti
 import { ErrorCode } from '../common/errors/error-codes';
 import { lockPersonDuties } from './person-duty-lock.helper';
 import { refuse } from './principal-capabilities.helper';
+import { readDutyRulesInForce } from './duty-conflicts/duty-rules-in-force.helper';
 
 /** One grant row (FEATURE-30). Authority comes only from these, never a label. */
 export interface GrantRecord {
@@ -166,6 +167,7 @@ type GrantStoreClient = Pick<
   | 'access_duty_conflicts'
   | 'organizations'
   | '$executeRaw'
+  | '$queryRaw'
 > & { $transaction?: unknown };
 
 type InteractiveTransaction = (
@@ -276,7 +278,13 @@ export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
           ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
           'This combination of duties is not allowed',
         );
-      return rules;
+      // Feature 82 FR-017: plus the published versions in force.
+      const published = await readDutyRulesInForce(
+        client,
+        tenantId,
+        organizationId,
+      );
+      return [...rules, ...published];
     },
     lockPerson: (tenantId, principalId) =>
       lockPersonDuties(client, tenantId, principalId),

@@ -16,6 +16,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { canonicalPersonId } from '../../auth/canonical-ids.helper';
 import { queryInt } from '../../common/dto/query-int.transform';
 import {
   LmsHistoryQueryDto,
@@ -23,6 +24,15 @@ import {
   LmsVersionReceiptDto,
 } from '../lms-lifecycle.dto';
 import { historyPageDto } from '../lms-history-page';
+
+/**
+ * Feature-30 FR-034: a subject or record id is compared, chained and stored in
+ * one spelling; the database compares a uuid whatever its letter case.
+ */
+const OneSpelling = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? canonicalPersonId(value) : value,
+  );
 
 export const ACCESS_FAMILIES = {
   lms_guardian_material: 'lms_guardian_material',
@@ -89,9 +99,18 @@ export class LmsAccessPolicyPublishDto extends LmsAccessDecisionDto {
 }
 
 export class LmsGuardianTargetDto {
-  @ApiProperty({ format: 'uuid' }) @IsUUID() materialId!: string;
-  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
-  @ApiProperty({ format: 'uuid' }) @IsUUID() guardianUserId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  materialId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  studentId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  guardianUserId!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) purpose!: string;
   @ApiProperty({ enum: ['summary', 'content'] })
   @IsIn(['summary', 'content'])
@@ -122,7 +141,10 @@ export class LmsGuardianDecisionDto extends LmsAccessDecisionDto {
 }
 
 class LmsAccommodationTargetDto {
-  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  studentId!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) rule!: string;
   @ApiProperty({ enum: ['unknown', 'clear'] })
   @IsIn(['unknown', 'clear'])
@@ -147,9 +169,18 @@ export class LmsGuardianReadQueryDto extends LmsGuardianTargetDto {
 }
 
 export class LmsGuardianHistoryQueryDto extends LmsHistoryQueryDto {
-  @ApiProperty({ format: 'uuid' }) @IsUUID() materialId!: string;
-  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
-  @ApiProperty({ format: 'uuid' }) @IsUUID() guardianUserId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  materialId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  studentId!: string;
+  @ApiProperty({ format: 'uuid' })
+  @OneSpelling()
+  @IsUUID()
+  guardianUserId!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) purpose!: string;
 }
 

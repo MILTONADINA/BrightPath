@@ -15,6 +15,7 @@ import {
   OTHER,
   TENANT,
 } from '../lms-lifecycle-routes.spec-helper';
+import type { Row } from '../lms-lifecycle.spec-helper';
 
 jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({ id: 'audit-1' }),
@@ -300,4 +301,46 @@ it('impersonation and sibling school cannot draft', async () => {
   signIn(DRAFTER);
   await post(POLICIES, { ...policy, schoolId: SIBLING }).expect(404);
   expect(drafts()).toHaveLength(0);
+});
+
+describe('feature-30 FR-034: the guardian subject in any letter case', () => {
+  /** The seeded ids hold no letters, so the approver is respelled with some. */
+  const LETTERED = '3000000a-0000-4000-8000-00000000000b';
+  beforeEach(() => {
+    const respell = Object.values(t.w.db).flatMap(
+      (table: unknown) => (table as { rows?: Row[] }).rows ?? [],
+    );
+    for (const row of respell)
+      for (const [name, value] of Object.entries(row))
+        if (value === APPROVER) row[name] = LETTERED;
+  });
+  const own = () => guardian(LETTERED.toUpperCase());
+
+  it('self sentinel: a drafter cannot name themself', async () => {
+    for (const row of t.w.db.user_roles.rows)
+      if (row.user_id === LETTERED) row.role = 'teacher';
+    signIn(LETTERED);
+    const answer = await post('/lms/access/guardian-decisions', own());
+    expect(answer.status).toBe(403);
+    expect(answer.body.code).toBe('LMS.ACCESS.SELF_APPROVAL_DENIED');
+    expect(drafts()).toHaveLength(0);
+  });
+
+  it('self sentinel: an approver cannot publish a grant to themself', async () => {
+    signIn(DRAFTER);
+    const draft = await post('/lms/access/guardian-decisions', own());
+    expect(draft.status).toBe(201);
+    signIn(LETTERED);
+    const answer = await post('/lms/access/guardian-decisions', {
+      ...own(),
+      draftId: (draft.body as { id: string }).id,
+    });
+    expect(answer.status).toBe(403);
+    expect(answer.body.code).toBe('LMS.ACCESS.SELF_APPROVAL_DENIED');
+    expect(
+      t.tables.lms_guardian_grant_decisions.rows.filter(
+        (row) => row.intent_id !== undefined,
+      ),
+    ).toHaveLength(0);
+  });
 });

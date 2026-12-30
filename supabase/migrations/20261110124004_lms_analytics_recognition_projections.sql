@@ -16,8 +16,9 @@
 --   participation_contests, participation_indicator_values, participation_indicator_definitions,
 --   then the function recognition_append_only_guard().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes, 20261110124457_63_support_cue_reviews,
---   20261110124105_analytics_collection_policy_withdrawal,
+--   (20261223225200_participation_definition_scope_immutability,
+--   20261223224600_participation_definition_lifecycle, 20261126235000_scoped_access_path_indexes,
+--   20261110124457_63_support_cue_reviews, 20261110124105_analytics_collection_policy_withdrawal,
 --   20261110124027_support_cue_generation_intent, 20261110124010_risk_alerts_to_support_cues,
 --   20261110124009_participation_contest_intent,
 --   20261110124008_participation_indicator_value_window_key).

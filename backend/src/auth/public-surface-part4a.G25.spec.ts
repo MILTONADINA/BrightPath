@@ -876,6 +876,14 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/complete', () => {
   });
 });
 
+/** These invitation cases run where acceptance is admitted (BM-193). */
+const ADMITS_ACCEPTANCE = {
+  admitted: new Set(['BP-INVITATION-ACCEPT-001'] as const),
+  cellOverrides: {
+    'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' as const },
+  },
+};
+
 describe('G2.5 part 4a POST /auth/web-session/setup/complete', () => {
   it('setup/complete anonymous, wrong and unknown-invitation: one generic refusal and no write', async () => {
     for (const shape of [null, 'unknown', 'invitation'] as const) {
@@ -893,7 +901,11 @@ describe('G2.5 part 4a POST /auth/web-session/setup/complete', () => {
           { provide: BFF_WEB_SESSION_RUNTIME, useValue: bff },
           {
             provide: WEB_CEREMONIES_RUNTIME,
-            useValue: createWebCeremoniesRuntime(ENV, bff, db.prisma),
+            useValue: createWebCeremoniesRuntime(
+              ...[ENV, bff, db.prisma, undefined, undefined, undefined],
+              undefined,
+              ADMITS_ACCEPTANCE,
+            ),
           },
         ],
       );
@@ -958,7 +970,11 @@ describe('G2.5 part 4a POST /auth/web-session/setup/complete', () => {
           { provide: BFF_WEB_SESSION_RUNTIME, useValue: bff },
           {
             provide: WEB_CEREMONIES_RUNTIME,
-            useValue: createWebCeremoniesRuntime(ENV, bff, db.prisma),
+            useValue: createWebCeremoniesRuntime(
+              ...[ENV, bff, db.prisma, undefined, undefined, undefined],
+              undefined,
+              ADMITS_ACCEPTANCE,
+            ),
           },
         ],
       );

@@ -488,6 +488,393 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
   };
 }
 
+/*
+ * Wiring wave a1: a literal copy of fragments/wave-a1.entries.ts, because the
+ * catalogue check evaluates this file without imports. The wiring spec holds
+ * the two equal.
+ */
+type WaveA1Kind = 'draft' | 'publish' | 'list';
+
+interface WaveA1Record {
+  data_class: string;
+  requirement_id: string;
+  acceptance_ids: readonly string[];
+  /** The record in words, for `purpose`. */
+  subject: string;
+  /** Who may draft, for `duty_separation`. */
+  drafting: string;
+  /** What a publication adds to the separation of drafter and publisher. */
+  publishing: string;
+}
+
+const WAVE_A1_SCHOOL_RECORD = {
+  requirement_id: 'SR-001',
+  acceptance_ids: ['SR-AC2', 'SR-AC4', 'SR-AC5'],
+};
+
+const WAVE_A1_LEARNER_RECORD = {
+  data_class: 'TENANT_LEARNER_RECORD',
+  requirement_id: 'FR-011',
+  acceptance_ids: ['LR-AC-1', 'LR-AC-3', 'LR-AC-4'],
+  publishing: 'a second, school-named approver',
+};
+
+const WAVE_A1_DEPARTMENT: WaveA1Record = {
+  ...WAVE_A1_SCHOOL_RECORD,
+  data_class: 'TENANT_RECORD',
+  subject: 'department membership',
+  drafting: 'the department.manage grant of that school',
+  publishing:
+    'a school-named approver who is neither drafter nor the staff member',
+};
+
+const WAVE_A1_SUBJECT: WaveA1Record = {
+  ...WAVE_A1_SCHOOL_RECORD,
+  data_class: 'TENANT_RECORD',
+  subject: 'staff subject assignment',
+  drafting: 'a subject assignment drafting capability; none exists yet',
+  publishing:
+    'a school-named approver who is neither drafter nor the staff member',
+};
+
+const WAVE_A1_MILESTONE: WaveA1Record = {
+  ...WAVE_A1_SCHOOL_RECORD,
+  data_class: 'TENANT_ACADEMIC_RECORD',
+  subject: 'developmental milestone definition',
+  drafting: 'a milestone drafting capability; none exists yet',
+  publishing: 'a school-named approver who is not the drafter',
+};
+
+function waveA1Entry(
+  id: string,
+  binding: string,
+  kind: WaveA1Kind,
+  record: WaveA1Record,
+): CatalogueEntry {
+  const writes = kind !== 'list';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: record.requirement_id,
+    acceptance_ids: record.acceptance_ids,
+    scope_kind: writes ? 'TENANT_SCHOOL_RESOURCE' : 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: record.data_class,
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      {
+        draft: 'drafting-capability',
+        publish: 'school-named-approver',
+        list: 'drafting-or-approver-scope',
+      }[kind],
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'replay the same intent; correct by a new version, never rewrite history'
+      : 'repeat the read',
+    purpose: {
+      draft: `draft one immutable version of a ${record.subject}`,
+      publish: `publish one drafted ${record.subject} version`,
+      list: `list ${record.subject} versions of one school`,
+    }[kind],
+    resource_scope:
+      'the tenant of the verified principal and one school leaf of it',
+    duty_separation: {
+      draft: record.drafting,
+      publish: record.publishing,
+      list: 'drafters and named approvers of that school only',
+    }[kind],
+    projection: writes
+      ? 'the one version written and its publication facts'
+      : 'at most 100 versions with their publication facts',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+/** The three routes of one governed school record family. */
+function waveA1SchoolRecord(
+  id: string,
+  path: string,
+  record: WaveA1Record,
+): CatalogueEntry[] {
+  return [
+    waveA1Entry(`${id}.draft`, `POST ${path}`, 'draft', record),
+    waveA1Entry(
+      `${id}.publish`,
+      `POST ${path}/:versionId/publication`,
+      'publish',
+      record,
+    ),
+    waveA1Entry(`${id}.list`, `GET ${path}`, 'list', record),
+  ];
+}
+
+const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...waveA1SchoolRecord(
+    'staffing.department_membership.version',
+    '/api/v1/staffing/schools/:organizationId/department-memberships/versions',
+    WAVE_A1_DEPARTMENT,
+  ),
+  ...waveA1SchoolRecord(
+    'staffing.subject_assignment.version',
+    '/api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+    WAVE_A1_SUBJECT,
+  ),
+  ...waveA1SchoolRecord(
+    'institution.milestone_definition.version',
+    '/api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+    WAVE_A1_MILESTONE,
+  ),
+  waveA1Entry(
+    'learner.achievement_record.version.draft',
+    'POST /api/v1/learner-records/student-achievement/versions',
+    'draft',
+    {
+      ...WAVE_A1_LEARNER_RECORD,
+      subject: 'learner achievement entry',
+      drafting: 'the activity.result.record capability at that school',
+    },
+  ),
+  waveA1Entry(
+    'learner.certificate_record.version.draft',
+    'POST /api/v1/learner-records/student-certificate/versions',
+    'draft',
+    {
+      ...WAVE_A1_LEARNER_RECORD,
+      subject: 'school certificate statement',
+      drafting: 'a certificate drafting capability; none exists yet',
+    },
+  ),
+  waveA1Entry(
+    'learner.team_membership_record.version.draft',
+    'POST /api/v1/learner-records/sports-team-membership/versions',
+    'draft',
+    {
+      ...WAVE_A1_LEARNER_RECORD,
+      subject: 'sports team membership',
+      drafting: 'the activity.participation.record capability at that school',
+    },
+  ),
+  waveA1Entry(
+    'learner.record.version.publish',
+    'POST /api/v1/learner-records/:family/versions/:versionId/publication',
+    'publish',
+    {
+      ...WAVE_A1_LEARNER_RECORD,
+      subject: 'learner record',
+      drafting: 'the family drafting capability',
+    },
+  ),
+  waveA1Entry(
+    'learner.record.version.list',
+    'GET /api/v1/learner-records/:family/versions',
+    'list',
+    {
+      ...WAVE_A1_LEARNER_RECORD,
+      subject: 'learner record',
+      drafting: 'the family drafting capability',
+    },
+  ),
+];
+
+// Literal copy of fragments/wave-a2.entries.ts (the build check refuses a
+// runtime import here); its spec holds the two equal.
+/** Wiring wave a2. Listing is not admission: nothing below is enabled. */
+const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
+  'BP-TERTIARY-PROGRAMME-VERSION-001': ['BP-TERTIARY-PROGRAMME-VERSION-AC-001'],
+  'BP-BLUEPRINT-0669-001': ['BP-BLUEPRINT-0669-AC-001'],
+};
+
+/** Who may reach the operation: decides scope, data class and gates. */
+type WaveA2Family = 'PLATFORM' | 'HOLD' | 'SCHOOL';
+
+interface WaveA2Operation {
+  id: string;
+  binding: string;
+  requirement: string;
+  family: WaveA2Family;
+  write: boolean;
+  after?: string;
+  data: string;
+  purpose: string;
+  duty: string;
+  view: string;
+}
+
+const WAVE_A2_GATES: Readonly<Record<WaveA2Family, readonly string[]>> = {
+  PLATFORM: [
+    'locale-policy-admission',
+    'supabase-session',
+    'live-platform-grant',
+  ],
+  HOLD: [
+    'locale-policy-admission',
+    'supabase-session',
+    'locale-policy-capability',
+    'tenant-school-predicate',
+  ],
+  SCHOOL: ['supabase-session', 'tenant-school-predicate'],
+};
+
+const WAVE_A2_REACH: Readonly<Record<WaveA2Family, string>> = {
+  PLATFORM:
+    'platform catalogue records of this deployment; no tenant or school is selected',
+  HOLD: 'records of one leaf school the caller capability covers, inside the session tenant',
+  SCHOOL:
+    'records of one leaf school inside the session tenant; the server checks the school',
+};
+
+function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
+  const platform = op.family === 'PLATFORM';
+  return {
+    catalogue_operation_id: op.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: op.binding,
+    client_versions: [],
+    requirement_id: op.requirement,
+    acceptance_ids: WAVE_A2_ACCEPTANCE[op.requirement] ?? [],
+    scope_kind: platform ? 'PUBLICATION' : 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: platform ? 'CONTROL_PLANE' : 'USER',
+    dependencies: op.after === undefined ? [] : [op.after],
+    data_class: op.data,
+    effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      ...WAVE_A2_GATES[op.family],
+      op.write ? 'intent-idempotency' : 'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: op.write
+      ? 'intent replay returns the same record; a changed intent is refused'
+      : 'stateless read; no effect to replay',
+    purpose: op.purpose,
+    resource_scope: WAVE_A2_REACH[op.family],
+    duty_separation: op.duty,
+    projection: op.view,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${op.id}`,
+  };
+}
+
+const DRAFTER_NEVER_APPROVES =
+  'the person who drafted a record never publishes it';
+const NAMED_PUBLISHES =
+  'only a person the school named publishes, never the drafter';
+const READ_ONLY = 'read-only; no record is changed by this read';
+
+const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
+  {
+    id: 'university.programme.draft',
+    binding: 'POST /api/v1/university/programmes/drafts',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'draft one academic programme version',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the programme draft view only',
+  },
+  {
+    id: 'university.programme.publish',
+    binding: 'POST /api/v1/university/programmes/drafts/:draftId/publish',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: true,
+    after: 'university.programme.draft',
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'publish one drafted academic programme version',
+    duty: NAMED_PUBLISHES,
+    view: 'the published version view only',
+  },
+  {
+    id: 'university.programme.draft_list',
+    binding: 'GET /api/v1/university/programmes/drafts',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the programme drafts of one school',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 programme drafts',
+  },
+  {
+    id: 'university.programme.list',
+    binding: 'GET /api/v1/university/programmes',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the programmes of one school as in force',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 programmes',
+  },
+  {
+    id: 'analytics.participation_definition.draft',
+    binding: 'POST /api/v1/analytics/participation/definition-drafts',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'draft one participation indicator definition',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the new draft id only',
+  },
+  {
+    id: 'analytics.participation_definition.publish',
+    binding:
+      'POST /api/v1/analytics/participation/definition-drafts/:draftId/publication',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: true,
+    after: 'analytics.participation_definition.draft',
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'publish one drafted participation indicator definition',
+    duty: NAMED_PUBLISHES,
+    view: 'the definition id and version number only',
+  },
+  {
+    id: 'analytics.participation_definition.draft_list',
+    binding: 'GET /api/v1/analytics/participation/definition-drafts',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the definition drafts of one school for its approvers',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 drafts',
+  },
+  {
+    id: 'analytics.participation_definition.version_list',
+    binding: 'GET /api/v1/analytics/participation/definition-versions',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the approved definition versions of one school',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 versions',
+  },
+];
+
+const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  WAVE_A2_OPERATIONS.map(waveA2Entry);
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -5938,6 +6325,430 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'bounded redacted counts and explicit missing-signal state',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
+  },
+  ...WAVE_A1_CATALOGUE_ENTRIES,
+  ...WAVE_A2_CATALOGUE_ENTRIES,
+  // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
+  {
+    catalogue_operation_id: 'tvet.assessor_qualification_request.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/tvet/assessor-qualification-requests',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0613-001',
+    acceptance_ids: ['BP-BLUEPRINT-0613-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; a request has no effect by itself',
+    purpose: 'draft an assessor qualification change for review',
+    resource_scope: 'caller tenant and leaf school staff and rule versions',
+    duty_separation: 'the assessor concerned never drafts their own change',
+    projection: 'the stored request only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tvet.assessor_qualification_request.create',
+  },
+  {
+    catalogue_operation_id: 'tvet.assessor_qualification_request.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/tvet/assessor-qualification-requests',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0613-001',
+    acceptance_ids: ['BP-BLUEPRINT-0613-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list assessor qualification requests of one school',
+    resource_scope: 'caller tenant and leaf school requests',
+    duty_separation: 'own requests, or a school-named approver of the family',
+    projection: 'paged requests and their decisions, at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tvet.assessor_qualification_request.list',
+  },
+  {
+    catalogue_operation_id: 'tvet.assessor_qualification_request.review',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding:
+      'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0613-001',
+    acceptance_ids: ['BP-BLUEPRINT-0613-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['tvet.assessor_qualification_request.create'],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'repeat the same review intent; a correction is a new request, never an edit',
+    purpose: 'publish or reject one assessor qualification request',
+    resource_scope: 'one stored request of the caller tenant and leaf school',
+    duty_separation:
+      'a school-named approver who is neither the author nor the assessor',
+    projection: 'the review outcome only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tvet.assessor_qualification_request.review',
+  },
+  {
+    catalogue_operation_id: 'tvet.placement_record_request.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/tvet/placement-record-requests',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0618-001',
+    acceptance_ids: ['BP-BLUEPRINT-0618-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; a request has no effect by itself',
+    purpose: 'draft a placement reporting record version for review',
+    resource_scope: 'caller tenant and leaf school attachments and partners',
+    duty_separation: 'the learner concerned never drafts their own record',
+    projection: 'the stored request only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tvet.placement_record_request.create',
+  },
+  {
+    catalogue_operation_id: 'tvet.placement_record_request.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/tvet/placement-record-requests',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0618-001',
+    acceptance_ids: ['BP-BLUEPRINT-0618-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list placement record requests of one school',
+    resource_scope: 'caller tenant and leaf school requests',
+    duty_separation: 'own requests, or a school-named approver of the family',
+    projection: 'paged requests and their decisions, at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tvet.placement_record_request.list',
+  },
+  {
+    catalogue_operation_id: 'tvet.placement_record_request.review',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/tvet/placement-record-requests/:requestId/review',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0618-001',
+    acceptance_ids: ['BP-BLUEPRINT-0618-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['tvet.placement_record_request.create'],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'repeat the same review intent; a correction is a new version, never an edit',
+    purpose: 'publish or reject one placement record request',
+    resource_scope: 'one stored request of the caller tenant and leaf school',
+    duty_separation:
+      'a school-named approver who is neither the author nor the learner',
+    projection: 'the review outcome only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tvet.placement_record_request.review',
+  },
+  {
+    catalogue_operation_id: 'alumni.directory_disclosure_policy.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/directory-disclosure-policies',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0716-001',
+    acceptance_ids: ['BP-BLUEPRINT-0716-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; a draft has no effect by itself',
+    purpose: 'draft one version of the small-cohort disclosure policy',
+    resource_scope: 'the server-resolved school of the caller',
+    duty_separation: 'a preparer drafts; another named person publishes',
+    projection: 'the stored draft only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.directory_disclosure_policy.draft',
+  },
+  {
+    catalogue_operation_id: 'alumni.directory_disclosure_policy.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/directory-disclosure-policies/:id/publish',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0716-001',
+    acceptance_ids: ['BP-BLUEPRINT-0716-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['alumni.directory_disclosure_policy.draft'],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'repeat the same intent; publish a later version to change the policy',
+    purpose: 'publish one drafted disclosure policy version',
+    resource_scope: 'one draft of the server-resolved school',
+    duty_separation: 'a school-named approver who did not draft it',
+    projection: 'the publication receipt only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.directory_disclosure_policy.publish',
+  },
+  {
+    catalogue_operation_id: 'alumni.directory_disclosure_policy.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/alumni/directory-disclosure-policies',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0716-001',
+    acceptance_ids: ['BP-BLUEPRINT-0716-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'read disclosure policy drafts and publications',
+    resource_scope: 'the server-resolved school of the caller',
+    duty_separation: 'preparers and school-named approvers only',
+    projection: 'paged receipts, at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.directory_disclosure_policy.list',
+  },
+  {
+    catalogue_operation_id: 'alumni.cost_owner_approval.request',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/cost-owner-approvals',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0723-001',
+    acceptance_ids: ['BP-BLUEPRINT-0723-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; a request approves no spend',
+    purpose: 'request a cost-owner approval for a paid channel',
+    resource_scope: 'the server-resolved school of the caller',
+    duty_separation: 'the requester never approves it',
+    projection: 'the stored request only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.cost_owner_approval.request',
+  },
+  {
+    catalogue_operation_id: 'alumni.cost_owner_approval.revoke',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/cost-owner-approvals/revocations',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0723-001',
+    acceptance_ids: ['BP-BLUEPRINT-0723-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; approve again to restore spend',
+    purpose: 'supersede the current cost approval with a revocation',
+    resource_scope: 'the server-resolved school of the caller',
+    duty_separation: 'a school-named cost approver',
+    projection: 'the revocation receipt only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.cost_owner_approval.revoke',
+  },
+  {
+    catalogue_operation_id: 'alumni.cost_owner_approval.approve',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/cost-owner-approvals/:id/approve',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0723-001',
+    acceptance_ids: ['BP-BLUEPRINT-0723-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['alumni.cost_owner_approval.request'],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; revoke to end the approval',
+    purpose: 'approve one requested cost budget',
+    resource_scope: 'one request of the server-resolved school',
+    duty_separation: 'a school-named approver who did not request it',
+    projection: 'the approval receipt only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.cost_owner_approval.approve',
+  },
+  {
+    catalogue_operation_id: 'alumni.cost_owner_approval.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/alumni/cost-owner-approvals',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0723-001',
+    acceptance_ids: ['BP-BLUEPRINT-0723-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_POLICY',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'read cost approval requests and decisions',
+    resource_scope: 'the server-resolved school of the caller',
+    duty_separation: 'preparers and school-named approvers only',
+    projection: 'paged receipts, at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.cost_owner_approval.list',
+  },
+  {
+    catalogue_operation_id: 'alumni.wire_prerequisite.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/alumni/international/wire-prerequisites',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0730-001',
+    acceptance_ids: ['BP-BLUEPRINT-0730-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'alumni-outcomes-activation',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'read wire prerequisite drafts and published versions',
+    resource_scope: 'caller tenant and leaf school prerequisites',
+    duty_separation: 'the wire reconciliation read capability',
+    projection: 'paged versions, at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.wire_prerequisite.list',
+  },
+  {
+    catalogue_operation_id: 'alumni.wire_prerequisite.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/international/wire-prerequisites',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0730-001',
+    acceptance_ids: ['BP-BLUEPRINT-0730-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'alumni-outcomes-activation',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the same intent; a draft gives no authority',
+    purpose: 'draft a wire prerequisite',
+    resource_scope: 'caller tenant and leaf school prerequisites',
+    duty_separation: 'the drafter never publishes it',
+    projection: 'the draft identity and replay flag only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.wire_prerequisite.draft',
+  },
+  {
+    catalogue_operation_id: 'alumni.wire_prerequisite.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0730-001',
+    acceptance_ids: ['BP-BLUEPRINT-0730-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['alumni.wire_prerequisite.draft'],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'alumni-outcomes-activation',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'repeat for the same draft id; publish a later draft to supersede it',
+    purpose: 'publish the exact drafted wire prerequisite',
+    resource_scope: 'one draft of the caller tenant and leaf school',
+    duty_separation: 'a different school-named approver than the drafter',
+    projection: 'the published version identity only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
 ];
 

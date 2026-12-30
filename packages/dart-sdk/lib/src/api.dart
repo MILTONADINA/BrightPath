@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/api/ai_api.dart';
 import 'package:brightpath_api/src/api/api_replay_api.dart';
 import 'package:brightpath_api/src/api/academic_api.dart';
 import 'package:brightpath_api/src/api/academic_enrollment_api.dart';
+import 'package:brightpath_api/src/api/academic_programmes_api.dart';
 import 'package:brightpath_api/src/api/academic_publication_api.dart';
 import 'package:brightpath_api/src/api/academic_structure_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
@@ -123,6 +124,7 @@ import 'package:brightpath_api/src/api/lms_video_api.dart';
 import 'package:brightpath_api/src/api/lms_video_recording_api.dart';
 import 'package:brightpath_api/src/api/lab_api.dart';
 import 'package:brightpath_api/src/api/learner_membership_api.dart';
+import 'package:brightpath_api/src/api/learner_records_api.dart';
 import 'package:brightpath_api/src/api/library_api.dart';
 import 'package:brightpath_api/src/api/locale_policy_api.dart';
 import 'package:brightpath_api/src/api/logs_api.dart';
@@ -291,6 +293,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AcademicEnrollmentApi getAcademicEnrollmentApi() {
     return AcademicEnrollmentApi(dio, serializers);
+  }
+
+  /// Get AcademicProgrammesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AcademicProgrammesApi getAcademicProgrammesApi() {
+    return AcademicProgrammesApi(dio, serializers);
   }
 
   /// Get AcademicPublicationApi instance, base route and serializer can be overridden by a given but be careful,
@@ -951,6 +959,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   LearnerMembershipApi getLearnerMembershipApi() {
     return LearnerMembershipApi(dio, serializers);
+  }
+
+  /// Get LearnerRecordsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LearnerRecordsApi getLearnerRecordsApi() {
+    return LearnerRecordsApi(dio, serializers);
   }
 
   /// Get LibraryApi instance, base route and serializer can be overridden by a given but be careful,

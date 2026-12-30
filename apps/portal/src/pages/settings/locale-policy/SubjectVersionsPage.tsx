@@ -32,7 +32,7 @@ import {
   newLocalePolicyIntentId,
   type LocalePolicySubject,
 } from '@/lib/api/locale-policy';
-import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
+import { EmptyState, FailureState, LoadingState, OfflineBanner, UnconfirmedSubject } from './LocalePolicyScreenState';
 import { SubjectSupersedeAction } from './LocaleTransitionActions';
 import { writeOutcomeUnknown } from './degradedRules';
 import { ARCHIVE_REFUSED, CREATE_REFUSED } from './subjectRefusals';
@@ -56,7 +56,12 @@ export default function SubjectVersionsPage() {
   const [intents, setIntents] = useState<Record<string, string>>({});
 
   const reads = useSubjectReads(organizationId, includeHistory);
-  const { online, list: subjects, inForce } = reads;
+  const { online, listCurrent, list: subjects, inForce } = reads;
+
+  const reread = () => {
+    void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+    void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+  };
 
   const archive = useMutation({
     mutationFn: (subject: LocalePolicySubject) => {
@@ -71,11 +76,11 @@ export default function SubjectVersionsPage() {
         return next;
       });
       setMessage('Subject archived. Existing grades and assignments still show it.');
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+      reread();
     },
     onError: (error) => {
       if (writeOutcomeUnknown(error)) {
+        reread();
         setMessage(
           'We could not confirm whether the subject was archived. Press Archive again to check. Nothing is archived twice.',
         );
@@ -103,11 +108,11 @@ export default function SubjectVersionsPage() {
     onSuccess: (row) => {
       setCreateIntent(newLocalePolicyIntentId());
       setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+      reread();
     },
     onError: (error) => {
       if (writeOutcomeUnknown(error)) {
+        reread();
         setCreateUnconfirmed(true);
         return;
       }
@@ -119,7 +124,7 @@ export default function SubjectVersionsPage() {
     event.preventDefault();
     setFormError(null);
     setCreateUnconfirmed(false);
-    if (!organizationId || !online) return;
+    if (!organizationId || !listCurrent) return;
     if (!form.code.trim() || !form.name.trim() || !form.curriculum.trim()) {
       return setFormError('Enter the code, name and curriculum version.');
     }
@@ -143,6 +148,7 @@ export default function SubjectVersionsPage() {
         Subjects
       </Typography>
       <OfflineBanner online={online} />
+      {createUnconfirmed && <UnconfirmedSubject listCurrent={listCurrent} />}
       <FormControlLabel
         control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
         // Offline a new filter has no rows to show, and would drop an open draft.
@@ -150,7 +156,7 @@ export default function SubjectVersionsPage() {
         label="Show history"
       />
       {/* Until a new read answers, the rows stay (an open draft survives) and are labelled. */}
-      {!reads.listCurrent && rows.length > 0 && (
+      {!listCurrent && rows.length > 0 && (
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
           You are seeing the list as it was last loaded. It may be out of date.
         </Typography>
@@ -189,7 +195,7 @@ export default function SubjectVersionsPage() {
           </Button>
         </>
       )}
-      {subjects.isSuccess && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
+      {listCurrent && !subjects.isFetching && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
       {rows.length > 0 && (
         <Table aria-label="Subjects" size="small">
           <TableHead>
@@ -218,12 +224,13 @@ export default function SubjectVersionsPage() {
                 <TableCell>{reads.inForceCell(s.id)}</TableCell>
                 <TableCell>
                   {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
-                    organizationId={organizationId} online={online} variants={available} />}
+                    organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread}
+                    onConfirmed={(row) => { setMessage(`Subject ${s.code} superseded: version ${row.version_no} is saved.`); reread(); }} />}
                   {s.status === 'active' && (
                     <Button
                       size="small"
                       onClick={() => archive.mutate(s)}
-                      disabled={!online || archive.isPending}
+                      disabled={!listCurrent || archive.isPending}
                       aria-label={`Archive ${s.name}`}
                     >
                       Archive
@@ -277,13 +284,7 @@ export default function SubjectVersionsPage() {
                 {formError}
               </Alert>
             )}
-            {createUnconfirmed && (
-              <Alert severity="warning" role="status">
-                We could not confirm whether the subject was created. Press Create subject again with the same
-                entries to check. Nothing is created twice.
-              </Alert>
-            )}
-            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+            <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>
               {create.isPending ? 'Saving…' : 'Create subject'}
             </Button>
           </Stack>

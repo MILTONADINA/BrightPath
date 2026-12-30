@@ -23,6 +23,8 @@ export type LmsAssignmentModelCapability =
 
 export interface LmsCapabilityQuery {
   tenantId: string;
+  /** The school of the record being acted on (feature 65 FR-008). */
+  organizationId: string;
   userId: string;
   capability: LmsAssignmentModelCapability;
 }

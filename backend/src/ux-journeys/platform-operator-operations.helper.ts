@@ -3,7 +3,7 @@ import {
   type RoleCapability,
 } from '../auth/role-grants/first-school-role.catalogue';
 import {
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
@@ -57,11 +57,12 @@ async function heldWithLiveGrant<Id extends string>(
 ): Promise<ReadonlySet<Id>> {
   const held = candidates.filter((id) => input.published.has(id));
   if (held.length === 0) return new Set();
-  const grants = await livePlatformRoleGrants(client, {
-    principalId: input.principalId,
-    now: input.now ?? new Date(),
-  });
-  return grants.length === 0 ? new Set() : new Set(held);
+  const operator = await holdsLivePlatformOperator(
+    client,
+    input.principalId,
+    input.now ?? new Date(),
+  );
+  return operator ? new Set(held) : new Set();
 }
 
 /**

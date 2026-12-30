@@ -56,16 +56,10 @@ export async function listRequests(
   organizationId: string,
   afterId?: string,
 ): Promise<{ data: GovernedRequest[]; next_cursor: string | null }> {
-  // The envelope client unwraps `data` when the body is a page; keep both shapes.
-  const response = await backendApi.get(`/tvet/${family}`, {
+  const { data } = await backendApi.get(`/tvet/${family}`, {
     params: { organization_id: organizationId, after_id: afterId, limit: 25 },
   });
-  const body = response.data as
-    | GovernedRequest[]
-    | { data: GovernedRequest[]; next_cursor: string | null };
-  if (!Array.isArray(body)) return body;
-  const meta = (response as { meta?: { next_cursor?: string | null } }).meta;
-  return { data: body, next_cursor: meta?.next_cursor ?? null };
+  return data;
 }
 
 export async function submitRule(request: RuleRequest): Promise<void> {
@@ -89,11 +83,10 @@ export async function listRulePublications(
   programmeId: string,
   ruleKey: string,
 ): Promise<RulePublication[]> {
-  const response = await backendApi.get('/tvet/competency-rule-publications', {
+  const { data } = await backendApi.get('/tvet/competency-rule-publications', {
     params: { organization_id: organizationId, programme_id: programmeId, rule_key: ruleKey },
   });
-  const body = response.data as RulePublication[] | { data: RulePublication[] };
-  return Array.isArray(body) ? body : body.data;
+  return (data as { data: RulePublication[] }).data;
 }
 
 export async function readInvalidation(id: string, organizationId: string): Promise<Invalidation> {

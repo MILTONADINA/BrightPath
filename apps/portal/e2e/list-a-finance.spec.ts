@@ -74,8 +74,6 @@ const SEEDED = {
   academicYearId: '5e1f0003-0000-4000-8000-000000000001',
   learnerId: '5e1f0007-0000-4000-8000-000000000001',
   publishedFeeVersionId: '5e1f000b-0000-4000-8000-000000000001',
-  // synthetic-seed.sql fee_structures bp_uuid(16, 1) "Synthetic Tuition".
-  tuitionFeeStructureId: '5e1f0010-0000-4000-8000-000000000001',
 } as const;
 
 /** The seed's own precedence entry (synthetic-seed.sql: V1 discounts disabled, 'none' marker). */
@@ -116,14 +114,15 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await expect(refusalTitle(page, 'Check the details')).toHaveCount(0);
       await page.getByRole('button', { name: 'New fee draft' }).click();
       await page.getByLabel('Fee name').fill(DRAFT_NAME);
-      await page.getByLabel('Academic year (UUID)').fill(SEEDED.academicYearId);
+      await page.getByLabel('Academic year').selectOption(SEEDED.academicYearId);
       await page.getByLabel('Currency code (3 letters)').fill(CURRENCY);
       await page.getByLabel('Discount order').fill(DISCOUNT_ORDER);
       // The seed's published version uses the same due rule: publish refuses a draft without one.
       await page.getByLabel('Due rule').click();
       await page.getByRole('option', { name: 'Day of the month (1-31)' }).click();
       await page.getByLabel('Due offset').fill('10');
-      await page.getByLabel('Fee structure IDs').fill(SEEDED.tuitionFeeStructureId);
+      await page.getByRole('combobox', { name: 'Fee structures' }).click();
+      await page.getByRole('option', { name: /Synthetic Tuition/ }).click();
       await page.getByRole('button', { name: 'Save draft' }).click();
 
       await expect(page.getByText('Draft saved as revision 1.')).toBeVisible({ timeout: 15_000 });

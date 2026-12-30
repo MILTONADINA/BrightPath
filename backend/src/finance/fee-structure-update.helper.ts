@@ -12,6 +12,7 @@ import {
   feeStructureWriteScopeWhere,
   resolveFeeStructureUpdateOrganization,
 } from './fee-structure-organization-scope.helper';
+import { recordReplacement } from './fee-structure-lineage.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
@@ -190,13 +191,28 @@ export function updateFinanceFeeStructureSerialized(
           );
       }
 
+      const lineage = dto.replaces_fee_structure_id
+        ? await recordReplacement(
+            tx,
+            tenantId,
+            {
+              ...current,
+              organization_id: organizationId,
+              academic_year_id: academicYearId,
+            },
+            dto.replaces_fee_structure_id,
+          )
+        : undefined;
       const updated = await tx.fee_structures.update({
         where: { id, tenant_id: tenantId },
-        data: updateData(
-          dto,
-          organizationId,
-          organizationId !== current.organization_id,
-        ),
+        data: {
+          ...updateData(
+            dto,
+            organizationId,
+            organizationId !== current.organization_id,
+          ),
+          ...(lineage ? { lineage_id: lineage } : {}),
+        },
       });
       // FR-004: the edit and its audit fact share this transaction; the fact
       // carries opaque ids only (no name, amount or category).

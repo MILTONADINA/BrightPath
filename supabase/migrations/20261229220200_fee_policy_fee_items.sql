@@ -1,13 +1,15 @@
 -- BP-FEE-POLICY-PUBLISH-001 / BP-INVOICE-ISSUE-001 (features/feature-19 FR-015.a and
 -- FR-019.a; CTO money ruling 2026-12-23, ledger BM-083): a fee-policy version may be made of
--- fee items. Additive: three new columns and two CHECK constraints widened. No stored row is
+-- fee items. Additive: four new columns, two CHECK constraints widened, and the
+-- fee-structure lineage key. No stored row is
 -- rewritten; every existing published version still holds at least one fee structure.
 --
 -- Restore path: revert the code first. While no published version has zero fee structures,
 -- no invoice line names a fee item and no batch item was refused for no_applicable_fee,
 -- re-create fee_policy_published_complete and
--- finance_obligation_batch_items_refusal_reason_check in their former shape and drop the
--- three columns. Once an item-only version is published or issued, do not drop: published versions
+-- finance_obligation_batch_items_refusal_reason_check in their former shape (no
+-- unrecorded_fee_replacement refusal either) and drop the columns, with lineage_id's
+-- constraints and index; a recorded lineage is lost, so export it first. Once an item-only version is published or issued, do not drop: published versions
 -- and invoice lines are immutable records.
 BEGIN;
 
@@ -51,8 +53,24 @@ ALTER TABLE public.finance_obligation_batch_items
       'stale_enrollment',
       'student_out_of_scope',
       'existing_obligation',
-      'no_applicable_fee'
+      'no_applicable_fee',
+      'unrecorded_fee_replacement'
     )
   );
+
+-- FR-019.a: a replacement fee structure carries the lineage of the one it replaces (the
+-- id of the chain's first structure), so a price correction is not billed twice. NULL:
+-- no replacement recorded. Recorded once, by a person; never derived.
+ALTER TABLE public.fee_structures
+  ADD COLUMN IF NOT EXISTS lineage_id uuid;
+ALTER TABLE public.fee_structures
+  ADD CONSTRAINT fee_structures_tenant_id_id_key UNIQUE (tenant_id, id);
+ALTER TABLE public.fee_structures
+  ADD CONSTRAINT fee_structures_lineage_not_self CHECK (lineage_id <> id);
+ALTER TABLE public.fee_structures
+  ADD CONSTRAINT fee_structures_lineage_fkey
+  FOREIGN KEY (tenant_id, lineage_id) REFERENCES public.fee_structures (tenant_id, id);
+CREATE INDEX IF NOT EXISTS idx_fee_structures_lineage
+  ON public.fee_structures (tenant_id, lineage_id);
 
 COMMIT;

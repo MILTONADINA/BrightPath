@@ -90,6 +90,15 @@ export class FinanceCreateFeeStructureDto {
   @IsOptional()
   @IsUUID()
   grade_level_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  replaces_fee_structure_id?: string;
   // R55-sib: `payment_term` and `description` are NOT fee_structures columns —
   // they were spread into prisma.create via an `as unknown as Prisma...` cast
   // and would 500. Dropped so the DTO matches the table 1:1.

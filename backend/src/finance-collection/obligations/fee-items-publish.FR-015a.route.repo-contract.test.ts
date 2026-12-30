@@ -26,6 +26,7 @@ import {
 import { SearchService } from '../../search/search.service';
 import { updateLegacyFeeStructure } from '../../financial/financial-fee-structure-ops.helper';
 import { createFinanceFeeStructureSerialized } from '../../finance/fee-structure-create.helper';
+import { updateFinanceFeeStructureSerialized } from '../../finance/fee-structure-update.helper';
 
 /**
  * features/feature-19 FR-015.a and FR-019.a through the shipped wiring: the
@@ -143,7 +144,7 @@ const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
 /** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
 const termLearner = randomUUID();
 /** Issuers for the billing period cases, for the same batch limit. */
-const periodIssuers = Array.from({ length: 8 }, () => randomUUID());
+const periodIssuers = Array.from({ length: 12 }, () => randomUUID());
 /** One structure per declared billing frequency. */
 const [termFee, yearFee, monthFee] = [randomUUID(), randomUUID(), randomUUID()];
 /** One structure per policy of the legacy bulk cases. */
@@ -1589,4 +1590,148 @@ it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 a monthly structure 
   expect(response.status).toBe(400);
   expect(JSON.stringify(response.body)).toContain('Monthly bus (monthly)');
   expect(await publishedCount()).toBe(before);
+});
+
+const replaces = (id: string, replaced: string) =>
+  updateFinanceFeeStructureSerialized(store as never, tenant, id, {
+    replaces_fee_structure_id: replaced,
+  });
+
+const refusedAs = (reason: string, name: string) => ({
+  outcome: 'refused',
+  reason,
+  billed: [],
+  already: [name],
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a replaced annual structure is not billed again: unrecorded it is refused by name, recorded it is billed by lineage', async () => {
+  const issuer = periodIssuers[8];
+  const old = await ownStructure('Probe levy', 'annual');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  const corrected = await ownStructure('Probe levy revised', 'annual');
+  const latest = await republish(working, { fee_structure_ids: [corrected] });
+  await moveToTerm(term2);
+  const unrecorded = await issue(latest, term2, issuer);
+  expect(await result(unrecorded, learner3)).toEqual(
+    refusedAs('unrecorded_fee_replacement', 'Probe levy revised'),
+  );
+  await replaces(corrected, old);
+  const recorded = await issue(latest, term2, issuer);
+  expect(await result(recorded, learner3)).toEqual(
+    refusedAs('existing_obligation', 'Probe levy revised'),
+  );
+  // The relation is recorded once.
+  const other = await ownStructure('Another levy', 'annual');
+  await expect(replaces(corrected, other)).rejects.toMatchObject({
+    status: 409,
+  });
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 a replacement carries the lineage of its chain, and one lineage is never published twice', async () => {
+  const first = await ownStructure('Chain levy', 'annual');
+  const create = (name: string, replaced: string) =>
+    createFinanceFeeStructureSerialized(store as never, tenant, {
+      name,
+      category: 'levy',
+      amount: '30.00',
+      billing_frequency: 'annual',
+      academic_year_id: year,
+      organization_id: school,
+      replaces_fee_structure_id: replaced,
+    } as never);
+  const second = await create('Chain levy two', first);
+  const third = await create('Chain levy three', second.id);
+  expect([second.lineage_id, third.lineage_id]).toEqual([first, first]);
+  await expect(create('Chain levy four', randomUUID())).rejects.toMatchObject({
+    status: 404,
+  });
+  const response = await publish(
+    await draft({ fee_structure_ids: [first, third.id] }),
+  );
+  expect(response.status).toBe(400);
+  expect(JSON.stringify(response.body)).toContain(
+    '(replaces another fee listed)',
+  );
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a term batch does not bill a per-term structure again after an invoice without a term', async () => {
+  const issuer = periodIssuers[9];
+  const { first } = await structurePolicy(
+    await ownStructure('Untermed tuition', 'per_term'),
+  );
+  await moveToTerm(term1);
+  await issue(first, term1, issuer).expect(201);
+  await store.invoices.updateMany({
+    where: { tenant_id: tenant, fee_policy_version_id: first.id },
+    data: { term_id: null },
+  });
+  await moveToTerm(term2);
+  const run = await issue(first, term2, issuer);
+  expect(await result(run, learner3)).toEqual(
+    refusedAs('existing_obligation', 'Untermed tuition'),
+  );
+});
+
+it('FR-016 BP-FEE-POLICY-PUBLISH-001 publishing an unchanged draft again replaces a version that has no frozen frequency', async () => {
+  const working = await draft({ fee_structure_ids: [structure] });
+  const row = await store.fee_policy_versions.findFirstOrThrow({
+    where: { tenant_id: tenant, id: working.id },
+  });
+  const old = await store.fee_policy_versions.create({
+    data: {
+      ...row,
+      id: randomUUID(),
+      status: 'published',
+      version_no: 1,
+      published_by: approver,
+      published_at: new Date(),
+      lines: [
+        {
+          fee_structure_id: structure,
+          name: 'Activity levy',
+          category: 'levy',
+          amount: '50.00',
+        },
+      ],
+    },
+  });
+  await publish(working, preparer).expect(403);
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  const next = data<Version & { version_no: number }>(response);
+  expect([next.id === old.id, next.version_no]).toEqual([false, 2]);
+  expect(next.lines).toEqual([
+    expect.objectContaining({ billing_frequency: 'annual' }),
+  ]);
+});
+
+async function termNeed(version: Version) {
+  const shown = await request(server())
+    .get(`/api/v1/finance/fee-policy-drafts/${version.id}`)
+    .set('Authorization', bearer(preparer))
+    .expect(200);
+  const read = data<{
+    requires_term: boolean;
+    term_choices: { name: string }[];
+  }>(shown);
+  return [read.requires_term, read.term_choices.map((term) => term.name)];
+}
+
+it('FR-019 BP-INVOICE-ISSUE-001 the version read offers the year terms only when a line needs one', async () => {
+  const both = ['Term 1', 'Term 2'];
+  const perTerm = await ownStructure('Choice tuition', 'per_term');
+  const bound = await item('Choice bound', '10.00', { term_id: term1 });
+  expect(await termNeed((await policyOf([perTerm])).first as Version)).toEqual([
+    true,
+    both,
+  ]);
+  expect(await termNeed(await published({ fee_item_ids: [bound] }))).toEqual([
+    true,
+    both,
+  ]);
+  expect(
+    await termNeed((await policyOf([structure])).first as Version),
+  ).toEqual([false, []]);
 });

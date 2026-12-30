@@ -34,6 +34,7 @@ export const FINANCE_OBLIGATION_REFUSAL_REASONS = [
   'student_out_of_scope',
   'existing_obligation',
   'no_applicable_fee',
+  'unrecorded_fee_replacement',
 ] as const;
 export type FinanceObligationRefusalReason =
   (typeof FINANCE_OBLIGATION_REFUSAL_REASONS)[number];

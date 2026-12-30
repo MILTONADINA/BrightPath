@@ -7,6 +7,7 @@ import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
 import { assertFeeStructureNotInUse } from './fee-structure-update.helper';
 import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { replacementLineage } from './fee-structure-lineage.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
@@ -61,6 +62,14 @@ export function createFinanceFeeStructureSerialized(
       const name = normalized(dto.name);
       const category = normalized(dto.category);
       const billingFrequency = normalized(dto.billing_frequency);
+      const lineage = dto.replaces_fee_structure_id
+        ? await replacementLineage(
+            tx,
+            tenantId,
+            { organizationId, academicYearId: dto.academic_year_id },
+            dto.replaces_fee_structure_id,
+          )
+        : null;
       const existing = await tx.fee_structures.findFirst({
         where: {
           tenant_id: tenantId,
@@ -72,7 +81,8 @@ export function createFinanceFeeStructureSerialized(
         },
       });
       if (existing?.is_active && existing.deleted_at == null) {
-        if (isIdenticalEffect(existing, dto)) return existing;
+        const sameLineage = !lineage || existing.lineage_id === lineage;
+        if (sameLineage && isIdenticalEffect(existing, dto)) return existing;
         throw new ConflictException(
           'That fee identity already exists with different billing terms',
         );
@@ -93,6 +103,9 @@ export function createFinanceFeeStructureSerialized(
             is_mandatory: dto.is_mandatory ?? true,
             is_active: dto.is_active ?? true,
             deleted_at: null,
+            ...(lineage && lineage !== existing.id
+              ? { lineage_id: existing.lineage_id ?? lineage }
+              : {}),
           },
         });
       }
@@ -108,6 +121,7 @@ export function createFinanceFeeStructureSerialized(
           grade_level_id: dto.grade_level_id ?? null,
           is_mandatory: dto.is_mandatory ?? true,
           is_active: dto.is_active ?? true,
+          ...(lineage ? { lineage_id: lineage } : {}),
         },
       });
     },

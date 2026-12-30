@@ -100,7 +100,7 @@ async function refusalFor(
  */
 async function chargeFor(tx: Tx, ctx: IssueContext, item: PendingItem) {
   const lines = applicableLines(ctx.version.lines, item.source_fee_item_ids);
-  const { due, billed } = await splitAlreadyBilled(
+  const { due, billed, unrecorded } = await splitAlreadyBilled(
     tx,
     {
       tenantId: ctx.tenantId,
@@ -114,8 +114,11 @@ async function chargeFor(tx: Tx, ctx: IssueContext, item: PendingItem) {
   );
   let refusal: FinanceObligationRefusalReason | null = null;
   if (lines.length === 0) refusal = 'no_applicable_fee';
+  // The learner is refused whole until a person records the replacement.
+  else if (unrecorded.length > 0) refusal = 'unrecorded_fee_replacement';
   else if (due.length === 0) refusal = 'existing_obligation';
-  return { due, billed: billed.map((line) => line.name), refusal };
+  const named = unrecorded.length > 0 ? unrecorded : billed;
+  return { due, billed: named.map((line) => line.name), refusal };
 }
 
 /**

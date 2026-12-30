@@ -59,6 +59,9 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.publish': 'BP-GRADE-PUBLISH-001',
+  // FR-022: the publisher picks the approved version it is about to publish.
+  'academic-publication.grade.awaiting-publication.read':
+    'BP-GRADE-PUBLISH-001',
   // INV-AUTHZ-046: the publisher reads back the projection it published.
   'academic-publication.grade.published.read': 'BP-GRADE-PUBLISH-001',
   'academic-publication.grade.correct': 'BP-GRADE-CORRECT-001',

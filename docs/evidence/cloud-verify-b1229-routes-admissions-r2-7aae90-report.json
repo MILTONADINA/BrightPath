@@ -1,0 +1,67 @@
+{
+  "verdict": "FIX",
+  "head": "7aae90013d5482bf80a9193a17e4f99160b4ed63",
+  "dev_compared": "b8d7ce5c5b (merge base 4146089a4c; git merge-tree with the head has no conflict)",
+  "summary": "No tenant or school crossing and no weaker sign-in or permission check was found, and every suite run here is green today except one that was already red. One test of the piece still compares a fixed date with the real clock: 4 cases turn red at 2027-01-01T00:00Z, about 45 hours after this run.",
+  "criteria": [
+    "Repaired verdict HIGH (65 red publication tests): the 65 are green. admissions, admissions-publication-http, release-catalogue: 1229 of 1229 (run with wiring: 123 suites, 1238 passed; wiring alone 2 suites, 9 passed). The cause is NOT fully removed: see findings.",
+    "Repaired verdict MEDIUM (wave-j entries test): CLOSED. backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts:109-113 asserts the 12 bindings and an empty fragment.",
+    "Repaired verdict MEDIUM (portal screen, way in, capability gate): still open. The brief names it a later step, so it is not a finding here; backend/openapi.json and backend/operation-catalogue.json hold no admissions/schools path.",
+    "Repair changed no product file: 1f19dbdcc0..7aae90013d touches one spec helper, three tests and two reports. The added double (admissions-policy-publication.spec-helper.ts:194-195) answers no duty conflicts and replaces no earlier refusal case.",
+    "Changed assertions are not weakened: 'has not started' still expects the specific not-found answer and zero published (admissions-publication-authority.spec.ts:355,361-362), beside the identical-twin control at :340; the window replay (admissions-publication-window.spec.ts:226-232) keeps its assertion on relative instants.",
+    "Claim 'type check exit 0; unbounded-queries and god-files PASS; [36] [43] [44] PASS; lint clean on the four edited files': confirmed by rerun, same counts.",
+    "Claim 'boot-baseline-v2 is the one repo-contract red': confirmed (release-authority, release-catalogue, FR-003, wave-j selection: 28 suites, 281 passed, 1 failed, 'owner show produces exact baseline ...'). The piece does not touch that folder. Its red on the base was not re-run here.",
+    "Claim 'route-piece reds': confirmed for [72] (3 new FR-008 findings), restore notes (292 notes, 12 problems), wire contract (stale inventory), operation catalogue test (22 pass, 2 fail); migration RLS PASS; release catalogue entries=189 failures=0, which says nothing about the new routes because the committed catalogue does not hold them. check-openapi-freshness fails on the new paths, as expected before the export.",
+    "Claim 'the administrator's school grant is written through POST /access/role-grants': the report's correction stands; the comment at publication-http.spec-helper.ts:40 still names the /platform route.",
+    "Claim 'no catalogue row, so a release-restricted runtime refuses all 12': confirmed by reading backend/src/common/guards/release-operation.guard.ts (restricted branch denies any binding that is not a compiled typed entry) and by the restricted case in publication-http.cases.spec-helper.ts:249-266 (503 before any domain read, nothing written; it mounts ReleaseAdmissionGuard only). FR-026 'no catalogue entry' was written by this piece, but the result is refusal, so the missing BM-242 row widens nothing.",
+    "Tenant and school: the school is the path's and tenant and person the session's (capacity-publication.controller.ts:50-86 and siblings; publication-request.helper.ts). Membership, then the school's own nomination, is required before reads or writes (publication-records.service.ts:56-67, admissions-publication-authorship.service.ts:52-60, admissions-policy-publication.service.ts:57-77). Every query of the three carries tenant_id and organization_id, including cursor, replay and author lookups. No role label or @Roles admits on the new routes.",
+    "No check weaker than on dev: the dependent operations now also require the version to be inside its window, the reservation reads the version under the school row lock, and its replay is narrowed to the school. The only global guard with a body rule that was read, AuthorityFieldGuard, rejects nothing in these bodies beyond prototype keys (no policy decorator on the handlers).",
+    "Admitting case over the real route with access_grants only: holds. user_roles is emptied (publication-http.spec-helper.ts:126), only Prisma, AuditService and SupabaseGuard are replaced, staff grants and nominations are written through their product routes. The administrator's own grant is seeded and AppModule's global guards are not mounted."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "4 cases of the piece's provenance spec turn red from 2027-01-01: the repair of the repaired verdict's HIGH left a fixed end date compared with the real clock",
+      "evidence": [
+        "backend/src/admissions/admissions-publication-provenance.spec.ts:37 sets effective_to 2027-01-01T00:00:00.000Z, and admissions-publication-preconditions.helper.ts refuses a publication whose window has ended",
+        "Run with the wall clock read as 2027-01-02 (a setup file outside the repository): admissions, admissions-publication-http, wiring: 1 suite failed, 82 passed; 4 failed, 703 passed, 707 total ('persists reason, approval window and recorded evidence ...' for all four families)",
+        "Run with the real clock on 2026-12-30: all pass"
+      ],
+      "fix": "Make that end instant relative, as the repair did elsewhere (for example at(30).toISOString() from the approver-grants spec helper); keep every assertion. Not tried here."
+    }
+  ],
+  "follow_ups": [
+    "Join blocker: [72] is red on the three evidence_provenance columns of this piece's migration. The registry is backend/src/common/domain-persistence-contract/json-boundary.helper.ts (JSON_EXTENSION_REGISTRY), which also wants a validator, an index plan and migration cases.",
+    "Join blocker: restore notes (--write --check, then add-migration-review-declarations.mjs), operation catalogue, wire-contract inventory, OpenAPI export and clients.",
+    "LOW: evidence_provenance[].recorded_by is supplied by the publisher and stored unchecked (dto/publication-approval.dto.ts). It gives no authority, but it is a person attribution nobody verifies.",
+    "LOW (carried): capacity reservation replay is school-scoped while the unique key is (tenant_id, intent_id).",
+    "LOW (carried): capacity programme_id and period_id are only checked as UUIDs.",
+    "LOW (carried): the route specs do not mount AppModule's global guards.",
+    "LOW: publication-http.spec-helper.ts:40 comment names the wrong route for the administrator's grant."
+  ],
+  "tests_run": {
+    "admissions + admissions-publication-http + release-catalogue + wiring": "Tests: 1238 passed, 1238 total",
+    "wiring": "Tests: 9 passed, 9 total",
+    "same folders without release-catalogue, clock read as 2027-01-02": "Tests: 4 failed, 703 passed, 707 total",
+    "repo-contract (release-authority, release-catalogue, FR-003, wave-j)": "Tests: 1 failed, 281 passed, 282 total",
+    "operation-catalogue.test.mjs": "22 pass, 2 fail"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (backend is the only changed package)",
+  "checks": {
+    "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors",
+    "[36]": "PASS: 671 Flutter test files — 0 orphans",
+    "[43]": "PASS",
+    "[44]": "PASS (both scripts)",
+    "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION",
+    "migration_rls": "PASS: 1484 public tables in 755 migrations, 0 baselined violations",
+    "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems",
+    "release_catalogue": "entries=189 failures=0 unmapped_new=0",
+    "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale"
+  },
+  "not_done": [
+    "No run on the base commit; base counts are those of the earlier verdict and the repair report.",
+    "No real PostgreSQL run of the migrations and triggers (read only), no Docker, no full backend suite.",
+    "The 12 routes were not exercised through a full AppModule."
+  ]
+}

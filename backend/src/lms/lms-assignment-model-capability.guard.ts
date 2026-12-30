@@ -25,6 +25,14 @@ export const RequireLmsAssignmentModelCapability = (
   capability: LmsAssignmentModelCapability,
 ) => SetMetadata(LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, capability);
 
+/** The guard's one answer, also declared by the routes that admit on a grant. */
+export function assignmentCapabilityDenied(): DomainException {
+  return new DomainException(
+    ErrorCode.LMS_CAPABILITY_DENIED,
+    'This operation is not available to you',
+  );
+}
+
 /**
  * Fails closed: a route that names a capability is reachable only when the grant
  * source confirms the exact grant for the verified principal and tenant, at the
@@ -66,10 +74,7 @@ export class LmsAssignmentModelCapabilityGuard implements CanActivate {
         capability,
       }));
     if (!granted) {
-      throw new DomainException(
-        ErrorCode.LMS_CAPABILITY_DENIED,
-        'This operation is not available to you',
-      );
+      throw assignmentCapabilityDenied();
     }
     return true;
   }

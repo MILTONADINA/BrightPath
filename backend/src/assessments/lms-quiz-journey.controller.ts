@@ -37,6 +37,9 @@ import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
 import * as dtos from './dto/lms-quiz-journey.dto';
 import * as doc from './lms-quiz-journey.controller.swagger';
 import * as routes from './lms-quiz-journey.controller.routes';
+import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
+import { namedSchool } from '../auth/role-grants/staff-route-schools';
+import { schoolNotFound } from '../auth/authorization-snapshot.helper';
 
 /**
  * BPB-LMS-QUIZ-JOURNEY staff routes (feature 70), relative to /api/v1. Capability grants are
@@ -66,6 +69,7 @@ export class LmsQuizJourneyController {
     return routes.listQuizzes(this.reads, req, query);
   }
 
+  @AdmitsStaffByGrant(namedSchool, schoolNotFound)
   @Get('quizzes/:id/attempts')
   @ApiOperation(doc.LIST_ATTEMPTS_OPERATION)
   @ApiOkResponse(doc.LIST_ATTEMPTS_OK)
@@ -77,6 +81,7 @@ export class LmsQuizJourneyController {
     return routes.listAttempts(this.reads, req, id, query);
   }
 
+  @AdmitsStaffByGrant(namedSchool, schoolNotFound)
   @Post('quizzes/:id/publish')
   @Throttle({ long: { ttl: 60_000, limit: 10 } })
   @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
@@ -94,6 +99,7 @@ export class LmsQuizJourneyController {
     return routes.publish(this.publishing, req, id, dto);
   }
 
+  @AdmitsStaffByGrant(namedSchool, schoolNotFound)
   @Post('attempts/:id/extensions')
   @Throttle({ long: { ttl: 60_000, limit: 10 } })
   @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
@@ -110,6 +116,7 @@ export class LmsQuizJourneyController {
     return routes.extend(this.staff, req, id, dto);
   }
 
+  @AdmitsStaffByGrant(namedSchool, schoolNotFound)
   @Post('attempts/:id/reconcile')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60_000, limit: 10 } })

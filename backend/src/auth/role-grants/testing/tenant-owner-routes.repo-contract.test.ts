@@ -16,60 +16,69 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
-import { SetupType } from '../../organization/dto/initialize-org.dto';
-import { PlatformTenantsService } from '../../platform/platform-tenants.service';
-import { DomainClaimController } from '../../platform/tenant-lifecycle/domain-claim.controller';
-import { DomainClaimService } from '../../platform/tenant-lifecycle/domain-claim.service';
-import { TENANT_DOMAIN_PROOF } from '../../platform/tenant-lifecycle/domain-proof.port';
-import { SlugClaimController } from '../../platform/tenant-lifecycle/slug-claim.controller';
-import { SlugClaimService } from '../../platform/tenant-lifecycle/slug-claim.service';
-import { FakeDomainProof } from '../../platform/tenant-lifecycle/testing/domain-proof.fake';
-import { PrismaService } from '../../prisma/prisma.service';
-import type { ReleaseAuthorityDb } from '../../release-authority/testing/release-authority-pglite.fixtures';
-import { LifecycleTimelineController } from '../../tenancy-lifecycle/lifecycle-timeline.controller';
-import { LifecycleTimelineService } from '../../tenancy-lifecycle/lifecycle-timeline.service';
-import { SchoolArchiveController } from '../../tenancy-lifecycle/school-archive.controller';
-import { SchoolArchiveService } from '../../tenancy-lifecycle/school-archive.service';
-import { SchoolCreateController } from '../../tenancy-lifecycle/school-create.controller';
-import { SchoolCreateService } from '../../tenancy-lifecycle/school-create.service';
-import { SchoolMoveController } from '../../tenancy-lifecycle/school-move.controller';
-import { SchoolMoveService } from '../../tenancy-lifecycle/school-move.service';
-import { SchoolRenameController } from '../../tenancy-lifecycle/school-rename.controller';
-import { SchoolRenameService } from '../../tenancy-lifecycle/school-rename.service';
-import { SessionElevationTenancyLifecycleStepUp } from '../../tenancy-lifecycle/session-elevation-step-up.adapter';
-import { StaffTransferController } from '../../tenancy-lifecycle/staff-transfer.controller';
-import { StaffTransferService } from '../../tenancy-lifecycle/staff-transfer.service';
+import { BrightPathValidationPipe } from '../../../common/validation/brightpath-validation.pipe';
+import { SetupType } from '../../../organization/dto/initialize-org.dto';
+import { PlatformTenantsService } from '../../../platform/platform-tenants.service';
+import { DomainClaimController } from '../../../platform/tenant-lifecycle/domain-claim.controller';
+import { DomainClaimService } from '../../../platform/tenant-lifecycle/domain-claim.service';
+import { TENANT_DOMAIN_PROOF } from '../../../platform/tenant-lifecycle/domain-proof.port';
+import { SlugClaimController } from '../../../platform/tenant-lifecycle/slug-claim.controller';
+import { SlugClaimService } from '../../../platform/tenant-lifecycle/slug-claim.service';
+import { FakeDomainProof } from '../../../platform/tenant-lifecycle/testing/domain-proof.fake';
+import { PrismaService } from '../../../prisma/prisma.service';
+import type { ReleaseAuthorityDb } from '../../../release-authority/testing/release-authority-pglite.fixtures';
+import { LifecycleTimelineController } from '../../../tenancy-lifecycle/lifecycle-timeline.controller';
+import { LifecycleTimelineService } from '../../../tenancy-lifecycle/lifecycle-timeline.service';
+import { SchoolArchiveController } from '../../../tenancy-lifecycle/school-archive.controller';
+import { SchoolArchiveService } from '../../../tenancy-lifecycle/school-archive.service';
+import { SchoolCreateController } from '../../../tenancy-lifecycle/school-create.controller';
+import { SchoolCreateService } from '../../../tenancy-lifecycle/school-create.service';
+import { SchoolMoveController } from '../../../tenancy-lifecycle/school-move.controller';
+import { SchoolMoveService } from '../../../tenancy-lifecycle/school-move.service';
+import { SchoolRenameController } from '../../../tenancy-lifecycle/school-rename.controller';
+import { SchoolRenameService } from '../../../tenancy-lifecycle/school-rename.service';
+import { SessionElevationTenancyLifecycleStepUp } from '../../../tenancy-lifecycle/session-elevation-step-up.adapter';
+import { StaffTransferController } from '../../../tenancy-lifecycle/staff-transfer.controller';
+import { StaffTransferService } from '../../../tenancy-lifecycle/staff-transfer.service';
 import {
   TENANCY_LIFECYCLE_GRANTS,
   TENANCY_LIFECYCLE_STEP_UP,
   TenancyLifecycleAuthority,
-} from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
-import { TenantCancellationController } from '../../tenancy-lifecycle/tenant-cancellation.controller';
+} from '../../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { TenantCancellationController } from '../../../tenancy-lifecycle/tenant-cancellation.controller';
 import {
   TENANT_BILLING_STOP,
   UnconfiguredTenantBillingStop,
-} from '../../tenancy-lifecycle/tenant-cancellation.helper';
-import { TenantCancellationService } from '../../tenancy-lifecycle/tenant-cancellation.service';
-import { SupabaseGuard } from '../supabase.guard';
-import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
-import { SessionElevationStore } from '../web-credentials/session-elevation.store';
-import { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
-import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.token';
-import { AuthoritySourceResolver } from './authority-source.resolver';
-import { RoleGrantTenancyLifecycleGrants } from './role-grant-module-adapters';
-import { RoleGrantsModule } from './role-grants.module';
-import { RoleGrantsService } from './role-grants.service';
+} from '../../../tenancy-lifecycle/tenant-cancellation.helper';
+import { TenantCancellationService } from '../../../tenancy-lifecycle/tenant-cancellation.service';
+import { SupabaseGuard } from '../../supabase.guard';
+import { PurposeElevationVerifier } from '../../web-credentials/purpose-elevation.helper';
+import { SessionElevationStore } from '../../web-credentials/session-elevation.store';
+import { MfaBindingStore } from '../../web-ceremonies/mfa-binding.store';
+import { WEB_CEREMONIES_RUNTIME } from '../../web-ceremonies/web-ceremonies.token';
+import { AuthoritySourceResolver } from '../authority-source.resolver';
+import { RoleGrantTenancyLifecycleGrants } from '../role-grant-module-adapters';
+import { RoleGrantsModule } from '../role-grants.module';
+import { RoleGrantsService } from '../role-grants.service';
 import {
+  ownerRows,
   providerSubject,
   seedRoleLabels,
   signUp,
   startWholeChain,
-} from './testing/tenant-owner.spec-helper';
+} from './tenant-owner.spec-helper';
+import {
+  accept,
+  platformInvite,
+  provision,
+  PROVISIONING_ENV,
+  provisioningWorld,
+  type ProvisioningWorld,
+} from './provisioned-owner.spec-helper';
 
 jest.setTimeout(180_000);
 
-jest.mock('../bff-request-intake.guard', () => ({
+jest.mock('../../bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
 }));
 
@@ -82,7 +91,13 @@ let resolver: AuthoritySourceResolver;
 let factors: MfaBindingStore;
 let elevations: SessionElevationStore;
 /** The session the BFF would have admitted for the next request. */
-let acting = { userId: '', tenantId: '', sessionId: '' };
+let acting: {
+  userId: string;
+  tenantId: string;
+  sessionId: string;
+  /** Set for a support session: userId is then the impersonated person. */
+  actorSub?: string;
+} = { userId: '', tenantId: '', sessionId: '' };
 
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -156,6 +171,12 @@ beforeAll(async () => {
             id: acting.userId,
             userId: acting.userId,
             tenant_id: acting.tenantId,
+            ...(acting.actorSub
+              ? {
+                  actorSub: acting.actorSub,
+                  impersonationSessionId: acting.sessionId,
+                }
+              : {}),
           },
         });
         return true;
@@ -167,7 +188,12 @@ beforeAll(async () => {
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
+beforeAll(async () => {
+  Object.assign(process.env, PROVISIONING_ENV);
+  provisioning = await provisioningWorld(prisma);
+});
 afterAll(async () => {
+  process.env = saved;
   await app.close();
   await db.stop();
   jest.restoreAllMocks();
@@ -488,5 +514,283 @@ describe('FR-074 AS-R7-AC3who is refused', () => {
     const who = await founder();
     await labelled(who.tenantId);
     await refused(who.tenantId);
+  });
+});
+
+let provisioning: ProvisioningWorld;
+const saved = { ...process.env };
+
+/**
+ * A tenant provisioned by the operator (one school, no group) and a person who
+ * accepted an administrator invitation there with the product's own helpers.
+ * Only the bootstrap owner's acceptance writes the record; no user_roles row.
+ */
+async function invited(
+  record: 'live' | 'ended' | 'none' = 'live',
+): Promise<Founder> {
+  const ownerContact = `owner-${randomUUID()}@fixture.example`;
+  const tenant = await provision(provisioning, ownerContact);
+  let person: string;
+  if (record === 'live') {
+    person = await accept(provisioning, tenant.invitation.token, ownerContact);
+  } else {
+    const other = `admin-${randomUUID()}@fixture.example`;
+    const token = await platformInvite(provisioning, tenant, other);
+    person = await accept(provisioning, token, other);
+  }
+  if (record === 'ended') {
+    // Nothing writes an end instant yet (FR-070), so the row is added ended.
+    await prisma.tenant_owner_records.create({
+      data: {
+        tenant_id: tenant.tenantId,
+        owner_person_id: person,
+        source: 'PROVISIONING_INVITATION',
+        recorded_at: new Date(Date.now() - 120_000),
+        ended_at: new Date(Date.now() - 60_000),
+      },
+    });
+  }
+  await stepUp(person, tenant.tenantId);
+  return {
+    founder: person,
+    tenantId: tenant.tenantId,
+    organizationId: tenant.organizationId,
+  };
+}
+
+/**
+ * Fixture only: no product path makes a group for a provisioned tenant. Puts the
+ * school under one and answers the group as the create route's root.
+ */
+async function grouped(who: Founder): Promise<Founder & { schoolId: string }> {
+  const group = await prisma.organizations.create({
+    data: {
+      tenant_id: who.tenantId,
+      name: `Group ${randomUUID().slice(0, 8)}`,
+      type: 'group',
+      is_active: true,
+    },
+  });
+  await prisma.organizations.updateMany({
+    where: { id: who.organizationId, tenant_id: who.tenantId },
+    data: { parent_organization_id: group.id },
+  });
+  return { ...who, organizationId: group.id, schoolId: who.organizationId };
+}
+
+const rename = (organizationId: string) =>
+  post(`/organization/schools/${organizationId}/name-versions`, {
+    display_name: 'Renamed School',
+    base_version: 0,
+    intent_id: randomUUID(),
+  });
+const archive = (organizationId: string) =>
+  post(`/organization/schools/${organizationId}/archive`, {
+    reason: 'Campus closed',
+    intent_id: randomUUID(),
+  });
+const topology = () =>
+  request(app.getHttpServer()).get('/organization/school-topology');
+const answer = (response: { status: number; body: { code?: string } }) => [
+  response.status,
+  response.body.code,
+];
+
+describe('FR-075a AS-R8-AC1 the invitation-path owner, with no role label', () => {
+  it('holds a school_administrator grant, the record and no role label', async () => {
+    const who = await invited();
+    await expect(
+      prisma.user_roles.count({ where: { user_id: who.founder } }),
+    ).resolves.toBe(0);
+    await expect(
+      prisma.access_grants.count({
+        where: { principal_id: who.founder, role: 'school_administrator' },
+      }),
+    ).resolves.toBe(1);
+    await expect(ownerRows(prisma, who.tenantId)).resolves.toEqual([
+      expect.objectContaining({ owner_person_id: who.founder }),
+    ]);
+  });
+
+  it('renames the one provisioned school, sees it in the topology and claims names', async () => {
+    const who = await invited();
+    expect(answer(await rename(who.organizationId))).toEqual([201, undefined]);
+    const tree = await topology();
+    expect(tree.status).toBe(200);
+    expect(tree.body.items).toEqual([
+      expect.objectContaining({
+        id: who.organizationId,
+        parent_organization_id: null,
+      }),
+    ]);
+    expect(answer(await claimSlug(who.tenantId))).toEqual([201, undefined]);
+    await ok(`/platform/tenants/${who.tenantId}/domain-claims`, {
+      domain: `school-${randomUUID().slice(0, 8)}.example`,
+      intent_id: randomUUID(),
+    });
+    // The only school has no group: the archive is refused for that, not for authority.
+    const archived = await archive(who.organizationId);
+    expect(archived.status).toBeGreaterThanOrEqual(400);
+    expect(archived.body.code).not.toBe(NOT_GRANTED);
+    expect(archived.status).not.toBe(403);
+  });
+
+  it('creates, moves, transfers and archives inside a group', async () => {
+    const who = await grouped(await invited());
+    const to = await createSchool(who);
+    const other = await prisma.organizations.create({
+      data: {
+        tenant_id: who.tenantId,
+        name: 'Second Group',
+        type: 'group',
+        is_active: true,
+      },
+    });
+    const staff = await staffAt(who.tenantId, who.schoolId);
+    await ok('/organization/staff-transfers', {
+      staff_id: staff,
+      source_organization_id: who.schoolId,
+      destination_organization_id: to.organization_id,
+      reason: 'Staffing balance',
+      intent_id: randomUUID(),
+    });
+    await ok(`/organization/schools/${to.organization_id}/move`, {
+      destination_parent_id: other.id,
+      expected_parent_id: who.organizationId,
+      reason: 'Regional realignment',
+      intent_id: randomUUID(),
+    });
+    expect((await archive(to.organization_id)).status).toBeLessThan(300);
+  });
+});
+
+async function staffAt(
+  tenantId: string,
+  organizationId: string,
+): Promise<string> {
+  const person = await providerSubject(prisma);
+  await prisma.public_users.create({
+    data: {
+      id: person.id,
+      tenant_id: tenantId,
+      email: person.email,
+      first_name: 'Fixture',
+      last_name: 'Teacher',
+    },
+  });
+  const staff = await prisma.staff.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      user_id: person.id,
+      staff_number: `F-${randomUUID().slice(0, 8)}`,
+      employee_type: 'teaching',
+      designation: 'Teacher',
+      gender: 'female',
+      phone: '0700000000',
+      hire_date: new Date('2026-01-05'),
+    },
+  });
+  return staff.id;
+}
+
+describe('FR-075a AS-R8-AC2 who the owner path refuses', () => {
+  const statuses = async (tenantId: string, organizationId: string) => [
+    (await rename(organizationId)).status,
+    (await archive(organizationId)).status,
+    (await topology()).status,
+    (await claimSlug(tenantId)).status,
+  ];
+  const REFUSED = [403, 403, 403, 403];
+
+  it('refuses an administrator who is not the owner', async () => {
+    const who = await invited('none');
+    await expect(statuses(who.tenantId, who.organizationId)).resolves.toEqual(
+      REFUSED,
+    );
+  });
+
+  it('refuses once the record has ended', async () => {
+    const who = await invited('ended');
+    await expect(statuses(who.tenantId, who.organizationId)).resolves.toEqual(
+      REFUSED,
+    );
+  });
+
+  it('refuses an impersonated session of the owner', async () => {
+    const who = await invited();
+    acting = { ...acting, actorSub: randomUUID() };
+    await expect(statuses(who.tenantId, who.organizationId)).resolves.toEqual(
+      REFUSED,
+    );
+  });
+
+  it("answers another tenant's id, in the path or the body, like an unknown one", async () => {
+    const theirs = await grouped(await invited());
+    const theirStaff = await staffAt(theirs.tenantId, theirs.schoolId);
+    const mine = await grouped(await invited());
+    const second = await createSchool(mine);
+    const myStaff = await staffAt(mine.tenantId, mine.schoolId);
+
+    const create = (groupRootId: string) =>
+      post('/organization/schools', {
+        group_root_id: groupRootId,
+        display_name: 'Elsewhere',
+        school_type: 'secondary',
+        intent_id: randomUUID(),
+      });
+    const move = (destination: string) =>
+      post(`/organization/schools/${mine.schoolId}/move`, {
+        destination_parent_id: destination,
+        expected_parent_id: mine.organizationId,
+        reason: 'Regional realignment',
+        intent_id: randomUUID(),
+      });
+    const transfer = (staffId: string, source: string, destination: string) =>
+      post('/organization/staff-transfers', {
+        staff_id: staffId,
+        source_organization_id: source,
+        destination_organization_id: destination,
+        reason: 'Staffing balance',
+        intent_id: randomUUID(),
+      });
+    const both = async (
+      send: (id: string) => ReturnType<typeof post>,
+      foreignId: string,
+    ) => {
+      const foreign = answer(await send(foreignId));
+      const unknown = answer(await send(randomUUID()));
+      expect(foreign).toEqual(unknown);
+      expect(foreign[0]).toBeGreaterThanOrEqual(400);
+    };
+    await both(rename, theirs.schoolId);
+    await both(archive, theirs.schoolId);
+    await both(create, theirs.organizationId);
+    await both(move, theirs.organizationId);
+    await both(
+      (id) => transfer(id, mine.schoolId, second.organization_id),
+      theirStaff,
+    );
+    await both(
+      (id) => transfer(myStaff, id, second.organization_id),
+      theirs.schoolId,
+    );
+    await both((id) => transfer(myStaff, mine.schoolId, id), theirs.schoolId);
+    await both(claimSlug, theirs.tenantId);
+    await expect(
+      prisma.organizations.findFirst({
+        where: { id: theirs.schoolId, tenant_id: theirs.tenantId },
+        select: { archived_at: true, parent_organization_id: true },
+      }),
+    ).resolves.toEqual({
+      archived_at: null,
+      parent_organization_id: theirs.organizationId,
+    });
+    await expect(
+      prisma.staff.findFirst({
+        where: { id: theirStaff, tenant_id: theirs.tenantId },
+        select: { organization_id: true },
+      }),
+    ).resolves.toEqual({ organization_id: theirs.schoolId });
   });
 });

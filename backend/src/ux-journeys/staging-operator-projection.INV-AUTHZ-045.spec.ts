@@ -202,6 +202,8 @@ function database({ grants, userRoles = [] }: World = {}) {
     user_roles: table(userRoles),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
+    // FR-009d: no owner record, so these cases are answered as before.
+    tenant_owner_records: table(),
     public_users: table([
       { id: OPERATOR, tenant_id: null, status: 'active', deleted_at: null },
       { id: NOBODY, tenant_id: null, status: 'active', deleted_at: null },

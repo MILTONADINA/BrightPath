@@ -48,7 +48,7 @@ async function school() {
   const term = async (
     from: number,
     to: number,
-    extra: { derived?: boolean; current?: boolean },
+    extra: { derived?: boolean; current?: boolean; retired?: boolean },
   ) => {
     number += 1;
     const row = await prisma.terms.create({
@@ -61,6 +61,7 @@ async function school() {
         end_date: day(to),
         is_current: extra.current ?? false,
         source_calendar_organization_id: extra.derived ? own.school : null,
+        retired_at: extra.retired ? new Date() : null,
       },
     });
     return row.id;
@@ -114,4 +115,13 @@ it('takes the term set current by hand before the dated one', async () => {
   await term(-10, 10, { derived: true });
   const set = await term(-100, -50, { current: true });
   expect(await readers()).toEqual(all(set));
+});
+
+// BM-230: a term a later version dropped is history, whatever its dates say.
+it('never names a retired term current', async () => {
+  const { term, readers } = await school();
+  await term(-10, 10, { derived: true, retired: true });
+  expect(await readers()).toEqual(all(null));
+  const running = await term(-20, 20, { derived: true });
+  expect(await readers()).toEqual(all(running));
 });

@@ -238,6 +238,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  {
+    id: 'progression.policy.version.approve',
+    proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
+  },
   // Wave a1: the drafter never publishes their own version (SR-003, FR-013).
   {
     id: 'staffing.department_membership.version.publish',
@@ -314,6 +318,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // these two shell prerequisites only read it, with no second actor.
   'identity.self.roles.read',
   'identity.self.password_status.read',
+  'identity.self.profile.read',
+  'identity.self.capabilities.read',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
   // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform
@@ -453,6 +459,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.current_read',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // A policy draft takes effect only on another person's approval; two reads.
+  'progression.policy.version.draft',
+  'progression.policy.versions.list',
+  'progression.policy.version.read',
   // Wiring wave a2: read-only lists, no second actor.
   'university.programme.draft_list',
   'university.programme.list',

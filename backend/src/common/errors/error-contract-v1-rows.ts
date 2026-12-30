@@ -232,6 +232,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ACADEMIC_POLICY_CONFLICT, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_ROW_DERIVED, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_TERM_COLLISION, 'fail_safe'),
+    v1(ErrorCode.ACADEMIC_TERM_IN_USE, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_TERM_LABEL_TOO_LONG, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_NOT_SIGNED, 'fail_safe'),
     v1(ErrorCode.ACCESS_AUTHORITY_DENIED, 'fail_safe'),

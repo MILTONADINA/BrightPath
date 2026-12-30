@@ -7,7 +7,7 @@
 
 Merge these pieces, in this order, ONE merge commit per piece:
 - platform build: `b8b70876ca` (branch origin/feature/build-platform-20261229; DROP its J203 retained-report copy (POST sync/retained-reports and its service): lane 8l wave b version stays (CTO))
-- j063 capabilities mount: `301431d3a5` (branch origin/feature/cloud-j063-mount-20261222; its builder reports backend dto-invariants red on its own query field: record it, add no exception entry)
+- j063 capabilities mount: `301431d3a5` (branch origin/feature/cloud-j063-mount-20261222; its builder reports backend dto-invariants red on its own query field: recorded as ledger BM-276 (blocks main): add no exception entry and do not stop on it)
 
 RULES (SIMPLE AND FAST):
 0. FIRST merge `origin/dev` (1fafd7060c or later: staff admission is on it) into the new branch.

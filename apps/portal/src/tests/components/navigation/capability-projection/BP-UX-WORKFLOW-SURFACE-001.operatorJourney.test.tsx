@@ -42,8 +42,8 @@ import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import PlatformTenantLifecyclePage from '@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage';
-import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
-import { grantHomeRoute } from './grantRouting';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
+import { grantHomeRoute } from '@/components/navigation/capability-projection/grantRouting';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const SIGNALS = '/platform-admin/signals';

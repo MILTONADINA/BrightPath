@@ -39,7 +39,7 @@ import { RBACRoute } from '@/components/RBACRoute';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
 import PlatformTenantLifecyclePage from '@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage';
 import { emittable, stagingFor } from '@/tests/support/capability-stand-in';
-import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 const PROVISIONING = '/platform-admin/tenants/provisioning';
 const TENANT = '5e1f0001-0000-4000-8000-000000000001';

@@ -12,8 +12,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import { setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
-import PlatformGrantsPage from './PlatformGrantsPage';
-import { platformGrantAdmission } from './platform-grants-api';
+import PlatformGrantsPage from '@/pages/platform/platform-grants/PlatformGrantsPage';
+import { platformGrantAdmission } from '@/pages/platform/platform-grants/platform-grants-api';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const mocks = vi.hoisted(() => ({

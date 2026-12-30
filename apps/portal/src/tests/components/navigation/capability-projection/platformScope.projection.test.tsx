@@ -8,8 +8,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { backendApi } from '@/lib/backend-api';
-import { __resetProjectionStoreForTests, purgeProjection } from './capabilityProjectionStore';
-import { useCapabilityProjection } from './useCapabilityProjection';
+import { __resetProjectionStoreForTests, purgeProjection } from '@/components/navigation/capability-projection/capabilityProjectionStore';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const auth = vi.hoisted(() => ({ profile: null as { id: string; tenant_id: string | null } | null }));

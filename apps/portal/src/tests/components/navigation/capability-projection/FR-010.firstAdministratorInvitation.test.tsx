@@ -49,7 +49,7 @@ import { RBACRoute } from '@/components/RBACRoute';
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
 import { emittable, stagingFor } from '@/tests/support/capability-stand-in';
-import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 const PROVISIONING = '/platform-admin/tenants/provisioning';
 const INVITE = '/platform-admin/administrator-invitations';

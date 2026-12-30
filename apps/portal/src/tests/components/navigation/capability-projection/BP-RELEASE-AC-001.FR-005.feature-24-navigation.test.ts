@@ -14,10 +14,10 @@ import { addAdminNavItems } from '@/hooks/useRoleNavigation/nav-admin';
 import { addPlatformOwnerNavItems } from '@/hooks/useRoleNavigation/nav-platform-owner';
 import { addSupportNavItems } from '@/hooks/useRoleNavigation/nav-support';
 import { LOCALE_POLICY_PATHS } from '@/routes/locale-policy.routes';
-import type { CapabilityProjection } from './capabilityProjection.types';
-import { filterNavigation, unadmittedNavigationExposures } from './filterNavigation';
-import { routeAdmittedByGrant } from './grantRouting';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { filterNavigation, unadmittedNavigationExposures } from '@/components/navigation/capability-projection/filterNavigation';
+import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 10_000;

@@ -10,14 +10,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { AxiosError, AxiosHeaders } from 'axios';
 
-const { get, session } = vi.hoisted(() => ({
+const { get, put, session } = vi.hoisted(() => ({
   get: vi.fn(),
+  put: vi.fn(),
   session: { auth: {} as Record<string, unknown> },
 }));
 
 vi.mock('@/lib/api/backend-api-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  backendApi: { get, post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  backendApi: { get, post: vi.fn(), put, patch: vi.fn(), delete: vi.fn() },
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => session.auth }));
 vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => true }) }));
@@ -39,6 +40,18 @@ const DRAFT = 'BP-GRADE-DRAFT-001';
 const SUBMIT = 'BP-GRADE-SUBMIT-001';
 const PAGE_LOAD = { timeout: 15_000 };
 const SLOW = 30_000;
+
+const NOT_IN_RELEASE = "This is not available in your school's release.";
+const NO_PERMISSION = "You don't have permission to view this content.";
+const LEARNER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+function failure(status: number, code: string) {
+  const config = { headers: new AxiosHeaders() };
+  return new AxiosError('refused', 'ERR_BAD_RESPONSE', config, {}, {
+    status, statusText: 'Refused', headers: {}, config,
+    data: { error: { code, message: 'refused' } },
+  });
+}
 
 function refused() {
   const config = { headers: new AxiosHeaders() };
@@ -70,7 +83,7 @@ function signIn(name: string, operations: string[], assessments: unknown[]) {
     if (url === COHORT) {
       return Promise.resolve({ data: {
         assessment_id: ASSESSMENT, max_value: '40', truncated: false, latest_versions: [],
-        learners: [{ learner_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', label: 'Esi Asante' }],
+        learners: [{ learner_id: LEARNER, label: 'Esi Asante' }],
       } });
     }
     // The single-assessment read is admitted by role label only.
@@ -105,6 +118,7 @@ const calls = () => get.mock.calls.map(([url]) => url);
 
 beforeEach(() => {
   get.mockReset();
+  put.mockReset();
   __resetProjectionStoreForTests();
 });
 afterEach(cleanup);
@@ -162,27 +176,85 @@ describe('BP-GRADE-DRAFT-001 FR-022 grade entry from the teacher own list', () =
     expect(await screen.findByRole('button', { name: 'Open Form 2 maths test' }, PAGE_LOAD)).toBeInTheDocument();
   }, SLOW);
 
-  // A role label still opens the route when the release does not offer the list.
-  it.each([
-    ['the list operation is not admitted', 'ADMITTED'],
-    ['the release authority is unavailable', 'AUTHORITY_UNAVAILABLE'],
-  ])('BP-RELEASE-AC-001: says when the release does not offer the list (%s)', async (name, state) => {
+  it('BP-GRADE-DRAFT-001 FR-022-AC-004: a score is saved against the identifier the list gave', async () => {
+    signIn('teacher-saves', [DRAFT, SUBMIT], [MINE]);
+    put.mockResolvedValue({ data: {
+      id: 'v1', assessment_id: ASSESSMENT, learner_id: LEARNER, version: 1, state: 'DRAFT', source: 'PORTAL',
+      value: '12', value_status: 'ENTERED', max_value: '40', base_version: null,
+      supersedes_version_id: null, correction_of_version_id: null, appeal_id: null, reason: null,
+      acted_by: 'teacher-saves', acted_at: '2026-12-30T00:00:00.000Z',
+    } });
+    await openFromSidebar();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Form 2 maths test' }, PAGE_LOAD));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Score for Esi Asante' }, PAGE_LOAD), {
+      target: { value: '12' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft for Esi Asante' }));
+
+    expect(
+      await screen.findByText('Draft saved · pending, not published', {}, PAGE_LOAD),
+    ).toBeInTheDocument();
+    expect(put.mock.calls[0]?.[0]).toBe(
+      `/academic-publication/grades/drafts/${ASSESSMENT}/${LEARNER}`,
+    );
+  }, SLOW);
+
+  it('BP-GRADE-DRAFT-001 FR-022-AC-001: each listed action carries its assessment identifier', async () => {
+    signIn('teacher-identified', [DRAFT, SUBMIT], [MINE]);
+    await openFromSidebar();
+
+    expect(
+      await screen.findByRole('button', { name: 'Open Form 2 maths test' }, PAGE_LOAD),
+    ).toHaveAttribute('data-assessment-id', ASSESSMENT);
+  }, SLOW);
+
+  /** A role label opens the route; the projection admits no draft operation. */
+  async function openWithoutDraft(name: string, state: string, listRead?: Error) {
     signIn(name, [SUBMIT], [MINE]);
     session.auth.roles = [{ role: 'teacher' }];
     session.auth.hasRole = (role: string) => role === 'teacher';
     const answered = get.getMockImplementation()!;
     get.mockImplementation(async (url: string) => {
+      if (url === LIST && listRead) throw listRead;
       const response = await answered(url);
       return url === '/me/capabilities' ? { data: { ...response.data, release_state: state } } : response;
     });
     renderAt('/grades/class-entry');
+  }
 
-    expect(
-      await screen.findByText("This is not available in your school's release.", {}, PAGE_LOAD),
-    ).toBeInTheDocument();
+  function expectNoListShown() {
     expect(screen.queryByText('Choose an assessment')).toBeNull();
+    expect(screen.queryByText('No assessment is assigned to you.')).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry|try again/i })).toBeNull();
+  }
+
+  it('BP-RELEASE-AC-001: says when the release does not offer the list (the release authority is unavailable)', async () => {
+    await openWithoutDraft('authority-unavailable', 'AUTHORITY_UNAVAILABLE');
+
+    expect(await screen.findByText(NOT_IN_RELEASE, {}, PAGE_LOAD)).toBeInTheDocument();
+    expectNoListShown();
     expect(calls()).not.toContain(LIST);
   }, SLOW);
+
+  it('BP-RELEASE-AC-001 FR-022-AC-003: says when the release does not offer the list (the operation is disabled)', async () => {
+    await openWithoutDraft('operation-disabled', 'ADMITTED', failure(404, 'RELEASE.OPERATION.DISABLED'));
+
+    expect(await screen.findByText(NOT_IN_RELEASE, {}, PAGE_LOAD)).toBeInTheDocument();
+    expectNoListShown();
+  }, SLOW);
+
+  it.each(['FORBIDDEN', 'ACADEMIC.CAPABILITY.NOT_GRANTED'])(
+    'BP-GRADE-DRAFT-001 FR-022-AC-003: a person without the grant is not told the release lacks it (%s)',
+    async (code) => {
+      await openWithoutDraft(`no-grant-${code}`, 'ADMITTED', failure(403, code));
+
+      expect(await screen.findByText(NO_PERMISSION, {}, PAGE_LOAD)).toBeInTheDocument();
+      expect(screen.queryByText(NOT_IN_RELEASE)).toBeNull();
+      expectNoListShown();
+    },
+    SLOW,
+  );
 
 
   it('BP-RELEASE-AC-001: says when the release does not offer the list (the list read is refused)', async () => {

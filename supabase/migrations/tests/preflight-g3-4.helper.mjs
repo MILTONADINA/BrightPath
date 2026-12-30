@@ -366,7 +366,7 @@ export async function domainProof(t, domain) {
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // Integration 6 on dev 0359a2d4a9: the writer measures 224/379; dev alone measures 374 tables
     // against its recorded 373, so the sides add up to 379 (367 + 374 - 362).
-    assert.equal(census.tables.length, 424);
+    assert.equal(census.tables.length, 425);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

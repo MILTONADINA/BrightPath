@@ -16,6 +16,10 @@ import {
   type Tables,
 } from './university-tertiary-prisma.spec-helper';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import {
+  lecturerFact,
+  providerFact,
+} from './university-qualification-facts.spec-helper';
 
 /*
  * FR-016 / US-88.8 / BP-BLUEPRINT-0510-001: offering publication through the real
@@ -65,6 +69,7 @@ function fixture(): Tables {
         organization_id: SCHOOL,
         programme_key: 'BSC-CS',
         version: 3,
+        academic_program_id: 'ap-BSC-CS',
       },
     ],
     tertiary_academic_period_versions: [
@@ -75,14 +80,34 @@ function fixture(): Tables {
         version: 1,
       },
     ],
-    tertiary_delivery_providers: [
-      {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        provider_code: 'on-campus',
-        admitted_from: new Date('2020-01-01'),
-        revoked_at: null,
-      },
+    university_qualification_facts: [
+      ...[
+        {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          provider_code: 'on-campus',
+          admitted_from: new Date('2020-01-01'),
+          revoked_at: null,
+        },
+      ].map(providerFact),
+      ...[
+        {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          staff_id: STAFF_A,
+          programme_key: 'BSC-CS',
+          effective_from: new Date('2020-01-01'),
+          effective_to: null,
+        },
+        {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          staff_id: STAFF_B,
+          programme_key: 'BSC-CS',
+          effective_from: new Date('2020-01-01'),
+          effective_to: null,
+        },
+      ].map(lecturerFact),
     ],
     tertiary_workload_rule_versions: [
       {
@@ -108,24 +133,7 @@ function fixture(): Tables {
         employment_status: 'terminated',
       },
     ],
-    tertiary_lecturer_qualifications: [
-      {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        staff_id: STAFF_A,
-        programme_key: 'BSC-CS',
-        effective_from: new Date('2020-01-01'),
-        effective_to: null,
-      },
-      {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        staff_id: STAFF_B,
-        programme_key: 'BSC-CS',
-        effective_from: new Date('2020-01-01'),
-        effective_to: null,
-      },
-    ],
+
     tertiary_offering_publications: [],
     tertiary_lecturer_assignments: [],
     audit_logs: [],
@@ -320,7 +328,10 @@ describe('FR-016 offering publication (BP-BLUEPRINT-0510-001)', () => {
 
   it('FR-016 an unqualified lecturer refuses', async () => {
     const { tables, controller, asCoordinator, body } = await setup();
-    tables.tertiary_lecturer_qualifications.length = 0;
+    tables.university_qualification_facts =
+      tables.university_qualification_facts.filter(
+        (row) => row.family !== 'lecturer_qualification',
+      );
     const code = await refusal(
       controller.publish(body({ lecturer_ids: [STAFF_A] }), asCoordinator()),
     );

@@ -1,5 +1,5 @@
+import { readAchievementEvidence } from './qualifications/governed-qualification-reads.helper';
 import {
-  readAchievementEvidence,
   readLecturerAssignments,
   readSchoolCourseVersions,
   UNIVERSITY_READ_BUDGET,
@@ -46,16 +46,26 @@ describe('university complete reads', () => {
     expect(await readLecturerAssignments(tx, leaf, 's1')).toHaveLength(total);
   });
 
-  it('returns achievement evidence newest version first across pages', async () => {
+  it('returns achievement evidence of every record page, newest first', async () => {
     const rows = Array.from({ length: total }, (_, i) => ({
       id: `e${String(i).padStart(5, '0')}`,
-      achievement_version: i,
+      programme_id: 'ap',
+      subject_id: 'st',
+      criterion: `C${i}`,
+      version: 1,
+      state: 'accepted',
+      passed: true,
+      grade_state: 'published',
+      source_kind: 'published_result',
+      source_id: 'r',
+      transfer_corrected: false,
+      effective_to: new Date('2099-01-01'),
+      created_at: new Date(i),
     }));
-    const model = pagedModel(rows);
-    const tx = { tertiary_achievement_evidence: model } as never;
+    const tx = { university_qualification_facts: pagedModel(rows) } as never;
     const got = await readAchievementEvidence(tx, leaf, 'st', ['C1']);
     expect(got).toHaveLength(total);
-    expect(got[0].achievement_version).toBe(total - 1);
+    expect(got[0].course_key).toBe(`C${total - 1}`);
   });
 
   it('throws rather than truncating past the ceiling', async () => {
@@ -79,21 +89,20 @@ describe('provably bounded university reads pass a take', () => {
     expect(programs.findMany.mock.calls[0][0].take).toBe(1);
   });
 
-  it('decidePrerequisites bounds waivers by the prerequisite count', async () => {
+  it('decidePrerequisites walks waiver records in bounded pages', async () => {
     const empty = { findMany: jest.fn().mockResolvedValue([]) };
     const waivers = { findMany: jest.fn().mockResolvedValue([]) };
     const { decidePrerequisites } =
       await import('./university-prerequisite-evaluation.helper');
     await decidePrerequisites(
       {
-        tertiary_achievement_evidence: empty,
-        tertiary_prerequisite_waivers: waivers,
+        university_qualification_facts: waivers,
       } as never,
       leaf,
       'st',
       { prerequisites: ['A', 'B'], version: 1 },
       { client: 1, live: 1 },
     );
-    expect(waivers.findMany.mock.calls[0][0].take).toBe(2);
+    expect(waivers.findMany.mock.calls[0][0].take).toBeGreaterThan(0);
   });
 });

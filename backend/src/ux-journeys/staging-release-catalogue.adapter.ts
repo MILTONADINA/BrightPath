@@ -14,6 +14,10 @@ import {
   stagingDutiesOf,
   stagingDutyVocabulary,
 } from './route-admission-publication.helper';
+import {
+  qualificationRecordPublishedTo,
+  qualificationRecordVocabulary,
+} from './qualification-record-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
@@ -55,6 +59,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
+      ...qualificationRecordVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
       ...stagingDutyVocabulary(), // FR-009e
     ]);
@@ -128,7 +133,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009d
-        const owned = ownSession
+    const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
           personId: actorUserId,
@@ -141,7 +146,14 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009e
-        return new Set<string>([
+    const records = await qualificationRecordPublishedTo(
+      this.prisma,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    );
+    return new Set<string>([
+      ...records,
       ...admitted,
       ...named,
       ...pending,

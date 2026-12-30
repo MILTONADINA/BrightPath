@@ -104,6 +104,6 @@ export class UniversityQualificationFactsController {
       query.limit ?? 50,
       query.cursor,
     );
-    return { data: rows, next_cursor };
+    return { pagination: 'LIVE_KEYSET' as const, data: rows, next_cursor };
   }
 }

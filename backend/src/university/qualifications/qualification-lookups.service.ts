@@ -50,6 +50,7 @@ export class QualificationLookupsService {
       });
       const { page, next_cursor } = paged(rows, limit);
       return {
+        pagination: 'LIVE_KEYSET' as const,
         data: page.map((p) => ({ id: p.id, label: `${p.name} (${p.code})` })),
         next_cursor,
       };
@@ -68,7 +69,7 @@ export class QualificationLookupsService {
         await this.subjectRows(tx, actor, family, limit + 1, cursor),
         limit,
       );
-      return { data: page, next_cursor };
+      return { pagination: 'LIVE_KEYSET' as const, data: page, next_cursor };
     });
   }
 

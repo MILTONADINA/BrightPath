@@ -152,6 +152,7 @@ export class QualificationDraftViewDto extends QualificationPolicyViewDto {
   @ApiProperty() publishable!: boolean;
 }
 export class QualificationDraftPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [QualificationDraftViewDto] })
   data!: QualificationDraftViewDto[];
   @ApiProperty({ type: String, nullable: true }) head_id!: string | null;
@@ -167,6 +168,7 @@ export class QualificationFactViewDto {
   @ApiProperty() reason!: string;
 }
 export class QualificationFactPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [QualificationFactViewDto] })
   data!: QualificationFactViewDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
@@ -176,6 +178,7 @@ export class QualificationChoiceDto {
   @ApiProperty() label!: string;
 }
 export class QualificationChoicePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [QualificationChoiceDto] })
   data!: QualificationChoiceDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;

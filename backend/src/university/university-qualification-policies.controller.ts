@@ -98,6 +98,7 @@ export class UniversityQualificationPoliciesController {
       query.cursor,
     );
     return {
+      pagination: 'LIVE_KEYSET' as const,
       ...page,
       data: rows.map((row) => ({
         ...row,

@@ -14,3 +14,5 @@ and do the rest. The repository is public: name weaknesses by id and file, never
 final message is one line starting with DONE or PARTIAL.
 
 Catalogue rows: a NEW operation never cites a list-A requirement; follow the BM-242 paragraph in the rules file (pending id of its own, disabled).
+
+Do NOT mount the pricing module or add a route that publishes the price list (mounting enables it): that part of the first finding is the CTO's; say `QUESTION:` with your default. Repair the other two.

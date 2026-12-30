@@ -144,5 +144,54 @@
     "J072: screen and binding.",
     "J073: request route, university transcript read, screen and binding.",
     "The release fence for the university family (backend/src/university/university.module.ts:284) is untouched; the brief rules assign tertiary admission to another piece."
-  ]
+  ],
+  "repair": {
+    "note": "Repair round for docs/evidence/cloud-verify-auto-screens-university-report.json. Where this section and the text above differ, this section is current.",
+    "verdict": "PARTIAL",
+    "base": "551def0f0a (origin/dev, plain merge)",
+    "findings": [
+      {
+        "severity": "high",
+        "finding": "J071, J072 and J073 are not built",
+        "disposition": "NOT REPAIRED. Each way to close it needs a change this round may not make; see questions.",
+        "bar_points_holding": { "J071": "none", "J072": "none", "J073": "none" }
+      },
+      {
+        "severity": "medium",
+        "finding": "features/feature-88-tertiary-registration.md OQ-SCREENS-88-1 is stale",
+        "disposition": "REPAIRED: the paragraph now names the listed ids, the conflicting delegate rows and what dev still lacks. Text only, so no test."
+      },
+      {
+        "severity": "medium",
+        "finding": "features/feature-90-transcript-gpa.md OQ-SCREENS-90-1 is stale",
+        "disposition": "REPAIRED: the paragraph now names the three listed ids and what dev still lacks. Text only, so no test."
+      }
+    ],
+    "questions": [
+      "QUESTION: (J071, J072) May the routes in backend/src/university/tertiary-registration-submit.controller.ts:47, tertiary-registration-seat.controller.ts:51,82 and tertiary-registration-transition.controller.ts:51,83,114 be bound to the TERTIARY_REGISTRATION_* named grants, with the assignment or relationship check? It admits holders these routes do not admit today.",
+      "QUESTION: (J073) May the routes in backend/src/grades/transcript-issuance.controller.ts:29, transcript-label.controller.ts:37 and transcript-disclosure.controller.ts:43,58 be bound to the transcript.* named grants? Same reason.",
+      "QUESTION: (J071 to J073) Who adds the six registration ids and three transcript ids to backend/src/auth/role-grants/school-capability.catalogue.ts? The table they come from is not on dev, and a repair changes no capability.",
+      "QUESTION: (J071 to J073) Which piece maps these routes to BP-* operation ids (backend/release-catalogue-unmapped.baseline:2237, 2837-2845)? A cloud builder changes neither a baseline nor the operation catalogue.",
+      "QUESTION: (J073) Which requirement and clause id specify the route that creates a transcript request? clause id needed: features/feature-90-transcript-gpa.md."
+    ],
+    "missing_bindings": [
+      "On dev now: the shared capability reader, a populated school-capability catalogue and the issue route (POST /api/v1/access/schools/{organizationId}/capabilities). This replaces the last missing_bindings entry above.",
+      "Still missing: TERTIARY_REGISTRATION_SUBMIT, _ADD, _DROP, _SWAP, _WITHDRAW, _CORRECT and transcript.issue, transcript.prepare, transcript.request.read in that catalogue. The provisional table lists them (a43d35e025, lines 862-864 and 894-899).",
+      "Still missing: the route bindings, the BP-* operation ids, a writer of transcript_requests and a published GET /university/transcripts/{enrollmentId}."
+    ],
+    "owner_questions": [
+      {
+        "id": "OQ-SCREENS-88-1",
+        "question": "OWNER-GRANT-001 provisional lists TERTIARY_DRAFT_DELEGATE twice (line 658, no holder: refused; line 893, named grant). Which row stands?",
+        "default_taken": "Neither is applied by this round. Nobody new is admitted."
+      }
+    ],
+    "changed_assertions": [],
+    "checks": {
+      "tests": "None run: no test or product code was written.",
+      "type_check": "None run: no package was changed.",
+      "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    }
+  }
 }

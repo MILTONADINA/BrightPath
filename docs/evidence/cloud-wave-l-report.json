@@ -1,0 +1,143 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The six acceptance criteria have passing tests, but only J083 of the nine items is connected. The other eight each lack a reviewer, an approver family, a port binding, a route or a check, named under items.",
+  "base": "feature/module-build-platform-integrations-20261222 at 2eb2314e24bfeabff8b16e38e63263b56ff8fecd",
+  "branch": "feature/cloud-wave-l-20261222",
+  "merges": {
+    "origin/chore/b85-cloud-base-20261222": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+    "origin/feature/approver-grants-20261222": "97bfc5531437f353797a8cf68df059e259dc013b",
+    "conflicted_files": []
+  },
+  "items": {
+    "J083": "CONNECTED (backend/src/platform/platform-audit-jobs.service.ts:26, provider-auth-audit-reader.helper.ts:14). Disposition of its route GET /api/v1/platform/audit-logs: denied, so no caller can use it today. It predates this wave, has an empty role set (backend/src/platform/platform-admin.controller.ts:73-75), has no release catalogue entry and is refused in a release-restricted runtime.",
+    "J091": "MISSING: PlatformPriceListProjectionPort has no binding (backend/src/platform/catalogue-price-list-source.helper.ts:14); no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
+    "J135": "MISSING: PlatformPriceListProjectionPort has no binding (backend/src/platform/catalogue-price-list-source.helper.ts:14); no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
+    "J138": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32), so no source can be staged or published.",
+    "J192": "MISSING: no school-named approver family covers video provider evidence (backend/src/platform/catalogue-named-review.helper.ts:16). The actual provider, account and evidence choices stay with the owner and are not built.",
+    "J193": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
+    "J194": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
+    "J195": "MISSING: no HTTP route, so no production caller can reach the publication; no check that internalId belongs to the publishing school (backend/src/platform/catalogue-publication-validation.helper.ts:218, catalogue-publication-write.helper.ts:75); nothing binds actorId to the signed-in person (backend/src/platform/catalogue-publication.service.ts:42, 56); the source's scope.tenantId is not compared with the request tenant (backend/src/platform/catalogue-publication.helper.ts:33). The named approver is bound (backend/src/platform/catalogue-named-review.helper.ts:36) and publishes through the built module with an in-memory database.",
+    "J197": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32)."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-DATA-012",
+      "test": "backend/src/platform/catalogue-publication.spec.ts, catalogue-publication-source.spec.ts, provider-auth-audit-reader.helper.spec.ts, docs/evidence/module-build-platform-integrations-persistence.test.mjs",
+      "red": "none: these tests came with the module and passed on the merged base before any change",
+      "green": "35/35, 19/19, 9/9; node --test: # pass 1, # fail 0",
+      "code": "backend/src/platform/catalogue-*"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-AUTHZ-001",
+      "test": "backend/src/wiring/wave-l.wiring.module.spec.ts",
+      "red": "Nest could not find CataloguePublicationService element (this provider does not exist in the current context)",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/wiring/wave-l.wiring.module.ts, backend/src/platform/platform.module.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-AUTHZ-001",
+      "test": "backend/src/wiring/wave-l.app-registration.spec.ts",
+      "red": "Expected value: [Function WaveLWiringModule] ... Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/app.module.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+      "red": "Tests: 14 failed, 14 total before the binding; then Tests: 2 failed, 12 passed (publisher no longer named, lock order)",
+      "green": "Tests: 14 passed, 14 total. Mutations: reviewer answers true: 4 failed; approver answers true: 6 failed; self-review check removed from validatePublication: 1 failed. Removing only the self-review check in the source decide step left 14/14 passing, because validatePublication also refuses it.",
+      "code": "backend/src/platform/catalogue-named-review.helper.ts, catalogue-publication.helper.ts, catalogue-publication-source.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-AUTHZ-001",
+      "test": "backend/src/wiring/wave-l.routes.spec.ts (the wave declares no HTTP route; the one J083 route is tested)",
+      "red": "mutation, an entry planted in the fragment: Received promise resolved instead of rejected, 1 failed, 2 passed",
+      "green": "3/3",
+      "code": "backend/src/release-catalogue/fragments/wave-l.entries.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-AUTHZ-001",
+      "test": "backend/src/wiring/wave-l.fragment.repo-contract.test.ts",
+      "red": "expect(received).not.toBeNull() Received: null (1 failed, 1 passed)",
+      "green": "2/2. The fragment is empty: the wave has no route, job or binding, so no entry is checked for real; the second test plants a bad entry and checks each fault is reported.",
+      "code": "backend/src/release-catalogue/fragments/wave-l.entries.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "INV-AUTHZ-001",
+      "test": "backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts",
+      "red": "expect(existsSync(MAP)).toBe(true) Received: false (1 failed, 1 passed)",
+      "green": "2/2",
+      "code": "docs/evidence/b86-wave-l-criteria-map.json"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/platform/catalogue-publication-source.spec.ts",
+      "test": "denies source staging for $family without named authority",
+      "old": "expect(f.execute).not.toHaveBeenCalled(); expect(f.query).not.toHaveBeenCalled();",
+      "new": "expect(f.execute.mock.calls.map(([sql]) => sql.text)).toEqual([expect.stringContaining('pg_advisory_xact_lock')]); expect(f.query).not.toHaveBeenCalled();",
+      "why": "Staging now takes the source lock before it reads authority, so every step locks in the order source then school. No read or write happens before the refusal."
+    }
+  ],
+  "behaviour_changes_to_inherited_code": [
+    "A school family now needs the publisher, as well as the reviewer, to be a named approver at publish time.",
+    "Source staging takes the source advisory lock before the authority check."
+  ],
+  "commits": [
+    "9c09864bdcaf6283a3b3ed00544089d13acd58de merge origin/chore/b85-cloud-base-20261222",
+    "68bfb974d5999ae52459d60209a2df1d1029b1e5 merge origin/feature/approver-grants-20261222",
+    "8bc9a50c3343f77744be3143f02ae8b7e853eb0a bind catalogue publication to the school-named approver",
+    "ffb425cdd10bdb45bb681dfd55a2e8a6b2a2108b wave l aggregate module and publication specs",
+    "55bfa59394b4d8ba792378e1595bb27eaf441c07 empty release fragment, route containment and fragment contract",
+    "db5f25f1df640a8e3c910646cd81dadb71e79481 criteria-to-test map",
+    "df1319869e2de3cc5658a8e54e94c0775dc58dc7 test requiring AppModule to import the aggregate",
+    "1b2fc6098ac18f25bb0ef2ba47d5b3fb1f0daeb0 connect the aggregate module in app.module.ts",
+    "6e229ef6 this report, first version",
+    "the commit after 6e229ef6 corrects this report and the criteria map"
+  ],
+  "checks": {
+    "backend_type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: no output",
+    "lint": "eslint --max-warnings=0 on every changed backend file: no findings",
+    "approver_grants": "39, 16, 10, 19, 23 and 1 tests pass; persistence 6/6; lock race 5/5 on a local PostgreSQL 16, run as the postgres user (it fails as root)",
+    "app_module_readers": "the specs that load or read AppModule that were found and run all pass",
+    "release_catalogue": "release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "shared_projection": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "operation_catalogue": "generate-operation-catalogue.mjs --check exit 0",
+    "migration_review": "PASS: migration review - 957 reviewed tables, 0 baselined findings",
+    "jest_mount_scope": "PASS: 7085 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "file_size": "PASS: 8234 source files scanned with four per-tree floors"
+  },
+  "stale": "backend/openapi.json and packages/** hold the merged base's content, as the brief requires. The OpenAPI and shared TypeScript checks pass; the Dart SDK generators were not run, so packages/dart-sdk freshness is unknown.",
+  "owner_must_add": [
+    "No freshness or unmapped-route check that was run is red: this wave adds no route. Command: node scripts/check-release-catalogue.mjs; last line: release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+    "Command: node scripts/check-openapi-freshness.mjs; last line: PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "Command: node scripts/shared-ts-projection.mjs --check; last line: PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "Command: node scripts/generate-operation-catalogue.mjs --check; exit 0; last line: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "Register docs/evidence/module-build-platform-integrations-persistence.test.mjs in CI: nothing under scripts/ or .github/ runs it. Command: node --test docs/evidence/module-build-platform-integrations-persistence.test.mjs; summary lines here: # pass 1, # fail 0. The two approver-grants evidence tests from the other branch are not registered either.",
+    "When the wave l fragment gets its first entry, the catalogue needs a way to load it: scripts/check-release-catalogue.mjs refuses a runtime import in release-catalogue.entries.ts.",
+    "Not red: the repo-contract floor (scripts/ci-local-gates.sh:2817, 439) fails only below the floor. This wave adds 4 repo-contract tests and did not move it; the owner may raise it."
+  ],
+  "picks_for_the_owner": [
+    "Who reviews platform catalogue families. No reviewer source exists, so J091, J135, J138, J193, J194 and J197 refuse.",
+    "Which school-named approver family covers video provider evidence (J192). No lms family was borrowed.",
+    "A school with one named approver can never publish: the publisher and the reviewer must be different named people.",
+    "Whether GET /api/v1/platform/audit-logs is ever admitted (register row BP-AUDIT-SEARCH-001 looks related). Today it is denied."
+  ],
+  "not_done": [
+    "No HTTP route for publication. A route must take actorId from the signed-in person, never from the request body.",
+    "No check that an identifier mapping's internalId belongs to the publishing school.",
+    "NestJS does not compare the source's scope.tenantId with the request tenant; only the composite foreign keys reject a mismatch (supabase/migrations/20261222192000 lines 41-42, 20261222192001 lines 31-32 and 56-57).",
+    "No test against real PostgreSQL through the named approver adapter.",
+    "PlatformPriceListProjectionPort, a platform reviewer source and a video evidence approver family.",
+    "J136, J139 and the video provider choices of J192 stay with the owner.",
+    "Not run: the full backend suite, scripts/ci-local-gates.sh, the Docker canonical backend verification, the Dart SDK generators, anything on staging or a device."
+  ]
+}

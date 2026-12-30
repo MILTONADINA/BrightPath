@@ -5,6 +5,8 @@
  * supersedes the published version it reviewed. Prior versions stay readable
  * with their terms. Online-only: nothing is queued.
  *
+ * The year is chosen or created here (FR-003.a); no id is typed.
+ *
  * Calls (backend/openapi.json): GET /academic/calendars?academic_year_id,
  * POST /academic/calendars, GET /academic/calendars/:id/validation and
  * POST /academic/calendars/:id/publish.
@@ -37,9 +39,9 @@ import {
   AcademicOfflineBanner,
   DraftErrorList,
 } from './AcademicVersionStates';
+import { AcademicYearChoice } from './AcademicYearChoice';
 import { parseTerms, useOnline } from './academic-version-helpers';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS: Record<CalendarVersion['status'], string> = {
   draft: 'Draft',
   published: 'Published (in force)',
@@ -49,7 +51,6 @@ const STATUS: Record<CalendarVersion['status'], string> = {
 export default function CalendarVersionsPage() {
   const online = useOnline();
   const queryClient = useQueryClient();
-  const [yearInput, setYearInput] = useState('');
   const [yearId, setYearId] = useState('');
   const [termsText, setTermsText] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export default function CalendarVersionsPage() {
 
   const versions = useQuery({
     queryKey: ['academic-calendar-versions', yearId],
-    enabled: UUID.test(yearId) && online,
+    enabled: yearId !== '' && online,
     queryFn: () => fetchCalendarVersions(yearId),
     retry: false,
   });
@@ -99,10 +100,9 @@ export default function CalendarVersionsPage() {
     },
   });
 
-  const submitYear = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const chooseYear = (next: string) => {
     setMessage(null);
-    setYearId(yearInput.trim());
+    setYearId(next);
   };
 
   const submitDraft = (event: FormEvent<HTMLFormElement>) => {
@@ -121,20 +121,7 @@ export default function CalendarVersionsPage() {
         School calendar versions
       </Typography>
       <AcademicOfflineBanner online={online} />
-      <Box component="form" noValidate onSubmit={submitYear} aria-label="Choose academic year" sx={{ mb: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ maxWidth: 640 }}>
-          <TextField
-            label="Academic year (UUID)"
-            value={yearInput}
-            onChange={(e) => setYearInput(e.target.value)}
-            error={yearInput !== '' && !UUID.test(yearInput.trim())}
-            fullWidth
-          />
-          <Button type="submit" variant="outlined" disabled={!online || !UUID.test(yearInput.trim())}>
-            Show versions
-          </Button>
-        </Stack>
-      </Box>
+      <AcademicYearChoice value={yearId} onChange={chooseYear} online={online} allowCreate />
       {message && (
         <Alert severity="success" role="status" sx={{ mb: 2 }} onClose={() => setMessage(null)}>
           {message}

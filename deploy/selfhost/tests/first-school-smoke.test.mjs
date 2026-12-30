@@ -526,6 +526,9 @@ test('mapped writes exist and documented missing operations remain gaps in this 
     'POST /api/v1/attendance/configured-sessions/:id/commits',
     // Catalogued creates whose rows stay GAPs only for want of an independent readback.
     'POST /api/v1/academic/calendar-years',
+    'GET /api/v1/academic/calendar-years',
+    'GET /api/v1/academic/calendars',
+    'GET /api/v1/academic/cohorts',
     'POST /api/v1/schools/:organizationId/learner-onboarding',
     'GET /api/v1/attendance/policies/current',
     'GET /api/v1/attendance/configured-sessions/:id/roster',
@@ -536,7 +539,9 @@ test('mapped writes exist and documented missing operations remain gaps in this 
   // (A grade-history read keyed by a learner id is not a learner-record readback.)
   // attendance/policies and configured-sessions GETs are catalogued (asserted above); the
   // attendance-readback GAP now rests on the missing configured session, not on a missing read.
-  for (const resource of ['calendar-years', 'academic/calendars', 'academic/cohorts', 'learners', 'learner-onboarding'])
+  // The calendar and cohort lists are catalogued now; their STEP14 GAP lines stay
+  // until the smoke reads them back.
+  for (const resource of ['learners', 'learner-onboarding'])
     assert.equal(new RegExp(`'GET /api/v1/[^']*${resource}`).test(catalogue), false, resource);
   for (const binding of [
     'POST /api/v1/academic-years',

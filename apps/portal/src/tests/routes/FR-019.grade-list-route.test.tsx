@@ -116,6 +116,36 @@ describe('BP-GRADE-PUBLISH-001 FR-019 grade list on its routed screen', () => {
     expect(get.mock.calls.map(([url]) => url)).not.toContain('/grades/list');
   }, 30_000);
 
+  it('BP-GRADE-PUBLISH-001 FR-019 FR-019-AC-004: an assessment defined through the grant route is chosen and shows its published grades', async () => {
+    signIn([], [PUBLISH_DUTY]);
+    const answer = get.getMockImplementation()!;
+    const defined = '22222222-2222-4222-8222-222222222222';
+    // The list rows as the server now returns them for a definition.
+    get.mockImplementation((url: string, config?: unknown) => {
+      if (url === '/assessments') {
+        return Promise.resolve({ data: [{ id: defined, name: 'Defined midterm', type: 'definition', status: 'defined', max_marks: '20' }] });
+      }
+      if (url === PUBLISHED) {
+        return Promise.resolve({ data: {
+          items: [{
+            learner_id: LEARNER, assessment_id: defined, grade_version_id: 'version-9', version: 3,
+            value: '15', value_status: 'ENTERED', max_value: '20', projection_version: 1,
+          }],
+          pagination: 'LIVE_KEYSET', next_cursor: null,
+        } });
+      }
+      return answer(url, config);
+    });
+    open();
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Published grades' }, PAGE_LOAD));
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Assessment/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Defined midterm' }));
+
+    expect(await screen.findByText('15 / 20')).toBeInTheDocument();
+    expect(publishedCalls()).toEqual([[PUBLISHED, { params: { assessment_id: defined, limit: 50 } }]]);
+  }, 30_000);
+
   it('BP-GRADE-PUBLISH-001 FR-019 FR-019-AC-005: without the operation a user no role table admits is refused the screen', async () => {
     signIn([], []);
     open();

@@ -1,0 +1,153 @@
+{
+ "verdict": "DONE",
+ "head": "6303aaa9e882ada4c0534399abeb4655d8ee3837 (code head; the commit adding this report follows it)",
+ "base": "24d06e1db2, continued; origin/dev not merged, per the brief",
+ "checks": {
+  "red_not_admitted": "FR-022.grade-entry-list: Tests 2 failed | 4 passed (6): the screen showed 'Choose an assessment' and no notice",
+  "red_read_refused": "FR-022.grade-entry-list: Tests 1 failed | 6 passed (7)",
+  "green_FR-022": "Tests 7 passed (7)",
+  "g52-receipt-census": "Tests 11 passed (11)",
+  "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+  "eslint_changed_files": "0 warnings, 0 errors",
+  "gate_36": "all four trees 0 orphans; last line: PASS: 673 Flutter test files — 0 orphans",
+  "gate_44": "check-behavioural-proofs PASS; check-cross-surface-source-proofs PASS",
+  "unbounded_queries": "PASS: 8481 backend files, 1776 findMany calls, zero unbounded",
+  "god_files": "PASS: 8338 source files scanned with four per-tree floors"
+ },
+ "spec_map": [
+  {
+   "criterion": "1 restored title: says when the release does not offer the list",
+   "clause": "brief ruling; BP-RELEASE-AC-001",
+   "test": "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx: three cases under that title (operation not admitted, release authority unavailable, list read refused), through the real route",
+   "code": "apps/portal/src/pages/grades/GradeEntry.tsx; apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx"
+  },
+  {
+   "criterion": "2 intentless-writers reason",
+   "clause": "INV-VERIFY-217",
+   "test": "g52-receipt-census.test.ts",
+   "code": "apps/portal/src/tests/receipts/intentless-writers.json: BM-172 replaced by BM-234; review file and ruling words were already present"
+  }
+ ],
+ "design_choices": [
+  "While the capability projection is loading or its read failed, no not-offered notice is shown: that is not a release answer.",
+  "An already open entry stays mounted if a refreshed projection drops the operation, so typed input is not lost.",
+  "The two not-admitted cases use a teacher role label so the route opens; a grant-only holder without the operation is stopped by the route guard."
+ ],
+ "changed_assertions": [],
+ "commits": [
+  "6303aaa9e8 fix(grades): a release refusal of the assessment list is said, not offered as a retry",
+  "0c01418c19 docs(receipts): cite Ledger BM-234 for the academic-setup intentless writer",
+  "6ce2d37ad4 fix(grades): grade entry says when the release does not offer the assessment list"
+ ],
+ "owner_must_add": [],
+ "not_done": [],
+ "outside_this_piece": [
+  "While the projection is loading or its read has failed, grade entry still shows 'Choose an assessment' with no list.",
+  "The review file named in the intentless-writers comment (merge-receipts/verifier-integration4-744e86ccf6.json) was not found on this branch."
+ ],
+ "repair_round_verdict_00514d": {
+  "verdict": "DONE",
+  "head": "d399df2d3f (code head; the commit adding this report follows it)",
+  "base": "00514d7cf1, continued; origin/dev not merged, per the brief",
+  "repairs": "feature/cloud-verify-b1229-integration4-00514d: H1, M1, M2, M3, M4",
+  "spec_map": [
+   {
+    "criterion": "H1 the grade entry specs mock the hook the page calls",
+    "clause": "brief",
+    "test": "GradeEntry.test, fr-004.grade-draft-cohort-read, fr-018.unknown-state, g58-assessment-replacement-unsaved-input",
+    "red": "Tests 11 failed | 5 passed (16): No \"useCapabilityProjection\" export is defined on the mock",
+    "green": "the four files with FR-022: Tests 27 passed (27)",
+    "code": "the four test files"
+   },
+   {
+    "criterion": "M1 both kinds on the real route",
+    "clause": "FR-022-AC-001, FR-022-AC-004",
+    "test": "backend/src/academic-publication/grade-draft-list-to-save.FR-022.spec.ts",
+    "red": "none: passed on first run, no product code changed for it (a missing proof, not a defect)",
+    "green": "Tests 1 passed; after the OR-honouring stand-in and the unassigned row, folder Tests 272 passed (61 suites)",
+    "code": "unchanged: grade-draft-assessments.helper.ts"
+   },
+   {
+    "criterion": "M2 list to saved draft without a typed id",
+    "clause": "FR-022-AC-004",
+    "test": "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx: a score is saved against the identifier the list gave; and the backend spec above (list id, roster, draft PUT, stored row)",
+    "red": "none: both passed on first run, no product code changed for them",
+    "green": "Tests 11 passed (11)",
+    "code": "unchanged"
+   },
+   {
+    "criterion": "M3 a missing grant is not told as a release refusal",
+    "clause": "FR-022-AC-003 (PROVISIONAL), BP-RELEASE-AC-001",
+    "test": "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx: a person without the grant is not told the release lacks it (two codes); the operation-disabled and authority-unavailable cases",
+    "red": "Tests 3 failed | 8 passed (11): the two no-grant cases and the identifier-attribute case; the operation-disabled case passed on first run",
+    "green": "Tests 11 passed (11)",
+    "code": "apps/portal/src/pages/grades/GradeEntry.tsx; apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx"
+   },
+   {
+    "criterion": "M4 the browser journey opens from the list",
+    "clause": "FR-022-AC-001",
+    "test": "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx: each listed action carries its assessment identifier; e2e/grade-fixture-isolation.check.ts (4 pass)",
+    "red": "the identifier-attribute case above",
+    "green": "Tests 11 passed (11)",
+    "code": "apps/portal/e2e/list-a-teacher-grades.ts; DraftAssessmentList.tsx (data-assessment-id)"
+   }
+  ],
+  "checks": {
+   "portal_specs": "132 files, 1003 tests passed: tests/pages/grades, tests/routes, pages/grades, tests/components/grades, every GradeEntry* spec, and every spec that names the route, the shared routes or RoleBasedLayout (run by folder, several files per command)",
+   "backend_academic_publication": "61 suites, 272 tests passed",
+   "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+   "backend_tsc": "exit 0 on the code head",
+   "ratchets_36_43_44": "all PASS with their selftests on the code head; origin/dev not merged, per the brief",
+   "unbounded_queries": "PASS: 8481 backend files, 1776 findMany calls, zero unbounded",
+   "god_files": "PASS: 8338 source files scanned with four per-tree floors"
+  },
+  "six_points": {
+   "H1": "tests only; not a product item",
+   "M1_M2": "1 yes (portal routed screen; backend real controllers, only SupabaseGuard stubbed; release guards not booted). 2 yes (stored access_grants). 3 yes (BP-GRADE-DRAFT-001). 4 not proven here (grants are seeded, not issued through the product). 5 yes (sidebar). 6 not proven here (the legacy assessment row is seeded).",
+   "M3": "1 yes (routed screen, network stubbed). 2 n/a. 3 yes. 4 n/a. 5 yes. 6 n/a. Server codes are by reading: school-capability.guard.ts ForbiddenException, common/filters/side-state-code.helper.ts:26 (403 to FORBIDDEN), notGranted() in academic-publication-actor.helper.ts; release codes in release-admission.guard.ts and release-operation.guard.ts.",
+   "M4": "browser journey changed but not run"
+  },
+  "changed_assertions": [
+   {
+    "test": "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx",
+    "old": "'says when the release does not offer the list (the list operation is not admitted)': release notice and no list read",
+    "new": "the list is read; a 403 shows the no-permission notice and not the release notice; a release refusal shows the release notice"
+   },
+   {
+    "test": "the four H1 specs",
+    "old": "mock exported useIsOperationAdmitted only",
+    "new": "mock also exports useCapabilityProjection (ready with BP-GRADE-DRAFT-001; loading in GradeEntry.test)"
+   },
+   {
+    "test": "apps/portal/e2e/list-a-teacher-grades.ts openAssessment",
+    "old": "filled 'Assessment ID' and pressed 'Open assessment'",
+    "new": "opens the listed row by identifier, following 'Load more'"
+   },
+   {
+    "test": "grade-chain-on-definition.spec-helper.ts world()",
+    "old": "no options",
+    "new": "optional storedLegacy; default behaviour unchanged"
+   }
+  ],
+  "design_choices": [
+   "With a ready projection the list is read even when it does not admit BP-GRADE-DRAFT-001: the projection is published and granted together, so only the server's refusal says which is missing.",
+   "'Choose an assessment' sits under an answered list, so it is never shown under a refusal or a failed list read."
+  ],
+  "owner_questions": [
+   "No ruling gives the wording for a missing grant. PROVISIONAL default: the portal's existing 'You don't have permission to view this content.' (FR-022-AC-003)."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+   "The Playwright journey was not run (no seeded stack).",
+   "A loading or failed capability projection still shows 'Choose an assessment' with no list (unchanged from round one).",
+   "No test boots the application-wide release guards."
+  ],
+  "commits": [
+   "d399df2d3f test(grades): an unassigned legacy assessment is absent from the teacher list",
+   "80a43e02af fix(grades): a missing grant is not told as a release refusal, and the grade journey opens from the list",
+   "a105f3165f test(grades): a listed identifier reads the roster and saves a draft, both kinds, over the real routes",
+   "66dd2cad99 test(grades): grade entry tells a missing grant from a release refusal, and saves from the list",
+   "bffed05482 docs(spec): FR-022 acceptance for the grade entry refusals and the list-to-draft chain"
+  ]
+ }
+}

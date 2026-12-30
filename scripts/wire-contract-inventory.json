@@ -4,9 +4,9 @@
     "decimal": 201,
     "date": 291,
     "mappedFields": 42,
-    "mappings": 45,
+    "mappings": 47,
     "unmapped": 450,
-    "handlersWithResponseDto": 914
+    "handlersWithResponseDto": 926
   },
   "mapped": [
     {
@@ -162,8 +162,28 @@
       "dto": "EnrolmentExitView",
       "property": "ended_on",
       "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
+      "projected": true,
+      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:57"
+    },
+    {
+      "model": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "ended_on",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
+    },
+    {
+      "model": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipListItem",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/enrolment-create/enrolment-membership-list.controller.ts:40"
     },
     {
       "model": "enrolment_memberships",
@@ -720,35 +740,35 @@
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:81"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:81"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:81"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:81"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:81"
     },
     {
       "model": "asset_acquisitions",

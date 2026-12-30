@@ -109,31 +109,54 @@ describe('GRANT-REV-F4 teacher-assignment writers decide from the role-grant sto
     const prisma = {
       staff: { findFirst: jest.fn(async () => ({ id: 'staff-1' })) },
       class_sections: {
-        findFirst: jest.fn(async () => ({ id: 'sec-1' })),
-        update: jest.fn(async () => ({})),
+        findFirst: jest.fn(async () => ({
+          id: 'sec-1',
+          class_teacher_id: null,
+          classes: { organization_id: SCHOOL_A },
+          programs: null,
+        })),
+        updateMany: jest.fn(async () => ({ count: 1 })),
       },
+      audit_logs: { create: jest.fn(async () => ({})) },
+      tenants: {
+        findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
+      },
+      $transaction: jest.fn(),
     };
-    await assignExactClassTeacher(prisma as never, TENANT_A, SCOPE_A, {
-      classSectionId: 'sec-1',
-      teacherId: 'u-9',
-    } as never);
-    expect(prisma.staff.findFirst.mock.calls[0]).toEqual([
-      expect.objectContaining({
-        where: expect.objectContaining({
-          tenant_id: TENANT_A,
-          organization_id: { in: [SCHOOL_A] },
-        }),
-      }),
-    ]);
+    prisma.$transaction.mockImplementation(
+      (work: (tx: typeof prisma) => unknown) => work(prisma),
+    );
+    await assignExactClassTeacher(
+      prisma as never,
+      TENANT_A,
+      SCOPE_A,
+      { classSectionId: 'sec-1', teacherId: 'u-9' } as never,
+      ADMIN,
+    );
+    const granted = {
+      tenant_id: TENANT_A,
+      organization_id: { in: [SCHOOL_A] },
+    };
     expect(prisma.class_sections.findFirst.mock.calls[0]).toEqual([
       expect.objectContaining({
         where: expect.objectContaining({
           tenant_id: TENANT_A,
-          OR: [
-            { classes: { organization_id: { in: [SCHOOL_A] } } },
-            { programs: { organization_id: { in: [SCHOOL_A] } } },
-          ],
+          OR: [{ classes: { is: granted } }, { programs: { is: granted } }],
         }),
+      }),
+    ]);
+    // The teacher is eligible staff of the section's own school.
+    expect(prisma.staff.findFirst.mock.calls[0]).toEqual([
+      expect.objectContaining({
+        where: {
+          AND: [
+            expect.objectContaining({
+              tenant_id: TENANT_A,
+              organization_id: SCHOOL_A,
+            }),
+            { user_id: 'u-9' },
+          ],
+        },
       }),
     ]);
   });
@@ -147,10 +170,13 @@ describe('GRANT-REV-F4 teacher-assignment writers decide from the role-grant sto
       class_subjects: { upsert: jest.fn() },
     };
     await expect(
-      assignExactClassTeacher(prisma as never, TENANT_A, empty, {
-        classSectionId: 's',
-        teacherId: 't',
-      } as never),
+      assignExactClassTeacher(
+        prisma as never,
+        TENANT_A,
+        empty,
+        { classSectionId: 's', teacherId: 't' } as never,
+        ADMIN,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       assignTimetableTeacher(
@@ -204,6 +230,7 @@ describe('GRANT-REV-F4 teacher-assignment writers decide from the role-grant sto
       TENANT_A,
       SCOPE_A,
       {},
+      ADMIN,
     );
     expect(timetable.assignTeacher).toHaveBeenCalledWith(TENANT_A, {}, SCOPE_A);
     const noTenant = { user: { sub: ADMIN } } as never;

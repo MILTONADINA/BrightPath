@@ -22,6 +22,7 @@ import {
   startChainDb,
   type SeededSchool,
 } from './enrolment-read-db.spec-helper';
+import { feeRoster, unspokenFor } from './fee-roster.helper';
 
 describe('FR-016 fee obligations', () => {
   let db: Awaited<ReturnType<typeof startChainDb>>;
@@ -268,5 +269,66 @@ describe('FR-016 fee obligations', () => {
       outcome: 'refused',
       refusal_reason: WITHDRAWN,
     });
+  });
+
+  it('AC6 a term of another tenant is never read into a run', async () => {
+    const own = await seedSchool(prisma, await seedTenant(prisma));
+    const cohort = await seedCohort(prisma, own);
+    await publishLink(prisma, own, cohort);
+    const learner = await seedStudent(prisma, own);
+    await seedMembership(prisma, own, learner, cohort);
+    // Another tenant's term row that names this school's year.
+    const foreign = await prisma.terms.create({
+      data: {
+        tenant_id: await seedTenant(prisma),
+        academic_year_id: own.yearId,
+        name: 'Foreign',
+        number: 9,
+        start_date: new Date('2026-01-01T00:00:00Z'),
+        end_date: new Date('2026-12-31T00:00:00Z'),
+      },
+      select: { id: true },
+    });
+    const billed = async (termId: string) =>
+      (
+        await feeRoster(prisma, {
+          tenantId: own.tenantId,
+          organizationId: own.schoolId,
+          academicYearId: own.yearId,
+          gradeLevelId: null,
+          termId,
+        })
+      ).placed.map((m) => m.learnerId);
+
+    await expect(billed(own.termId)).resolves.toEqual([learner]);
+    await expect(billed(foreign.id)).resolves.toEqual([]);
+  });
+
+  it('AC6 the legacy row of a sibling school speaks for nobody in this run', async () => {
+    const tenantId = await seedTenant(prisma);
+    const own = await seedSchool(prisma, tenantId);
+    const sibling = await seedSchool(prisma, tenantId);
+    const here = await seedStudent(prisma, own);
+    await seedLegacy(prisma, own, here);
+    const elsewhere = await seedStudent(prisma, sibling);
+    // Academic years belong to the tenant: a sibling's row can name this one.
+    await seedLegacy(
+      prisma,
+      { ...sibling, yearId: own.yearId, termId: own.termId },
+      elsewhere,
+    );
+
+    await expect(
+      unspokenFor(
+        prisma,
+        {
+          tenantId,
+          organizationId: own.schoolId,
+          academicYearId: own.yearId,
+        },
+        [{ learnerId: here }, { learnerId: elsewhere }],
+        new Set(),
+      ),
+    ).resolves.toEqual([elsewhere]);
   });
 });

@@ -176,6 +176,7 @@ export async function listAssignments(
   const hasMore = rows.length > limit;
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toAssignmentView);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data,
     meta: {
       limit,

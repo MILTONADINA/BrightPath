@@ -10,6 +10,8 @@ vi.mock('@/lib/backend-api', () => ({ backendApi: transport }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => '10000000-0000-4000-8000-000000000001' }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: (operation: string) => emittable(admission.operations).has(operation),
+  // The cohort screen also mounts the enrol section; these cases are not about it.
+  useCapabilityProjection: () => ({ status: 'loading' }),
 }));
 
 import { NEXT, ORG, VIEW, scenarios, type Scenario } from './version-action-fixtures';

@@ -72,7 +72,7 @@ const EXTRA_SECRET = /(^|_)DATABASE_URL$|^DIRECT_URL$|PASSKEY$/;
 /** Keys a provider publishes to clients by contract. */
 const PUBLIC_KEY = /(^|_)(ANON|PUBLISHABLE|PUBLIC)_KEY$/;
 /** A commented-out assignment still names the variable. */
-const NAME_LINE = /^[ \t]*(?:#[ \t]*)?(?:export[ \t]+)?([A-Z][A-Z0-9_]*)=/gm;
+const NAME_LINE = /^[ \t]*(?:#[ \t]*)?(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*=/gm;
 
 /**
  * Client surfaces built with canaries. `artifact` is the deployable output that

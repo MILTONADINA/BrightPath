@@ -43,12 +43,18 @@ const fetchServed: Fetcher = async (url) => {
 async function main(): Promise<void> {
   const [file, flag] = process.argv.slice(2);
   if (!file || (flag !== undefined && flag !== '--record'))
-    throw new Error('usage: capture-response-policy-evidence.ts plan.json [--record]');
+    throw new Error(
+      'usage: capture-response-policy-evidence.ts plan.json [--record]',
+    );
   const input = JSON.parse(fs.readFileSync(file, 'utf8')) as PlanFile;
   const plan = {
     artifactId: input.artifactId,
     environment: input.environment,
-    policy: firstSchoolHeaderPolicy(input.surface, input.environment, input.firstPartyOrigins),
+    policy: firstSchoolHeaderPolicy(
+      input.surface,
+      input.environment,
+      input.firstPartyOrigins,
+    ),
     targets: input.targets,
   };
   if (flag === undefined) {

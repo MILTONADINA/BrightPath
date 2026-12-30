@@ -54,31 +54,33 @@ function database() {
     if (failed) throw new Error(failed.error);
     return out[out.length - 1].rows ?? [];
   };
-  const prisma = {
-    response_policy_evidence: {
-      create: async ({ data }: { data: Row }) => {
-        const names = Object.keys(data);
-        const step = {
-          sql: `INSERT INTO public.response_policy_evidence (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')})`,
-          values: names.map((n) =>
-            n === 'violations' ? JSON.stringify(data[n]) : data[n],
-          ),
-        };
-        run(step);
-        writes.push(step);
-        return { id: 'row' };
-      },
-      findMany: async (args: {
-        where: { artifact_id: string; environment: string };
-        orderBy?: { result: 'asc' };
-        take: number;
-      }) =>
-        run({
-          sql: `SELECT response_kind, result FROM public.response_policy_evidence WHERE artifact_id = $1 AND environment = $2 ${args.orderBy ? 'ORDER BY result ASC' : ''} LIMIT ${args.take}`,
-          values: [args.where.artifact_id, args.where.environment],
-        }),
+  const delegate = {
+    create: async ({ data }: { data: Row }) => {
+      const names = Object.keys(data);
+      const step = {
+        sql: `INSERT INTO public.response_policy_evidence (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')})`,
+        values: names.map((n) =>
+          n === 'violations' ? JSON.stringify(data[n]) : data[n],
+        ),
+      };
+      run(step);
+      writes.push(step);
+      return { id: 'row' };
     },
-  } as unknown as PrismaService;
+    findMany: async (args: {
+      where: { artifact_id: string; environment: string };
+      orderBy?: { result: 'asc' };
+      take: number;
+    }) =>
+      run({
+        sql: `SELECT response_kind, result FROM public.response_policy_evidence WHERE artifact_id = $1 AND environment = $2 ${args.orderBy ? 'ORDER BY result ASC' : ''} LIMIT ${args.take}`,
+        values: [args.where.artifact_id, args.where.environment],
+      }),
+  };
+  const prisma: PrismaService = Object.create(PrismaService.prototype);
+  Object.defineProperty(prisma, 'response_policy_evidence', {
+    value: delegate,
+  });
   const seed = (sql: string) => {
     writes.push({ sql });
   };
@@ -244,10 +246,11 @@ describe('FR-011 capture is recorded and judged from the recorded rows', () => {
     const insert = (result: string, n: number) =>
       `INSERT INTO public.response_policy_evidence (artifact_id, environment, url, status, response_kind, headers_digest, result, captured_at)
        SELECT 'dpl_many', 'production', 'u', 200, (ARRAY['success','client_error','server_error','static_asset','service_worker'])[1 + g % 5], repeat('a', 64), '${result}', now() FROM generate_series(1, ${n}) g`;
-    db.seed(insert('pass', 150));
+    db.seed(insert('pass', 90));
     await expect(
       db.service.artifactPasses('dpl_many', 'production'),
     ).resolves.toBe(true);
+    db.seed(insert('pass', 60));
     db.seed(insert('fail', 1));
     await expect(
       db.service.artifactPasses('dpl_many', 'production'),

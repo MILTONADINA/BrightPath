@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 
-import { PIN_FILES, runCensusPins } from './census-pins.mjs';
+import * as writer from './census-pins.mjs';
+
+const { PIN_FILES, runCensusPins } = writer;
 
 const MEASURED = Object.freeze({
   g55: { compiledBindings: 30, typedCatalogueBindings: 8 },
@@ -30,7 +32,8 @@ function tree(t) {
 
 const contents = (root) =>
   Object.values(PIN_FILES).map((path) => readFileSync(join(root, path), 'utf8'));
-const run = (mode, root, measured, named = []) => runCensusPins(mode, { root, measured, named });
+const run = (mode, root, measured, named = [], expected) =>
+  runCensusPins(mode, { root, measured, named, expected });
 
 test('fresh pins pass --check and --write changes no byte', (t) => {
   const root = tree(t);
@@ -159,4 +162,87 @@ test('only --check and --write are accepted, and --check takes no pin name', (t)
     assert.throws(() => run(mode, root, clone()), /usage/);
   }
   assert.throws(() => run('--check', root, clone(), ['compiledBindings']), /usage/);
+});
+
+test('--expect equal to the measured value writes the named pin', (t) => {
+  const root = tree(t);
+  const measured = clone();
+  measured.g55.compiledBindings = 31;
+  delete measured.g33.deciderCounts.RoleGrantsController;
+  const { mode, named, expected } = writer.parseArgs([
+    '--write',
+    'compiledBindings',
+    'deciderCounts.RoleGrantsController',
+    '--expect',
+    'compiledBindings=31',
+    '--expect',
+    'deciderCounts.RoleGrantsController=0',
+  ]);
+  const result = run(mode, root, measured, named, expected);
+  assert.equal(result.code, 0, result.lines.join(' | '));
+  assert.equal(run('--check', root, measured).code, 0);
+});
+
+test('--expect unequal to the measured value refuses, naming both, and writes nothing', (t) => {
+  // A stale pin, and one that did not move: neither may be written.
+  for (const actual of [31, 30]) {
+    const root = tree(t);
+    const measured = clone();
+    measured.g55.compiledBindings = actual;
+    measured.g33.cataloguedTenantRoutes = 6;
+    const before = contents(root);
+    const result = run(
+      '--write',
+      root,
+      measured,
+      ['compiledBindings', 'cataloguedTenantRoutes'],
+      new Map([['compiledBindings', 32]])
+    );
+    assert.equal(result.code, 1);
+    assert.match(
+      result.lines.join('\n'),
+      new RegExp(`REFUSED compiledBindings: measured ${actual}, expected 32`)
+    );
+    assert.deepEqual(contents(root), before);
+  }
+});
+
+test('--expect parses repeated, and does not stand in for a pin name', () => {
+  assert.deepEqual(
+    writer.parseArgs([
+      '--write',
+      'compiledBindings',
+      '--expect',
+      'compiledBindings=31',
+      'cataloguedTenantRoutes',
+      '--expect',
+      'cataloguedTenantRoutes=6',
+    ]),
+    {
+      mode: '--write',
+      named: ['compiledBindings', 'cataloguedTenantRoutes'],
+      expected: new Map([
+        ['compiledBindings', 31],
+        ['cataloguedTenantRoutes', 6],
+      ]),
+    }
+  );
+  for (const args of [
+    ['--check', '--expect', 'compiledBindings=31'],
+    ['--write', '--expect', 'compiledBindings=31'],
+    ['--write', 'compiledBindings', '--expect'],
+    ['--write', 'compiledBindings', '--expect', 'compiledBindings'],
+    ['--write', 'compiledBindings', '--expect', 'compiledBindings='],
+    ['--write', 'compiledBindings', '--expect', 'compiledBindings=-1'],
+    ['--write', 'compiledBindings', '--expect', 'compiledBindings=3.5'],
+    [
+      '--write',
+      'compiledBindings',
+      '--expect',
+      'compiledBindings=31',
+      '--expect',
+      'compiledBindings=32',
+    ],
+  ])
+    assert.throws(() => writer.parseArgs(args), /usage/, args.join(' '));
 });

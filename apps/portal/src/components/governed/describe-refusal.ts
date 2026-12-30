@@ -5,6 +5,9 @@ export function describeRefusal(error: unknown): { title: string; text: string }
   const code = errorCode(error);
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   const suffix = code ? ` (${code})` : '';
+  if (code && /^RELEASE[._]OPERATION[._]DISABLED$/.test(code)) {
+    return { title: 'Not available', text: "This is not available in your school's release." };
+  }
   if (code && /SELF|INDEPENDENT/.test(code)) {
     return {
       title: 'A second person must decide',
@@ -16,9 +19,6 @@ export function describeRefusal(error: unknown): { title: string; text: string }
       title: 'Invite and name an approver',
       text: `No named approver can take this decision yet. Invite a person and name them as an approver.${suffix}`,
     };
-  }
-  if (status === 503) {
-    return { title: 'Not available', text: "This is not available in your school's release." };
   }
   if (status === 401 || status === 403) {
     return { title: 'Refused', text: `This action is not granted to you.${suffix}` };

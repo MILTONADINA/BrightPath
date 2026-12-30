@@ -37,7 +37,9 @@ describe('INV-CONTRACT-023 tertiary programme draft response matches its publish
         UniversityProgrammeDraftService,
         {
           provide: PrismaService,
-          useValue: selectHonouringPrisma(buildWriterPrisma(emptyState())),
+          useValue: selectHonouringPrisma(
+            await buildWriterPrisma(emptyState()),
+          ),
         },
       ],
     })

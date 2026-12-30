@@ -53,14 +53,14 @@ const PROG_SCOPE_INTENT = 'intent-programme-scope-01';
 
 async function setup() {
   const state: State = emptyState();
-  const programmes = programmeTables();
+  const programmes = await programmeTables();
   const moduleRef = await Test.createTestingModule({
     controllers: [TertiaryProgrammeDraftController],
     providers: [
       UniversityProgrammeDraftService,
       {
         provide: PrismaService,
-        useValue: buildWriterPrisma(state, programmes),
+        useValue: await buildWriterPrisma(state, programmes),
       },
     ],
   })

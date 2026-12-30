@@ -47,7 +47,7 @@ async function writerRow(): Promise<Row> {
   const moduleRef = await Test.createTestingModule({
     providers: [
       UniversityProgrammeDraftService,
-      { provide: PrismaService, useValue: buildWriterPrisma(state) },
+      { provide: PrismaService, useValue: await buildWriterPrisma(state) },
     ],
   }).compile();
   const service = moduleRef.get(UniversityProgrammeDraftService);

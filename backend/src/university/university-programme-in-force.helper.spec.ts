@@ -1,18 +1,17 @@
-import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import {
   SCHOOL_A,
   SCHOOL_B,
   T1,
   T2,
   programmeDb,
-  type Row,
 } from '../institution-rules/academic-programme.spec-helper';
-import { universityThesisSubmissions } from './university-dvc-dashboard.helper';
-import { universityTestContext } from './university-test-context.spec-helper';
+import { withProgrammeNamesInForce } from './university-programme-in-force.helper';
 
 /*
- * STRUCT-PROG-003 (audit item J084): the DVC thesis list names a programme by
- * the version in force, read for all rows at once.
+ * STRUCT-PROG-003 (audit item J084): rows are named by their programme's
+ * version in force, read for all rows at once. The DVC thesis list does not
+ * call this: Feature 77 FR-025 reads research_thesis_submissions, whose rows
+ * name no academic-programmes record.
  */
 
 const RENAMED = 'e1000000-0000-4000-8000-000000000001';
@@ -73,10 +72,10 @@ const PUBLISHED: Publication[] = [
   },
 ];
 
-function dashboard(programmeIds: string[]) {
+async function programmes(programmeIds: string[]) {
   const key = (p: Publication) =>
     `${p.programme}-${p.no}-${p.school ?? SCHOOL_A}-${p.tenant ?? T1}`;
-  const programmes = programmeDb({
+  const db = await programmeDb({
     academic_programme_drafts: [
       ...PUBLISHED.map((p) => ({
         id: key(p),
@@ -102,67 +101,40 @@ function dashboard(programmeIds: string[]) {
       effective_from: new Date(`${p.from ?? '2025-01-01'}T00:00:00Z`),
     })),
   });
-  const thesis_submissions = {
-    findMany: async ({
-      include,
-    }: {
-      include: { academic_programs: { select: Row } };
-    }) =>
-      Promise.all(
-        programmeIds.map(async (programmeId, index) => {
-          const record = selectHonouringPrisma({
-            programme: {
-              findUnique: () =>
-                Promise.resolve({
-                  name: 'Record name',
-                  academic_departments: {
-                    faculties: { organization_id: SCHOOL_OF[programmeId] },
-                  },
-                }),
-            },
-          });
-          const find: (args: { select: Row }) => Promise<Row> =
-            record.programme.findUnique;
-          return {
-            id: `thesis-${index}`,
-            program_id: programmeId,
-            students: { first_name: 'A', last_name: 'B' },
-            academic_programs: await find({
-              select: include.academic_programs.select,
-            }),
-          };
-        }),
-      ),
-  };
-  const prisma = Object.assign(programmes.prisma, { thesis_submissions });
+  const prisma = db.prisma;
+  const rows = programmeIds.map((programmeId) => ({
+    program_id: programmeId,
+    academic_programs: {
+      name: 'Record name',
+      academic_departments: {
+        faculties: { organization_id: SCHOOL_OF[programmeId] },
+      },
+    },
+  }));
   const reads = () =>
     [
       prisma.academic_programme_versions.groupBy,
       prisma.academic_programme_versions.findMany,
       prisma.academic_programme_drafts.findMany,
     ].reduce((sum, read) => sum + jest.mocked(read).mock.calls.length, 0);
-  return { prisma, reads };
+  return { named: () => withProgrammeNamesInForce(prisma, T1, rows), reads };
 }
 
-const namesFor = async (programmeIds: string[], school: string | null = null) =>
-  (
-    await universityThesisSubmissions(
-      dashboard(programmeIds).prisma,
-      universityTestContext(T1, 'user-1', 'admin', school),
-    )
-  ).map((row) => row.academic_programs.name);
+const namesFor = async (programmeIds: string[]) =>
+  (await (await programmes(programmeIds)).named()).map(
+    (row) => row.academic_programs.name,
+  );
 
-describe('STRUCT-PROG-003 the DVC thesis list names the programme version in force', () => {
+describe('STRUCT-PROG-003 rows are named by the programme version in force', () => {
   it('AC5 takes the superseding publication, not the future-dated one', async () => {
     expect(await namesFor([RENAMED])).toEqual(['Name in force']);
   });
 
-  it('AC5 takes each programme from its own school, for a tenant-wide or a school reader', async () => {
+  it('AC5 takes each programme from its own school', async () => {
     expect(await namesFor([RENAMED, IN_SCHOOL_B])).toEqual([
       'Name in force',
       'B name',
     ]);
-    expect(await namesFor([RENAMED], SCHOOL_A)).toEqual(['Name in force']);
   });
 
   it('AC5 reads as before without a published version of its own school in force', async () => {
@@ -186,26 +158,21 @@ describe('STRUCT-PROG-003 the DVC thesis list names the programme version in for
       [RENAMED],
       Array.from({ length: 100 }, (_, i) => (i % 2 ? RENAMED : IN_SCHOOL_B)),
     ]) {
-      const { prisma, reads } = dashboard(programmeIds);
-      await universityThesisSubmissions(prisma, universityTestContext(T1));
+      const { named, reads } = await programmes(programmeIds);
+      await named();
       counts.push(reads());
     }
     expect(counts).toEqual([3, 3]);
   });
 
   it('AC5 keeps the wire shape: the programme is its name only', async () => {
-    const [row] = await universityThesisSubmissions(
-      dashboard([RENAMED]).prisma,
-      universityTestContext(T1),
-    );
+    const [row] = await (await programmes([RENAMED])).named();
     expect(Object.keys(row.academic_programs)).toEqual(['name']);
   });
 
-  it('AC5 reads no version when there is no thesis', async () => {
-    const { prisma, reads } = dashboard([]);
-    await expect(
-      universityThesisSubmissions(prisma, universityTestContext(T1)),
-    ).resolves.toEqual([]);
+  it('AC5 reads no version when there is no row', async () => {
+    const { named, reads } = await programmes([]);
+    await expect(named()).resolves.toEqual([]);
     expect(reads()).toBe(0);
   });
 });

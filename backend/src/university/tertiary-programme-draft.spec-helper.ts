@@ -77,7 +77,7 @@ const SEEDS: Seed[] = [
   },
 ];
 
-export function programmeTables() {
+export function programmeTables(): ReturnType<typeof programmeDb> {
   const published = SEEDS.filter((s) => s.from);
   return programmeDb({
     faculties: SEEDS.map((s) => ({
@@ -152,12 +152,12 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
   });
 }
 
-export function buildWriterPrisma(
+export async function buildWriterPrisma(
   state: State,
-  programmes = programmeTables(),
+  programmes?: Awaited<ReturnType<typeof programmeTables>>,
 ) {
   const tx = {
-    ...programmes.prisma,
+    ...(programmes ?? (await programmeTables())).tables,
     organizations: {
       findFirst: ({ where }: { where: Row }) =>
         state.schools.find((s) => matches(s, where)) ?? null,

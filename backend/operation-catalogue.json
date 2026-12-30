@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:60cb45a83fcf9ea0a4a240990f838719929c542d7ae91a88ae10d4cda1924b9d",
-  "count": 3420,
+  "digest": "sha256:33294e4af59c4a9f2fbfd861475d11f3e51b5b962e963b3d15061b43c99a2b5c",
+  "count": 3425,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7604,6 +7604,35 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrolment-create/enrolment-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment-prerequisite-policies/published-kinds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment-prerequisite-policies/published-kinds",
+      "owning_module": "enrolment-prerequisite-reads",
+      "auth_class": "supabase-session",
+      "guards": [
+        "NoQueryKeysGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-kind-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment-prerequisites",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment-prerequisites",
+      "owning_module": "enrolment-prerequisite-reads",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/enrolment/schools/:organizationId/cohort-section-links",
@@ -21898,6 +21927,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-dashboard.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research-catalogue/:organizationId/activations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/:id",
@@ -45855,6 +45898,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-registration-coverage.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research-catalogue/:organizationId/activations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/university/research/:id/calendar-intervals",

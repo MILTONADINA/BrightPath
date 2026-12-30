@@ -39,8 +39,9 @@ export class ProviderCallbackAccountsService {
       providerOperation: dto.providerOperation,
       environment: dto.environment,
       providerAccountRef: dto.providerAccountRef,
-      tenantId: dto.tenantId,
-      organizationId: dto.organizationId ?? null,
+      // The columns hand a UUID back in lower case; compare in one spelling.
+      tenantId: dto.tenantId.toLowerCase(),
+      organizationId: dto.organizationId?.toLowerCase() ?? null,
       keyRefs: [...dto.keyRefs],
       enabled: dto.enabled,
     };

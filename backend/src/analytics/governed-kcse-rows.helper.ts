@@ -74,7 +74,7 @@ export function governedKcseRows(prisma: PrismaService): GovernedKcseRows {
         record_key: { startsWith: `${year}|` },
         publication: { is: { published_at: { lte: new Date() } } },
       },
-      include: { publication: true },
+      include: { publication: true, exam_result: true },
       orderBy: { version: 'asc' },
     });
     const latest = new Map<string, (typeof published)[number]>();
@@ -86,13 +86,15 @@ export function governedKcseRows(prisma: PrismaService): GovernedKcseRows {
     }
     const rows: KcseRow[] = [];
     for (const row of latest.values()) {
-      const c = storedContent(row.content, isExamResultContent);
+      const c = row.exam_result;
+      // The database keeps one for every draft; a half-record fails the read.
+      if (!c) throw new Error('GOVERNED_CONTENT_INVALID: unreadable record');
       if (c.action !== 'RECORD') continue;
       rows.push({
-        student_id: c.studentId,
-        subject_id: c.subjectId,
+        student_id: c.student_id,
+        subject_id: c.subject_id,
         mean_score:
-          c.meanScore === null ? null : new Prisma.Decimal(c.meanScore),
+          c.mean_score === null ? null : new Prisma.Decimal(c.mean_score),
         grade: c.grade,
         points: c.points,
         stream: c.stream,

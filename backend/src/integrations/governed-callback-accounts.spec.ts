@@ -100,9 +100,9 @@ describe('J139 governed provider callback accounts', () => {
     await publish(s);
     await publish(s, { keyRefs: ['key-ref-2'] });
     expect((await routes(s))[0].keys[0].keyId).toBe('key-ref-2');
-    expect(s.db.platform_record_drafts.rows.map((r) => r.version)).toEqual([
-      1, 2,
-    ]);
+    expect(
+      s.db.governed_callback_account_drafts.rows.map((r) => r.version),
+    ).toEqual([1, 2]);
   });
 
   it('GR-AC2 the drafter cannot publish', async () => {
@@ -255,7 +255,7 @@ describe('J139 governed provider callback accounts', () => {
     await s.service.publish(APPROVER, publishIntent, first.id);
     const replay = await s.service.publish(APPROVER, publishIntent, first.id);
     expect(replay.publishedBy).toBe(APPROVER);
-    expect(s.db.platform_record_publications.rows).toHaveLength(1);
+    expect(s.db.governed_callback_account_publications.rows).toHaveLength(1);
     expect(
       await code(s.service.publish(APPROVER, randomUUID(), first.id)),
     ).toBe('GOVERNED_ALREADY_PUBLISHED');

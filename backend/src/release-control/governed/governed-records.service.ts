@@ -88,7 +88,7 @@ export class GovernedRecords {
         if (current && current.version >= draft.version)
           throw refusal('GOVERNED_VERSION_STALE');
         await project?.(tx, draft);
-        const publication = await store.createPublication({
+        const publication = await store.createPublication(draft, {
           draft_id: draft.id,
           drafted_by: draft.drafted_by,
           published_by: actorId,

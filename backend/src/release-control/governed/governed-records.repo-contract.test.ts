@@ -101,6 +101,92 @@ const operators = { isNamedOperator: async () => true };
 // The whole chain is replayed and each refused statement is followed by a wait.
 jest.setTimeout(60_000);
 
+describe('b1229 governed records decide from typed columns', () => {
+  const columns = (table: string) =>
+    sql<{ column_name: string; is_nullable: string; data_type: string }>(
+      `SELECT column_name, is_nullable, data_type FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = '${table}'`,
+    );
+
+  it('no governed record table holds JSON', async () => {
+    const json = await sql<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.columns
+       WHERE table_schema = 'public' AND data_type IN ('json', 'jsonb')
+         AND (table_name LIKE 'governed\\_%' OR table_name LIKE '%record\\_drafts')`,
+    );
+    expect(json).toEqual([]);
+  });
+
+  it('a callback route carries its tenant as a required column', async () => {
+    for (const table of [
+      'governed_callback_account_drafts',
+      'governed_callback_account_publications',
+      'governed_callback_account_schools',
+    ]) {
+      const tenant = (await columns(table)).filter(
+        (c) => c.column_name === 'tenant_id',
+      );
+      expect([table, tenant.map((c) => c.is_nullable)]).toEqual([
+        table,
+        ['NO'],
+      ]);
+    }
+  });
+
+  it('refuses a platform draft that has no typed record', async () => {
+    await refused(
+      `INSERT INTO public.platform_record_drafts (family, record_key, version, drafted_by, intent_id, request_digest)
+       VALUES ('webhook_retention', 'bare', 1, '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+      /GOVERNED_RECORD.CONTENT_MISSING/,
+    );
+  });
+
+  it('refuses a school draft that has no typed record', async () => {
+    const school = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${TENANT}', 'S', 'group')`,
+    );
+    await refused(
+      `INSERT INTO public.school_record_drafts (tenant_id, organization_id, family, record_key, version, drafted_by, intent_id, request_digest)
+       VALUES ('${TENANT}', '${school}', 'evidence_hold', 'bare', 1, '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+      /GOVERNED_RECORD.CONTENT_MISSING/,
+    );
+  });
+
+  it('keeps one intent id to one draft across the platform and callback tables', async () => {
+    const intent = randomUUID();
+    const service = new ProviderCallbackAccountsService(
+      prisma,
+      records,
+      operators,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.provider_operation_contracts (provider_operation, contract_version, callback_class, algorithm, replay_window_seconds, payload_max_bytes)
+       VALUES ('payment.intent', 1, 'payment', 'hmac-sha256', 300, 1024)`,
+    );
+    await service.draft(DRAFTER, intent, {
+      providerOperation: 'payment.intent',
+      environment: 'sandbox',
+      providerAccountRef: 'acct-i',
+      tenantId: TENANT,
+      keyRefs: ['key-ref-1'],
+      enabled: true,
+    });
+    const jobs = new JobRetentionPoliciesService(records, operators);
+    expect(
+      await code(
+        jobs.draft(DRAFTER, intent, {
+          queue: 'intent',
+          completedRetentionDays: 4,
+          terminalRetentionDays: 8,
+          effectiveAt: '2020-01-01T00:00:00Z',
+          reason: 'synthetic',
+        }),
+      ),
+    ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
+  });
+});
+
 describe('GR-AC6 governed tables', () => {
   it('have row security on and grant client roles nothing', async () => {
     const tables = await sql<{
@@ -111,8 +197,12 @@ describe('GR-AC6 governed tables', () => {
           has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE')
           OR has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE') AS client
         FROM pg_class c WHERE c.relname IN ('platform_record_drafts',
-          'platform_record_publications', 'school_record_drafts', 'school_governed_record_publications')`);
-    expect(tables).toHaveLength(4);
+          'platform_record_publications', 'school_record_drafts', 'school_governed_record_publications',
+          'governed_catalogue_entry_fields', 'governed_webhook_retention_fields',
+          'governed_job_retention_fields', 'governed_callback_account_drafts',
+          'governed_callback_account_publications', 'governed_callback_account_schools',
+          'governed_evidence_hold_fields', 'governed_exam_result_fields')`);
+    expect(tables).toHaveLength(12);
     for (const t of tables)
       expect([t.relrowsecurity, t.client]).toEqual([true, false]);
   });
@@ -127,8 +217,8 @@ describe('GR-AC6 governed tables', () => {
       `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${other}', 'S', 'group')`,
     );
     await refused(
-      `INSERT INTO public.school_record_drafts (tenant_id, organization_id, family, record_key, version, content, drafted_by, intent_id, request_digest)
-       VALUES ('${TENANT}', '${school}', 'f', 'k', 1, '{}', '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+      `INSERT INTO public.school_record_drafts (tenant_id, organization_id, family, record_key, version, drafted_by, intent_id, request_digest)
+       VALUES ('${TENANT}', '${school}', 'evidence_hold', 'k', 1, '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
       /school_record_drafts_school_fk/,
     );
   });
@@ -366,23 +456,35 @@ describe('GR-AC6 governed tables', () => {
     await service.draft(DRAFTER, randomUUID(), { ...body, keyRefs: ['new'] });
     const routes = await governedCallbackRoutes(prisma)('payment.fixture');
     expect(routes.map((r) => r.keyRefs)).toEqual([['key-ref-1']]);
+    for (const table of ['drafts', 'publications']) {
+      await refused(
+        `DELETE FROM public.governed_callback_account_${table}`,
+        /append-only/,
+      );
+    }
     await refused(
-      `UPDATE public.platform_record_drafts SET version = 9`,
+      `UPDATE public.governed_callback_account_drafts SET version = 9`,
       /append-only/,
     );
     await refused(
-      `DELETE FROM public.platform_record_publications`,
+      `TRUNCATE public.governed_callback_account_drafts CASCADE`,
       /append-only/,
     );
+    await refused(
+      `INSERT INTO public.governed_callback_account_publications (draft_id, tenant_id, drafted_by, published_by, intent_id, request_digest)
+       SELECT id, tenant_id, drafted_by, drafted_by, gen_random_uuid(), repeat('0', 64) FROM public.governed_callback_account_drafts
+       WHERE id NOT IN (SELECT draft_id FROM public.governed_callback_account_publications) LIMIT 1`,
+      /two_people/,
+    );
+    for (const table of ['drafts', 'publications']) {
+      await refused(
+        `DELETE FROM public.platform_record_${table}`,
+        /append-only/,
+      );
+    }
     await refused(
       `TRUNCATE public.platform_record_drafts CASCADE`,
       /append-only/,
-    );
-    await refused(
-      `INSERT INTO public.platform_record_publications (draft_id, drafted_by, published_by, intent_id, request_digest)
-       SELECT id, drafted_by, drafted_by, gen_random_uuid(), repeat('0', 64) FROM public.platform_record_drafts
-       WHERE id NOT IN (SELECT draft_id FROM public.platform_record_publications) LIMIT 1`,
-      /two_people/,
     );
   });
 });

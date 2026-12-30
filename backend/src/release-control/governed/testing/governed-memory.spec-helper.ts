@@ -69,6 +69,17 @@ function duplicate(): Error {
   });
 }
 
+/** A nested `{ create }` write, stored as the related row it names. */
+function nested(data: Row = {}): Row {
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) =>
+      typeof value === 'object' && value !== null && 'create' in value
+        ? [key, nested(value.create as Row)]
+        : [key, value],
+    ),
+  );
+}
+
 export class MemoryTable {
   rows: Row[] = [];
 
@@ -108,7 +119,11 @@ export class MemoryTable {
   findMany = (query?: Query) => Promise.resolve(this.select(query));
   create = (query: Query) =>
     new Promise<Row>((resolve) => {
-      const row: Row = { id: randomUUID(), ...this.defaults(), ...query.data };
+      const row: Row = {
+        id: randomUUID(),
+        ...this.defaults(),
+        ...nested(query.data),
+      };
       for (const key of this.uniques) {
         if (this.rows.some((other) => key.every((k) => other[k] === row[k])))
           throw duplicate();
@@ -123,14 +138,14 @@ export class MemoryTable {
   };
 }
 
-function governedPair(scoped: string[]) {
+function governedPair(scoped: string[], series = ['family', 'record_key']) {
   const publications = new MemoryTable(
     [['draft_id'], [...scoped, 'intent_id']],
     () => ({ published_at: new Date() }),
   );
   const drafts = new MemoryTable(
     [
-      [...scoped, 'family', 'record_key', 'version'],
+      [...scoped, ...series, 'version'],
       [...scoped, 'intent_id'],
     ],
     () => ({ drafted_at: new Date() }),
@@ -148,9 +163,12 @@ export function governedMemory<T extends Record<string, MemoryTable>>(
 ) {
   const platform = governedPair([]);
   const school = governedPair(['tenant_id', 'organization_id']);
+  const callback = governedPair([], ['record_key']);
   const db = {
     platform_record_drafts: platform.drafts,
     platform_record_publications: platform.publications,
+    governed_callback_account_drafts: callback.drafts,
+    governed_callback_account_publications: callback.publications,
     school_record_drafts: school.drafts,
     school_governed_record_publications: school.publications,
     ...tables,

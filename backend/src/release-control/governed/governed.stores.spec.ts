@@ -14,21 +14,30 @@ const own = { tenantId: randomUUID(), organizationId: randomUUID() };
 const otherSchool = { ...own, organizationId: randomUUID() };
 const otherTenant = { ...own, tenantId: randomUUID() };
 const NOW = new Date('2100-01-01T00:00:00Z');
+const HOLD = {
+  action: 'PLACE',
+  targetType: 'file_object',
+  targetId: randomUUID(),
+  holdRef: 'case-1',
+  purpose: 'p',
+  legalHold: false,
+  expiresAt: null,
+};
 
 async function seeded() {
   const prisma = asPrisma(governedMemory({}));
   const store = governedStore(prisma, own);
   const draft = await store.createDraft({
-    family: 'f',
+    family: 'evidence_hold',
     record_key: 'k',
     version: 1,
-    content: {},
+    content: HOLD,
     drafted_by: randomUUID(),
     intent_id: randomUUID(),
     request_digest: 'd',
   });
   const intent_id = randomUUID();
-  await store.createPublication({
+  await store.createPublication(draft, {
     draft_id: draft.id,
     drafted_by: draft.drafted_by,
     published_by: randomUUID(),
@@ -36,7 +45,7 @@ async function seeded() {
     intent_id,
     request_digest: 'd',
   });
-  const row = await store.byId('f', draft.id);
+  const row = await store.byId('evidence_hold', draft.id);
   return { prisma, id: draft.id, intent: row!, publicationIntent: intent_id };
 }
 
@@ -44,15 +53,15 @@ type Seed = Awaited<ReturnType<typeof seeded>>;
 type Store = ReturnType<typeof governedStore>;
 
 const READS: [string, (store: Store, seed: Seed) => Promise<unknown>][] = [
-  ['latest', (s) => s.latest('f', 'k')],
-  ['latestPublished', (s) => s.latestPublished('f', 'k', NOW)],
-  ['byId', (s, seed) => s.byId('f', seed.id)],
+  ['latest', (s) => s.latest('evidence_hold', 'k')],
+  ['latestPublished', (s) => s.latestPublished('evidence_hold', 'k', NOW)],
+  ['byId', (s, seed) => s.byId('evidence_hold', seed.id)],
   [
     'publicationByIntent',
     (s, seed) => s.publicationByIntent(seed.publicationIntent),
   ],
-  ['page', (s) => s.page('f', 10)],
-  ['inForcePage', (s) => s.inForcePage('f', '', NOW, undefined)],
+  ['page', (s) => s.page('evidence_hold', 10)],
+  ['inForcePage', (s) => s.inForcePage('evidence_hold', '', NOW, undefined)],
 ];
 
 describe('GR-AC4 school store isolation', () => {
@@ -74,10 +83,10 @@ describe('GR-AC4 school store isolation', () => {
     const prisma = asPrisma(governedMemory({}));
     const intent = randomUUID();
     await governedStore(prisma, own).createDraft({
-      family: 'f',
+      family: 'evidence_hold',
       record_key: 'k',
       version: 1,
-      content: {},
+      content: HOLD,
       drafted_by: randomUUID(),
       intent_id: intent,
       request_digest: 'd',

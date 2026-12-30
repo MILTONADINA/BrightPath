@@ -123,14 +123,14 @@ describe('GR-AC4 hold publication queries', () => {
           family: 'evidence_hold',
           record_key: 'k',
           version: 1,
-          content: {
+          evidence_hold: {
             action: 'PLACE',
-            targetType: 'file_object',
-            targetId: ID,
-            holdRef: 'case-1',
+            target_type: 'file_object',
+            target_id: ID,
+            hold_ref: 'case-1',
             purpose: 'p',
-            legalHold: false,
-            expiresAt: null,
+            legal_hold: false,
+            expires_at: null,
           },
         },
       });

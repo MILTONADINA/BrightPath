@@ -97,7 +97,24 @@ export class OperationCatalogueEntriesService {
   private async compiled(id: string): Promise<Content> {
     const record = await this.source.describe(id);
     if (!record?.digest) throw refusal('CATALOGUE_OPERATION_NOT_COMPILED');
-    return { ...record, catalogueOperationId: id };
+    // Exactly the fields a draft stores, so the two digests compare alike.
+    return {
+      catalogueOperationId: id,
+      operationClass: record.operationClass,
+      artifactMember: record.artifactMember,
+      binding: record.binding,
+      requirementId: record.requirementId,
+      acceptanceIds: record.acceptanceIds,
+      scopeKind: record.scopeKind,
+      dataClass: record.dataClass,
+      effectClass: record.effectClass,
+      authnClass: record.authnClass,
+      dependencies: record.dependencies,
+      gates: record.gates,
+      auditPolicy: record.auditPolicy,
+      recoveryPath: record.recoveryPath,
+      digest: record.digest,
+    };
   }
 
   private async assertAbsent(db: GovernedDb, id: string): Promise<void> {

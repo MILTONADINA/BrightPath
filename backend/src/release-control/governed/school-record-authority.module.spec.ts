@@ -66,12 +66,12 @@ function setup() {
     drafted_at: new Date(),
     intent_id: 'draft-intent',
     request_digest: 'd',
-    content: {
+    exam_result: {
       action: 'RECORD',
-      studentId: STUDENT,
-      subjectId: SUBJECT,
-      year: 2030,
-      meanScore: null,
+      student_id: STUDENT,
+      subject_id: SUBJECT,
+      exam_year: 2030,
+      mean_score: null,
       grade: 'G1',
       points: 7,
       stream: null,
@@ -82,7 +82,8 @@ function setup() {
     students: governed.students,
     subjects: governed.subjects,
     school_record_drafts: governed.school_record_drafts,
-    school_governed_record_publications: governed.school_governed_record_publications,
+    school_governed_record_publications:
+      governed.school_governed_record_publications,
     $transaction: <R>(run: (tx: unknown) => Promise<R>): Promise<R> => run(db),
   };
   const nominate = (family: string, principal = PERSON) =>

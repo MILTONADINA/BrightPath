@@ -14,8 +14,9 @@ import {
   storedContent,
 } from '../release-control/governed/governed.content';
 import { inForceUnder } from '../release-control/governed/governed.stores';
+import { CALLBACK_ACCOUNT_FAMILY } from '../release-control/governed/governed.typed-content';
 
-export const CALLBACK_ACCOUNT_FAMILY = 'provider_callback_account';
+export { CALLBACK_ACCOUNT_FAMILY };
 
 export interface CallbackAccountContent {
   providerOperation: string;

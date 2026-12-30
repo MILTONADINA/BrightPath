@@ -927,7 +927,8 @@ function platformDecisionEntries(): CatalogueEntry[] {
         base.authentication_class === 'USER'
           ? 'school-capability'
           : 'live-platform-grant',
-        'aal2',
+        // The platform reads carry no second-factor proof on their handlers.
+        ...(write || base.authentication_class === 'USER' ? ['aal2'] : []),
         write ? 'intent-idempotency' : 'read-only',
         'manifest-admission',
       ],

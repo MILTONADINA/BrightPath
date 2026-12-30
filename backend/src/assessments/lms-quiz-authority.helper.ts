@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -17,6 +18,8 @@ import {
   type QuizScope,
   type ScopedQuiz,
 } from './lms-quiz-model.helper';
+
+const logger = new Logger('LmsQuizAuthority');
 
 /**
  * Creator authority for BPB-LMS-QUIZ-MODEL authoring (Data Ownership:
@@ -98,6 +101,10 @@ export async function authorizeAuthorForQuiz(
       'lms.quiz.author',
     ))
   ) {
+    logger.warn({
+      signal: 'quiz_authority_denied',
+      capability: 'lms.quiz.author',
+    });
     throw quizNotFound();
   }
   const scope: QuizScope = { tenantId, organizationId, userId };

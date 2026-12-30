@@ -20,6 +20,7 @@ describe('SyncRecordController', () => {
   const mockHelper = {
     touchUpdatedAtSafe: jest.fn(),
     softDeleteSafe: jest.fn(),
+    deleteAtBase: jest.fn(),
     queryTableSafe: jest.fn(),
   };
   const mockUpsert = { upsert: jest.fn() };
@@ -178,7 +179,7 @@ describe('SyncRecordController', () => {
   describe('syncRecordDelete', () => {
     it('should soft-delete for allowed table (authorized owner)', async () => {
       mockDeleteAuthz.assertCanDelete.mockResolvedValue(undefined);
-      mockHelper.softDeleteSafe.mockResolvedValue(undefined);
+      mockHelper.deleteAtBase.mockResolvedValue(undefined);
       const reqWithRoles = {
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
         userRoles: ['teacher'],
@@ -196,7 +197,14 @@ describe('SyncRecordController', () => {
         'user-1',
         ['teacher'],
       );
-      expect(mockHelper.softDeleteSafe).toHaveBeenCalled();
+      // FR-032: the delete is made against the base version the client sent.
+      expect(mockHelper.deleteAtBase).toHaveBeenCalledWith(
+        'attendance_records',
+        'rec-1',
+        'tenant-1',
+        'user-1',
+        undefined,
+      );
     });
 
     // SECURITY (broken access control): a foreign-tenant id must NOT be deleted.
@@ -212,7 +220,7 @@ describe('SyncRecordController', () => {
           id: 'other-tenant-id',
         }),
       ).rejects.toThrow('Record not found');
-      expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
+      expect(mockHelper.deleteAtBase).not.toHaveBeenCalled();
     });
 
     // An unauthorized role / non-owner delete is rejected before the delete.
@@ -223,7 +231,7 @@ describe('SyncRecordController', () => {
       await expect(
         controller.syncRecordDelete(mockReq, { table: 'classes', id: 'rec-1' }),
       ).rejects.toThrow('Your role may not delete');
-      expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
+      expect(mockHelper.deleteAtBase).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException for disallowed table', async () => {
@@ -249,14 +257,14 @@ describe('SyncRecordController', () => {
     // and dropped the record). The error now propagates so the client gets a
     // real non-2xx status and can retry.
     it('propagates the error when delete throws (no silent swallow)', async () => {
-      mockHelper.softDeleteSafe.mockRejectedValue(new Error('Delete failed'));
+      mockHelper.deleteAtBase.mockRejectedValue(new Error('Delete failed'));
       await expect(
         controller.syncRecordDelete(mockReq, { table: 'grades', id: 'rec-1' }),
       ).rejects.toThrow('Delete failed');
     });
 
     it('should soft-delete students', async () => {
-      mockHelper.softDeleteSafe.mockResolvedValue(undefined);
+      mockHelper.deleteAtBase.mockResolvedValue(undefined);
       expect(
         await controller.syncRecordDelete(mockReq, {
           table: 'students',
@@ -266,7 +274,7 @@ describe('SyncRecordController', () => {
     });
 
     it('should soft-delete classes', async () => {
-      mockHelper.softDeleteSafe.mockResolvedValue(undefined);
+      mockHelper.deleteAtBase.mockResolvedValue(undefined);
       expect(
         await controller.syncRecordDelete(mockReq, {
           table: 'classes',

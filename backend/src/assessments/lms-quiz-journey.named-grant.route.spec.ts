@@ -21,6 +21,7 @@ import {
   type Signed,
   staffGrant,
   withPrincipalReads,
+  denialsDuring,
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { LmsQuizJourneyModule } from './lms-quiz-journey.module';
@@ -149,7 +150,7 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
   // The draft source is still unbound, so publish cannot complete for anyone;
   // the verdict refuses on the answer asked for here (publish service spec).
   it.each([true, false])(
-    'FR-073 AS-R7-AC1: publish asks the capability for the staff member (held: %s)',
+    'FR-073 AS-R9-AC1: publish asks the capability for the staff member (held: %s)',
     async (held) => {
       const holds = jest.spyOn(NamedLmsQuizJourneyGrants.prototype, 'holds');
       const grants = held ? [member, named('lms.quiz.publish')] : [member];
@@ -177,7 +178,7 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
     },
   );
 
-  it('FR-073 AS-R7-AC1: reconcile admits its named holder and refuses without it', async () => {
+  it('FR-073 AS-R9-AC1: reconcile admits its named holder and refuses without it', async () => {
     const send = async (grants: Record<string, unknown>[]) => {
       const app = await boot(world(grants).prisma);
       const res = await request(app.getHttpServer())
@@ -240,8 +241,45 @@ describe('LMS quiz staff routes answer every outsider alike', () => {
       };
       const label = await answer([], [siblingLabel], SCHOOL);
       expect(label[0]).toBe(404);
-      expect(await answer([siblingGrant], [], SCHOOL)).toEqual(label);
-      expect(await answer([siblingGrant], [], unknownSchool)).toEqual(label);
+      await expect(
+        denialsDuring(() => answer([siblingGrant], [], SCHOOL)),
+      ).resolves.toEqual({ result: label, denials: 1 });
+      await expect(
+        denialsDuring(() => answer([siblingGrant], [], unknownSchool)),
+      ).resolves.toEqual({ result: label, denials: 1 });
+    },
+  );
+});
+
+describe('LMS quiz publish asks the capability before anything else (FR-003)', () => {
+  // A replay and a first call: without the grant both answer "no such quiz",
+  // and no publication, receipt or draft reason is read or shown.
+  it.each([
+    ['a first call', null],
+    ['a replay of a stored publication', publicationRow()],
+  ])(
+    'FR-003: %s without the named grant is answered not found',
+    async (_c, stored) => {
+      const w = world([member]);
+      w.tx.lms_quiz_publications.findFirst.mockResolvedValue(stored);
+      const app = await boot(w.prisma);
+      const res = await request(app.getHttpServer())
+        .post(`/lms/quizzes/${QUIZ}/publish`)
+        .set('Idempotency-Key', intent(7))
+        .send({
+          organization_id: SCHOOL,
+          intent_id: intent(7),
+          base_version: 1,
+          window_opens_local: '2026-11-20T08:00',
+          window_closes_local: '2026-11-20T17:00',
+          timezone: 'Africa/Nairobi',
+          calendar_version_id: intent(8),
+        });
+      await app.close();
+      expect(res.status).toBe(404);
+      expect(res.body.reasons ?? res.body.details).toBeUndefined();
+      expect(w.tx.lms_quiz_publications.findFirst).not.toHaveBeenCalled();
+      expect(w.tx.lms_quiz_publications.create).not.toHaveBeenCalled();
     },
   );
 });

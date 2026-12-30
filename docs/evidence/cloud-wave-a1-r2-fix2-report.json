@@ -1,0 +1,502 @@
+{
+  "verdict": "PARTIAL",
+  "base_head": "4e56c392a0b3814c36b6802fa5f7b624e1d78c4b",
+  "branch": "feature/cloud-wave-a1-r2-fix2-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/departments/school-records/department-membership.routes.spec.ts, backend/src/hod/subject-assignments/subject-assignment.routes.spec.ts, backend/src/institution/services/milestone-definitions/milestone-definition.routes.spec.ts, backend/src/students/learner-records/learner-record-release.spec.ts :: '<handler> is refused when the signed manifest does not list the route'; '<handler> is refused when the listing manifest is signed by an untrusted key'; '<handler> is admitted only by a signed manifest that lists it' (14 routes, 3 cases each). The existing 'refused' cases keep their titles and now run with no manifest behind the real gate.",
+      "failing_line": "Test-only finding. Red with the cases added and no gate mounted: 'Tests: 3 failed, 12 passed, 15 total', '3 failed, 9 passed, 12 total', '3 failed, 9 passed, 12 total', '5 failed, 16 passed, 21 total' (the 14 admit cases). With the gate mounted, one mutant each, then restored: listing ignored turns the 14 'does not list' cases red; an untrusted stored profile accepted turns the 14 'untrusted key' cases red; admitRestricted always true gives 10, 10, 10 and 20 failures.",
+      "passing_line": "'Tests: 15 passed, 15 total', '12 passed, 12 total', '12 passed, 12 total', '21 passed, 21 total'",
+      "commit": "f783c40992f47dbf95dc70673ef38d8aea3664bf",
+      "why_left": "",
+      "note": "Admission is proved at guard ingress only. The post-authentication admission path of a signed manifest is not driven here."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "left",
+      "test": "backend/src/departments/school-records/governed-read-bounds.spec.ts (7 cases); backend/src/departments/school-records/department-membership.repo-contract.test.ts :: SR-AC3 a legacy row beyond the first page still wins over the governed membership",
+      "failing_line": "Before the repair: 'Tests: 6 failed, 6 total' (take undefined; '- Expected - 2 / + Received + 1'). Guard mutants: pager stops after the first page: '5 failed, 2 passed' and '1 failed, 15 passed' (repo contract); ceiling check removed: '1 failed, 6 passed'.",
+      "passing_line": "'Tests: 7 passed, 7 total'; repo contract 'Tests: 16 passed'. Gate [5] at head names one site left: backend/src/hod/hod-staff-courses.helper.ts:28",
+      "commit": "750cf0f27bc53399da1720bb53bf47ae2592ffa6",
+      "why_left": "Seven of the eight sites are closed. The eighth, backend/src/hod/hod-staff-courses.helper.ts:28, is outside the lane. See owner_must_add; with that one line gate [5] passed in a throwaway copy."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/students/learner-records/learner-records-db.repo-contract.test.ts :: indexes each school-owned table by tenant, then school",
+      "failing_line": "'Expected [] / Received [learner_record_publications, learner_achievement_details, learner_certificate_details, learner_team_membership_details]'; 'Tests: 1 failed, 18 skipped'",
+      "passing_line": "'Tests: 19 passed, 19 total'; check-migration-review: 'PASS: migration review - 961 reviewed tables, 0 baselined findings'",
+      "commit": "c8fc26b73e9ea0c6b968fec04b6bb9fe7b9bda69",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "left",
+      "test": "supabase/migrations/tests/restore_note_dependencies.test.mjs (existing)",
+      "failing_line": "In gate [17] on the base head: 'every restore note in the repository passes the dependency check' and 'removing one revert-first entry from a real note is caught (R1)' (the second: 2 !== 1)",
+      "passing_line": "Trial only, not committed: 7 of 7",
+      "commit": "",
+      "why_left": "The declaration is under scripts/, and the repair edits an existing migration comment. Both are outside the lane."
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "left",
+      "test": "backend/src/common/validation/dto-invariants.spec.ts (existing)",
+      "failing_line": "'Tests: 1 failed, 6 passed, 7 total'",
+      "passing_line": "Trial only, not committed: 'Tests: 7 passed, 7 total'",
+      "commit": "",
+      "why_left": "backend/src/common/validation/ is outside the lane."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "left",
+      "test": "gate [6] backend build, scripts/verify-build-catalogue.js (existing)",
+      "failing_line": "'missing: built route backend:... is not in the catalogue' for the wave's 14 routes",
+      "passing_line": "Trial only, not committed: 'PASS: operation catalogue matches the built artifact (... count=3340 built_routes=3236 withheld=20)'",
+      "commit": "",
+      "why_left": "backend/operation-catalogue.json is a generated file, which the rules forbid changing."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "left",
+      "test": "The census suites named in owner_must_add (existing)",
+      "failing_line": "Identical counts on the base head and on this branch: G5.5 3 of 6; separation-of-duty 1 of 6; G3.3 scope 2 of 10; G3.3 first half 7 of 97; dto-invariants 1 of 7; TCB import closure 1 of 6; FR-007 1 of 6; openapi-projected-response 1 of 3; G3.6 route validation 1 of 11; production-mode admission 3 of 3",
+      "passing_line": "Trial only (catalogue, openapi and F5 applied, nothing committed): dto-invariants, openapi-projected-response and G3.6 pass; G3.4 preflight 330 of 330 after its pin tool. The other seven census suites still need the hand edits below.",
+      "commit": "",
+      "why_left": "Every file is outside the lane, and most changes move a pin or take a classification decision."
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "left",
+      "test": "gate [99] security inventories; gate [91] tenancy invariants (existing)",
+      "failing_line": "crypto-inventory.json stale; stale triage citation principal-approvals.service.ts:32",
+      "passing_line": "Trial only, not committed: 'security inventories: current'; '114 current / 114 recorded identities'",
+      "commit": "",
+      "why_left": "A generated inventory, a triage ledger and a pinned hash under docs/ and scripts/, all outside the lane."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "ADR-007 release admission; features/feature-62-institution-model.md SR-AC5",
+      "test": "the four route specs :: the three signed-manifest cases",
+      "red": "3, 3, 3 and 5 failed with no authority gate mounted",
+      "green": "15, 12, 12 and 21 passed",
+      "code": "backend/src/departments/school-records/school-record-route.spec-helper.ts (releaseAnswer, releaseManifestScenarios)"
+    },
+    {
+      "criterion": "F2",
+      "clause": "INV-TRUTH-004, INV-TRUTH-006",
+      "test": "governed-read-bounds.spec.ts",
+      "red": "Tests: 6 failed, 6 total",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/departments/school-records/every-row.helper.ts and its callers"
+    },
+    {
+      "criterion": "F3",
+      "clause": "gate [73] migration review, INDEX_MISSING",
+      "test": "learner-records-db.repo-contract.test.ts :: indexes each school-owned table by tenant, then school",
+      "red": "Tests: 1 failed, 18 skipped",
+      "green": "Tests: 19 passed, 19 total",
+      "code": "supabase/migrations/20261223021000_learner_records_tenant_school_indexes.sql"
+    }
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "sweep": [
+    "students/learner-records/learner-record-in-force.helper.ts paged by id but had no materialisation ceiling (gate [51] red from this wave): added, with 'INV-TRUTH-006: refuses versions past the materialisation ceiling' in learner-record.edges.spec.ts. Red 'Received promise resolved instead of rejected' (1 failed, 8 passed), green 9 of 9. Commit e1fd6f3bb65a8fc4e7a023e57a5704e09dae7ef0.",
+    "governed membership, assignment, in-force and milestone-series readers: every findMany is now paged or bounded by the ids asked for.",
+    "The same unbounded pager shape remains outside the lane in approver-grants-ending.helper.ts (owner_must_add)."
+  ],
+  "design_choices": [
+    "Keyset paging on id (id > last id, 1000 a page) instead of skip or cursor, so a concurrent delete cannot make a page step over a row. Above 200,000 rows the read is refused, never cut.",
+    "The in-force reader keeps its old output order by sorting the newest versions by school and record key.",
+    "The four indexes the verifier asked for are one additive migration; no stored row changes. They are not declared in schema.prisma, which is outside the lane; extra indexes do not block the drift check."
+  ],
+  "commits": [
+    "c8fc26b73e9ea0c6b968fec04b6bb9fe7b9bda69 fix(db): index the learner record tables by tenant and school",
+    "750cf0f27bc53399da1720bb53bf47ae2592ffa6 fix(staffing): read governed records completely in bounded pages",
+    "f783c40992f47dbf95dc70673ef38d8aea3664bf test(release): prove the record routes against the release-authority gate",
+    "e1fd6f3bb65a8fc4e7a023e57a5704e09dae7ef0 fix(learner-records): refuse an in-force read past the materialisation ceiling",
+    "then this report"
+  ],
+  "owner_must_add": [
+    "Follow-on to F3. backend/prisma/schema.prisma, models learner_record_publications (line 29626), learner_achievement_details (29641), learner_certificate_details (29660) and learner_team_membership_details (29675): declare `@@index([tenant_id, organization_id], map: \"idx_<model>_tenant_school\")` so the schema matches the new migration.",
+    "F2. backend/src/hod/hod-staff-courses.helper.ts, the prisma.subjects.findMany at line 28: add `take: held.length,` after `select: { id: true, name: true },`. Result in trial: gate [5] passes.",
+    "F4. scripts/migration-review-declarations.json line 2232, entry 20261110124426_30_principal_capabilities_grants.sql: add `20261222171000_school_named_approver_grants, ` at the start of the list in the \"Revert first the later migrations\" line, then run `node scripts/add-migration-review-declarations.mjs` (rewrites comment lines of that one migration). Result in trial: restore_note_dependencies 7 of 7, check-migration-review PASS.",
+    "F5. backend/src/common/validation/authority-field-denylist.ts, end of the declarations object (about line 1512): add two SCHOOL_LEAF_SELECTOR entries, 'departments/school-records/school-record.dto.ts::SchoolRecordPublishDto.school_id' and 'departments/school-records/school-record.dto.ts::SchoolRecordListQueryDto.school_id'. Check to cite: publish runs drafters.draftingSchools for drafts and approvers.isNamedApprover (rechecked in the transaction) for publication; list runs draftingSchools or isNamedApprover and otherwise answers READ_NOT_ALLOWED; rows are predicated on the principal tenant and that school. Result in trial: dto-invariants 7 of 7.",
+    "F6. Run `node scripts/generate-operation-catalogue.mjs` (changes backend/operation-catalogue.json only; --check ok; the backend build then passes, and after the openapi export the catalogue, G2.1 and G2.2 suites of gate [6] pass too).",
+    "F6 census pins. scripts/release-artifact-http-census.test.mjs line 128 TYPED_CATALOGUE_BINDINGS 158 -> 172; then `node scripts/check-portal-release-calls.mjs --write` (docs/security/inventories/portal-release-calls.json, catalogue_entry_count 176 -> 190). Measured in trial; neither edit was applied there.",
+    "F7 generated. After F6, export backend/openapi.json (`cd backend && npm run swagger:export`), then regenerate the clients in the order CLAUDE.md gives. The export clears openapi-projected-response and the G3.6 route census.",
+    "F7 gate [17] G3.4 preflight. After F6, `node scripts/lib/preflight-g3-4-census.mjs --write`: operations 176 -> 190 and tables 316 -> 327 in supabase/migrations/tests/preflight-g3-4.helper.mjs and scripts/run-preflight-g3-4-postgres.mjs.",
+    "F7 G5.5. backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts line 59 COMPILED_BINDINGS 3241 -> 3255; line 82 TYPED_CATALOGUE_BINDINGS 169 -> 183.",
+    "F7 separation of duty. backend/src/common/separation-of-duty.census.spec.ts, FINDINGS (line 152) or the classified list (line 338): classify institution.milestone_definition.version.{draft,list,publish}, learner.achievement_record.version.draft, learner.certificate_record.version.draft, learner.team_membership_record.version.draft, learner.record.version.{list,publish}, staffing.department_membership.version.{draft,list,publish}, staffing.subject_assignment.version.{draft,list,publish}. The class of each is a reviewer decision.",
+    "F7 G3.3 scope. backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts line 113 CATALOGUED_TENANT_ROUTES 119 -> 129, and declare the deciders of the new routes (deciderOf and DECIDER_COUNTS at line 93); they decide in the service, not in a guard.",
+    "F7 G3.3 first half. backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: the longer catalogue moves the first half (line 111), so finance.provider.callback, publication.grade.published.read, publication.grade.history.read, publication.grade.draft.cohort.read, enrolment.batch.options.read and platform.tenant.subscription_activate need scenario rows, and the enumeration case needs each new first-half id resolved to a guard or listed in NOT_PROVEN (line 115).",
+    "F7 FR-007. backend/src/release-catalogue/release-catalogue-fr-007.spec.ts, PINNED (line 18): add the 14 ids above with the bindings from release-catalogue.entries.ts.",
+    "F7 TCB closure, CTO decision. backend/src/release-authority/tcb-import-closure.spec.ts: `../common/errors/error-contract-wave-a1-rows` is imported by common/errors/error-contract.registry and is neither measured nor in ALLOWED_UNMEASURED (line 38).",
+    "F7 production-mode admission. backend/src/release-authority/production-mode-admission-census.spec.ts: after F6, regenerate the committed matrix it compares (jest -u on that spec, line 115; files under backend/test/fixtures/canonical-mount/docs/security/inventories/ and their docs/ originals) and classify the new rows.",
+    "F8. `node scripts/security-inventories.mjs --write` (changes docs/security/inventories/crypto-inventory.json only).",
+    "F8 gate [91]. scripts/tenancy-blindspot-triage.md line 357: principal-approvals.service.ts:32 -> :52; scripts/check-tenancy-invariants.mjs line 765: TRIAGE_SHA256 to the new file hash (trial value ba17e4fea5d9d4701937161c5abfd0ecf5ffcccf4a7da52ca24bf4ba463fbcd6).",
+    "Not a listed finding, gate [51]. backend/src/approver-grants/approver-grants-ending.helper.ts, unended(), after `if (rows.length === 0) return found;`: add `assertMaterializationWithinLimit(found.length, rows.length, 'Unended approver nominations');` imported from '../common/materialization-limit.helper'. Trial: scanner unbounded=0, its spec 10 of 10.",
+    "Not a listed finding, gate [41]. `node scripts/profile-r2-per-id-traceability.mjs` (one hash line in docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md). Trial: 3 of 3.",
+    "Not a listed finding, gate [93]. After the openapi export: `node scripts/check-wire-contract-roundtrip.mjs --write`, then `--update`: floors 484 -> 487 and 34 -> 37, unmapped unchanged at 450. Trial: PASS."
+  ],
+  "assertion_check": "git diff 4e56c392..HEAD over *.spec.ts, *.test.ts and *.spec-helper.ts: the only removed lines are two import lines and, in the helper, the setup and comment of releaseAnswer. No expect line was removed or altered, and the existing toMatchObject refusal cases run unchanged.",
+  "gates_not_run": "Sections [3], [4], [7], [7b], [7c], [9], [12], [13], [18] to [25], [28] to [30], [32] to [34], [39], [40], [45], [45a], [48] to [50], [58], [59], [65], [66], [70], [71], [74], [76] to [82] and [95]: portal, Flutter, Edge, package, workflow or ops sections. The whole piece changes only backend/src, backend/prisma, supabase/migrations, features and docs/evidence.",
+  "gate_sections": [
+    {
+      "section": "1",
+      "result": "pass",
+      "last_line": "PASS (1338 files)"
+    },
+    {
+      "section": "2",
+      "result": "pass",
+      "last_line": "PASS: 8244 source files scanned with four per-tree floors"
+    },
+    {
+      "section": "5",
+      "result": "red",
+      "last_line": "PASS (1/1, floor 1)",
+      "note": "Red: one site outside the lane, backend/src/hod/hod-staff-courses.helper.ts:28 (8 sites on the base head). F2."
+    },
+    {
+      "section": "5a",
+      "result": "pass",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "8",
+      "result": "pass",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+    },
+    {
+      "section": "10",
+      "result": "pass",
+      "last_line": "PASS (15562 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "11",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "14",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "16",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "34b",
+      "result": "pass",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "section": "35",
+      "result": "pass",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "36",
+      "result": "pass",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    {
+      "section": "37",
+      "result": "pass",
+      "last_line": "PASS: 19899 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "38",
+      "result": "pass",
+      "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    {
+      "section": "41",
+      "result": "red",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "note": "Red, FAIL lines identical to the base head rerun: PROFILE-R2 traceability (owner_must_add), K14 subset freshness, and detector tests that need the directory /Users/milton, which this container does not have."
+    },
+    {
+      "section": "42",
+      "result": "pass",
+      "last_line": "PASS: 94 DTO->column bounds across 1200 DTO files, 4113 bounded decorators, and 1310 Prisma models"
+    },
+    {
+      "section": "43",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "44",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "46",
+      "result": "pass",
+      "last_line": "PASS: 2239 whole request-object bindings across 1100 controllers use validated DTO classes"
+    },
+    {
+      "section": "47",
+      "result": "pass",
+      "last_line": "PASS: 3098 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "51",
+      "result": "red",
+      "last_line": "FAIL: unbounded materialisation sites 1 > baseline 0",
+      "note": "Red: 1 site outside the lane, approver-grants-ending.helper.ts (2 on the base head). Not a listed finding."
+    },
+    {
+      "section": "52",
+      "result": "pass",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "53",
+      "result": "pass",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "section": "54",
+      "result": "pass",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "55",
+      "result": "pass",
+      "last_line": "PASS: 14656 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "57",
+      "result": "pass",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "62",
+      "result": "pass",
+      "last_line": "PASS: migration RLS lint \u2014 1472 public tables in 741 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "section": "64",
+      "result": "pass",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "67",
+      "result": "pass",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "69",
+      "result": "pass",
+      "last_line": "check-migration-order: PASS (741 migrations at HEAD, 6 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "section": "72",
+      "result": "pass",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "section": "73",
+      "result": "red",
+      "last_line": "PASS (21/21, floor 21)",
+      "note": "Red only in its mutation proof, case 36 (inherited, as the verifier recorded). The review itself now passes: '961 reviewed tables, 0 baselined findings' (4 INDEX_MISSING on the base head). F3."
+    },
+    {
+      "section": "86",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    {
+      "section": "89",
+      "result": "pass",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "90",
+      "result": "pass",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "91",
+      "result": "red",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+      "note": "Red, same as the base head: stale triage citation (F8). In the trial copy at e1fd6f3b, with that citation fixed, the whole section passes (114 current / 114 recorded identities), so nothing is hidden behind it."
+    },
+    {
+      "section": "92",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "97",
+      "result": "pass",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "98",
+      "result": "red",
+      "last_line": "# duration_ms 361.20572",
+      "note": "Red, same as the base head: real provider per-account limiter (inherited, as the verifier recorded)."
+    },
+    {
+      "section": "99",
+      "result": "red",
+      "last_line": "------------------------------------------------------------",
+      "note": "Red, same as the base head: crypto inventory stale (F8)."
+    },
+    {
+      "section": "15a",
+      "result": "pass",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "93",
+      "result": "red",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "note": "Red, same as the base head: wire inventory stale until openapi.json is exported (owner_must_add)."
+    },
+    {
+      "section": "17",
+      "result": "red",
+      "last_line": "PASS (5/5, floor 5)",
+      "note": "Red, identical to the base head: 3 G3.4 pins (F7), 2 restore-note tests (F4), Docker-only FR-014 leaf proof, and count floors (997 of 1304 portable tests found)."
+    },
+    {
+      "section": "84",
+      "result": "red",
+      "last_line": "PASS: 7111 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "note": "Red: repo contract '1 failed, 582 passed' (boot-baseline-v2, inherited), separation-of-duty and G3.3 first half (F7). Same suites as the base head."
+    },
+    {
+      "section": "6",
+      "result": "red",
+      "last_line": "# duration_ms 21543.634418",
+      "note": "Red, FAIL and not-ok lines identical to the base head: F6 suites; plus initdb-as-root and owner signing suites. The head type-checks (tsc exit 0); in the trial copy the build and catalogue check pass."
+    },
+    {
+      "section": "31",
+      "result": "pass",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "56",
+      "result": "pass",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "section": "60",
+      "result": "red",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "note": "Red only because there is no Docker: the replay on real PostgreSQL did not run. The Docker-free specs before it pass. Not run on the base head."
+    },
+    {
+      "section": "63",
+      "result": "pass",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "section": "68",
+      "result": "pass",
+      "last_line": "PASS: no third-party source text in 1521 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "75",
+      "result": "pass",
+      "last_line": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    {
+      "section": "83",
+      "result": "pass",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "85",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "87",
+      "result": "pass",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "88",
+      "result": "pass",
+      "last_line": "PASS: 741 migrations replayed; 1479 public tables, 1938 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "section": "94",
+      "result": "pass",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "96",
+      "result": "pass",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "27",
+      "result": "red",
+      "last_line": "      A skipped check is the failure mode this file exists to prevent.",
+      "note": "Red only because this container has no dart: the two Dart freshness checks cannot run. The TypeScript projection matches openapi.json. Not run on the base head."
+    },
+    {
+      "section": "26",
+      "result": "red",
+      "last_line": "  generated:     \"/api/v1/learner-records/student-achievement/versions\": {",
+      "note": "Red: openapi.json lacks the 14 routes of the wave (inherited, as the verifier recorded). This repair changes no controller or DTO. F7."
+    }
+  ],
+  "gate_method": "Each section of scripts/ci-local-gates.sh was cut out with its helper functions and run alone, at this branch's code and at the untouched base head 4e56c392. Base runs of [41] and [67] were repeated after a runner fix; the base [15a] run was killed for memory and is not used. Sections [26], [27], [31], [56], [60], [63], [68], [75], [83], [85], [87], [88], [94] and [96] were run on the head only.",
+  "tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/departments src/hod src/institution src/students src/activities src/messages src/record-boundaries src/principal src/exams src/common/errors src/common/filters src/wiring src/release-catalogue/fragments --maxWorkers=2",
+      "last": "Test Suites: 427 passed, 427 total; Tests: 5177 passed, 5177 total"
+    },
+    {
+      "command": "repo-contract suite, run inside gate [84]",
+      "last": "Test Suites: 1 failed, 97 passed, 98 total; Tests: 1 failed, 582 passed, 583 total (boot-baseline-v2, inherited)"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-catalogue src/release-authority src/release-control src/release-artifact src/common/guards src/common/validation src/common/tenancy src/common/separation-of-duty.census.spec.ts src/common/feature-39 src/app.module.spec.ts --maxWorkers=2",
+      "last": "Test Suites: 10 failed, 221 passed, 231 total; Tests: 21 failed, 4438 passed, 4459 total (the same figures as round 1; F7 and F5)"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last": "exit 0"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/departments/school-records src/hod/subject-assignments src/institution/services/milestone-definitions src/students/learner-records --maxWorkers=2 --coverage, limited to the six changed source files",
+      "last": "Test Suites: 23 passed, 23 total; Tests: 172 passed, 172 total; statements 98.02, branches 91.78, functions 100, lines 100; the uncovered branches are on lines this repair did not change (three checked)"
+    },
+    {
+      "command": "eslint on each changed backend file; gate [15a] on the whole backend",
+      "last": "no diagnostics; gate [15a] passes"
+    }
+  ],
+  "trial_note": "'Trial' means the change was applied in a separate throwaway worktree to prove the owner_must_add text. None of those edits is on this branch.",
+  "not_done": [
+    "F2 (one site), F4, F5, F6, F7 and F8 are open: each needs a file outside the lane or a generated file.",
+    "Docker checks: the FR-014 leaf-scope proof in gate [17], migration replay [60], canonical backend verification and coverage.",
+    "Hand edits listed for F7 were not trialled beyond the G3.4 preflight pin tool.",
+    "Independent re-verification."
+  ]
+}

@@ -1,19 +1,13 @@
-import {
-  compiledRoutesOf,
-  loadAppModule,
-  type CompiledRoute,
-} from '../../common/testing/app-module-routes.spec-helper';
 import type { HttpException } from '@nestjs/common';
+import { quizListRefused } from '../../assessments/lms-quiz-journey.helper';
 import {
   quizCreateDenied,
   quizNotFound,
 } from '../../assessments/lms-quiz-model.helper';
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { assignmentCapabilityDenied } from '../../lms/lms-assignment-model-capability.guard';
-import {
-  STAFF_GRANT_ROUTE,
-  type StaffGrantDeclaration,
-} from './staff-grant-route';
+import type { StaffGrantDeclaration } from './staff-grant-route';
+import type { PathSchool } from './staff-route-schools';
 
 /** What decides the act once the role gate admits on the staff grant. */
 export type StaffGrantRouteCheck = {
@@ -28,6 +22,8 @@ export type StaffGrantRouteCheck = {
   | { capability: string; checkedBy: 'service' }
   /** No capability: membership of the path school admits, the service checks the nomination. */
   | { checkedBy: 'membership' }
+  /** No capability: the spec row rests on a relationship, named here. */
+  | { relationship: string; checkedBy: 'relationship' }
 );
 
 /**
@@ -37,6 +33,12 @@ export type StaffGrantRouteCheck = {
 export const STAFF_GRANT_ROUTES: Readonly<
   Record<string, StaffGrantRouteCheck>
 > = {
+  'GET /api/v1/lms/quizzes': {
+    relationship:
+      'a live staff member of the school with a live teaching assignment (feature 70 FR-003a)',
+    checkedBy: 'relationship',
+    refuse: quizListRefused,
+  },
   'GET /api/v1/lms/assignments/:id/lateness': {
     capability: 'lms.assignment.lateness.read',
     checkedBy: 'guard',
@@ -133,15 +135,22 @@ export const STAFF_GRANT_ROUTES: Readonly<
   },
 };
 
-export interface DeclaredRoute extends CompiledRoute, StaffGrantDeclaration {}
-
-/** Every compiled route whose handler declares the admission. */
-export function declaredStaffGrantRoutes(): DeclaredRoute[] {
-  return compiledRoutesOf(loadAppModule({ fullSurface: true })).flatMap(
-    (route) => {
-      const declared = Reflect.getMetadata(STAFF_GRANT_ROUTE, route.handler) as
-        StaffGrantDeclaration | undefined;
-      return declared ? [{ ...route, ...declared }] : [];
-    },
-  );
+/**
+ * A membership route proves membership of the school in its own path, so its
+ * lookup must be `pathSchool` of a parameter the path carries. Answers the
+ * bindings that break that.
+ */
+export function membershipLookupProblems(
+  routes: readonly (Pick<StaffGrantDeclaration, 'school'> & {
+    binding: string;
+  })[],
+  table: Readonly<Record<string, StaffGrantRouteCheck>>,
+): string[] {
+  return routes
+    .filter((route) => table[route.binding]?.checkedBy === 'membership')
+    .filter((route) => {
+      const { pathParam } = route.school as Partial<PathSchool>;
+      return !pathParam || !route.binding.includes(`/:${pathParam}`);
+    })
+    .map((route) => route.binding);
 }

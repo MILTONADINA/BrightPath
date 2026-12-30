@@ -33,6 +33,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
+import { StaffHireModule } from './staff/hire/hire-existing-member.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
@@ -73,6 +74,7 @@ import { VideoRecordingModule } from './lms/video-recording/video-recording.modu
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { AdmissionsModule } from './admissions/admissions.module';
+import { WaveJWiringModule } from './wiring/wave-j.wiring.module';
 import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
 import { AdmissionsReviewModule } from './admissions/admissions-review.module';
 import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
@@ -97,7 +99,9 @@ import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
+import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
+import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
@@ -199,10 +203,12 @@ import { ReleaseAdmissionSetModule } from './release-authority/release-admission
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
+import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
+import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
@@ -253,6 +259,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     CommunicationModule,
     StudentsModule,
     StaffModule,
+    StaffHireModule,
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,
@@ -288,6 +295,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     LibraryModule,
     // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
     AdmissionsModule,
+    WaveJWiringModule,
     AdmissionsEvidenceModule,
     AdmissionsReviewModule,
     AdmissionsDecisionModule,
@@ -311,7 +319,9 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
+    WaveMWiringModule,
     TvetModule,
+    WaveC1WiringModule,
     ActivitiesModule,
     CohortProfilesModule,
     AssetsModule,
@@ -327,6 +337,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     ExamsModule,
     UniversityModule,
     LearnerMembershipModule,
+    WaveNWiringModule,
     UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,
@@ -418,6 +429,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     PrivacyRightsModule,
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
+    WaveA1WiringModule,
     WaveA2WiringModule,
   ],
   controllers: [AppController],

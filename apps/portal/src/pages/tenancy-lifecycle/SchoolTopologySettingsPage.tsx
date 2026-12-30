@@ -113,7 +113,7 @@ function SchoolTopologySettings() {
         </Stack>
       ) : topology.isError ? (
         isDenied(topology.error) && isBffSessionMode() ? (
-          // FR-009c: a lapsed step-up is answered as not granted; ask again.
+          // FR-009e: a lapsed step-up is answered as not granted; ask again.
           <Alert
             severity="info"
             action={

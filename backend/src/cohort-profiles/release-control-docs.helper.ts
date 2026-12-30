@@ -14,7 +14,7 @@ const VERIFY_REFUSALS =
 export const RELEASE_CONTROL_REFUSALS = `PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or ${VERIFY_REFUSALS}`;
 
 /** The responses of POST /control/manifests, out of the controller's cap. */
-export function ApiManifestAdmitted() {
+export function ApiManifestAdmittedCreated() {
   return applyDecorators(
     ApiResponse({
       status: 201,

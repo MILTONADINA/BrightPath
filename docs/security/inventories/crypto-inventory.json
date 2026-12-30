@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 689,
+    "files": 696,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 270,
-      "kdf": 7,
+      "hash": 273,
+      "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 507,
+      "random": 510,
       "signature": 17,
       "webcrypto": 49
     },
@@ -503,7 +503,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            537
+            540
           ]
         }
       ],
@@ -640,7 +640,23 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            151
+            160
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/alumni/alumni-domain-error.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            39
           ]
         }
       ],
@@ -729,23 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            175
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            112
+            180
           ]
         }
       ],
@@ -979,7 +979,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            83
+            94
           ]
         }
       ],
@@ -1139,7 +1139,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            60
+            61
           ]
         }
       ],
@@ -1837,7 +1837,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            102
+            127
           ]
         }
       ],
@@ -2424,7 +2424,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            154
+            180
           ]
         }
       ],
@@ -2543,7 +2543,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            262
+            264
           ]
         }
       ],
@@ -3378,7 +3378,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -3662,6 +3662,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/departments/school-records/school-record.lifecycle.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            44
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/disciplinary/conduct/conduct-evidence-custody.policy.ts",
       "surface": "backend",
       "uses": [
@@ -3703,7 +3719,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            137
+            143
           ]
         }
       ],
@@ -3799,8 +3815,8 @@
           "algorithm": "AES-256-GCM",
           "count": 2,
           "lines": [
-            53,
-            80
+            54,
+            82
           ]
         },
         {
@@ -3809,7 +3825,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            38
+            39
           ]
         },
         {
@@ -3818,7 +3834,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            52
+            53
           ]
         }
       ],
@@ -4092,7 +4108,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            138
+            149
           ]
         }
       ],
@@ -4369,7 +4385,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            74
+            78
           ]
         }
       ],
@@ -4661,7 +4677,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            13
+            39
           ]
         },
         {
@@ -4670,8 +4686,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            35,
-            55
+            61,
+            78
           ]
         }
       ],
@@ -5097,7 +5113,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            63
           ]
         }
       ],
@@ -5130,6 +5146,22 @@
           "count": 1,
           "lines": [
             95
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/institution/services/milestone-definitions/milestone-definition.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            136
           ]
         }
       ],
@@ -5515,7 +5547,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            54
           ]
         }
       ],
@@ -6609,6 +6641,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/staff/hire/hire-existing-member.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            155
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/staff/payroll/payroll-digest.ts",
       "surface": "backend",
       "uses": [
@@ -6789,6 +6837,38 @@
           "count": 1,
           "lines": [
             237
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/students/learner-records/learner-record-replay.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            13
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/students/learner-records/learner-records.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            89
           ]
         }
       ],
@@ -7542,7 +7622,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            66
+            68
           ]
         }
       ],
@@ -8533,7 +8613,7 @@
           "count": 2,
           "lines": [
             56,
-            224
+            91
           ]
         }
       ],
@@ -8883,6 +8963,22 @@
           "count": 1,
           "lines": [
             140
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/components/staff/HireExistingMemberDialog.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            64
           ]
         }
       ],
@@ -9628,7 +9724,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            157
+            158
           ]
         }
       ],
@@ -10137,8 +10233,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            188,
-            199
+            189,
+            200
           ]
         }
       ],
@@ -11868,6 +11964,23 @@
           "count": 1,
           "lines": [
             14
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "kdf",
+          "operation": "pointycastle-kdf",
+          "algorithm": "HKDFKEYDERIVATOR",
+          "count": 2,
+          "lines": [
+            83,
+            120
           ]
         }
       ],

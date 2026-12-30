@@ -223,6 +223,10 @@ export function gap2World(now: Date = new Date()) {
     tenant_cancellations: table([], []),
     tenant_security_settings: table([], []),
     user_roles: table([], []),
+    // Feature 30 FR-075: acceptance looks for the provisioning intent that names
+    // this contact; these fixtures were provisioned by none.
+    tenant_provisioning_intents: table([], []),
+    tenant_owner_records: table([], [['tenant_id']]),
     user_sessions: table([], []),
     public_users: publicUsers,
     identity_invitations: Object.assign(invitations, {

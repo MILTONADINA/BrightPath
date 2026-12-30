@@ -45,6 +45,13 @@ describe('GradeLevelsManager', () => {
     expect(screen.getByText('0 levels')).toBeInTheDocument();
   });
 
+  it('says "Not stated" for a level written from a level structure (BM-085)', () => {
+    h.gradeLevels = [{ id: 'd', name: 'Grade 3', code: 'G3', level: 3 }];
+    render(<GradeLevelsManager />);
+    const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+    expect(within(row).getByText('Not stated')).toBeInTheDocument();
+  });
+
   it('lists grade levels sorted by level with education-type counts', () => {
     h.gradeLevels = [
       { id: 'b', name: 'Form 1', code: 'F1', level: 7, education_level: 'secondary' },

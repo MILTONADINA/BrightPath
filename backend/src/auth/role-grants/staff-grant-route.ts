@@ -1,4 +1,5 @@
 import {
+  Logger,
   SetMetadata,
   type ExecutionContext,
   type HttpException,
@@ -8,6 +9,7 @@ import type { ActorRoleRow } from '../../common/organization-scope.helper';
 import { isImpersonatedRequest } from '../../common/request-identity';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { getNamedOrganizationIds } from '../authorization-snapshot.helper';
+import { authzDenialLogLine } from '../authz-denial-log.helper';
 import type { RoleScopedRequest } from '../roles.guard';
 import { isStaffMemberOfSchool } from './school-capability-holding.helper';
 
@@ -56,18 +58,31 @@ const isDeclaration = (value: unknown): value is StaffGrantDeclaration =>
   typeof (value as StaffGrantDeclaration | undefined)?.school === 'function' &&
   typeof (value as StaffGrantDeclaration).refuse === 'function';
 
-/** Makes the grant holder of the route's school the caller, or answers false. */
+/** Why a declared route does not admit; written to the denial log only. */
+type StaffGrantRefusal =
+  | 'SUPPORT_SESSION'
+  | 'TENANT_UNRESOLVED'
+  | 'SCHOOL_UNRESOLVED'
+  | 'SCHOOL_MISMATCH'
+  | 'NO_STAFF_GRANT_AT_SCHOOL';
+
+/** The guard's own log context: these are its denials. */
+const denials = new Logger('RolesGuard');
+
+/** Makes the grant holder of the route's school the caller, or says why not. */
 async function admit(
   prisma: PrismaService,
   school: RouteSchool,
   request: RoleScopedRequest,
-  { userId, tenantId }: { userId: string; tenantId: string },
-): Promise<boolean> {
+  { userId, tenantId }: { userId: string; tenantId: string | undefined },
+): Promise<StaffGrantRefusal | null> {
+  if (isImpersonatedRequest(request)) return 'SUPPORT_SESSION';
+  if (!tenantId) return 'TENANT_UNRESOLVED';
   const organizationId = await school({ request, prisma, tenantId });
-  if (!organizationId) return false;
+  if (!organizationId) return 'SCHOOL_UNRESOLVED';
   // Every school the request names must be the one the membership is shown for.
   const named = getNamedOrganizationIds(request, []);
-  if (named.some((id) => id !== organizationId)) return false;
+  if (named.some((id) => id !== organizationId)) return 'SCHOOL_MISMATCH';
   const staff = await isStaffMemberOfSchool(
     tenantId,
     organizationId,
@@ -75,7 +90,7 @@ async function admit(
     new Date(),
     prisma,
   );
-  if (!staff) return false;
+  if (!staff) return 'NO_STAFF_GRANT_AT_SCHOOL';
   request.tenantId = tenantId;
   request.organizationScope = {
     tenantWide: false,
@@ -83,12 +98,13 @@ async function admit(
   };
   request.authorizedRoleRows = [];
   (request as StaffGrantRequest).staffGrantSchool = organizationId;
-  return true;
+  return null;
 }
 
 /**
  * False on a handler that declares nothing. On a declared one the caller is
- * admitted or answered the route's own refusal; a support session never is.
+ * admitted or answered the route's own refusal, and the denial is logged as the
+ * guard logs one; a support session is never admitted.
  */
 export async function admitStaffByGrant(
   deps: { reflector: Reflector; prisma: PrismaService },
@@ -101,13 +117,9 @@ export async function admitStaffByGrant(
     [context.getHandler()],
   );
   if (!isDeclaration(declared)) return false;
-  const { userId, tenantId } = principal;
-  if (
-    tenantId &&
-    !isImpersonatedRequest(request) &&
-    (await admit(deps.prisma, declared.school, request, { userId, tenantId }))
-  )
-    return true;
+  const reason = await admit(deps.prisma, declared.school, request, principal);
+  if (reason === null) return true;
+  denials.warn(authzDenialLogLine(request, reason));
   throw declared.refuse();
 }
 

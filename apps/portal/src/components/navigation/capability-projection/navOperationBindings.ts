@@ -139,10 +139,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/administrator-invitations, which the handler
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
-  // Feature 41 FR-009c: the tenant owner's screens, admitted by the operations
-  // the projection answers for the recorded owner (FR-009b). Appended last.
-  '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
-  '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
   // Feature 18 FR-019.a: the approver's own page. GET /finance/corrections and
   // /:id admit the preparer or the approver; the decision needs the APPROVE duty.
   '/finance/adjustments/corrections/approvals': 'BP-FIN-CORRECTION-001:APPROVE',
@@ -150,6 +146,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
+  // the projection answers for the recorded owner (FR-009d). Appended last.
+  '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
 });
 
 /**

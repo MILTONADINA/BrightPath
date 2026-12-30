@@ -282,8 +282,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name"
       }
     ]
   },
@@ -312,8 +312,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation"
       }
     ]
   },
@@ -336,8 +336,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events"
       }
     ]
   },
@@ -354,8 +354,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group"
       }
     ]
   },
@@ -372,8 +372,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member"
       }
     ]
   },
@@ -390,8 +390,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school"
       }
     ]
   },
@@ -408,8 +408,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school"
       }
     ]
   },
@@ -426,8 +426,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug"
       }
     ]
   },
@@ -444,8 +444,8 @@
       {
         "criterion": "founder recorded at sign-up is admitted, real outcome",
         "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
-        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge",
-        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge"
+        "test_title": "FR-090 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-090 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge"
       }
     ]
   },

@@ -6,6 +6,7 @@ import {
   scenario0634,
   scenario0635,
 } from './lms-assignment-model-anchor-scenarios.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -39,44 +40,49 @@ describe('LmsAssignmentsService', () => {
   const TEACHER_ROWS = [{ role: 'teacher', organization_id: null }];
 
   beforeEach(async () => {
-    prisma = {
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    prisma = staffedAt(
+      {
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        profiles: { findUnique: jest.fn() },
+        students: { findFirst: jest.fn() },
+        lms_assignments: {
+          create: jest.fn(),
+          findFirst: jest.fn(),
+          updateMany: jest.fn(),
+        },
+        user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
+        class_subjects: {
+          findFirst: jest.fn(),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        assignment_submissions: { findFirst: jest.fn() },
+        // R67: assertLmsRefsInTenant findFirst-validates each FK in the caller's
+        // tenant. Default: every ref resolves (guard passes) so the happy-path
+        // create/update tests proceed; foreign-ref cases override with null.
+        courses: {
+          findFirst: jest.fn(async ({ where }: any) => ({ id: where.id })),
+        },
+        course_offerings: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'co1', course_id: 'c2' }),
+        },
+        subjects: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 's1',
+            departments: { organization_id: 'o1' },
+          }),
+        },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'cl1', organization_id: 'o1' }),
+        },
       },
-      profiles: { findUnique: jest.fn() },
-      students: { findFirst: jest.fn() },
-      lms_assignments: {
-        create: jest.fn(),
-        findFirst: jest.fn(),
-        updateMany: jest.fn(),
-      },
-      user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
-      class_subjects: {
-        findFirst: jest.fn(),
-        findMany: jest.fn().mockResolvedValue([]),
-      },
-      assignment_submissions: { findFirst: jest.fn() },
-      // R67: assertLmsRefsInTenant findFirst-validates each FK in the caller's
-      // tenant. Default: every ref resolves (guard passes) so the happy-path
-      // create/update tests proceed; foreign-ref cases override with null.
-      courses: {
-        findFirst: jest.fn(async ({ where }: any) => ({ id: where.id })),
-      },
-      course_offerings: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'co1', course_id: 'c2' }),
-      },
-      subjects: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 's1',
-          departments: { organization_id: 'o1' },
-        }),
-      },
-      classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'cl1', organization_id: 'o1' }),
-      },
-    };
+      'school-x',
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LmsAssignmentsService,
@@ -456,33 +462,38 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
   let service: LmsAssignmentsService;
 
   beforeEach(() => {
-    prisma = {
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+    prisma = staffedAt(
+      {
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        },
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+        },
+        user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        course_offerings: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'co1' }),
+        },
+        subjects: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 's1',
+            departments: { organization_id: 'school-x' },
+          }),
+        },
+        classes: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'cl1', organization_id: 'school-x' }),
+        },
+        lms_assignments: {
+          create: jest.fn().mockResolvedValue(assignmentRow()),
+          findFirst: jest.fn(),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
       },
-      user_roles: { findMany: jest.fn().mockResolvedValue(ADMIN_ROWS) },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      course_offerings: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'co1' }),
-      },
-      subjects: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 's1',
-          departments: { organization_id: 'school-x' },
-        }),
-      },
-      classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'cl1', organization_id: 'school-x' }),
-      },
-      lms_assignments: {
-        create: jest.fn().mockResolvedValue(assignmentRow()),
-        findFirst: jest.fn(),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
-    };
+      'school-x',
+    );
     service = new LmsAssignmentsService(prisma);
   });
 

@@ -1,0 +1,57 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "P5#38": "Missing: feature 52 FR-004 (features/feature-52-api-cohort-export.md:53) is still unproven. export_jobs (backend/prisma/schema.prisma:24031) and export_artifacts (:24076) bind no data classes and no encryption or key-custody reference, as backend/src/export/feature-52-export-lifecycle-rows.spec.ts:188 states. The row check finds no other uncredited row in features 04, 52 or 90."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "feature 52 FR-004 (BP-EXPORT-001)",
+      "test": "docs/evidence/cloud-build-p5-38-row-check.mjs, feature 52",
+      "red": "feature 52: rows 18, uncredited 1 / FR-004 BP-EXPORT-001 NOT_PROVEN titles=1 other-feature titles=5",
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR rows of features 04, 52 and 90",
+      "test": "docs/evidence/cloud-build-p5-38-row-check.mjs",
+      "red": "feature 4: rows 21, uncredited 0 | feature 52: rows 18, uncredited 1 | FR-004 BP-EXPORT-001 NOT_PROVEN titles=1 other-feature titles=5 | feature 90: rows 28, uncredited 0",
+      "green": null,
+      "code": null
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "42a2d613188541ee361573ec34557dcb612c1613 docs(p5-38): row check and criteria map; feature 52 FR-004 stays unproven",
+    "1e9cc5373a350b7f2e9802f16ec85807d53e3d59 docs(p5-38): report, PARTIAL",
+    "the commit that adds this revision of the report"
+  ],
+  "owner_must_add": [
+    "backend/prisma/schema.prisma:24031 (export_jobs) and/or :24076 (export_artifacts): add the data-class binding and the encryption/key-custody reference; names must match /data_class|encrypt|key_custody|kms/i (feature-52-export-lifecycle-rows.spec.ts:231).",
+    "supabase/migrations/<timestamp>_export_data_class_key_custody.sql: the additive columns; then the export services in backend/src/export (held) must write them.",
+    "backend/src/export/feature-52-export-lifecycle-rows.spec.ts:188 (held): retitle without NOT_PROVEN and turn the toEqual([]) assertion on those fields into one that requires them."
+  ],
+  "picks_for_the_owner": [
+    "Feature 52 FR-004: decide export encryption and key custody. The changes under owner_must_add wait for it.",
+    "AC1 as written: line 45 of graph-provider-data-exchange-fr-004-legacy-export.spec.ts would become describe('feature 52 BP-BLUEPRINT-0458-001 FR-004 legacy exports under BP-EXPORT-001', ...). Recommended: do not apply. A simulation shows the row turns credited while the NOT_PROVEN title stays beside it, and the test proves only the legacy-route refusals.",
+    "Feature 52 FR-005: the proven title in feature-52-fr-005-generation-outcomes.spec.ts and the NOT_PROVEN title at feature-52-export-lifecycle-rows.spec.ts:97 disagree (both in the held folder). Decide which stands and retire the other."
+  ],
+  "design_choices": [
+    "Left the legacy spec unchanged. The brief says an owner-blocked row is reported, not built, and a NOT_PROVEN title is never left beside a proof; docs/evidence/rows-e-own-feature-20261127.md says a row not wholly true carries NOT_PROVEN in every title naming its label and id.",
+    "No feature spec clause was written, because no behaviour was built."
+  ],
+  "not_done": [
+    "AC1: row 52 FR-004 does not count.",
+    "No new test and no code change. No file under backend/src changed, so gate sections [36], [43] and [44] were not run."
+  ],
+  "checks": [
+    "jest src/export/feature-52-export-lifecycle-rows.spec.ts: Tests: 2 passed, 2 total (includes the assertion that the FR-004 fields are absent)",
+    "jest src/common/graph-provider-data-exchange-fr-004-legacy-export.spec.ts: Tests: 5 passed, 5 total",
+    "backend tsc --noEmit --incremental false: exit 0"
+  ],
+  "notes": [
+    "The row check is a reconstruction: the roadmap counter is not in the repository. It reads titles statically over every FR bullet of features 04, 52 and 90 (21, 18, 28).",
+    "Run over all specs it under-credits (1,473 rows, 111 uncredited, more than the roadmap reports), so zero uncredited in 04 and 90 errs on the safe side. One uncredited row here agrees with the brief's \"one row unproven\", but that it is the same row cannot be confirmed from this repository."
+  ]
+}

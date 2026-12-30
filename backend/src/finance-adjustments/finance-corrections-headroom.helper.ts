@@ -93,7 +93,8 @@ export async function lockSettlement(
   id: string;
   amount_minor: bigint;
   currency: string;
-  payer_ref: string;
+  payer_ref: string | null;
+  payer_text: string | null;
   student_id: string;
 }> {
   await lockFinanceTenantWriter(tx, p.tenantId);
@@ -102,10 +103,11 @@ export async function lockSettlement(
       id: string;
       amount_minor: bigint;
       currency: string;
-      payer_ref: string;
+      payer_ref: string | null;
+      payer_text: string | null;
       student_id: string;
     }>
-  >`SELECT id, amount_minor, currency, payer_ref, student_id
+  >`SELECT id, amount_minor, currency, payer_ref, payer_text, student_id
       FROM public.ledger_settlements
      WHERE id = ${settlementId}::uuid
        AND tenant_id = ${p.tenantId}::uuid

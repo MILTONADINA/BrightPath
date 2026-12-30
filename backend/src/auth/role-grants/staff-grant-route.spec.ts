@@ -2,7 +2,11 @@
  * Feature 30 FR-073: what the staff grant admission changes in RolesGuard, and
  * what it leaves alone.
  */
-import { NotFoundException, type ExecutionContext } from '@nestjs/common';
+import {
+  Logger,
+  NotFoundException,
+  type ExecutionContext,
+} from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import {
   roleRowsAuthorizingCapabilities,
@@ -99,7 +103,7 @@ function world(options: World = {}) {
 const REFUSED = { response: { code: 'OPERATION.NOT_PERMITTED' } };
 const DECLARED = { response: { message: 'declared refusal' } };
 
-describe('FR-073 AS-R7-AC2 staff grant admission at the role refusal', () => {
+describe('FR-073 AS-R9-AC2 staff grant admission at the role refusal', () => {
   it('admits a staff member on a declared route with that one school and no role', async () => {
     const w = world();
     await expect(w.run()).resolves.toBe(true);
@@ -139,9 +143,24 @@ describe('FR-073 AS-R7-AC2 staff grant admission at the role refusal', () => {
     ],
     ['a school that cannot be found', { school: () => Promise.resolve(null) }],
   ] as [string, World][])(
-    "answers %s with the route's own refusal",
+    "answers %s with the route's own refusal and logs one denial",
     async (_c, options) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
       await expect(world(options).run()).rejects.toMatchObject(DECLARED);
+      const lines = warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((line) => line.includes('authz_denied'));
+      warn.mockRestore();
+      expect(lines).toHaveLength(1);
+      // Event, route template, reason and request id: nothing that names a
+      // tenant, school, person or record.
+      expect(Object.keys(JSON.parse(lines[0]) as object).sort()).toEqual([
+        'event',
+        'reason',
+        'request_id',
+        'route',
+      ]);
+      expect(lines[0]).not.toMatch(/tenant-1|u-teacher|school-x|school-y/);
     },
   );
 

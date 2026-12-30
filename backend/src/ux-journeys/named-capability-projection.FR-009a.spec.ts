@@ -296,7 +296,7 @@ describe('FR-009a named capabilities in the projection', () => {
     'tenant.slug.claim',
   ];
 
-  it('AS-UX9b-1 the closed owner list is exactly what the owner guard checks', () => {
+  it('AS-UX9d-1 the closed owner list is exactly what the owner guard checks', () => {
     const guarded = Object.entries(AUTHORITY_SOURCES)
       .filter(
         ([id, e]) => e.holder === 'TENANT_OWNER' && id !== 'tenant.delete',
@@ -306,7 +306,7 @@ describe('FR-009a named capabilities in the projection', () => {
     expect(TENANT_OWNER_OPERATION_IDS).toEqual(OWNER_IDS);
   });
 
-  it('AS-UX9b-1 answers the recorded owner the owner operations', async () => {
+  it('AS-UX9d-1 answers the recorded owner the owner operations', async () => {
     await expect(
       answered({ grants: [], owners: [ownerRecord()] }),
     ).resolves.toEqual(OWNER_IDS);
@@ -331,14 +331,14 @@ describe('FR-009a named capabilities in the projection', () => {
       { owners: [ownerRecord()], user: { actorSub: 'someone-else' } },
     ],
   ] as [string, Run][])(
-    'AS-UX9b-1 answers no owner operation with %s',
+    'AS-UX9d-1 answers no owner operation with %s',
     async (_c, run) => {
       const ids = await answered(run);
       expect(ids.filter((id) => OWNER_IDS.includes(id))).toEqual([]);
     },
   );
 
-  it('AS-UX9b-2 release: the recorded owner is answered none', async () => {
+  it('AS-UX9d-2 release: the recorded owner is answered none', async () => {
     const ids = await answered({
       owners: [ownerRecord()],
       profile: ['BP-ACADEMIC-LEVEL-001', 'school.rename'],

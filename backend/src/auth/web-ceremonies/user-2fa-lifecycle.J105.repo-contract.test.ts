@@ -221,9 +221,7 @@ describe('J105: second factors belong to the identity provider', () => {
     });
 
     const { AppModule } =
-      jest.requireActual<typeof import('../../app.module')>(
-        '../../app.module',
-      );
+      jest.requireActual<typeof import('../../app.module')>('../../app.module');
     const module = await Test.createTestingModule({ imports: [AppModule] })
       // The same real PrismaService class over the same database: the
       // embedded server takes one connection at a time.

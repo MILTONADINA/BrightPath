@@ -67,7 +67,7 @@ export class UxJourneysCapabilitiesController {
     if (viewer)
       return this.capabilities.project(tenantId, userId, query, null, viewer);
     const school = await this.actingSchool(req);
-    // FR-009b: the owner's operations are for the owner's own session alone.
+    // FR-009d: the owner's operations are for the owner's own session alone.
     if (tenantId && !isImpersonatedRequest(req))
       return this.capabilities.project(tenantId, userId, query, school, {
         ownSession: true,

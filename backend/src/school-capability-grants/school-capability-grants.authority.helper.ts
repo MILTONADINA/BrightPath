@@ -4,6 +4,7 @@
  * duty lock and the reads are the approver-naming ones; only the capability
  * specifics are here. Backend Prisma bypasses RLS, so every read is predicated.
  */
+import { PENDING_SCHOOL_ADMISSIONS } from '../auth/role-grants/pending-route-admissions';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
@@ -52,7 +53,7 @@ export async function capabilityIssuer(
     tenantId: actor.tenantId,
     organizationId,
     principalId: actor.principalId,
-    roles: ['school_administrator'],
+    roles: [PENDING_SCHOOL_ADMISSIONS.named_capability.role],
     now: at,
   });
   if (

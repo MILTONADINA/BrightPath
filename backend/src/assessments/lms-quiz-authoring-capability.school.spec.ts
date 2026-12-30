@@ -2,6 +2,7 @@
  * Feature 71: the quiz model's capability port is asked with the school of the
  * quiz being acted on, so a grant at one school never acts at another.
  */
+import { Logger } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import { asTx } from '../common/testing/prisma-double.spec-helper';
 import { authorizeAuthorForQuiz } from './lms-quiz-authority.helper';
@@ -73,5 +74,21 @@ describe('LMS quiz authoring capability and school', () => {
       TEACHER,
       'lms.quiz.author',
     );
+  });
+
+  it('OWNER-GRANT-001 FR-009: an absent quiz and another school quiz log one same denial with no identifier', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const logged = async (quizId: string) => {
+      warn.mockClear();
+      await expect(
+        authorizeAuthorForQuiz(deps, TEACHER, quizId),
+      ).rejects.toMatchObject({ code: ErrorCode.QUIZ_NOT_FOUND });
+      return warn.mock.calls;
+    };
+    const line = [
+      [{ signal: 'quiz_authority_denied', capability: 'lms.quiz.author' }],
+    ];
+    expect(await logged('quiz-b')).toEqual(line);
+    expect(await logged('quiz-absent')).toEqual(line);
   });
 });

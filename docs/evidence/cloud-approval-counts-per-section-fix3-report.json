@@ -1,0 +1,58 @@
+{
+  "verdict": "DONE",
+  "verdict_note": "The one listed item is closed. One of the two required check scripts, unbounded-queries, exits 1 on backend files this branch does not change (see check_lines and join_steps).",
+  "base_head": "6f3103a0aa",
+  "closed": [
+    {
+      "item": "F1 (high): the portal summed a section that was not counted as 0",
+      "test": "apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts :: usePrincipalDashboard > reports no total when a section was not counted and {every counted figure is zero | a counted figure is not zero}",
+      "failing_line": "AssertionError: expected +0 to be null ; AssertionError: expected 6 to be null ; Tests 2 failed | 13 passed (15) (test hunk of the patch only, before the code)",
+      "passing_line": "Tests 15 passed (15)",
+      "code": "apps/portal/src/hooks/usePrincipalDashboard.ts:105-113",
+      "commit": "c3be5957"
+    }
+  ],
+  "not_closed": [],
+  "patch_application": "docs/evidence/approval-counts-portal-f1.patch applied with git apply with no conflicts and no hand edits. It was applied in two steps so the test could be seen failing: --include of the hook test first, then --exclude of that test. One commit.",
+  "recheck": "The portal never sums a missing section as 0: a total exists only when assessments, expenses and leaveRequests are all numbers, else pendingCount is null. By code reading, not by a new test: PrincipalStatsGrid then shows 'Unavailable' and 'Unable to load' (PrincipalStatsGrid.tsx:112 and 119-120), and the single-count fallback cannot turn a refused section into 0, because expensesCountForUser and requirePrincipalLeaveScope refuse with 403, which rejects the whole read.",
+  "changed_assertions": [],
+  "design_choices": [
+    "Kept the tile's existing could-not-load text ('Unavailable' / 'Unable to load'). It is not the standard copy 'Could not load. Try again.' and has no retry; changing it was not a listed finding."
+  ],
+  "tests": [
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/hooks/usePrincipalDashboard.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests 15 passed (15)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+    }
+  ],
+  "check_lines": [
+    {
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "exit": 1,
+      "last_line": "backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:23 (FAIL: unbounded findMany queries, 8 sites, all under backend/; inherited from the base: this branch changes only four files under apps/portal)"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "exit": 0,
+      "last_line": "PASS: 8244 source files scanned with four per-tree floors"
+    }
+  ],
+  "owner_questions": [],
+  "join_steps": [
+    "Before the join can pass the unbounded-queries required check, the owners of these pieces must bound (or mark with a reviewed prisma-scan-allow-unbounded) 8 findMany calls: backend/src/departments/school-records/department-membership.readers.ts:50 and :64 ; backend/src/departments/school-records/school-record-in-force.helper.ts:34 ; backend/src/hod/hod-staff-courses.helper.ts:28 ; backend/src/hod/subject-assignments/subject-assignment.readers.ts:51, :55 and :80 ; backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:23. Not repaired here: they are outside this brief and a cap changes what those readers return."
+  ],
+  "commits": [
+    "c3be5957 fix(portal): no pending-approvals total when a section was not counted",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "No other finding in the verifier's report was repaired (they are rows in the merge ledger).",
+    "Only the item's test file, the portal type check and the two check scripts were run. No other suites, no browser check, no Docker.",
+    "The advisor review was unavailable (rate limited); no second reviewer read this change."
+  ]
+}

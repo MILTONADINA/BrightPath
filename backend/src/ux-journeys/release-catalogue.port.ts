@@ -50,7 +50,7 @@ export interface UxOperationGrantPort {
      */
     actingSchoolId?: string | null,
     /**
-     * True only for a session acting as itself (FR-009b): the tenant owner's
+     * True only for a session acting as itself (FR-009d): the tenant owner's
      * operations are answered for nobody else.
      */
     ownSession?: boolean,

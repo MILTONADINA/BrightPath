@@ -11,7 +11,7 @@ import {
 } from './dto/lms-quiz-model-response.dto';
 
 /** OpenAPI descriptions moved out of the controller (god-file limit). */
-export const ApiCreateDraftQuiz = () =>
+export const ApiCreatedDraftQuiz = () =>
   applyDecorators(
     ApiOperation({ summary: 'Create a draft quiz on exactly one anchor' }),
     ApiResponse({
@@ -22,7 +22,7 @@ export const ApiCreateDraftQuiz = () =>
     ApiResponse({ status: 400, description: 'QUIZ_ANCHOR_INVALID' }),
   );
 
-export const ApiBindQuizPolicy = () =>
+export const ApiOkBindQuizPolicy = () =>
   applyDecorators(
     ApiOperation({ summary: 'Bind an immutable policy version' }),
     ApiParam({ name: 'id', format: 'uuid' }),

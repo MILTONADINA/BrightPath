@@ -61,7 +61,9 @@ describe('ExamsReportsService (direct)', () => {
       const res = await service.getTerms('tenant-1');
       expect(res).toEqual([{ id: 't-1' }]);
       expect(prisma.terms.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', retired_at: null },
+        }),
       );
     });
 

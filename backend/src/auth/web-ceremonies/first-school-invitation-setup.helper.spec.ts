@@ -86,6 +86,7 @@ async function fixture(
         useValue: {
           identity_invitations: { findUnique, findFirst, updateMany },
           profiles: { upsert },
+          access_grants: { findFirst: jest.fn().mockResolvedValue(null) },
           audit_logs: { create: audit },
           $queryRaw: queryRaw,
         },

@@ -25,8 +25,8 @@ export interface ProjectionViewer {
    */
   impersonated?: boolean;
   /**
-   * True only for a tenant session acting as itself (FR-009b): the tenant
-   * owner's operations are answered for nobody else.
+   * The tenant owner's own session: only then are the owner's operations
+   * asked for (feature 41 FR-009d).
    */
   ownSession?: boolean;
   /** Role rows of a tenant-less request's authorization snapshot. */
@@ -109,6 +109,7 @@ export class UxJourneysCapabilitiesService {
         next_cursor: hasMore ? (page.at(-1) ?? null) : null,
         complete: !hasMore,
       },
+      pagination: 'LIVE_KEYSET',
     };
   }
 

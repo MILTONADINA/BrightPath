@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-070 / FR-071 (AS-R5-AC1, AC2, AC5): who writes the tenant owner
+ * Feature 30 FR-074 / FR-075 (AS-R7-AC1, AC2, AC5): who writes the tenant owner
  * record, against a real PostgreSQL (PGlite) that replays the whole migration
  * chain. Sign-up, provisioning helpers, the platform invitation route and the
  * acceptance are the product's own; only invitation delivery is a sandbox.
@@ -10,7 +10,7 @@ import { recordBootstrapOwner } from '../../identity/identity-invitation-owner-r
 import { digestInvitationContact } from '../../identity/identity-invitation-token.helper';
 import { deliverOwnerInvitation } from '../../domain-persistence/tenant-provisioning-owner-invitation.helper';
 import { SetupType } from '../../organization/dto/initialize-org.dto';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../../release-authority/testing/release-authority-pglite.fixtures';
 import {
   ownerRows,
@@ -38,7 +38,10 @@ let provisioning: ProvisioningWorld;
 
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-  Object.assign(process.env, PROVISIONING_ENV);
+  Object.assign(process.env, PROVISIONING_ENV, {
+    // Room for the refused sign-up's own connection beside the suite's.
+    RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS: '2',
+  });
   db = await startWholeChain();
   prisma = db.prisma;
   provisioning = await provisioningWorld(prisma);
@@ -58,7 +61,7 @@ const SIGN_UPS: [string, Parameters<typeof signUp>[1]][] = [
   ['a group', { setupType: SetupType.GROUP }],
 ];
 
-describe('FR-071 AS-R5-AC1 sign-up records the founder', () => {
+describe('FR-075 AS-R7-AC1sign-up records the founder', () => {
   it.each(SIGN_UPS)(
     '%s: one live record, in the tenant transaction',
     async (_n, options) => {
@@ -90,9 +93,16 @@ describe('FR-071 AS-R5-AC1 sign-up records the founder', () => {
       FOR EACH ROW EXECUTE FUNCTION public.fixture_refuse_owner()`);
     try {
       const before = await prisma.tenants.count();
-      await expect(signUp(prisma)).rejects.toBeDefined();
-      // The test server drops its one connection after a server-side error.
-      await prisma.$queryRaw`SELECT 1`.catch(() => undefined);
+      // After a server-side error the test server can leave one reply too many
+      // on the connection that provoked it, so the next query there may read
+      // another query's answer. The refused sign-up gets its own connection,
+      // closed afterwards; the count is read on one that never saw the error.
+      const refused = new PrismaService();
+      try {
+        await expect(signUp(refused)).rejects.toBeDefined();
+      } finally {
+        await refused.$disconnect();
+      }
       await expect(prisma.tenants.count()).resolves.toBe(before);
     } finally {
       await prisma.$executeRawUnsafe(
@@ -105,7 +115,7 @@ describe('FR-071 AS-R5-AC1 sign-up records the founder', () => {
   });
 });
 
-describe('FR-071 AS-R5-AC2 the bootstrap invitation records the owner', () => {
+describe('FR-075 AS-R7-AC2the bootstrap invitation records the owner', () => {
   it('accepting the bootstrap-owner invitation writes it', async () => {
     const email = ownerEmail();
     const tenant = await provision(provisioning, email);
@@ -191,7 +201,7 @@ describe('FR-071 AS-R5-AC2 the bootstrap invitation records the owner', () => {
   });
 });
 
-describe('FR-070 AS-R5-AC5 what the table refuses', () => {
+describe('FR-074 AS-R7-AC5what the table refuses', () => {
   const holds = async (role: string, right: string) => {
     const [row] = await prisma.$queryRawUnsafe<{ held: boolean }[]>(
       `SELECT has_table_privilege('${role}', 'public.tenant_owner_records', '${right}') AS held`,

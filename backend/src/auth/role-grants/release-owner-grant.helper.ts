@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import { RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS } from '../../release-authority/release-authority.types';
 import {
-  livePlatformRoleGrantRead,
+  platformOperatorAuthorityRead,
   liveReleaseOwnerGrantRead,
 } from './role-grant.resolver';
 import {
@@ -243,7 +243,7 @@ export async function issueReleaseOwnerGrant(
       principalId: input.issuerId,
       now,
     });
-    const issuerOperator = await livePlatformRoleGrantRead(tx, {
+    const issuerOperator = await platformOperatorAuthorityRead(tx, {
       principalId: input.issuerId,
       now,
     });
@@ -259,7 +259,7 @@ export async function issueReleaseOwnerGrant(
     });
     if (!target)
       return { ok: false, reason: 'PRINCIPAL_NOT_OPERATOR' } as const;
-    const operator = await livePlatformRoleGrantRead(tx, {
+    const operator = await platformOperatorAuthorityRead(tx, {
       principalId: input.principalId,
       now,
     });
@@ -387,7 +387,7 @@ export async function revokeReleaseOwnerGrant(
       principalId: input.revokerId,
       now,
     });
-    const revokerOperator = await livePlatformRoleGrantRead(tx, {
+    const revokerOperator = await platformOperatorAuthorityRead(tx, {
       principalId: input.revokerId,
       now,
     });

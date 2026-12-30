@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 // Test-only grant store for BP-ATTENDANCE-CAPTURE-001 (feature 01 FR-002).
 // Never imported by src. The attendance write paths now read the capture
 // grant (attendance-capture-grant.helper) before any class read; a spec that
@@ -122,11 +123,14 @@ export const ORGANIZATION_1_TEACHER_CAPTURE: CaptureGrantHolder[] = [
  * subject is not the grant or the assignment.
  */
 export function capturingTeacher(holders: CaptureGrantHolder[]) {
-  return {
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    class_subjects: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'capture-assignment' }),
+  return staffedAt(
+    {
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'capture-assignment' }),
+      },
+      ...captureGrantStore(holders),
     },
-    ...captureGrantStore(holders),
-  };
+    ...holders.map((holder) => holder.organizationId),
+  );
 }

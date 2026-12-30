@@ -1,0 +1,71 @@
+{
+  "verdict": "DONE",
+  "head": "a9ba0b7375",
+  "branch": "feature/cloud-b1229-b3-drafting-grants",
+  "base": "origin/dev at 78531b332b; merged feature/cloud-fold-wave-f-20261222 and feature/q-j088-j104-20261223",
+  "built": [
+    "J116",
+    "J088",
+    "J104"
+  ],
+  "built_detail": {
+    "J116": [
+      "drafting admission by stored school capability analytics.national_exam_result.draft (PROVISIONAL), routes admit staff by grant",
+      "portal screen /exams/national-results: list, draft, publish"
+    ],
+    "J088": [
+      "stored grants replace the deny-all accommodation source: tertiary.hostel.allocate, manage, residency, view",
+      "GET tertiary/hostels and GET tertiary/hostels/:hostelId/allocation-options (catalogue disabled, pending BP-TERTIARY-HOSTEL-READ-001, on no release list)",
+      "portal screen /tertiary/hostels: hostels, rooms, allocate, check in and out, cancel"
+    ],
+    "J104": [
+      "shares the J088 admission and screen"
+    ]
+  },
+  "already_on_branch": {
+    "J116": "writer, publisher and routes (wave-f)",
+    "J088": "hostel lifecycle services and routes (q branch)",
+    "J104": "hostel lifecycle services and routes (q branch)"
+  },
+  "missing": {
+    "J116": [
+      "join: a drafter holding only the capability may be refused by the learner and subject reads the form uses (GET students, GET academic subjects); the page then says it could not load"
+    ],
+    "J088": [
+      "accommodation charge: not offered on screen (money)"
+    ],
+    "J104": [
+      "money rulings BM-C296 and BM-C297 not built (money)"
+    ]
+  },
+  "questions": [
+    "QUESTION: BM-C296 (no second charge when a batch obligation skips a hostel charge line) is a money rule; not built. Should a money lane build it?",
+    "QUESTION: BM-C297 (a room move raises no second charge) is a money rule; not built. Should a money lane build it?"
+  ],
+  "owner_questions": [
+    "Confirm the five capability ids, that the school administrator grants each by name, and mfa NONE. Safest default used (PROVISIONAL): no one holds any until granted."
+  ],
+  "migration_numbers_needed": 0,
+  "join_steps": [
+    "origin/dev moved to b067e4d1d7 (145 commits) after this branch merged it; a trial merge conflicts in backend/operation-catalogue.json (regenerate), release-catalogue.entries.ts and release-list-cites-registered-rows.repo-contract.test.ts (union)",
+    "Renamed wave-f's table and model school_record_publications to school_draft_publications inside its unmerged migration 20261223002500, because dev already creates a table of the old name; code and specs that name it updated",
+    "Fixed one excess-property type error from the wave-f merge in lms-access-reads.service.ts",
+    "Pins, censuses, production-mode admission inventories, release-call list, wire-contract baseline and inventory, and dart SDK index files were kept at dev's side; regenerate and re-pin, dart SDK included",
+    "G3.3 catalogue-scope census needs the TertiaryAccommodationGuard decider and counts; G5.5 pins and operation censuses need the new rows",
+    "Add the five capabilities to docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+    "A named result publisher sees the menu entry only with BP-GRADE-PUBLISH-001 or the draft capability",
+    "tertiary.hostel.manage or allocate alone does not list hostels; grant tertiary.hostel.view with them",
+    "G3.3.accommodation-rows.spec-helper.ts: production grants are now an empty stored source, not the removed deny-all class"
+  ],
+  "pre_existing": [
+    "scripts/check-openapi-freshness.mjs failed to export here: guardian-routes.census.ts imports a spec helper that uses jest; openapi.json was exported with a scratch copy of the script that adds jest types. Not confirmed on a clean dev tree."
+  ],
+  "checks": {
+    "backend_tsc": "passed, no output",
+    "portal_typecheck": "PASS (0 errors)",
+    "eslint_changed_portal_files": "no output",
+    "unbounded_queries": "PASS: 8944 backend files, 1846 findMany calls, zero unbounded",
+    "god_files": "PASS: 8438 source files scanned with four per-tree floors",
+    "not_run": "test suites and gates (brief: testing comes later); screens not exercised in a browser"
+  }
+}

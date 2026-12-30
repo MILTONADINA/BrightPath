@@ -11,9 +11,8 @@ BUILD ONLY what each row below says is missing (a snapshot: some of it may be on
 - **P5-41** (row branch `feature/build-alumni-20261229@0c27bad99c`, carrier none): Release admission for the quiet-hours and feedback ports still refuses, outcome capability grants are empty, fund capabilities need a second factor nobody holds, and there are no portal screens.
 - **P5-43** (row branch `none`, carrier none): Exam capability grants are deny-all on dev and the tertiary family fence refuses university routes; the tertiary-doors build has no pushed branch.
 - **P5-44** (row branch `feature/cloud-b1229-institution-levels@1077b3ef6e`, carrier none): Institution model routes are grant-gated on dev; institution levels and org authorities (bfa95ade19) are not on dev; retained-path and custody grants are deny-all.
-- **P5-45** (row branch `none`, carrier none): Platform admin and coverage routes still need the PLATFORM_ADMIN role label that no product path writes; the commercial-platform build has no pushed branch.
 
-P5-45: platform admin and coverage routes admit a stored holder, not the PLATFORM_ADMIN role label.
+P5-45 is NOT yours (its own build).
 
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass

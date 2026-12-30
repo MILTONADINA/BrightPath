@@ -1,0 +1,49 @@
+{
+  "verdict": "FIX",
+  "head": "63db89a323",
+  "base_compared": "origin/dev 111eac2725",
+  "answers": {
+    "1": "No path found. The 11 new routes use SupabaseGuard and PlatformOperatorGrantGuard, which reads a live grant on each request (backend/src/platform/platform-operator-grant.guard.ts:19-27; backend/src/plan-catalogue/plan-catalogue.controller.ts:30, plan-catalogue-state.controller.ts:54, plan-instance.controller.ts:32, plan-instance-read.controller.ts:30; backend/src/platform-billing/platform-billing-periods.controller.ts:30). Instance reads and writes predicate the tenant (backend/src/plan-catalogue/plan-instance.service.ts:87-105, plan-instance-read.service.ts:17-22); the period read predicates tenant and school (backend/src/platform-billing/billing-period-read.service.ts:29-59). The four catalogues are global by design. New billing tables deny browser roles (supabase/migrations/20261223231300, 231400, 231500).",
+    "2": "No loss or doubling found on a mounted path. Amounts are decimal strings, Decimal or BigInt minor units (backend/src/plan-catalogue/dto/plan-catalogue.dto.ts:30; backend/src/platform-billing/billing-period-policy.helper.ts:56-60,86-90). Rule multipliers and discount percentages are JSON numbers (plan-catalogue.rules.helper.ts:26-48). The writing BillingPeriodService is not provided by any module (platform-billing.module.ts:11-15). Mounted changes: the invoice generator refuses draft and cancelled instances (backend/src/owner/owner-invoice.helper.ts:218-220); settlement never moves paid-until back (saas-collection.service.ts:159-172); an earlier cancellation now keeps paid-until (saas-cancellation.service.ts:119-123, see LOW).",
+    "3": "No feature text read here asks for a second person. Instance cancel is state-checked from draft with a tenant predicate (plan-instance.service.ts:87-101). Entry activate and retire are one operator (plan-catalogue.service.ts:110-139), listed as an owner question and added to the single-actor census (backend/src/common/separation-of-duty.census.spec.ts:330-342).",
+    "4": "No committed secret found by a pattern search of the diff (test signing secrets are random at run time). No suppression or skip found by the same search. No script, workflow or baseline file differs from dev. One required census is red on this head (MEDIUM below)."
+  },
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "Production-mode admission census (INV-AUTHZ-167) fails on this head and passes on dev: UNCLASSIFIED REFUSAL platform.billing_period.list BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED. The new PUBLICATION-scope operator operation has no execution identity or census classification. The loop stops at the first failure, so the other 10 new operations are not yet judged by it. The refusal itself is closed (nobody is admitted).",
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:370-399,617-625; backend/src/release-catalogue/release-catalogue.entries.ts:469-475 of platformPlanEntries (binding 'billing_period.list')"
+    },
+    {
+      "severity": "LOW",
+      "title": "generate-subscription-invoice still invoices a draft or cancelled plan instance, and this branch adds the route that creates drafts. Hosted edge functions are release-contained (supabase/functions/_shared/release-contained-serve.ts) and PLC-4 records the gap as open. The comment at plan-instance.service.ts:17 saying the invoice generators refuse both overstates it.",
+      "file": "supabase/functions/generate-subscription-invoice/index.ts:464-468"
+    },
+    {
+      "severity": "LOW",
+      "title": "PBR-4 changes a mounted cancellation: an earlier effective time no longer shortens access, which SubscriptionGuard grants until current_period_end. Provisional ruling; owner question in the builder's report.",
+      "file": "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts:119-123; backend/src/common/guards/subscription.guard.ts:146-152"
+    },
+    {
+      "severity": "LOW",
+      "title": "Global price catalogue create, activate and retire are recorded only in the service log, not in a durable audit record.",
+      "file": "backend/src/plan-catalogue/plan-catalogue.service.ts:136-138,174"
+    },
+    {
+      "severity": "LOW",
+      "title": "Provider reference uniqueness is global, not scoped to tenant or merchant account. Not reachable while the writing service is unwired.",
+      "file": "supabase/migrations/20261223231500_platform_billing_provisional_rules.sql:84-85; supabase/migrations/20261223231400_platform_billing_period_repairs.sql (platform_billing_paid_provider_ref)"
+    }
+  ],
+  "test_runs": {
+    "release_catalogue_and_census": "Test Suites: 1 failed, 42 passed, 43 total; Tests: 1 failed, 554 passed, 555 total",
+    "census_on_dev_111eac2725": "Test Suites: 1 passed, 1 total; Tests: 3 passed, 3 total",
+    "branch_test_files": "Test Suites: 21 passed, 21 total; Tests: 463 passed, 463 total"
+  },
+  "operation_ids": "All 11 new ids have at least three dot-separated segments.",
+  "not_done": [
+    "Read by diff stat only or not at all: generated files (openapi.json, operation catalogue, shared and Dart clients), prisma schema, the billing runner .mjs files, the bodies of the test files, the builder reports other than the item report.",
+    "The billing runner scripts were not run outside the branch's test files; no migration was applied to a database.",
+    "Not run or verified here: the reds the builder reports as new on this branch (restore notes, migration order, gate [72], wire contract, migration RLS lint [62]) in docs/evidence/cloud-reports/b1229-item-billing-catalogues-report.json. They are join work to clear or confirm."
+  ]
+}

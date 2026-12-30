@@ -22,7 +22,7 @@ for (const operation of Object.values(PUBLICATION_CAPABILITIES)) {
 }
 const paths = execFileSync('git', ['diff', '--name-only', 'cf329c6c92'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
 const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-const allowed = /^(backend\/src\/admissions\/|backend\/src\/common\/capabilities\/admissions\.capabilities\.ts$|backend\/prisma\/schema\.prisma$|supabase\/migrations\/20261222104000_|docs\/evidence\/module-admissions-)/;
+const allowed = /^(backend\/src\/admissions\/|backend\/src\/common\/capabilities\/admissions\.capabilities\.ts$|backend\/prisma\/schema\.prisma$|supabase\/migrations\/20261229222300_|docs\/evidence\/module-admissions-)/;
 assert([...paths, ...untracked].every((p) => allowed.test(p)), 'every tracked/untracked edit must remain in the assigned lane');
 const migrations = execFileSync('git', ['diff', '--name-only', 'cf329c6c92', '--', 'supabase/migrations'], { encoding: 'utf8' });
 assert.equal(migrations, '');

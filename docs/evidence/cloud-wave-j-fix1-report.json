@@ -23,17 +23,17 @@
       "failing_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
       "passing_line": "",
       "commit": "",
-      "why_left": "Not repairable under this brief. (a) Registration lives in backend/src/common/domain-persistence-contract/json-boundary.helper.ts, outside the lane, and FR-008.json-boundary.spec.ts:137 pins the registry to one column. (b) Registration would still be refused: the content of CAPACITY rows carries programme_id / period_id keys (policyContent), which JSON_FORBIDDEN_KEY_PATTERNS (/_id$/i) rejects as typed relational state, and the database guard queries into the value. (c) The remaining repair is to replace the jsonb column with typed columns, which edits or drops what 20261223060300 created; the brief allows additive new migrations only. Hiding the column from schema.prisma would turn the gate green without fixing anything, so it was not done."
+      "why_left": "Not repairable under this brief. (a) Registration lives in backend/src/common/domain-persistence-contract/json-boundary.helper.ts, outside the lane, and FR-008.json-boundary.spec.ts:137 pins the registry to one column. (b) Registration would still be refused: the content of CAPACITY rows carries programme_id / period_id keys (policyContent), which JSON_FORBIDDEN_KEY_PATTERNS (/_id$/i) rejects as typed relational state, and the database guard queries into the value. (c) The remaining repair is to replace the jsonb column with typed columns, which edits or drops what 20261229222500 created; the brief allows additive new migrations only. Hiding the column from schema.prisma would turn the gate green without fixing anything, so it was not done."
     },
     {
       "id": "F3",
       "severity": "medium",
       "status": "left",
       "test": "supabase/migrations/tests/restore_note_dependencies.test.mjs",
-      "failing_line": "base ed000d007 already fails; this branch: # pass 5 / # fail 2, with R1 lines naming 20261222104000, 20261222181000, 20261223060300 and 20261223060301 against 20261110124212, 20261110124251, 20261110124321 and 20261110124426",
+      "failing_line": "base ed000d007 already fails; this branch: # pass 5 / # fail 2, with R1 lines naming 20261229222300, 20261229222400, 20261229222500 and 20261229222600 against 20261110124212, 20261110124251, 20261110124321 and 20261110124426",
       "passing_line": "only on a throwaway copy with the owner step applied: # pass 7 / # fail 0",
       "commit": "",
-      "why_left": "The notes to change are in existing migration files and scripts/migration-review-declarations.json, both outside the lane, and an existing migration file is never edited by a builder. See owner_must_add. 20261223060301 (the F9 guard) adds two lines of the same kind (against 124212 and 124251)."
+      "why_left": "The notes to change are in existing migration files and scripts/migration-review-declarations.json, both outside the lane, and an existing migration file is never edited by a builder. See owner_must_add. 20261229222600 (the F9 guard) adds two lines of the same kind (against 124212 and 124251)."
     },
     {
       "id": "F4",
@@ -162,7 +162,7 @@
       "green": "PASS database guard: author school, recorded values and purpose set",
       "code": [
         "backend/src/admissions/admissions-publication-authorship.helper.ts",
-        "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+        "supabase/migrations/20261229222600_admission_publication_authorship_purpose_set.sql"
       ]
     },
     {
@@ -195,7 +195,7 @@
       "green": "Tests: 36 passed, 36 total",
       "code": [
         "backend/src/admissions/admissions-policy-publication-input.helper.ts",
-        "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+        "supabase/migrations/20261229222600_admission_publication_authorship_purpose_set.sql"
       ]
     },
     {
@@ -612,7 +612,7 @@
     "tsc --noEmit --incremental false": "exit 0",
     "eslint on each changed TypeScript file": "exit 0"
   },
-  "stored_data": "No row is rewritten. 20261223060301 replaces one trigger function. No operation catalogue, release profile, capability, role or feature flag changed; nothing is admitted or enabled.",
+  "stored_data": "No row is rewritten. 20261229222600 replaces one trigger function. No operation catalogue, release profile, capability, role or feature flag changed; nothing is admitted or enabled.",
   "not_done": [
     "F2, F3 and F12 (see findings).",
     "Canonical backend verification needs Docker: not run.",

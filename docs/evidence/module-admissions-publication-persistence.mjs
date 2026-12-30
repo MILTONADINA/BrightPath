@@ -33,7 +33,7 @@ async function isolatedPostgres() {
 const { db, failures } = postgres ? { db: await isolatedPostgres(), failures: [] } : await replayChain(resolve('supabase/migrations'));
 const baseline = JSON.parse(readFileSync('scripts/pglite-whole-chain-replay-baseline.json', 'utf8'));
 console.log(postgres ? 'POSTGRES: isolated pre-migrated fixture; no migrations applied' : `REPLAY failures: ${JSON.stringify(failures)}`);
-assert(!failures.some((f) => /^(20261222104000_|20261222181)/.test(f.file)), 'publication migrations must replay');
+assert(!failures.some((f) => /^(20261229222300_|20261222181)/.test(f.file)), 'publication migrations must replay');
 // Record inherited substrate failures verbatim, rather than implying zero.
 console.log(`REPLAY baseline schema: ${Object.keys(baseline).join(',')}`);
 assert.deepEqual(failures, baseline.replay_failures, 'whole-chain failures must match the existing shrink-only baseline');
@@ -42,7 +42,7 @@ if (mutation) {
   assert(!postgres, 'SQL mutation probes run only in disposable PGlite');
   const { PUBLICATION_CAPABILITIES } = require(resolve('backend/src/admissions/admissions-policy-publication-input.helper.ts'));
   assert(Object.hasOwn(PUBLICATION_CAPABILITIES, mutation), 'known mutation kind required');
-  const migration = readFileSync('supabase/migrations/20261222104000_admission_policy_publication.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261229222300_admission_policy_publication.sql', 'utf8');
   const start = migration.indexOf('CREATE FUNCTION public.admission_publication_insert_guard()');
   const end = migration.indexOf('END $$;', start) + 'END $$;'.length;
   assert(start >= 0 && end > start);
@@ -58,7 +58,7 @@ const provenanceMutation = process.argv.find((arg) => arg.startsWith('--mutate-s
 if (provenanceMutation) {
   assert(!postgres, 'provenance mutation is restricted to disposable PGlite');
   assert(['EVIDENCE_CRITERIA', 'OFFER_TERMS', 'EXPIRY', 'CAPACITY'].includes(provenanceMutation));
-  const migration = readFileSync('supabase/migrations/20261222181000_admission_publication_provenance.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261229222400_admission_publication_provenance.sql', 'utf8');
   const start = migration.indexOf('CREATE FUNCTION');
   const end = migration.indexOf('END $$;', start) + 'END $$;'.length;
   const table = provenanceMutation === 'EXPIRY' ? 'admission_expiry_policy_versions' : provenanceMutation === 'CAPACITY' ? 'admission_capacity_versions' : 'admission_policy_versions';

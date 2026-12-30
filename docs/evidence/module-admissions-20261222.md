@@ -70,7 +70,7 @@ value using ts-node from backend/. It did not change the registry.
 
 ## migrations
 
-supabase/migrations/20261222104000_admission_policy_publication.sql
+supabase/migrations/20261229222300_admission_policy_publication.sql
 
 - Adds matching nullable provenance fields and scoped intent unique keys to
   the three existing version stores. Nullability preserves old historical rows;

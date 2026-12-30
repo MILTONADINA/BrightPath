@@ -1,5 +1,5 @@
 -- J118 (feature 04 FR-023): the evidence purposes are a set. The authorship guard
--- of 20261223060300 compared the recorded and published lists in order, so one
+-- of 20261229222500 compared the recorded and published lists in order, so one
 -- set written two ways counted as two different values and its author could
 -- publish it. Replaces that function body only; triggers, tables and rows are
 -- unchanged.

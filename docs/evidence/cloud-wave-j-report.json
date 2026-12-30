@@ -32,7 +32,7 @@
       "test": "backend/src/admissions/admissions-named-publication.spec.ts (all four stores' kinds, through the DI container)",
       "red": "Tests: 35 failed, 4 passed, 39 total ('Received promise resolved instead of rejected'); not-configured mutation: Tests: 4 failed, 35 skipped, 39 total; staff-only author: Tests: 3 failed, 39 passed, 42 total",
       "green": "Tests: 42 passed, 42 total",
-      "code": "backend/src/admissions/admissions-policy-publication.service.ts:56,68,93; backend/src/admissions/admissions-publication-authorship.service.ts:35,57; supabase/migrations/20261223060300_admission_publication_authorship.sql"
+      "code": "backend/src/admissions/admissions-policy-publication.service.ts:56,68,93; backend/src/admissions/admissions-publication-authorship.service.ts:35,57; supabase/migrations/20261229222500_admission_publication_authorship.sql"
     },
     {
       "criterion": "AC3 (real PostgreSQL, database guards and contention)",
@@ -40,7 +40,7 @@
       "test": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs (hand-run; flags --mutate=authorship, --mutate=family)",
       "red": "both mutations: AssertionError [ERR_ASSERTION]: Missing expected rejection.",
       "green": "PASS wave j persistence: 15 authorship rows, 47 audit rows (739 migrations replayed, 0 failures)",
-      "code": "supabase/migrations/20261222104000_admission_policy_publication.sql; supabase/migrations/20261223060300_admission_publication_authorship.sql"
+      "code": "supabase/migrations/20261229222300_admission_policy_publication.sql; supabase/migrations/20261229222500_admission_publication_authorship.sql"
     },
     {
       "criterion": "AC4",
@@ -132,7 +132,7 @@
     "Lock order: approver grant lock first, then the school row, matching naming and withdrawal.",
     "Metadata is composed into PRINCIPAL_OPERATION_METADATA at module init because the registry file is out of lane; delegable is false, and a differing existing entry is refused."
   ],
-  "stored_data": "One additive table (admission_publication_authorships) with row security, plus INSERT guards. Migration 20261222104000, unmerged and this branch's own, was corrected in place to check the nomination grant. No existing row changes.",
+  "stored_data": "One additive table (admission_publication_authorships) with row security, plus INSERT guards. Migration 20261229222300, unmerged and this branch's own, was corrected in place to check the nomination grant. No existing row changes.",
   "not_done": [
     "Canonical backend verification (Docker) not run. Full backend suite and scripts/ci-local-gates.sh not run.",
     "No HTTP route, portal or app screen; no production caller can reach publication or authorship.",

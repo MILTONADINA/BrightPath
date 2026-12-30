@@ -291,7 +291,7 @@ try {
   for (const [name, statement] of [
     ['governed record rewrite', `UPDATE public.lms_governed_records SET reason = 'other'`],
     ['governed record removal', `DELETE FROM public.lms_governed_records`],
-    ['governed record truncate', `TRUNCATE public.lms_governed_records`],
+    ['governed record truncate', `TRUNCATE public.lms_governed_records CASCADE`],
   ]) {
     await assert.rejects(db.exec(statement), appendOnly, `${name} was not refused`);
     console.log(`LMS_CUSTODY_HELD ${name}`);

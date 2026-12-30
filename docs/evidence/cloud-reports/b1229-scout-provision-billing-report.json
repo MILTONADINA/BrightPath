@@ -7,13 +7,14 @@
     "registered": "backend/src/app.module.ts:484 (global guard)",
     "row_needed": "one tenant_subscription row for the tenant with status active, trial or trialing (or past_due / cancelled inside the guard's date rules). tenants.subscription_status and tenant_trials are not read by the guard.",
     "provisioning_writes": "tenant with status 'pending' and subscription_status 'pending', no tenant_subscription row: backend/src/domain-persistence/tenant-provisioning-aggregate.helper.ts:56-62",
-    "which_call_is_402": "NOT the operator's platform invitation (tenant-less caller; 201) and not setup/complete (200). It is the school administrator's own first POST /api/v1/identity/invitations, and any other tenant-bound route that does not skip the guard."
+    "which_call_is_402": "NOT the operator's platform invitation (tenant-less caller; 201) and not setup/complete (200). It is the school administrator's own first POST /api/v1/identity/invitations, and any other tenant-bound route that does not skip the guard.",
+    "by_design": "The missing row after provisioning is decided design: OWNER_DECISIONS_2026-10-07.md:2541 says no tenant_subscription row exists until BP-SAAS-ACTIVATE-001 creates it (see also :500)."
   },
   "chain": [
     {
       "step": 1,
       "route": "POST /api/v1/platform/tenants/provision",
-      "caller": "tenant-less platform operator: live PLATFORM operator grant plus a step-up bound to this request",
+      "caller": "tenant-less platform operator: live PLATFORM operator grant plus a step-up bound to this request; unless the runtime or signed profile admits the operation beyond the boot baseline, also only the first school or a recorded recovery (backend/src/domain-persistence/tenant-provisioning-step-up.guard.ts:97-108)",
       "file": "backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts:81-82; tenant-provisioning-step-up.guard.ts:83-93",
       "status": "works by code reading (not run here); writes no billing row. Where the invitation port is in-app the owner invitation is withdrawn (tenant-provisioning-owner-invitation.helper.ts:142-153) and step 5 replaces it."
     },
@@ -28,7 +29,7 @@
       "step": "2 (other path)",
       "route": "POST /api/v1/platform/pricing/schools/{schoolId}/offers then /school-offers/{offerId}/approve",
       "caller": "platform operator grant, MFA; two different operators",
-      "file": "backend/src/platform-pricing/platform-pricing.module.ts:15",
+      "file": "backend/src/platform-pricing/platform-pricing.module.ts:15; platform-pricing/school-offer.controller.ts:38,42,56",
       "status": "NOT SERVED: the module is not imported by AppModule (GET platform/pricing/versions probed: 404) and no platform/pricing path is in backend/openapi.json. Its offers are always charged, see M3."
     },
     {
@@ -36,7 +37,7 @@
       "route": "POST /api/v1/platform/tenants/{tenantId}/subscriptions (writes the row)",
       "caller": "tenant-less operator on a BFF session: RecentReauthGuard, MFA, live BP-SAAS-ACTIVATE-001 platform grant, PLATFORM_TENANT_LIFECYCLE step-up",
       "file": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:95-121; auth/role-grants/role-grant-module-adapters.ts:27; tenancy-lifecycle/session-elevation-step-up.adapter.ts:26; subscription-activation.service.ts:73,127-128; subscription-entitlement.helper.ts:99-107 (all under backend/src)",
-      "status": "wired, but needs an approved offer that step 2 cannot produce. On success it creates the row, sets the tenant active and clears the guard cache. A Bearer call by a tenant-less operator is refused (auth/recent-reauth.guard.ts:82)."
+      "status": "wired, but needs an approved offer that step 2 cannot produce. On success it creates the row, sets the tenant active and clears the guard cache. A Bearer call by a tenant-less operator is refused (auth/recent-reauth.guard.ts:82). The clear removes only the shared cache key (backend/src/subscriptions/subscription-cache.service.ts); the guard's in-memory fallback and other instances can keep 'none' for up to 60 s (common/guards/subscription.guard.ts:217-227), so activate before the school's first tenant-bound call."
     },
     {
       "step": 4,
@@ -48,32 +49,35 @@
     {
       "step": 5,
       "route": "POST /api/v1/platform/tenants/{tenantId}/administrator-invitations",
-      "caller": "tenant-less operator: live operator grant, aal2, PLATFORM_ROLE_GRANT step-up",
+      "caller": "tenant-less operator: live operator grant, aal2, PLATFORM_ROLE_GRANT step-up; release gate PlatformInvitationGate (BP-INVITATION-ISSUE-001)",
       "file": "backend/src/identity/platform-administrator-invitations.controller.ts:65-87; identity/platform-administrator-invitation.helper.ts:54-80",
-      "status": "works with no billing row (probed: 201)"
+      "status": "works with no billing row (probed: 201). The probe tenant was hand-made with is_active true; provisioning does not set it and the column defaults to true (backend/prisma/schema.prisma:7051)"
     },
     {
       "step": 6,
       "route": "POST /api/v1/auth/web-session/setup/complete",
       "caller": "the invitee with the one-time link",
-      "file": "backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts",
+      "file": "backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts:58,104; auth/web-ceremonies/first-school-invitation-setup.helper.ts",
       "status": "works with no billing row (probed: 200)"
     },
     {
       "step": 7,
       "route": "POST /api/v1/identity/invitations",
-      "caller": "school administrator: BP-INVITATION-ISSUE-001 school grant, second factor, recent re-authentication",
+      "caller": "school administrator: BP-INVITATION-ISSUE-001 school grant, second factor, recent re-authentication; release gate InvitationIssueGate",
       "file": "backend/src/identity/identity-invitations.controller.ts:85-90",
       "status": "probed: 402 without the row; 201 after a row was inserted by the test and the cached 'none' snapshot cleared"
     }
   ],
   "shortest_working_order": "Intended: provision (1), offer draft and approve (2), activate (3), invite the first administrator (5), setup/complete (6), administrator invites (7). Step 2 does not exist on dev, so there is no working order through product routes.",
   "missing": [
-    "M1: no admitted route creates an approved offer. (a) @Roles(PLATFORM_ADMIN) admits a tenant-less caller only by a global user_roles row (backend/src/auth/roles.guard.ts:320-323) and no product path writes one (backend/src/domain-persistence/tenant-provisioning-operator.guard.ts, header). (b) saas.catalog.manage, saas.catalog.approve and saas.trial.start are not in TENANCY_LIFECYCLE_LIST_A (backend/src/auth/role-grants/role-grant-module-adapters.ts:22-28), so no grant answers for them. (c) they have no step-up purpose and the two offer writes pass no request, so the step-up check answers false (backend/src/tenancy-lifecycle/session-elevation-step-up.adapter.ts:26,66).",
-    "M2: the trial does not reach the billing row. No code turns a tenant_trials row into a tenant_subscription row, and price-list offers carry no trial terms (platform_school_offer_approve refuses an offer with trial_days, supabase/migrations/20261223232200_platform_school_offer_repairs.sql). The seeded 30-day trial_terms version (20261223231800_platform_pricing_seed.sql:18) starts nothing.",
+    "M1: no admitted route creates an approved offer. (a) @Roles(PLATFORM_ADMIN) admits a tenant-less caller only by a global user_roles row (backend/src/auth/roles.guard.ts:320-323) and no product path writes one (backend/src/domain-persistence/tenant-provisioning-operator.guard.ts:28). (b) saas.catalog.manage, saas.catalog.approve and saas.trial.start are not in TENANCY_LIFECYCLE_LIST_A (backend/src/auth/role-grants/role-grant-module-adapters.ts:22-28), so no grant answers for them. (c) they have no step-up purpose and the two offer writes pass no request, so the step-up check answers false (backend/src/tenancy-lifecycle/session-elevation-step-up.adapter.ts:26,66).",
+    "M2: the trial does not reach the billing row. No code turns a tenant_trials row into a tenant_subscription row, and price-list offers carry no trial terms (platform_school_offer_approve refuses an offer with trial_days, supabase/migrations/20261223232200_platform_school_offer_repairs.sql:147). The seeded 30-day trial_terms version (20261223231800_platform_pricing_seed.sql:18) starts nothing.",
     "M3: mounting platform-pricing alone would not clear the 402. The price list requires a minimum of at least 1 (20261223231700_platform_pricing.sql:32-33), so its offers are charged; the default collection evidence is 'indeterminate' (backend/src/tenancy-lifecycle/collection-evidence.port.ts:30, bound at tenancy-lifecycle.module.ts:98), so activation records pending_evidence and writes no row.",
-    "M4: the other writers do not serve this case. Self-service subscribe is refused (backend/src/entitlements/entitlements-plans.service.ts:83); the singular operator subscription route is retired (backend/src/platform/platform-subscriptions.controller.ts:57); owner createInstitution writes a row only for a NEW child tenant it creates (backend/src/owner/owner-network.service.ts:101,141); paid-plan checkout needs a settled provider invoice (backend/src/finance/paid-plan-checkout-activation.helper.ts:93); deploy/selfhost/seed/synthetic-seed.sql writes rows by SQL and is not a product route.",
-    "M5: the documents disagree with each other. The first-school profile enables BP-SAAS-ACTIVATE-001 'from written terms' and disables CATALOG and TRIAL (features/feature-36-tenancy-lifecycle.md:174,486), but activation accepts only an approved catalogue offer."
+    "M4: the other writers do not serve this case. Self-service subscribe is refused (backend/src/entitlements/entitlements-plans.service.ts:83); the singular operator subscription route is retired (backend/src/platform/platform-subscriptions.controller.ts:57); owner createInstitution writes a row only for a NEW child tenant it creates (backend/src/owner/owner-network.service.ts:101,141); the paid checkout is M6; deploy/selfhost/seed/synthetic-seed.sql writes rows by SQL and is not a product route.",
+    "M5: the documents disagree with each other. The first-school profile enables BP-SAAS-ACTIVATE-001 'from written terms' and disables CATALOG and TRIAL (features/feature-36-tenancy-lifecycle.md:174,486), but activation accepts only an approved catalogue offer.",
+    "M6: a PAID path exists in code but not for this school's administrator. POST /api/v1/organization/plan/upgrade skips the subscription guard (backend/src/organization/organization-billing.controller.ts:53-57) and creates a plan_upgrade_v1 invoice (organization/organization-plan-checkout.service.ts); settling it inserts the row (finance/paid-plan-checkout-activation.helper.ts:93, called from finance/stripe-settlement.queries.ts:1201 and mobile-money-settlement.queries.ts:908). It admits ADMIN, PRINCIPAL or OWNER role labels only, so the grant-only administrator is refused (probed: 403 OPERATION.NOT_PERMITTED). It also needs an active paid plan and a real provider settlement; settlement was not run. It is not a no-charge or trial path.",
+    "M7: the operator CLI writes no billing row or offer. backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:166-222 writes the operator grant, release-owner grant and audit facts; backend/scripts/bootstrap-hosted-operator.mjs is the hosted form of the same ceremony. The writer searches covered backend/src/cli and backend/scripts.",
+    "M8: the only non-route source of an approved offer found is deploy/selfhost/seed/synthetic-seed.sql:116-131, which inserts a zero-price approved offer by SQL (synthetic staging only)."
   ],
   "owed_to_a_new_school": "No signed document on dev owes a 30-day free trial. BLUEPRINT.md 3.4 (lines 732-734) assumes no free plan or trial; OWNER-COMMERCIAL-001 decides a no-charge written agreement with no trial operation; feature 36 FR-012 forbids a trial without an approved offer. The 30-day trial appears as an unsigned 12-22 direction in docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md (S-ORDER-1222, T-02 and its Q-1) and as seeded versioned data.",
   "questions": [
@@ -85,11 +89,16 @@
     "probe": "Throwaway jest case derived from backend/src/identity/identity-invitation-accept.route.b1229.spec.ts over AppModule with an empty tenant_subscription table and a 'pending' tenant; 1 passed; file deleted, not committed.",
     "output": [
       "operator_invite=201 setup=200 admin_invite=402 SUBSCRIPTION.INACTIVE",
+      "POST organization/plan/upgrade as the grant-only administrator => 403 OPERATION.NOT_PERMITTED",
       "GET and POST platform/commercial-offers => 403 OPERATION.NOT_PERMITTED",
       "POST platform/tenants/:id/trials => 403 OPERATION.NOT_PERMITTED",
       "GET platform/pricing/versions => 404 NOT_FOUND",
       "with_row admin_invite=201"
     ],
     "limits": "In-memory database and a non-release-restricted runtime with a staging test manifest. Provisioning and activation routes were not run; no real database, RLS or SQL function was exercised."
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8608 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8345 source files scanned with four per-tree floors"
   }
 }

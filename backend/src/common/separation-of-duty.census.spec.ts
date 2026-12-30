@@ -573,6 +573,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'reportcard.delivery.observation.read',
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
+  // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read',
+  'employment.existing_member.hire',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

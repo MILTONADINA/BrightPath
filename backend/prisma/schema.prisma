@@ -6287,7 +6287,7 @@ model staff {
   emergency_contact_name                                      String?                            @db.VarChar(255)
   emergency_contact_phone                                     String?                            @db.VarChar(20)
   emergency_contact_relationship                              String?                            @db.VarChar(100)
-  hire_date                                                   DateTime                           @db.Date
+  hire_date                                                   DateTime?                          @db.Date
   probation_end_date                                          DateTime?                          @db.Date
   employment_status                                           String                             @default("probation") @db.VarChar(50)
   contract_end_date                                           DateTime?                          @db.Date
@@ -13262,7 +13262,8 @@ model ledger_settlements {
   reference_namespace    String   @db.VarChar(20)
   reference              String   @db.VarChar(64)
   student_id             String   @db.Uuid
-  payer_ref              String   @db.Uuid
+  payer_ref              String?  @db.Uuid
+  payer_text             String?  @db.VarChar(120)
   captured_on            DateTime @db.Date
   amount_minor           BigInt
   currency               String   @db.Char(3)
@@ -13273,9 +13274,11 @@ model ledger_settlements {
   intent_id              String   @db.Uuid
   request_digest         String   @db.Char(64)
   created_at             DateTime @default(now()) @db.Timestamptz(6)
+  corrections            ledger_corrections[]
 
   @@unique([tenant_id, kind, reference], map: "ledger_settlements_reference_key")
   @@unique([tenant_id, intent_id], map: "ledger_settlements_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "ledger_settlements_scope_key")
   @@index([tenant_id, organization_id, created_at], map: "idx_ledger_settlements_scope_created")
   @@index([tenant_id, organization_id, payer_ref], map: "idx_ledger_settlements_payer")
   @@schema("public")
@@ -13324,17 +13327,20 @@ model ledger_corrections {
   reason              String                       @db.VarChar(500)
   evidence_ref        String                       @db.VarChar(200)
   destination_ref     String?                      @db.VarChar(200)
-  payer_ref           String                       @db.Uuid
+  payer_ref           String?                      @db.Uuid
+  payer_text          String?                      @db.VarChar(120)
   student_id          String                       @db.Uuid
   prepared_by         String                       @db.Uuid
   intent_id           String                       @db.Uuid
   request_digest      String                       @db.Char(64)
   created_at          DateTime                     @default(now()) @db.Timestamptz(6)
   decision            ledger_correction_decisions?
+  source              ledger_settlements           @relation(fields: [source_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction, map: "ledger_corrections_source_fkey")
 
   @@unique([tenant_id, intent_id], map: "ledger_corrections_intent_key")
   @@index([tenant_id, organization_id, source_id], map: "idx_ledger_corrections_source")
   @@index([tenant_id, organization_id, payer_ref, currency], map: "idx_ledger_corrections_payer")
+  @@index([tenant_id, organization_id, student_id, currency], map: "idx_ledger_corrections_learner")
   @@schema("public")
 }
 
@@ -13417,7 +13423,8 @@ model finance_plan_agreements {
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
   student_id      String   @db.Uuid
-  payer_ref       String   @db.Uuid
+  payer_ref       String?  @db.Uuid
+  payer_text      String?  @db.VarChar(120)
   currency        String   @db.Char(3)
   total_minor     BigInt
   installments    Json

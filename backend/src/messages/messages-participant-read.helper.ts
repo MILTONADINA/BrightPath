@@ -7,6 +7,8 @@ export async function loadConversationRecipientIds(
   conversationId: string,
   senderId: string,
   tenantId: string,
+  /** FR-029: only members who had joined before this instant. */
+  joinedBefore?: Date,
 ): Promise<string[]> {
   const recipientIds: string[] = [];
   let scannedParticipants = 0;
@@ -18,6 +20,7 @@ export async function loadConversationRecipientIds(
         conversation_id: conversationId,
         tenant_id: tenantId,
         left_at: null,
+        ...(joinedBefore ? { joined_at: { lt: joinedBefore } } : {}),
         ...(cursor ? { id: { gt: cursor } } : {}),
       },
       select: { id: true, user_id: true },

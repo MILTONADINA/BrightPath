@@ -442,6 +442,13 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/report-cards/deliveries/observations',
   'offline.boundary.manifest.publish': 'POST /api/v1/offline/boundaries',
   'sync.retained_report.create': 'POST /api/v1/sync/retained-reports',
+  // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read':
+    'GET /api/v1/schools/:organizationId/staff-candidates',
+  'employment.existing_member.hire':
+    'POST /api/v1/schools/:organizationId/staff-records',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

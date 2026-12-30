@@ -22,12 +22,17 @@ import {
 } from "@/components/ui/select";
 import { useStaffPage } from "@/hooks/queries/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
+import { HireExistingMemberDialog } from "./HireExistingMemberDialog";
+import { useIsOperationAdmitted } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Staff } from "@/lib/api/staff";
 import { Box } from "@mui/material";
 import { StaffDirectoryRow } from "./StaffDirectoryRow";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 const PAGE_SIZE = 25;
+/** The school administrator's role-grant operation; it only shows the button. */
+const HIRE_ENTRY_OPERATION = "BP-GRANT-ISSUE-001";
 
 function supportedRoleFilter(value: string): "all" | "teacher" | "non_teaching" {
   if (value === "teacher") return "teacher";
@@ -51,7 +56,10 @@ export function StaffDirectoryTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState(supportedRoleFilter(initialRoleFilter));
   const [page, setPage] = useState(1);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isHireDialogOpen, setIsHireDialogOpen] = useState(false);
+  const schoolId = useAuth().getCurrentOrganizationId();
+  const canHire = useIsOperationAdmitted(HIRE_ENTRY_OPERATION) && Boolean(schoolId);
   const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
   const normalizedSearch = searchQuery.trim();
   const { data: staffPage, isLoading, error, refetch } = useStaffPage({
@@ -81,15 +89,12 @@ export function StaffDirectoryTab({
   }, [normalizedSearch, roleFilter]);
 
   useEffect(() => {
-    if (createDialogRequest > 0) {
-      setEditingStaff(null);
-      setIsCreateDialogOpen(true);
-    }
+    if (createDialogRequest > 0) setIsHireDialogOpen(true);
   }, [createDialogRequest]);
 
   const handleEdit = (staff: Staff) => {
     setEditingStaff(staff);
-    setIsCreateDialogOpen(true);
+    setIsEditDialogOpen(true);
   };
 
   return (
@@ -98,13 +103,12 @@ export function StaffDirectoryTab({
         <CardHeader>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <CardTitle>Staff Directory</CardTitle>
-            <Button onClick={() => {
-              setEditingStaff(null);
-              setIsCreateDialogOpen(true);
-            }}>
-              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Add Staff Member
-            </Button>
+            {canHire && (
+              <Button onClick={() => setIsHireDialogOpen(true)}>
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Add Staff Member
+              </Button>
+            )}
           </Box>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -149,10 +153,12 @@ export function StaffDirectoryTab({
               <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No staff members found. Add your first staff member to get started.
               </Box>
-              <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Add Staff Member
-              </Button>
+              {canHire && (
+                <Button onClick={() => setIsHireDialogOpen(true)}>
+                  <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Add Staff Member
+                </Button>
+              )}
             </Box>
           ) : (
             <Table>
@@ -190,14 +196,24 @@ export function StaffDirectoryTab({
         </CardContent>
       </Card>
 
-      <CreateStaffDialog
-        open={isCreateDialogOpen}
-        onOpenChange={(open) => {
-          setIsCreateDialogOpen(open);
-          if (!open) setEditingStaff(null);
-        }}
-        staff={editingStaff || undefined}
-      />
+      {editingStaff && (
+        <CreateStaffDialog
+          open={isEditDialogOpen}
+          onOpenChange={(open) => {
+            setIsEditDialogOpen(open);
+            if (!open) setEditingStaff(null);
+          }}
+          staff={editingStaff}
+        />
+      )}
+
+      {canHire && schoolId && (
+        <HireExistingMemberDialog
+          open={isHireDialogOpen}
+          onOpenChange={setIsHireDialogOpen}
+          schoolId={schoolId}
+        />
+      )}
     </>
   );
 }

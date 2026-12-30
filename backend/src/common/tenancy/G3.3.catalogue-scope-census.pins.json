@@ -1,5 +1,5 @@
 {
-  "cataloguedTenantRoutes": 166,
+  "cataloguedTenantRoutes": 168,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
     "AlumniPolicyNamedApprover": 2,
@@ -9,6 +9,7 @@
     "CommDispatchCapabilityGuard": 1,
     "FinanceAdjustmentsAdmissionGuard": 29,
     "FinanceCollectionCapabilityGuard": 20,
+    "HiringAdministratorGuard": 2,
     "InstitutionRulesCapabilityGuard": 3,
     "LegacyRefundDelegation": 1,
     "LocalePolicyCapabilityGuard": 7,

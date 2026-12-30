@@ -1,0 +1,38 @@
+{
+  "verdict": "DONE",
+  "head": "efe8e3d07953589dc5f1ed6ba1f3636890026ff9",
+  "built": [
+    "J092 and J093: research_policy_events holds policy values in typed columns (JSON payload and request removed; request_digest for replay) and evidence in research_policy_evidence (non-null tenant_id, row security, append-only, at least one row per event). The migration was not applied to a database.",
+    "J092 and J093: HTTP admit and refuse spec, real RolesGuard, grant-only holder, no user_roles row: backend/src/university/university-research-policies.grant.route.spec.ts (18 passed)",
+    "J093: the screen names the six capstone authorities the server accepts"
+  ],
+  "already_on_branch": [
+    "From feature/cloud-b1229-b3-a1-research-exam-policies@bb3dba805c, plain merge, not rebuilt: draft, publish, withdraw and read routes for supervision_rules and capstone_rules (plus the two other policy families and research governance decisions), stored school grants in place of deny-all drafting, portal screen /university/governance/research and its Research Policies menu entry, disabled catalogue rows with pending requirement ids",
+    "Nothing taken directly from feature/cloud-wave-c2-r2-fix2-20261222; a1 had already ported that family"
+  ],
+  "checks": {
+    "policy_grant_route_spec": "Tests: 18 passed, 18 total",
+    "policy_validation_spec": "Tests: 8 passed, 8 total",
+    "release_list_cites_registered_rows": "Tests: 63 passed, 63 total",
+    "backend_tsc": "no diagnostics",
+    "portal_typecheck": "0 errors",
+    "unbounded_queries": "PASS: 8844 backend files, 1847 findMany calls, zero unbounded",
+    "god_files": "PASS: 8423 source files scanned with four per-tree floors",
+    "domain_persistence_contract": "exit 1; all 15 NEW findings are on platform_* tables already on origin/dev, none on a research table",
+    "migration_rls": "exit 1; findings are on 20261223231700_platform_pricing.sql and its platform_* tables, already on origin/dev",
+    "openapi_freshness": "not verified: its build stops with TS2304 Cannot find name 'jest' in src/common/testing/app-module-routes.spec-helper.ts, imported by src/auth/role-grants/guardian-routes.census.ts; neither file is changed here; not rerun on an untouched base"
+  },
+  "changed_assertions": [
+    "policy-test.spec-helper.ts and policy-validation.spec.ts: rows carry typed columns instead of payload and request; same expectations"
+  ],
+  "missing": [
+    "HTTP proof of publication admitted for a second named approver (drafting is proved over HTTP; publication only at service level with the approver check mocked)",
+    "Portal screen and menu specs; whole-folder jest and vitest runs (cloud form: testing comes later)",
+    "The menu entry is gated on university.research_policy.read, not a BP-* id as in the rules bar point 3; not proved against GET /me/capabilities. A holder of the draft grant also needs the read grant to use the screen",
+    "conflicts left after merging origin/dev: none"
+  ],
+  "questions": [
+    "QUESTION: migration block needed: 3, in this order: 20261222151000_research_governance_decisions, 20261222151100_research_governance_out_of_ledger_endings, 20261222152000_research_policy_publication_events",
+    "QUESTION: this branch changes a1's migration 20261222152000, schema and service. The join must take this branch after or instead of a1, not a1's copy of those files"
+  ]
+}

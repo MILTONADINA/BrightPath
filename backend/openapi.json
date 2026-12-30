@@ -6347,6 +6347,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "organization_id",
+            "required": false,
+            "in": "query",
+            "description": "List one school only. It must be a school the caller may read; it narrows the list and never widens it.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {

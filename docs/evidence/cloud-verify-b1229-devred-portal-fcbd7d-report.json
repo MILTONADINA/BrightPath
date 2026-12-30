@@ -1,0 +1,50 @@
+{
+  "verdict": "FIX",
+  "head": "fcbd7d12367b5cdf1d8e1362d77aedcfc8982127",
+  "compared_with": "merge base 9514c7b2b2; origin/dev 0359a2d4a9 has no change to the markable-classes service, src/attendance or pages/attendance since that base",
+  "criteria": [
+    "MET where the read is served - BM-229 closed: names come from the markable-classes row (backend/src/attendance/attendance-markable-classes.service.ts:80; apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx loadCohorts). Where the read is not served (release build) neither old nor new screen reaches a class list, so no cut-off id appears there; see follow_ups.",
+    "NOT MET - report claim that markable-classes is release-admitted (design_choices; the contrast with GET /classes in causes) is false (F1).",
+    "MET - report claim: name added to the response DTO (backend/src/attendance/dto/markable-attendance-classes.dto.ts) and to both service selects and types.",
+    "MET - report claim: the portal marking screen no longer reads GET /classes and no longer shows a cut-off id (BM-229.class-names.test.tsx passes).",
+    "PARTLY - report claim 'a failed read is shown as failed, with retry': true for a generic failure; a release-build refusal also lands there instead of the release copy (F2).",
+    "MET - report claim: changed assertions are renames and the added name field; no assertion removed or weakened (diff of apps/portal/src/tests and the service spec).",
+    "MET - report claim: openapi freshness is stale on this head (join step); check-portal-release-calls ends findings=5123 at head (base 5125 not re-run).",
+    "MET - no other school's or tenant's class names: names come from the same row that is filtered by tenant, granted schools and current year (attendance-markable-classes.service.ts:75-77) and passes the unchanged per-class predicate (:88). A caller with no capture grant is refused before any class read (:51).",
+    "MET - no permission or sign-in check weaker than on dev: the diff touches no guard, role list or controller (attendance-markable-classes.controller.ts:30-36 unchanged); no new holder, route or capability.",
+    "NOT MET, waits for staff admission on dev - admitting case over the real route with access_grants only: none exists. The service spec calls the service directly and uses role rows as well as grants; RolesGuard on the route is unchanged.",
+    "MET - spec tests: jest src/attendance 164 suites, 1340 tests passed; vitest tests/pages/attendance plus g56-configured-session-mark.a11y 21 files, 105 tests passed.",
+    "MET - type checks: backend tsc --noEmit --incremental false exit 0; portal typecheck 0 errors (baseline 0).",
+    "MET - unbounded-queries: 'PASS: 8516 backend files, 1754 findMany calls, zero unbounded'; god-files: 'PASS: 8329 source files scanned with four per-tree floors'.",
+    "MET - report claim: BM-209 untouched; no catalogue row added, no entry hidden, no FR-010 exception (13-file diff holds none).",
+    "MET - report claim: openapi-projected-response.spec.ts FR-008 is red and not this branch's: 1 failed, 2 passed at head. markable-classes uses no @ProjectedResponse and the branch changes neither openapi.json nor any such binding. Base not re-run.",
+    "BM-229 six points: 1 NOT MET (component rendered, not routed). 2 NOT MET (no grant-only case through the real guards; service spec calls the service). 3 not checked. 4 not checked. 5 not checked (no new screen; diff adds no entry). 6 not checked."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "The repair report calls markable-classes release-admitted; it has no release catalogue row",
+      "evidence": "Tracked: scripts/check-portal-release-calls.mjs reports it UNCATALOGUED for /attendance/configured/mark and /teacher/attendance/configured (apps/portal/src/lib/api/attendance-configured.ts:267); backend/release-catalogue-unmapped.baseline:327 lists GET /api/v1/attendance/markable-classes; no pinned id in release-root-selected-ids.repo-contract.test.ts names it. @ReleaseJourney (attendance-markable-classes.controller.ts:30) grants nothing. Temporary probe (removed): 205 release entries, none binds it, and a release build admitting every row still drops the route.",
+      "effect": "The stated cause and design choice rest on a wrong fact, and a reader would believe the marking screen lists classes in a release build. It does not. The code change itself is sound where the read is served."
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "In a release build that excludes this route, the screen says 'Could not load. Try again.' instead of the release copy",
+      "evidence": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:72 matches only RELEASE_AUTHORITY_UNAVAILABLE. An excluded route answers 404 RELEASE.OPERATION.DISABLED (backend/src/release-catalogue/adr007-unregistered-route.helper.ts:27). A temporary probe that rendered the screen with that answer showed 'Could not load. Try again.' and a Retry that cannot succeed. No test covers the 'unavailable' branch (BM-229.class-names.test.tsx does not exercise it).",
+      "effect": "Breaks the rules file's copy for a function the release does not offer. A mounted route refused with RELEASE_AUTHORITY_UNAVAILABLE is handled; components/states/view-state/outcomeFromCode.ts:29-31 already names both codes."
+    }
+  ],
+  "follow_ups": [
+    "F2 repair: treat RELEASE.OPERATION.DISABLED like RELEASE_AUTHORITY_UNAVAILABLE at ConfiguredSessionMark.tsx:72 and add one test for each code.",
+    "F1 repair: correct the report's causes and design_choices text and the BM-229 test's header comment.",
+    "Pre-existing on dev, not this repair's: the marking screen's first read is uncatalogued, so a release build lists no class. Raise a QUESTION to the CTO for a catalogue row for GET /api/v1/attendance/markable-classes; which requirement it may cite is the CTO's call (a pending-id row stays refused in a release build)."
+  ],
+  "not_done": [
+    "Grant-only admitting case over the real route: waits for staff admission on dev.",
+    "BM-209: excluded by the brief.",
+    "Red-before-code lines in the repair report not reproduced; its wider backend and portal test counts not re-run (only the runs named in criteria).",
+    "No release runtime, browser or Flutter run; F1 and F2 rest on code, the two temporary probes (removed, not committed) and the repo's release-call checker."
+  ]
+}

@@ -105,7 +105,4 @@ export class PlatformBillingPeriodPageDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   next_after!: string | null;
-
-  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] })
-  pagination!: 'LIVE_KEYSET';
 }

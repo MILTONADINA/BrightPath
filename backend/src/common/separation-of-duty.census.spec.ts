@@ -384,6 +384,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
   // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
@@ -483,6 +484,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read',
+  'employment.existing_member.hire',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

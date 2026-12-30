@@ -46,7 +46,8 @@ function operator(value: unknown, name: string, arg: unknown): boolean {
     return arg === null
       ? value !== null
       : value === null || !matches(value as Row, arg as Row);
-  if (name === 'none') return !(value as Row[]).some((r) => matches(r, arg as Row));
+  if (name === 'none')
+    return !(value as Row[]).some((r) => matches(r, arg as Row));
   if (value === null) return false;
   const order = compare(value, arg);
   if (name === 'gt') return order > 0;
@@ -58,7 +59,8 @@ function operator(value: unknown, name: string, arg: unknown): boolean {
 function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
-    if (key === 'AND') return [cond].flat().every((w) => matches(row, w as Row));
+    if (key === 'AND')
+      return [cond].flat().every((w) => matches(row, w as Row));
     if (key === 'OR') return (cond as Row[]).some((w) => matches(row, w));
     const value = row[key] ?? null;
     if (cond === null || typeof cond !== 'object' || cond instanceof Date)
@@ -84,7 +86,7 @@ interface Args {
 }
 
 function summed(rows: Row[], fields: Record<string, boolean> = {}): Row {
-  return Object.fromEntries(
+  return Object.fromEntries<unknown>(
     Object.keys(fields).map((field) => {
       const values = rows.map((r) => r[field]).filter((v) => v != null);
       if (values.length === 0) return [field, null];
@@ -100,6 +102,9 @@ function summed(rows: Row[], fields: Record<string, boolean> = {}): Row {
     }),
   );
 }
+
+/** A Prisma call: answered later, and a throw rejects the promise. */
+const later = <T>(work: () => T): Promise<T> => Promise.resolve().then(work);
 
 export function payerTextPrisma() {
   const tables: Record<string, Row[]> = {};
@@ -132,8 +137,7 @@ export function payerTextPrisma() {
       .filter((row) => matches(row, args.where));
     if (field)
       found.sort(
-        (a, b) =>
-          compare(a[field], b[field]) * (direction === 'desc' ? -1 : 1),
+        (a, b) => compare(a[field], b[field]) * (direction === 'desc' ? -1 : 1),
       );
     return args.take === undefined ? found : found.slice(0, args.take);
   };
@@ -152,52 +156,57 @@ export function payerTextPrisma() {
   };
 
   const model = (name: string) => ({
-    findMany: async (args?: Args) => select(name, args),
-    findFirst: async (args?: Args) => select(name, args)[0] ?? null,
-    findUnique: async (args?: Args) => select(name, args)[0] ?? null,
-    count: async (args?: Args) => select(name, args).length,
-    create: async ({ data }: { data: Row }) => insert(name, data),
-    createMany: async ({ data }: { data: Row[] }) => {
-      data.forEach((row) => insert(name, row));
-      return { count: data.length };
-    },
-    updateMany: async ({ where, data }: { where: Row; data: Row }) => {
-      const found = rowsOf(name).filter((row) => matches(row, where));
-      found.forEach((row) => Object.assign(row, data));
-      return { count: found.length };
-    },
-    aggregate: async (args: Args) => {
-      const found = select(name, { where: args.where });
-      return {
-        _sum: summed(found, args._sum),
-        _count: { _all: found.length },
-      };
-    },
-    groupBy: async (args: Args) => {
-      const groups = new Map<string, Row[]>();
-      for (const row of select(name, { where: args.where })) {
-        const key = (args.by ?? []).map((k) => String(row[k])).join('|');
-        groups.set(key, [...(groups.get(key) ?? []), row]);
-      }
-      return [...groups.values()].map((found) => ({
-        ...Object.fromEntries((args.by ?? []).map((k) => [k, found[0][k]])),
-        _sum: summed(found, args._sum),
-        _count: { _all: found.length },
-      }));
-    },
+    findMany: (args?: Args) => later(() => select(name, args)),
+    findFirst: (args?: Args) => later(() => select(name, args)[0] ?? null),
+    findUnique: (args?: Args) => later(() => select(name, args)[0] ?? null),
+    count: (args?: Args) => later(() => select(name, args).length),
+    create: ({ data }: { data: Row }) => later(() => insert(name, data)),
+    createMany: ({ data }: { data: Row[] }) =>
+      later(() => {
+        data.forEach((row) => insert(name, row));
+        return { count: data.length };
+      }),
+    updateMany: ({ where, data }: { where: Row; data: Row }) =>
+      later(() => {
+        const found = rowsOf(name).filter((row) => matches(row, where));
+        found.forEach((row) => Object.assign(row, data));
+        return { count: found.length };
+      }),
+    aggregate: (args: Args) =>
+      later(() => {
+        const found = select(name, { where: args.where });
+        return {
+          _sum: summed(found, args._sum),
+          _count: { _all: found.length },
+        };
+      }),
+    groupBy: (args: Args) =>
+      later(() => {
+        const groups = new Map<string, Row[]>();
+        for (const row of select(name, { where: args.where })) {
+          const key = (args.by ?? []).map((k) => String(row[k])).join('|');
+          groups.set(key, [...(groups.get(key) ?? []), row]);
+        }
+        return [...groups.values()].map((found) => ({
+          ...Object.fromEntries((args.by ?? []).map((k) => [k, found[0][k]])),
+          _sum: summed(found, args._sum),
+          _count: { _all: found.length },
+        }));
+      }),
   });
 
-  const raw = async (
+  const answer = (
     query: TemplateStringsArray | { sql: string; values: unknown[] },
     ...rest: unknown[]
-  ): Promise<unknown[]> => {
+  ): unknown[] => {
     const [sql, values] = Array.isArray(query)
       ? [(query as TemplateStringsArray).join('?'), rest]
       : [
           (query as { sql: string }).sql,
           (query as { values: unknown[] }).values,
         ];
-    const where = (name: string, filter: Row) => select(name, { where: filter });
+    const where = (name: string, filter: Row) =>
+      select(name, { where: filter });
     if (sql.includes('auth.mfa_factors'))
       return [
         {
@@ -240,14 +249,21 @@ export function payerTextPrisma() {
     throw new Error(`Unmodelled raw statement: ${sql}`);
   };
 
+  const raw = (
+    query: Parameters<typeof answer>[0],
+    ...rest: unknown[]
+  ): Promise<unknown[]> => later(() => answer(query, ...rest));
+
   const models = new Map<string, ReturnType<typeof model>>();
   const fixed: Row = {
     $queryRaw: raw,
-    $executeRaw: async () => 0,
-    $transaction: async (work: unknown) =>
-      typeof work === 'function'
-        ? (work as (tx: unknown) => unknown)(client)
-        : Promise.all(work as unknown[]),
+    $executeRaw: () => Promise.resolve(0),
+    $transaction: (work: unknown) =>
+      later(() =>
+        typeof work === 'function'
+          ? (work as (tx: unknown) => unknown)(client)
+          : Promise.all(work as unknown[]),
+      ),
   };
   // Prisma model delegates are snake_case; anything else (Nest lifecycle hook
   // names, `then`) stays absent.

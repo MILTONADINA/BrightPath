@@ -102,8 +102,7 @@ export class FinanceCorrectionsService {
               reason: dto.reason,
               evidence_ref: dto.evidence_ref,
               destination_ref: dto.destination_ref ?? null,
-              payer_ref:
-                dto.payer_text === undefined ? source.payer_ref : null,
+              payer_ref: dto.payer_text === undefined ? source.payer_ref : null,
               payer_text: dto.payer_text ?? source.payer_text,
               student_id: source.student_id,
               prepared_by: p.actorId,

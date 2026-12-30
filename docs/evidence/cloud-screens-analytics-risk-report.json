@@ -198,5 +198,67 @@
       "J061 menu entry and routed screen for a grant-only holder",
       "J062"
     ]
+  },
+  "repair_b1229_verdict_f379a3": {
+    "verdict": "PARTIAL",
+    "note": "Appended 2026-12-30. Supersedes repair_b1229 where they differ, including its owner question default 'yes, a school-leaf grant is enough': the default is now that a class assignment is required.",
+    "code_head": "268200eaeb6b5955ca5001bcdaf646e6cca96620",
+    "dev_merged": "none (brief: verdict first)",
+    "findings": {
+      "medium: cue review queue admits a named-grant holder school-wide with no teacher class-assignment check": "REPAIRED on GET /analytics/support-cues, GET /analytics/support-cues/review-queue and POST /analytics/support-cues/:cueId/review."
+    },
+    "spec_map": [
+      {
+        "criterion": "a holder without a school_administrator role grant sees, counts and decides only cues of learners in an assigned class; with no assignment is refused",
+        "clause": "feature 63 Data Ownership, Scope; required negative case; open question 6 (PROVISIONAL)",
+        "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "red": "Tests: 10 failed, 12 passed, 22 total",
+        "green": "passing inside the folder run below (same file, 22 tests)",
+        "code": "backend/src/analytics/support-cue-audience.helper.ts; participation-assignment.helper.ts (assignedSectionIds); support-cues-review-queue.helper.ts; support-cues-review.controller.ts; support-cues-prisma.store.ts"
+      }
+    ],
+    "design_choices": [
+      "Narrowed rather than returned to deny-all: the grant holder stays admitted for assigned learners.",
+      "Whole leaf only for a live school_administrator role grant in access_grants at that school; every other role, finance roles included, needs an assignment. Nobody sees more than at f379a3438f.",
+      "Assignment is this module's existing definition (class teacher, timetable lesson, class subject), over enrolments of the current academic year only.",
+      "No assignment at all: both queue reads answer 403, a review answers 404 SUPPORT_CUE.NOT_FOUND. A replayed review is refused once the assignment has ended.",
+      "Over 500 sections or 2000 learners the request is refused, never cut short."
+    ],
+    "admitting_case": "Real route and real capability guard, access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden; AnalyticsModule scope, so no global APP_GUARD ran. Staff, class and enrolment rows are seeded directly; the product routes that write them were not checked.",
+    "changed_assertions": [
+      {
+        "file": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "old": "the holder (teacher role grant, no class rows) lists and reviews the school's cues",
+        "new": "the same cases seed a class assignment; an unassigned holder is refused (new cases)"
+      },
+      {
+        "file": "backend/src/analytics/fr-005-support-cues-spec-path.spec.ts",
+        "old": "controller built with an empty prisma double",
+        "new": "the two cases that reach the store get an administrator role grant double; assertions unchanged"
+      },
+      {
+        "file": "backend/src/analytics/fr-005-review-intent-note.spec.ts",
+        "old": "prisma double with support_cues only",
+        "new": "adds an administrator role grant double; assertions unchanged"
+      }
+    ],
+    "checks": {
+      "folders": "jest src/analytics, src/auth/role-grants, src/common/validation and graph-lms-analytics-recognition-acceptance: base f379a3438f 2 failed, 2098 passed, 2100 total; head 2 failed, 2109 passed, 2111 total. The same two fail on both: role-grant-rebinding (price-list-authority entry) and openapi-projected-response (FR-008).",
+      "wider_run_head_only": "jest src/common src/auth src/release-catalogue: 46 failed, 16277 passed, 16323 total in 8 suites (includes the two above). Not compared with the base; folders not touched by this repair; no failure output names a file of this repair. SEC-F18 fails on a timing budget.",
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+      "unbounded-queries": "PASS: 8508 backend files, 1753 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "owner_questions": [
+      "QUESTION: does a school-leaf support_cue.review grant alone let a teacher read and decide cues? PROVISIONAL default taken: no, a current class assignment is required.",
+      "QUESTION: J061 menu way in still needs scripts/generate-portal-capability-ids.mjs to emit named school capability ids. Default: no portal change.",
+      "QUESTION: J062 needs a new read route or a learner reference on the queue row. Default: neither."
+    ],
+    "not_done": [
+      "J061 menu entry and routed screen for a grant-only holder",
+      "J062",
+      "No product chain produces a cue for this queue (bar point f)",
+      "A review of a cue of another school of the same tenant answers 403 where an unknown id answers 404 (low, not in the HIGH/MEDIUM order)"
+    ]
   }
 }

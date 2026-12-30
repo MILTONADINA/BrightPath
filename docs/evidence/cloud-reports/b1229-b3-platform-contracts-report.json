@@ -1,0 +1,53 @@
+{
+  "verdict": "PARTIAL",
+  "head": "069b609a17",
+  "dev_merged": "78531b332b (dev moved to 2fd083dc0f during the session; not merged again)",
+  "built": [
+    "J196: five disabled catalogue rows under pending requirement BP-OPERATION-DECISION-001, with PENDING_REGISTRATION entries",
+    "J201: four disabled catalogue rows under pending requirement BP-SUBSCRIPTION-POLICY-001, with PENDING_REGISTRATION entries",
+    "J201: school drafts and platform-default drafts are two tables, so no tenant_id is nullable (same migration name 20261229213500)"
+  ],
+  "already_on_branch": [
+    "J196 and J201 writers and routes: origin/feature/build-platform-20261229 at b8b70876ca",
+    "J196 and J201 regenerated contract (openapi.json, operation-catalogue.json, shared and Dart projections): origin/feature/q-integration-8r-20261229 at b86d84586e, without this branch's changes",
+    "J199 lifecycle service, rows and refusing port: origin/feature/q-integration-8l2-20261229 at 98af496513",
+    "J203 retained reports: lane 8l version, origin/feature/q-integration-8l2-20261229"
+  ],
+  "missing": {
+    "J196": [
+      "tests (owed; no route test written)",
+      "portal screen and menu entry: GET /me/capabilities emits no BP-* id for finance.governance.provider.*, so there is nothing to gate the entry on",
+      "LIVE decisions stay refused until a holder is ruled",
+      "join: run generate-operation-catalogue; until then check-release-catalogue reports these rows as UNRECOGNIZED_BINDING"
+    ],
+    "J199": [
+      "not built. The code is on lane 8l2, not on this base or dev. A dry-run merge conflicts in openapi.json, operation-catalogue.json, pin files, inventories, the traceability receipt and two preflight scripts: a join",
+      "binding point: backend/src/common/security-content/redirect-allowlist-lifecycle.module.ts, the PLATFORM_OPERATORS provider (now REFUSING_PLATFORM_OPERATORS); bind mayDraft and mayApprove to holdsLivePlatformOperator",
+      "binding alone admits nobody: 6e2aa180d6 removed the controllers and catalogue rows until platform operator authority exists (exact platform execution identity plus live operator grant check)"
+    ],
+    "J201": [
+      "tests (owed)",
+      "portal screen: not named in the row and not written",
+      "the four platform routes have no platform execution identity, so a release-restricted runtime cannot admit them",
+      "intent_id is unique per table, not across the school and platform draft tables",
+      "join: run generate-operation-catalogue (same UNRECOGNIZED_BINDING as J196); 8r carries the older text of migration 20261229213500, take this branch's"
+    ],
+    "J203": [
+      "nothing built: lane 8l's version stays and the item waits for counsel. This branch still carries the b8b70876ca copy (POST sync/retained-reports and its service), which the 8r join drops"
+    ]
+  },
+  "questions": [
+    "QUESTION: migration numbers: none added. 1 existing migration (20261229213500) keeps its name; does it need a number at join?",
+    "QUESTION: platform_default_subscription_policy_drafts holds the platform default, which has no school. It is left for review as platform-wide; no class or baseline entry was added. The persistence and RLS checks report it.",
+    "QUESTION: two writers target subscription_policies: platform/subscription-policies (mounted, this branch) and the commercial-policies subscription family on feature/cloud-b1229-signup-repair (no controller registered there, refusing authority). Which one stays?",
+    "QUESTION: who builds the platform operator execution identity that J199 and the J201 platform routes need?"
+  ],
+  "checks": {
+    "tsc_backend": "no diagnostics",
+    "unbounded_queries": "PASS: 8777 backend files, 1819 findMany calls, zero unbounded",
+    "god_files": "PASS: 8375 source files scanned with four per-tree floors",
+    "domain_persistence": "FAIL (exit 1). From this branch: platform_default_subscription_policy_drafts MISSING_TENANT_WITHOUT_CLOSED_CLASS. The platform_price*, platform_region_map*, platform_trial_term* and platform_accepted_quotes findings are from migrations already on dev.",
+    "migration_rls": "FAIL (exit 1). From this branch: platform_default_subscription_policy_drafts unclassified-no-tenant-id. The platform pricing violations and the dynamic EXECUTE finding are on dev.",
+    "catalogue_specs": "release-list-cites-registered-rows and release-root-selected-ids: Tests: 54 passed, 54 total (run before the last helper-only commit)"
+  }
+}

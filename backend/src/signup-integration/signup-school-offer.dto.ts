@@ -46,7 +46,7 @@ export class SignupSchoolPriceDto {
 export class SignupSchoolOfferDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
-  school_id!: string;
+  school_ref!: string;
   @ApiProperty({ minimum: 1, maximum: 366 })
   @IsInt()
   @Min(1)

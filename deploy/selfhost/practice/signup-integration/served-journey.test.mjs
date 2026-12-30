@@ -467,7 +467,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     const price = (region) => ({ region, currency: published.prices[region].currency, period: published.prices[region].period,
       unit_minor: published.prices[region].unit_minor, minimum_minor: published.prices[region].minimum_minor,
       price_list_version_id: versions.price_list, region_map_version_id: versions.region_map });
-    const expected = (row, region) => ({ school_id: row.result.schoolId, trial_days: 30,
+    const expected = (row, region) => ({ school_ref: row.result.schoolId, trial_days: 30,
       trial_terms_ref: `trial-terms:${versions.trial_terms};price-list:${versions.price_list}`, price: price(region) });
 
     as(opened.a);
@@ -476,7 +476,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.deepEqual((await read().expect(200)).body, expected(opened.b, 'AFRICA'));
     // No identifier is read from the request.
     const named = await read(`?school_id=${opened.a.result.schoolId}&tenant_id=${opened.a.result.tenantId}`).expect(200);
-    assert.equal(named.body.school_id, opened.b.result.schoolId);
+    assert.equal(named.body.school_ref, opened.b.result.schoolId);
     // Founder B's session pointed at school A, then a session that is nobody's owner.
     as(opened.b, opened.a.result.tenantId);
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');

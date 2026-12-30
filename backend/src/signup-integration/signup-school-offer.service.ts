@@ -60,7 +60,7 @@ export class SignupSchoolOfferService {
       );
     const price = approved.price_list.prices[region];
     return {
-      school_id: own.school_id,
+      school_ref: own.school_id,
       trial_days: own.trial_days,
       trial_terms_ref: own.terms_ref,
       price: {

@@ -162,6 +162,7 @@ describe('B1229 academic choice lists on a school grant', () => {
           published_calendar: null,
         },
       ],
+      pagination: 'LIVE_KEYSET',
       meta: { limit: 25, hasMore: false, nextCursor: null },
     });
   });
@@ -188,6 +189,7 @@ describe('B1229 academic choice lists on a school grant', () => {
         { id: id(201), staff_number: 'S-1', name: 'Amina Otieno 1' },
         { id: id(205), staff_number: 'S-5', name: 'Amina Otieno 5' },
       ],
+      pagination: 'LIVE_KEYSET',
       meta: { limit: 25, hasMore: false, nextCursor: null },
     });
   });

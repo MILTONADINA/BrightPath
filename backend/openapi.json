@@ -253755,12 +253755,19 @@
               "$ref": "#/components/schemas/RecordBoundaryYearChoiceDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "meta": {
             "$ref": "#/components/schemas/AcademicVersionPageMetaDto"
           }
         },
         "required": [
           "data",
+          "pagination",
           "meta"
         ]
       },
@@ -253793,12 +253800,19 @@
               "$ref": "#/components/schemas/RecordBoundaryStaffChoiceDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "meta": {
             "$ref": "#/components/schemas/AcademicVersionPageMetaDto"
           }
         },
         "required": [
           "data",
+          "pagination",
           "meta"
         ]
       },

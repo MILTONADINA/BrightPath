@@ -24,6 +24,7 @@ function page<R extends { id: string }, V>(
   const kept = rows.slice(0, limit);
   return {
     data: kept.map(view),
+    pagination: 'LIVE_KEYSET' as const,
     meta: {
       limit,
       hasMore,

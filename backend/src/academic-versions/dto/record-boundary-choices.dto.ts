@@ -39,6 +39,7 @@ export class RecordBoundaryYearChoiceDto {
 export class RecordBoundaryYearChoicePageDto {
   @ApiProperty({ type: [RecordBoundaryYearChoiceDto] })
   data!: RecordBoundaryYearChoiceDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: AcademicVersionPageMetaDto })
   meta!: AcademicVersionPageMetaDto;
 }
@@ -52,6 +53,7 @@ export class RecordBoundaryStaffChoiceDto {
 export class RecordBoundaryStaffChoicePageDto {
   @ApiProperty({ type: [RecordBoundaryStaffChoiceDto] })
   data!: RecordBoundaryStaffChoiceDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: AcademicVersionPageMetaDto })
   meta!: AcademicVersionPageMetaDto;
 }

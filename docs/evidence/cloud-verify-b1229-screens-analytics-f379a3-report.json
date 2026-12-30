@@ -1,0 +1,58 @@
+{
+  "verdict": "FIX",
+  "head": "f379a3438ffb049a307efb50adc65105a36816fe",
+  "summary": "The stored grant binding works, is tenant and school scoped, and its tests pass. It opens the support cue review queue to any staff holder of the named grant school-wide, without the class-assignment scope feature 63 requires for teachers. On dev the queue admits nobody.",
+  "reading_applied": "The repair reports PARTIAL, so it is judged on what it claims: J062 and the J061 way in are named as open and are not by themselves the reason for FIX.",
+  "criteria": [
+    "J061 medium: partly closed, as claimed. Route admits a stored grant-only holder (analytics.module.ts:188-193, stored-support-cue-grant.source.ts:28-44); no menu entry or routed screen for that holder.",
+    "J062 medium: open, as claimed. No route serves one learner's cue (features/feature-63-lms-analytics-recognition.md:277).",
+    "Claim, only analytics.support_cue.review is bound: holds (stored-support-cue-grant.source.ts:12-14,33).",
+    "Claim, impersonation refused: holds (analytics-capability.guard.ts:78-79).",
+    "Claim, missing_bindings 3 and 4 closed on dev: holds (school-capability.catalogue.ts:135-136; backend/openapi.json:23698).",
+    "Claim, bar d grant row: holds by reading. The issue path writes SCHOOL scope, one named operation, empty purposes, delegable false (school-capability-grants.lifecycle.helper.ts:165-189), which the reader requires (school-capability-holding.helper.ts:133-155). The issue route was not run.",
+    "Claim, two routes admit the holder: understated. GET /analytics/support-cues/review-queue is opened too (support-cues-review.controller.ts:70-81); the new spec does not call it.",
+    "Tenant boundary: holds. Tenant comes from the principal; the reader and every cue query predicate it (school-capability-holding.helper.ts:133-137; support-cues-prisma.store.ts:71-73).",
+    "School boundary: holds for reads and state changes (support-cues-review-queue.helper.ts:21-25; support-cues-review.controller.ts:120-130).",
+    "No permission check weaker than dev: does not hold for class scope (finding 1).",
+    "Admitting case: real route with access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden (named-grant-route.spec-helper.ts:246-276). Module scope only: AnalyticsModule is imported, so no global APP_GUARD ran."
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "Cue review queue admits a named-grant holder school-wide with no teacher class-assignment check",
+      "file": "backend/src/analytics/stored-support-cue-grant.source.ts",
+      "line": 33,
+      "clause": "feature 63 Data Ownership, Scope (line 121) and required negative case (line 314)",
+      "what": "Reads and review outcomes are scoped by school only. Line 121 requires a current class or offering assignment for teachers (school-leaf grant for an administrator), and line 314 requires a teacher without one to get 403/404 on cues. The repair raised this as a QUESTION but took the admitting default; the cloud rules give the admit-nobody default and say a repair that would widen admission stops that part.",
+      "counter_reading": "The Cue review row (line 125) asks only for the capability and the same leaf, and queue rows carry no learner identity. An owner ruling on that reading would settle this.",
+      "repair": "Narrow teachers to their assigned classes (support_cues rows carry student_id), with a failing negative case first; or leave the token deny-all until the owner answers."
+    }
+  ],
+  "tests": {
+    "fr-005-review-queue-grant-holder.http.spec.ts": "Tests: 11 passed, 11 total",
+    "fr-005-support-cues.spec.ts": "Tests: 9 passed, 9 total",
+    "fr-005-support-cues-spec-path.spec.ts": "Tests: 6 passed, 6 total",
+    "analytics.module.spec.ts": "Tests: 1 passed, 1 total",
+    "fr-011-capability-grants.spec.ts": "Tests: 10 passed, 10 total",
+    "role-grant-rebinding.spec.ts": "Tests: 1 failed, 12 passed, 13 total (see follow_ups)",
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "THE BAR f is not met, rather than unchecked: cue generation stays refused and no non-test caller of createSuggestedCue was found at this head, so no product chain read here produces a cue for this queue.",
+    "THE BAR c and e need a portal change that the repair reports as blocked on scripts/generate-portal-capability-ids.mjs (owner or join step).",
+    "role-grant-rebinding.spec.ts fails on one entry, platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority, which this repair does not touch; origin/dev's role-grants folder does not list it either.",
+    "POST /analytics/support-cues/:cueId/review answers 403 for a cue of another school of the same tenant and 404 for an unknown id (support-cues-review.controller.ts:117-130). Low.",
+    "No support-cue entry was found under backend/src/release-catalogue; admission of these routes under the global release guards was not tested.",
+    "origin/dev moved after the repair's merge; under backend/src/analytics, backend/src/auth/role-grants and request-identity.ts the only differences from this head are the repair's own."
+  ],
+  "owner_questions": [
+    "Does a school-leaf support_cue.review grant alone let a teacher read and decide cues, or is a current class assignment also required? Safest default: the assignment is required."
+  ],
+  "not_done": [
+    "The red-first run of the new spec was not repeated (no product file was changed); its 2 failed, 9 passed split is consistent with the deny-all source.",
+    "Gate sections [36], [43], [44] and the required-check scripts: not run (owner order: spec tests only).",
+    "origin/dev was not merged (brief)."
+  ]
+}

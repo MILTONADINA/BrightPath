@@ -1,0 +1,58 @@
+{
+  "verdict": "ACCEPT",
+  "head": "b8b70876ca",
+  "answers": {
+    "1": "No path found to act or read without a stored grant or across tenant or school. School routes: backend/src/auth/role-grants/stored-school-capability.guard.ts:47-77 refuses impersonation, takes the tenant from the session and narrows to schools where the one reader (holdsCapability) says the capability is held; an undeclared route admits nobody. backend/src/finance/operation-decisions/operation-decision.service.ts predicates tenant and school on draft, publish, revoke and both lists. Platform routes use PlatformOperatorGrantGuard (live operator grant): backend/src/offline/offline-boundary-admin.controller.ts:29, backend/src/subscriptions/policies/subscription-policy.controller.ts:29.",
+    "2": "No. No route in the judged diff moves or stores an amount. A decision can be drafted as SANDBOX only (backend/src/finance/operation-decisions/dto/operation-decision.dto.ts:63). The submit path matches the decision environment against the requested one, and the bound provider adapter is NoLiveProviderAdapter (backend/src/finance/provider-money-messages-identity.module.ts:51). The legacy prompt paths derive the environment from server gateway config (backend/src/finance/legacy-prompt-admission.helper.ts).",
+    "3": "No. Decision publish refuses the drafter and an already published draft, inside a serializable transaction (operation-decision.service.ts), with a database CHECK (supabase/migrations/20261229213500_policy_and_provider_decision_drafts.sql). Subscription policy publish does the same with a second operator (backend/src/subscriptions/policies/subscription-policy.service.ts). Revoke and end are single-person, once only, which is what the branch's own PROVISIONAL text asks (features/feature-75 FR-033, features/feature-27 FR-012).",
+    "4": "No secret, stand-in or edited check found in the diff. The migration enables RLS with deny policies and revokes anon and authenticated."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "LIVE is refused by the request DTO only; the draft table CHECK admits LIVE and publish copies the stored environment without re-checking it",
+      "file": "supabase/migrations/20261229213500_policy_and_provider_decision_drafts.sql:39; backend/src/finance/operation-decisions/operation-decision.service.ts (publish)"
+    },
+    {
+      "severity": "LOW",
+      "title": "The new platform GET routes carry no RequireMfaProof; the role-row MFA rule does not by itself cover an operator who holds only a stored grant. FR-012 can be read as asking a second factor for the offline boundary list",
+      "file": "backend/src/offline/offline-boundary-admin.controller.ts:33; backend/src/subscriptions/policies/subscription-policy.controller.ts:34,40"
+    },
+    {
+      "severity": "LOW",
+      "title": "Offline boundary create and end, and subscription policy publish, write no audit record; the offline boundary actor is kept only in an application log line",
+      "file": "backend/src/offline/offline-boundary-admin.service.ts:42,86; backend/src/subscriptions/policies/subscription-policy.service.ts:111"
+    },
+    {
+      "severity": "LOW",
+      "title": "A policy's effective_at has no not-in-the-past bound; only ordering after the latest version of the same scope is checked",
+      "file": "backend/src/subscriptions/policies/subscription-policy.service.ts:82"
+    },
+    {
+      "severity": "LOW",
+      "title": "The new policy writer makes an existing reader limit reachable: a tenant policy older than the 20 newest effective rows (tenant and platform together) is not selected",
+      "file": "backend/src/subscriptions/lifecycle/saas-lifecycle-store.helper.ts:190"
+    },
+    {
+      "severity": "LOW",
+      "title": "Offline boundary rows carry custody, retention and purge text from one operator, and several open versions of one key can coexist. FIRST_SCHOOL_PORTAL_V1 admits no journey, so nothing is served today",
+      "file": "backend/src/offline/offline-boundary-admin.service.ts:39-40; backend/src/offline/offline-boundaries.helper.ts:146"
+    },
+    {
+      "severity": "LOW",
+      "title": "The new guard, unlike SchoolCapabilityGuard, has no supplied-tenant or named-school refusal and logs no denial; the judged services use the session tenant and check the named school themselves",
+      "file": "backend/src/auth/role-grants/stored-school-capability.guard.ts:47"
+    },
+    {
+      "severity": "LOW",
+      "title": "The new operations have no operation catalogue row, pending requirement id or pinned release-restricted refusal test (ledger BM-242), and backend/openapi.json is not regenerated. A release-restricted runtime refuses uncompiled operations, so nobody is admitted there",
+      "file": "backend/src/common/guards/release-operation.guard.ts"
+    }
+  ],
+  "not_done": [
+    "No test was run: the diff against origin/dev holds no test file. The brief allows only the branch's own tests. No type check, boot, migration apply or gate was run.",
+    "No admitting case is proven for any new route (no test through the real guard chain with a grant-only holder).",
+    "J203 retained-report controller, service and DTO were not judged (brief scope: that copy is dropped at the join in favour of lane 8l).",
+    "Judged by reading only. origin/dev had moved past the merge base; the three-dot diff was judged."
+  ]
+}

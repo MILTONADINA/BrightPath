@@ -109,6 +109,22 @@ describe('J130 round appointment screen', () => {
     expect(screen.queryByLabelText(/round id|officer id/i)).not.toBeInTheDocument();
   });
 
+  it('J130 never reuses a new round id after a saved appointment', async () => {
+    renderPage(<SecurityRoundAppointments />);
+    await fill();
+    await choose('Round', /New round/);
+    await rules();
+    fireEvent.click(save());
+    expect(await screen.findByText('Officer appointed.')).toBeInTheDocument();
+    type('Reason reference', 'ROTA-2');
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
+    const [first, second] = mockPost.mock.calls.map((call) => call[1]);
+    expect(second.round_id).toMatch(UUID_RE);
+    expect(second.round_id).not.toBe(first.round_id);
+  });
+
   it('J130 says it could not load the pickers, never that there is no officer', async () => {
     mockGet.mockRejectedValue(apiError(400, 'VALIDATION.FIELD_INVALID'));
     renderPage(<SecurityRoundAppointments />);

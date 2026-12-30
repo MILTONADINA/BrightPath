@@ -58,7 +58,7 @@ export default function SecurityRoundAppointments() {
   const officers = useRoundAppointmentOptions('officer');
   const rounds = useRoundAppointmentOptions('round');
   const appoint = useRoundAppoint();
-  const [newRoundId] = useState(() => crypto.randomUUID());
+  const [newRoundId, setNewRoundId] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState(EMPTY);
   const set = (key: keyof typeof EMPTY) => (value: string) => {
     appoint.reset();
@@ -79,8 +79,8 @@ export default function SecurityRoundAppointments() {
     REFERENCE.test(form.reason) &&
     REFERENCE.test(form.evidence);
 
-  const submit = () =>
-    appoint.mutate({
+  const submit = () => {
+    const body = {
       round_id: form.round === NEW_ROUND ? newRoundId : form.round,
       officer_id: form.officer,
       window_start: new Date(form.start).toISOString(),
@@ -91,7 +91,14 @@ export default function SecurityRoundAppointments() {
       allow_late: form.allow_late === 'yes',
       reason_reference: form.reason,
       evidence_reference: form.evidence,
+    };
+    // A saved "New round" id is spent; a failed save keeps it for the retry.
+    appoint.mutate(body, {
+      onSuccess: () => {
+        if (form.round === NEW_ROUND) setNewRoundId(crypto.randomUUID());
+      },
     });
+  };
 
   const failed = officers.error ? officers : rounds.error ? rounds : null;
   const field = (key: keyof typeof EMPTY, label: string, extra: object = {}) => (

@@ -1,0 +1,66 @@
+{
+  "verdict": "FIX",
+  "head": "20aa0bc2a5",
+  "base": "origin/dev (diff origin/dev...HEAD)",
+  "answers": {
+    "1": "No path outside tenant or school was found. Academic periods need a stored school grant (backend/src/university/tertiary-academic-period.controller.ts:46) and institution rules now read stored grants (backend/src/institution-rules/institution-rules-stored-grants.ts). TVET rule and invalidation drafting and own-request listing admit by role label plus a staff row, without a stored grant (backend/src/tvet/tvet-competency-rule.controller.ts:65, backend/src/tvet/competency/tvet-governed-producers-controller.helper.ts:17 and :42): finding F3, LOW.",
+    "2": "No. The diff adds or changes no money amount, column or calculation.",
+    "3": "The second person and state checks hold by reading: an academic period publication needs a stored draft of the same values by another person (backend/src/university/university-academic-period-draft.helper.ts:118); TVET review refuses the author and requires the named approver (backend/src/tvet/competency/tvet-producer-submission.helper.ts, tvet-producer-governance.helper.ts). No test on this branch exercises the academic period check (F1).",
+    "4": "No secret, stand-in or added suppression found in the added lines. One existing test of the changed controller was not updated (F1)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "The existing FR-002 spec of the changed controller was not updated and by reading must fail: it overrides RolesGuard, passes a request with no tenantId or organizationScope (which periodContext now refuses) and fakes a Prisma with no $queryRaw (which the draft check now needs). The new second-person publication and stored-grant admission have no test.",
+      "location": [
+        "backend/src/university/tertiary-academic-period.spec.ts:177",
+        "backend/src/university/tertiary-academic-period.spec.ts:385",
+        "backend/src/university/tertiary-academic-period.controller.ts:51",
+        "backend/src/university/university-academic-period-draft.helper.ts:118"
+      ],
+      "evidence": "Read, not run: the brief limits runs to the branch's own test files."
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Certification decision becomes reachable with the newly bound grant source and does not refuse a holder deciding an assessment they recorded or that concerns them. No requirement line read here asks for a second person.",
+      "location": ["backend/src/tvet/tvet-certification-decision.service.ts:44"]
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "TVET J160/J162 routes keep a role-label route gate: drafting needs no stored grant (a draft has no effect until a named approver approves), and a named approver with no role label cannot reach review. Grant-only admission waits for staff admission on dev.",
+      "location": ["backend/src/tvet/tvet-competency-rule.controller.ts:65"]
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Accreditor vocabulary and regulator authority capabilities were not found in the school capability catalogue, so those routes still refuse everyone and the records a certification rule version depends on cannot be made through them.",
+      "location": [
+        "backend/src/common/capabilities/institution-model-rules.capabilities.ts:16",
+        "backend/src/auth/role-grants/school-capability.catalogue.ts:19"
+      ]
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The invalidation read returns the stored audit changes, request digest included, to the named approver; other TVET responses strip the digest.",
+      "location": ["backend/src/tvet/competency/tvet-invalidation-review.helper.ts:86"]
+    }
+  ],
+  "tests_run": [
+    {
+      "command": "pnpm exec jest --config jest.repo-contract.config.js release-list-cites-registered-rows --maxWorkers=2 (in backend)",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 44 passed, 44 total"
+    }
+  ],
+  "not_done": [
+    "backend/openapi.json, backend/operation-catalogue.json and most of release-catalogue.entries.ts (generated or declarative) were not read line by line.",
+    "Institution rules services that already exist on dev were not re-read, beyond their school predicates in part.",
+    "tertiary-academic-period.spec.ts and other existing specs were not run.",
+    "The new migration was read, not applied.",
+    "The rules' two pre-push check scripts were not run: the brief allows no other runs and the branch adds only this report.",
+    "Grant-only admission for the TVET routes waits for staff admission on dev."
+  ]
+}

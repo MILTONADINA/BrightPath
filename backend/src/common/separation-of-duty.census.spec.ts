@@ -75,6 +75,8 @@ const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const ASSIGNMENT_PROOFS = [
   'src/boarding/assignment-routes.repo-contract.test.ts',
 ] as const;
+const SECTION_LINK_PROOF =
+  'src/enrolment-read/cohort-section-link.service.spec.ts';
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
@@ -272,6 +274,8 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // Feature 96 FR-013: the drafter of a link cannot publish it.
+  { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
@@ -440,6 +444,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
+  // A draft is published by another person (the publish row); a read.
+  'enrolment.cohort_section_link.draft',
+  'enrolment.cohort_section_link.list',
+  'enrolment.cohort_section_link.section_options',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
   'enrolment.existing_batch.read',

@@ -1,3 +1,4 @@
+import { refuseDerivedClassChange } from './class-derived.guard';
 import {
   JoinableDbClient,
   withJoinedTransaction,
@@ -15,6 +16,12 @@ export async function softDeleteClassCascade(
   tenantId: string,
 ) {
   return withJoinedTransaction(prisma, async (tx) => {
+    // FR-005.b: a derived class is deleted by no route, online or offline.
+    const target = await tx.classes.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { source_cohort_key: true },
+    });
+    if (target?.source_cohort_key) refuseDerivedClassChange();
     await tx.class_sections.updateMany({
       where: { class_id: id, tenant_id: tenantId, is_active: true },
       data: { is_active: false },

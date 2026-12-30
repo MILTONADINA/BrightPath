@@ -276,6 +276,7 @@ async function lockTargetSection(
        AND c.organization_id = ${ctx.organizationId}::uuid
      WHERE cs.id = ${item.class_section_id}::uuid
        AND cs.tenant_id = ${ctx.tenantId}::uuid
+       AND cs.source_cohort_key IS NULL
      FOR UPDATE OF cs`);
   const section = rows[0];
   if (!section || !section.is_active) return null;

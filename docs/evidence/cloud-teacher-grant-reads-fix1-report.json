@@ -622,5 +622,36 @@
       "26cceff574",
       "dda4138c61"
     ]
+  },
+  "round4": {
+    "brief": "lead-b1229-repair-teacher-reads-3-d40273",
+    "verdict": "DONE",
+    "verdict_reason": "The verdict the brief names (feature/cloud-verify-b1229-teacher-reads-2-d40273 at ffe153bd68) is ACCEPT with an empty findings list, so there is no HIGH or MEDIUM to repair. It replaces the FIX in that branch's first commit (db65445b5c). No product, test or generated file changed; the accepted head d402733cf4 gains this report entry only.",
+    "former_medium_findings": [
+      {
+        "title": "Restricted-runtime refusal of the two new catalogue rows not pinned on the runtime path",
+        "now": "Withdrawn as MEDIUM: backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts (it.each(PENDING_REGISTRATION)) covers both rows. Kept as a LOW follow-up; see not_done."
+      },
+      {
+        "title": "attendance.markable_classes.read has no catalogue row",
+        "now": "Owner question in the ACCEPT verdict, not blocking; backend/release-catalogue-unmapped.baseline:327, features/feature-01-academic-publication.md:133 (PROVISIONAL)."
+      }
+    ],
+    "spec_map": [],
+    "changed_assertions": [],
+    "owner_questions": [
+      "QUESTION: attendance.markable_classes.read: change the contract to a paged object (breaking for portal and Flutter), or accept a reviewed REVIEWED_BARE_ARRAY census exception? PROVISIONAL default: no row; a release-restricted runtime refuses the route."
+    ],
+    "tests": "None run: no test folder was touched.",
+    "not_done": [
+      "LOW follow-up, not ordered by this brief: no HTTP test sends GET /api/v1/assessments/:id or GET /api/v1/events through the restricted APP_GUARDs.",
+      "The grant-only admitting case under the AppModule global guards waits for staff admission on dev.",
+      "attendance.markable_classes.read row and its pending id (owner question above).",
+      "The other LOW follow-ups and the census pins of the ACCEPT verdict stay for the join; origin/dev not merged."
+    ],
+    "checks": {
+      "unbounded_queries": "PASS: 8515 backend files, 1752 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    }
   }
 }

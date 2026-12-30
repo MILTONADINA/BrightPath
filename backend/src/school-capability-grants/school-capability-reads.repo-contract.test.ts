@@ -8,7 +8,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import {
   Logger,
-  ValidationPipe,
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
@@ -17,6 +16,7 @@ import request from 'supertest';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   startReleaseAuthorityDb,
@@ -25,6 +25,10 @@ import {
 import { SchoolCapabilityReadsModule } from './school-capability-reads.module';
 
 jest.setTimeout(180_000);
+
+const saved = { ...process.env };
+// The list cursor is signed with the server key; this value is a fixture.
+const env = { ENCRYPTION_KEY: 'list-cursor-fixture-key-32-characters!!' };
 
 const DAY = 86_400_000;
 let db: ReleaseAuthorityDb;
@@ -44,7 +48,7 @@ beforeAll(async () => {
     root,
     'scripts/lib/pglite-whole-chain-replay.mjs',
   );
-  process.env.ENCRYPTION_KEY ??= 'list-cursor-fixture-key-32-characters!!';
+  Object.assign(process.env, env);
   db = await startReleaseAuthorityDb('boot-sign-in');
   prisma = db.prisma;
   const module = await Test.createTestingModule({
@@ -67,19 +71,14 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication({ logger: false });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 afterAll(async () => {
   await app.close();
   await db.stop();
   jest.restoreAllMocks();
+  process.env = saved;
 });
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');

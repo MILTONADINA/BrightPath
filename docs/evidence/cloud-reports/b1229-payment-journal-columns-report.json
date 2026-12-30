@@ -25,13 +25,27 @@
       "platform_payment_callback_correlation and digest_shape: entry->>'callbackDigest' (203000:7-11) -> callback_digest (203000:11-13)",
       "platform_payment_mpesa_review_shape: entry->'observation'->'mpesa' (215100:5) -> mpesa_reason, mpesa_receipt, mpesa_provenance (215100:7-8); the unknown-key rule is now structural",
       "platform_payment_mismatch_shape: (231200:6, 212100:9) -> mismatch (231200:7-8, 212100:9-10)",
-      "platform_payment_release_shape: (012100:10, 012300:8, 223212000:9) -> release_reason (012100:12, 012300:8, 223212000:9)",
+      "platform_payment_release_shape: (012100:10, 012300:8, 20261223212000:9) -> release_reason (012100:12, 012300:8, 20261223212000:9)",
       "binding and observation presence rules: trigger only -> trigger plus platform_payment_binding_shape and platform_payment_observation_shape (stricter)",
-      "trigger reads of entry in journal, reservation, release, reconciliation, mismatch, outstanding and covered guards -> the same predicates on columns",
       "backend/src/platform-payments/platform-payment-postgres.ts old :82, :170, :191-192 -> :73, :208, :229-230",
       "backend/src/platform-payments/mpesa-platform-callback-postgres.ts old :14-15 -> :14-15",
       "backend/src/platform-payments/platform-payment-quotes.ts old :116 -> :116",
-      "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts old :34, :42, :51, :55, :92-93 -> same lines"
+      "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts old :34, :42, :51, :55, :92-93 -> same lines",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 191000 journal_guard 97-146 -> 112-157",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 203000 callback_receipt_guard 37-38 -> 39-40",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 215000 journal_guard 27-90 -> 27-86",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 215100 reconciliation_guard 21,24,28,32,35,36 -> same",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 231100 reservation_guard 9,23 -> 11,16,21,23",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 231200 mismatch_guard 14,17,20 -> 15,18,21",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 231300 outstanding_guard 9 -> 9",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 012000 reservation_guard 8 -> 11,16,24",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 012100 release_guard 18-45 -> 23-47",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 012200 reserve 32 -> 32, reservation_guard 50 -> 54,60,62, release_guard 71-98 -> 73-97",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 012300 release_guard 14-43 -> 17-43",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 012400 reservation_guard 8,29 -> 12,18,20,24,29",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 012500 release_guard 9-48 -> 11-47",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 212000 reserve 42 -> 43, outstanding_guard 67 -> 68, release_guard 85-129 -> 88-129",
+      "predicate lines per guard function (old on 55f1bb72f1 -> new; 191000-231300 are 20261222*, 012000-212100 are 20261223*): 212100 covered_guard 38,43 -> 38,43"
     ],
     "moved_rule": "The journal trigger's 'reserved record equals the quote' comparison has no column to compare, because item 2 removes the second copy. The refusal of a caller whose reservation differs from the quote is now application code (backend/src/platform-payments/platform-payment-postgres.ts:85, called at :140), tested in platform-payment-postgres.spec.ts for amount, currency, quote id, invoice and country.",
     "design_choices": [
@@ -56,16 +70,21 @@
     "check-release-catalogue": "FAIL (16 failures); no line names a platform payment route; this piece adds no route",
     "check-wire-contract-roundtrip": "FAIL: stale inventory, raised floors, and unmapped platform_payment_quotes.amount_minor and platform_school_offers.amount_minor; neither is a column this piece added",
     "check-migration-only-ddl": "FAIL on backend/src/locale-policy/locale-policy-pglite.spec-helper.ts, outside this piece",
-    "not_run_on_base": "release catalogue, wire contract, migration order and migration-only DDL were not run before the change"
+    "not_run_on_base": "release catalogue, wire contract, migration order and migration-only DDL were not run before the change",
+    "whole repo-contract config (155 suites)": "Tests: 33 failed, 1300 passed, 1333 total; 6 suites fail. The same 6 suites run on the merged head before the change (55f1bb72f1): 33 failed, 175 passed. No failure names a platform_payment object. Suites: staff-grant-admission, surface-repo-conformance, direct-message-proof, boot-baseline-v2, wave-j.criteria-map, wave-m-criteria-map.",
+    "cross-repo migration text contracts": "# pass 4 # fail 0",
+    "cross-repo inbound callback edge": "# pass 6 # fail 0",
+    "base_note": "The platform repo-contract files were not run before the change. S-4 then failed with 'KEY is not defined': the takeover merge brought r11-fix2's fixture (no KEY) together with this base's live-key block."
   },
   "changed_assertions": [
     "mpesa-platform-callback.spec.ts: \"entry->>'callbackDigest'=$2\" -> \"callback_digest=$2\"; record() with no scope: one table with three null scope values -> platform_payment_callback_unmatched with five values",
     "platform-payment-postgres.spec.ts: \"entry->>'kind'='released'\" -> \"AND kind='released'\"; \"entry->'binding'->>'merchantRequestId'=$4\" -> \"provider_ref=$3 AND merchant_request_id=$4\"; inserted JSON parameter -> typed parameters, plus amount and currency absent",
     "platform-payment-rls.repo-contract.test.ts: three tables -> four; the tenant_id index case excludes the unmatched table, which has no tenant",
     "platform-payment-settlement.pglite-runner.mjs S-4: removed the block asserting a live-mode school key leaves the attempt unsettled. S-9 (taken from r11-fix2) asserts the opposite and is kept. The two met only in this merge.",
-    "platform-payment-separation.spec.ts, release.spec.ts, the spec helper and the four runners: fixtures and row readers moved from the JSON column to typed columns; assertions unchanged"
+    "platform-payment-separation.spec.ts, release.spec.ts, the spec helper and the four runners: fixtures and row readers moved from the JSON column to typed columns; assertions unchanged",
+    "The pglite runners were also run through prettier, so part of their diff is reflow."
   ],
-  "evidence_order": "Code was written before the ported tests, so this was not test-first. The red evidence for the retype is the persistence gate's two lines before the change. The new reservation-differs-from-quote cases were not run against the old code.",
+  "evidence_order": "Code was written before the ported tests, so this was not test-first. Red for the retype: the persistence gate's two lines before the change. Red for the five new 'differs from the quote' cases, run afterwards with the assertQuoted call removed: 'Tests: 5 failed, 16 passed, 21 total'; with it: 'Tests: 21 passed, 21 total'.",
   "commits": [
     "55f1bb72f1 merge of origin/dev (schema conflict kept both sides; security inventories regenerated with scripts/security-inventories.mjs --write)",
     "efdcc03c95",
@@ -78,9 +97,12 @@
     "Join step: add platform_payment_callback_unmatched (class CONTROL_PLANE) to scripts/migration-rls-control-plane-allowlist.json.",
     "Join step: an independent reviewer records its authorization contract in REVIEWED_CLOSED_CATALOGUE_CONTRACTS (backend/src/common/domain-persistence-contract/scope-class.helper.ts). The migration header already declares the class and owner (20261222203000). I did not record a review I cannot give.",
     "Join step: version numbers for the 17 platform payment migrations.",
-    "Join step: regenerate scripts/wire-contract-inventory.json."
+    "Join step: regenerate scripts/wire-contract-inventory.json.",
+    "Join step: docs/security/inventories/crypto-inventory.json was regenerated in merge 55f1bb72f1 to resolve the dev conflict.",
+    "Stale, not executed by any test or gate: the docs/evidence/platform-payments-*.mjs and .py scripts still name the removed entry column."
   ],
   "questions": [
-    "QUESTION: who reviews the authorization contract for platform_payment_callback_unmatched? An uncorrelated delivery names no school, so some tenant-less table is unavoidable while these deliveries are audited. Default taken: declared, not reviewed."
+    "QUESTION: who reviews the authorization contract for platform_payment_callback_unmatched? An uncorrelated delivery names no school, so some tenant-less table is unavoidable while these deliveries are audited. Default taken: declared, not reviewed.",
+    "QUESTION: the base pinned that a live-mode school Stripe key leaves a card attempt unsettled; the takeover's S-9 orders that it settles. S-9 was kept and that block removed. No feature-93 sentence still demands the refusal. Confirm."
   ]
 }

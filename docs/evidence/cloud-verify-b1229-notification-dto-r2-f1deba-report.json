@@ -1,0 +1,89 @@
+{
+  "verdict": "ACCEPT",
+  "head": "f1deba12ff46d51855983544e4df076b3700f205",
+  "against_dev": "551def0f0abff84bff2b54cdf926ec6a288009eb",
+  "verdict_reason": "No open HIGH or MEDIUM finding in the piece. The earlier verdict's one MEDIUM (a grant-only holder gets 403) is moved to follow_ups by the CTO ruling in this brief. The route admits the same role rows as dev, so the piece admits nobody new. The piece finishes no roadmap item. Gates [56] and [93] stay red until the join.",
+  "criteria": [
+    {
+      "criterion": "Response carries no tenant id, recipient id, channels or free-form metadata",
+      "result": "PASS",
+      "proof": "backend/src/communication/comm-notification-list.helper.ts:14-33 names each of six row fields and four page fields and spreads nothing; dto/comm-notification-list.dto.ts:6-29; wire assertions in communication-notification-list.http.spec.ts:165-201 through the real ResponseInterceptor."
+    },
+    {
+      "criterion": "No tenant or school boundary can be crossed",
+      "result": "PASS",
+      "proof": "communication-broadcasts.controller.ts:66-70 takes user and tenant from the session and the route takes no client input; notifications/notification-records.service.ts:25-29 filters recipient_id, tenant_id and deleted_at; the spec pins both queries at :231-242. The route has no school dimension."
+    },
+    {
+      "criterion": "No permission or sign-in check is weaker than on dev 551def0f0a",
+      "result": "PASS",
+      "proof": "git diff origin/dev...HEAD changes only the response type and mapper on the controller. @UseGuards(SupabaseGuard, RolesGuard) and the @Roles list are unchanged, and no file under backend/src/auth is touched."
+    },
+    {
+      "criterion": "The admitting case runs the real role guard over the real route",
+      "result": "PASS for a stored role row; grant-only is ruled out of this piece",
+      "proof": "communication-notification-list.http.spec.ts:105-132 overrides only SupabaseGuard; :89-94 filters stored rows by the guard's own WHERE; :156-163 refuses a caller with no row before any notification read."
+    },
+    {
+      "criterion": "Portal reads only the published fields and does not show a bad body as empty",
+      "result": "PASS",
+      "proof": "apps/portal/src/lib/api/communication/notifications.ts:58-68; portal test 'rejects a body that is not a page instead of reading it as empty'."
+    },
+    {
+      "criterion": "Spec tests",
+      "result": "PASS",
+      "proof": "communication-notification-list.http.spec.ts 'Tests:       5 passed, 5 total'; communication.controller.spec.ts 'Tests:       41 passed, 41 total'; portal src/tests/lib/api/communication.test.ts 'Tests  79 passed (79)'."
+    },
+    {
+      "criterion": "Type checks of both changed packages",
+      "result": "PASS",
+      "proof": "backend tsc --noEmit --incremental false: exit 0. portal typecheck: '0 errors (baseline 0, syntax-class 0)', 'PASS'."
+    },
+    {
+      "criterion": "Ratchets [36] [43] [44] and both required checks",
+      "result": "PASS",
+      "proof": "[36] 'PASS: 673 Flutter test files — 0 orphans' (last line of the output); [43] checker 'PASS'; [44] both checkers 'PASS'; unbounded-queries 'PASS: 8440 backend files, 1743 findMany calls, zero unbounded'; god-files 'PASS: 8314 source files scanned with four per-tree floors'."
+    },
+    {
+      "criterion": "OpenAPI file is fresh on this head",
+      "result": "PASS",
+      "proof": "node scripts/check-openapi-freshness.mjs: 'PASS: backend/openapi.json exactly matches a fresh deterministic export'."
+    },
+    {
+      "criterion": "Merges with current dev",
+      "result": "PASS (textual)",
+      "proof": "git merge-tree --write-tree HEAD origin/dev exits 0 with tree 52b056b8fa. Since 6044e217d4, dev does not change backend/src/notifications/notification-records.service.ts, the broadcasts controller or backend/src/auth production code."
+    },
+    {
+      "criterion": "No forbidden construct or out-of-lane generated file",
+      "result": "PASS",
+      "proof": "No added 'as any', 'as unknown as', eslint-disable, ts-ignore, skip, only or todo; the diff against dev touches nothing under scripts/, packages/, supabase/, .github/ or docs/product/. No route, migration or money column is added."
+    }
+  ],
+  "findings": [],
+  "six_points": {
+    "item": "GET /communication/notifications response shape",
+    "1_real_route": "Holds",
+    "2_stored_holder_real_wiring": "Holds for a stored role row; does not hold for a grant-only holder (ruled a staff admission chain follow-up)",
+    "3_capability_ids": "Not applicable: no screen asks for one",
+    "4_designed_record_chain": "Does not hold: no grant-store record admits this route (same as dev)",
+    "5_way_in": "Not applicable: no new screen; no screen found that imports useNotifications from hooks/queries/useCommunication.ts",
+    "6_record_producible": "Not assessed: read-shape change only"
+  },
+  "follow_ups": [
+    "MEDIUM (ruled by CTO, not a fault of this piece): a holder with only a stored access_grants row is refused 403 on GET /communication/notifications (communication-notification-list.http.spec.ts:77-82 seeds a role label). Admitting grant-only holders belongs to the staff admission chain, admitting nobody new.",
+    "LOW: features/feature-53-api-dto-errors.md, the new Edge Cases row states role-row admission as settled and is not marked PROVISIONAL.",
+    "LOW: the same row says a caller with no row 'in the tenant' is refused, but the test seeds no row at all, not a row of another tenant.",
+    "Join, gate [56]: red for exactly this route's now-closed baseline entry (GET /api/v1/communication/notifications 200).",
+    "Join, gate [93]: red with 'committed scripts/wire-contract-inventory.json is stale', and also 'inventoryFloor 485 is below the measured 486' and 'new unmapped field not in baseline: platform_school_offers.amount_minor'. The branch changes no schema or script, so the last two are read as coming from the merged dev tree; not reproduced on a clean dev head.",
+    "Join: legacy Dart SDK regeneration (builder's report; not checked here).",
+    "Outside this piece: the sibling GET /notifications on dev still returns the service rows, which include tenantId, userId, channels and data (backend/src/notifications/notification.controller.ts:64-70, notification-records.service.ts:52-66)."
+  ],
+  "not_done": [
+    "No revert, mutant or probe (owner order).",
+    "Tests, type checks and ratchets were run on f1deba12ff, not on a merge with dev 551def0f0a.",
+    "Dart SDK freshness not run.",
+    "The builder's red-before-code lines were not re-run.",
+    "No pull request, per the brief."
+  ]
+}

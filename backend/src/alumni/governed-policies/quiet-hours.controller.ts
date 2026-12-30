@@ -42,6 +42,7 @@ import {
 } from './governed-policy-http.helper';
 import {
   QuietHoursDraftDto,
+  QuietHoursInForceDto,
   QuietHoursListQueryDto,
   QuietHoursPublishDto,
   QuietHoursSchoolQueryDto,
@@ -126,6 +127,7 @@ export class AlumniQuietHoursPolicyController {
 
   @Get('current')
   @ApiOperation({ summary: 'The quiet-hours policy in force' })
+  @ProjectedResponse(QuietHoursInForceDto)
   async current(
     @Req() req: PolicyRequest,
     @Query() { organizationId }: QuietHoursSchoolQueryDto,

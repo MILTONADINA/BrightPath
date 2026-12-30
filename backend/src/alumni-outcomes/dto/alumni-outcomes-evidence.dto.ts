@@ -73,8 +73,7 @@ export class AlumniEvidencePendingPageView {
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 
-export class AlumniEvidenceVersionView {
-  @ApiProperty() subject_key!: string;
+export class AlumniEvidenceInForceView {
   @ApiProperty() version_id!: string;
   @ApiProperty() submission_id!: string;
   @ApiProperty() version!: number;
@@ -88,9 +87,27 @@ export class AlumniEvidenceVersionView {
   data!: Record<string, unknown> | null;
 }
 
+export class AlumniEvidenceVersionView extends AlumniEvidenceInForceView {
+  @ApiProperty() subject_key!: string;
+}
+
 export class AlumniEvidenceVersionPageView {
   @ApiProperty({ type: [AlumniEvidenceVersionView] })
   data!: AlumniEvidenceVersionView[];
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
+export class AlumniEvidenceSubmittedView {
+  @ApiProperty() submission_id!: string;
+  @ApiProperty() subject_key!: string;
+  @ApiProperty() policy_version_ref!: string;
+  @ApiProperty() replayed!: boolean;
+}
+
+export class AlumniEvidencePublishedView {
+  @ApiProperty() version_id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() state!: string;
+  @ApiProperty() replayed!: boolean;
 }

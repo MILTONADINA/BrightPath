@@ -23,13 +23,17 @@ import {
 import { resolveAlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import {
+  AlumniEvidenceInForceView,
   AlumniEvidenceListQueryDto,
+  AlumniEvidencePublishedView,
+  AlumniEvidenceSubmittedView,
   AlumniEvidencePendingPageView,
   AlumniEvidencePendingQueryDto,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubmitDto,
   AlumniEvidenceVersionPageView,
 } from './dto/alumni-outcomes-evidence.dto';
+import { SubjectKeyPipe } from './dto/subject-key.pipe';
 
 const ROW = 'BP-BLUEPRINT-0728-001';
 const FAMILY = 'GEOGRAPHY';
@@ -51,6 +55,7 @@ export class AlumniGeographyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'Submit a verified receipt for review' })
+  @ProjectedResponse(AlumniEvidenceSubmittedView, { created: true })
   submit(@Body() dto: AlumniEvidenceSubmitDto, @Req() req: RoleScopedRequest) {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.evidence.submit(ctx, FAMILY, dto.receipt_id);
@@ -60,6 +65,7 @@ export class AlumniGeographyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'A different named approver publishes it' })
+  @ProjectedResponse(AlumniEvidencePublishedView, { created: true })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AlumniEvidenceSchoolDto,
@@ -99,8 +105,9 @@ export class AlumniGeographyEvidenceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.GEOGRAPHY_READ })
   @ApiOperation({ summary: 'The version in force for one subject' })
+  @ProjectedResponse(AlumniEvidenceInForceView)
   read(
-    @Param('subjectKey') subjectKey: string,
+    @Param('subjectKey', SubjectKeyPipe) subjectKey: string,
     @Query() query: AlumniEvidenceSchoolDto,
     @Req() req: RoleScopedRequest,
   ) {

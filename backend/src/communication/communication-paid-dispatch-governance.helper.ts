@@ -28,7 +28,10 @@ import { evaluateCommSendPermission } from './comm-send-permission.guard';
 import { claimCommDailySlot } from './comm-send-governance.helper';
 import type { DispatchCommunication } from './communications-dispatch.helper';
 import { RecipientType, type RecipientItemDto } from './dto/communications.dto';
-import { whatsAppDispatchAdapterFor } from './whatsapp/whatsapp-dispatch.adapter';
+import {
+  whatsAppDispatchAdapterFor,
+  whatsAppDispatchDisabledError,
+} from './whatsapp/whatsapp-dispatch.adapter';
 import {
   reserveSmsDispatch,
   SMS_SYSTEM_DAILY_LIMIT,
@@ -136,6 +139,8 @@ export async function claimCommunicationDispatch(
         accountId: null,
         recipientCount: 0,
       });
+      // Refused whatever an adapter answers: nothing here reserves quota.
+      throw whatsAppDispatchDisabledError();
     }
     if (channel === 'sms') {
       if ((communication.body?.length ?? 0) > SAVED_SMS_MESSAGE_LIMIT) {

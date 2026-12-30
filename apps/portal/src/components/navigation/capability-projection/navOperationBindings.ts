@@ -150,6 +150,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; department membership drafting is department.manage.
   '/records/staff': 'department.manage',
+  // Feature 63 ParticipationDefinitionsPage calls
+  // /analytics/participation/definition-drafts and definition-versions. The
+  // catalogue operation; who publishes is the school-named approver.
+  '/records/participation-indicators': 'analytics.participation_definition.version_list',
 });
 
 /**

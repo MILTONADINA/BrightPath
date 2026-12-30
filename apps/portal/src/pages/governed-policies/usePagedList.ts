@@ -12,7 +12,7 @@ export interface PageOf<T> {
  */
 export function usePagedList<T>(
   load: ((cursor?: string) => Promise<PageOf<T>>) | null,
-  deps: readonly unknown[],
+  deps: readonly unknown[]
 ) {
   const scope = JSON.stringify(deps);
   const [position, setPosition] = useState<{ scope: string; cursor?: string }>({ scope });

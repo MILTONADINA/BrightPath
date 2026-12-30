@@ -22,7 +22,8 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { PLATFORM_POLICY_LINKS, PolicySetupLinks } from "@/pages/governed-policies/PolicySetupLinks";
+import { PLATFORM_POLICY_LINKS } from "@/pages/governed-policies/policy-links";
+import { PolicySetupLinks } from "@/pages/governed-policies/PolicySetupLinks";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
   ACCEPTANCE_OUTCOMES,

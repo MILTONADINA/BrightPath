@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Alert, Box, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Card,
+  CardContent,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import {
   draftJurisdictionProfile,
   fetchJurisdictionDrafts,
@@ -8,7 +17,8 @@ import {
 } from '@/lib/api/jurisdiction-profiles-api';
 import { fetchAllPlatformTenantRows } from '@/lib/api/platform/tenant-pages';
 import { useAdmissionsRead } from '@/pages/admissions/components/useAdmissionsRead';
-import { IntentForm, instantValue, type FormField } from './IntentForm';
+import { instantValue, type FormField } from './form-values';
+import { IntentForm } from './IntentForm';
 import { PagedSection } from './PagedSection';
 import { usePagedList } from './usePagedList';
 
@@ -16,7 +26,7 @@ function TenantProfiles({ tenantId }: { tenantId: string }) {
   const drafts = usePagedList((after) => fetchJurisdictionDrafts(tenantId, after), [tenantId, 'd']);
   const published = usePagedList(
     (after) => fetchJurisdictionPublications(tenantId, after),
-    [tenantId, 'p'],
+    [tenantId, 'p']
   );
   const reload = () => {
     drafts.reload();
@@ -56,9 +66,7 @@ function TenantProfiles({ tenantId }: { tenantId: string }) {
             retention_policy_ref: v.retention_policy_ref,
             effective_from: instantValue(v.effective_from),
             reason: v.reason,
-            ...(v.supersedes_profile_id
-              ? { supersedes_profile_id: v.supersedes_profile_id }
-              : {}),
+            ...(v.supersedes_profile_id ? { supersedes_profile_id: v.supersedes_profile_id } : {}),
           })
         }
       />
@@ -111,14 +119,18 @@ export default function JurisdictionProfilesPage() {
   const [tenantId, setTenantId] = useState('');
   const tenants = useAdmissionsRead(
     () => fetchAllPlatformTenantRows<{ id: string; name: string }>(),
-    [],
+    []
   );
   return (
     <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
       <Stack spacing={2}>
-        <Typography variant="h4" component="h1">Jurisdiction profiles</Typography>
+        <Typography variant="h4" component="h1">
+          Jurisdiction profiles
+        </Typography>
         {(tenants.status === 'error' || tenants.status === 'denied') && (
-          <Alert severity="error" role="alert">Could not load. Try again.</Alert>
+          <Alert severity="error" role="alert">
+            Could not load. Try again.
+          </Alert>
         )}
         <TextField
           select
@@ -126,7 +138,11 @@ export default function JurisdictionProfilesPage() {
           value={tenantId}
           onChange={(e) => setTenantId(e.target.value)}
         >
-          {(tenants.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+          {(tenants.data ?? []).map((t) => (
+            <MenuItem key={t.id} value={t.id}>
+              {t.name}
+            </MenuItem>
+          ))}
         </TextField>
         {tenantId && <TenantProfiles key={tenantId} tenantId={tenantId} />}
       </Stack>

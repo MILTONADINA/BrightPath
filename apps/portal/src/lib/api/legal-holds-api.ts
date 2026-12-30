@@ -64,5 +64,5 @@ export const publishLegalHold = (school: string, id: string, intent_id: string) 
 export const liftLegalHold = (
   school: string,
   id: string,
-  body: { intent_id: string; reason: string; evidence_ref: string },
+  body: { intent_id: string; reason: string; evidence_ref: string }
 ) => post(`${PATH}/${encodeURIComponent(id)}/lift`, body, school);

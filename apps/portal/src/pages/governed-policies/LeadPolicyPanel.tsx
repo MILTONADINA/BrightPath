@@ -9,7 +9,8 @@ import {
   publishLeadPolicy,
   type LeadPolicyValues,
 } from '@/lib/api/admissions-lead-policy-api';
-import { IntentForm, listValue, type FormField } from './IntentForm';
+import { listValue, type FormField } from './form-values';
+import { IntentForm } from './IntentForm';
 import { PagedSection } from './PagedSection';
 import { usePagedList } from './usePagedList';
 
@@ -84,7 +85,11 @@ export function LeadPolicyPanel({ school }: { school: string }) {
           <Card key={policy.id} variant="outlined">
             <CardContent>
               <Stack direction="row" spacing={1}>
-                {policy.ended ? <BlockIcon aria-hidden="true" /> : <CheckCircleIcon aria-hidden="true" />}
+                {policy.ended ? (
+                  <BlockIcon aria-hidden="true" />
+                ) : (
+                  <CheckCircleIcon aria-hidden="true" />
+                )}
                 <Typography>
                   Version {policy.version}: {policy.ended ? 'Ended' : 'Not ended'}
                 </Typography>

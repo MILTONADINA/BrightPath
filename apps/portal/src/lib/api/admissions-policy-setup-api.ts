@@ -29,7 +29,11 @@ export interface PublicationRecordsPage {
 const base = (school: string, kind: PublicationKind) =>
   `/admissions/schools/${encodeURIComponent(school)}/${kind}`;
 
-export async function fetchPublicationRecords(school: string, kind: PublicationKind, cursor?: string) {
+export async function fetchPublicationRecords(
+  school: string,
+  kind: PublicationKind,
+  cursor?: string
+) {
   const { data } = await backendApi.get<PublicationRecordsPage>(`${base(school, kind)}/records`, {
     params: { limit: 25, ...(cursor ? { cursor } : {}) },
   });
@@ -43,11 +47,11 @@ async function post(path: string, body: { intent_id: string }) {
 export const recordPublicationValues = (
   school: string,
   kind: PublicationKind,
-  body: { intent_id: string } & Record<string, unknown>,
+  body: { intent_id: string } & Record<string, unknown>
 ) => post(`${base(school, kind)}/records`, body);
 
 export const publishPublicationValues = (
   school: string,
   kind: PublicationKind,
-  body: { intent_id: string } & Record<string, unknown>,
+  body: { intent_id: string } & Record<string, unknown>
 ) => post(`${base(school, kind)}/publications`, body);

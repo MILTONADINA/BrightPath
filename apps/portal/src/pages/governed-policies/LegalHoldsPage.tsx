@@ -10,8 +10,12 @@ import {
   liftLegalHold,
   publishLegalHold,
 } from '@/lib/api/legal-holds-api';
-import { useAdmissionsOrganization, useAdmissionsRead } from '@/pages/admissions/components/useAdmissionsRead';
-import { IntentForm, instantValue, type FormField } from './IntentForm';
+import {
+  useAdmissionsOrganization,
+  useAdmissionsRead,
+} from '@/pages/admissions/components/useAdmissionsRead';
+import { instantValue, type FormField } from './form-values';
+import { IntentForm } from './IntentForm';
 import { PagedSection } from './PagedSection';
 import { usePagedList } from './usePagedList';
 
@@ -34,14 +38,25 @@ function LegalHolds({ school }: { school: string }) {
     { name: 'subject_ref', label: 'Student', type: 'select', options },
     { name: 'ground', label: 'Ground', maxLength: 200 },
     { name: 'authority', label: 'Authority', maxLength: 200 },
-    { name: 'expires_at', label: 'Ends at, if the authority says', type: 'datetime', optional: true },
+    {
+      name: 'expires_at',
+      label: 'Ends at, if the authority says',
+      type: 'datetime',
+      optional: true,
+    },
     { name: 'reason', label: 'Reason', maxLength: 500 },
   ];
   return (
     <Stack spacing={2}>
-      <TextField label="Search students" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <TextField
+        label="Search students"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
       {(people.status === 'error' || people.status === 'denied') && (
-        <Alert severity="error" role="alert">Could not load. Try again.</Alert>
+        <Alert severity="error" role="alert">
+          Could not load. Try again.
+        </Alert>
       )}
       <IntentForm
         fields={fields}
@@ -86,7 +101,11 @@ function LegalHolds({ school }: { school: string }) {
           <Card key={hold.id} variant="outlined">
             <CardContent>
               <Stack direction="row" spacing={1}>
-                {hold.in_force ? <GavelIcon aria-hidden="true" /> : <LockOpenIcon aria-hidden="true" />}
+                {hold.in_force ? (
+                  <GavelIcon aria-hidden="true" />
+                ) : (
+                  <LockOpenIcon aria-hidden="true" />
+                )}
                 <Typography>{hold.in_force ? 'In force' : 'Not in force'}</Typography>
               </Stack>
               <Typography sx={{ mb: 1 }}>
@@ -122,7 +141,9 @@ export default function LegalHoldsPage() {
   if (!school) return <Alert severity="warning">This account names no school.</Alert>;
   return (
     <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
-      <Typography variant="h4" component="h1" sx={{ mb: 2 }}>Legal holds</Typography>
+      <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
+        Legal holds
+      </Typography>
       <LegalHolds key={school} school={school} />
     </Box>
   );

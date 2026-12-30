@@ -16,9 +16,13 @@ export default function AdmissionsPoliciesPage() {
   return (
     <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
       <Stack spacing={2}>
-        <Typography variant="h4" component="h1">Admissions policies</Typography>
+        <Typography variant="h4" component="h1">
+          Admissions policies
+        </Typography>
         <Tabs value={tab} onChange={(_, next: number) => setTab(next)} variant="scrollable">
-          {PUBLICATION_KINDS.map((k) => <Tab key={k.kind} label={k.label} sx={{ minHeight: 48 }} />)}
+          {PUBLICATION_KINDS.map((k) => (
+            <Tab key={k.kind} label={k.label} sx={{ minHeight: 48 }} />
+          ))}
           <Tab label="Lead policy" sx={{ minHeight: 48 }} />
         </Tabs>
         {def ? (

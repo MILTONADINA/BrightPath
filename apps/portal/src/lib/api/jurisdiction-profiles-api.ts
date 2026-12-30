@@ -55,5 +55,5 @@ export const draftJurisdictionProfile = (body: {
 
 export const publishJurisdictionProfile = (
   id: string,
-  body: { intent_id: string; tenant_id: string; decision_ref: string },
+  body: { intent_id: string; tenant_id: string; decision_ref: string }
 ) => post(`${PATH}/drafts/${encodeURIComponent(id)}/publish`, body);

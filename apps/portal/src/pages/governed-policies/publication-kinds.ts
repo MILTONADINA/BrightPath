@@ -1,5 +1,5 @@
 import type { PublicationKind, PublicationRecord } from '@/lib/api/admissions-policy-setup-api';
-import { listValue, type FormField, type FormValues } from './IntentForm';
+import { listValue, type FormField, type FormValues } from './form-values';
 
 export interface KindDefinition {
   kind: PublicationKind;
@@ -70,7 +70,6 @@ export const PUBLICATION_KINDS: KindDefinition[] = [
       period_id: r.period_id,
       capacity: r.capacity,
     }),
-    describe: (r) =>
-      `${r.capacity} places for programme ${r.programme_id}, period ${r.period_id}`,
+    describe: (r) => `${r.capacity} places for programme ${r.programme_id}, period ${r.period_id}`,
   },
 ];

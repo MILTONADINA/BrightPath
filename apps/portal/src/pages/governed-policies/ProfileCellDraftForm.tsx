@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { draftProfileCells, type ProfileCellInput } from '@/lib/api/profile-cells-api';
-import { IntentForm, type FormField } from './IntentForm';
+import type { FormField } from './form-values';
+import { IntentForm } from './IntentForm';
 
 const option = (value: string) => ({ value, label: value });
 
@@ -52,7 +53,9 @@ export function ProfileCellDraftForm({
     <Card variant="outlined">
       <CardContent>
         <Stack spacing={1.5}>
-          <Typography variant="h6" component="h2">New draft</Typography>
+          <Typography variant="h6" component="h2">
+            New draft
+          </Typography>
           <IntentForm
             key={`cell-${round}`}
             fields={CELL_FIELDS}
@@ -93,9 +96,7 @@ export function ProfileCellDraftForm({
               setCells([]);
               onSaved();
             }}
-            send={(intent_id) =>
-              draftProfileCells({ intent_id, profile_key: profileKey, cells })
-            }
+            send={(intent_id) => draftProfileCells({ intent_id, profile_key: profileKey, cells })}
           />
         </Stack>
       </CardContent>

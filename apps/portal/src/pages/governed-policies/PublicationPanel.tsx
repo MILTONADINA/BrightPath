@@ -7,7 +7,8 @@ import {
   recordPublicationValues,
   type PublicationRecord,
 } from '@/lib/api/admissions-policy-setup-api';
-import { IntentForm, instantValue, type FormField } from './IntentForm';
+import { instantValue, type FormField } from './form-values';
+import { IntentForm } from './IntentForm';
 import { PagedSection } from './PagedSection';
 import { usePagedList } from './usePagedList';
 import type { KindDefinition } from './publication-kinds';
@@ -33,7 +34,7 @@ export function PublicationPanel({ school, def }: { school: string; def: KindDef
         next: page.meta.hasMore ? page.meta.nextCursor : null,
       };
     },
-    [school, def.kind],
+    [school, def.kind]
   );
   // No product list of programmes or periods is published, so a capacity can
   // only be re-recorded for a pair an earlier record already names.
@@ -57,8 +58,8 @@ export function PublicationPanel({ school, def }: { school: string; def: KindDef
     <Stack spacing={2}>
       {noScope && (
         <Alert severity="info">
-          No programme and period has a recorded capacity yet, and the product has no list to
-          choose a first one from.
+          No programme and period has a recorded capacity yet, and the product has no list to choose
+          a first one from.
         </Alert>
       )}
       <IntentForm
@@ -79,8 +80,8 @@ export function PublicationPanel({ school, def }: { school: string; def: KindDef
             <CardContent>
               <Typography>{def.describe(record)}</Typography>
               <Typography variant="body2">
-                Recorded {new Date(record.created_at).toLocaleString()}. Latest published
-                version: {record.current_version || 'none'}.
+                Recorded {new Date(record.created_at).toLocaleString()}. Latest published version:{' '}
+                {record.current_version || 'none'}.
               </Typography>
               {record.own ? (
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>

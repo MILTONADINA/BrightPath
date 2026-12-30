@@ -19,7 +19,9 @@ export function PagedSection<T>({
   const unavailable = list.error?.code?.startsWith('RELEASE');
   return (
     <Stack spacing={1} component="section" aria-label={title}>
-      <Typography variant="h6" component="h2">{title}</Typography>
+      <Typography variant="h6" component="h2">
+        {title}
+      </Typography>
       {list.status === 'loading' && <Skeleton aria-label={`Loading ${title}`} />}
       {list.status === 'denied' && (
         <Alert severity="warning" role="alert">
@@ -32,7 +34,11 @@ export function PagedSection<T>({
         <Alert
           severity="error"
           role="alert"
-          action={<Button sx={touch} onClick={list.reload}>Retry</Button>}
+          action={
+            <Button sx={touch} onClick={list.reload}>
+              Retry
+            </Button>
+          }
         >
           Could not load. Try again.
         </Alert>
@@ -42,8 +48,16 @@ export function PagedSection<T>({
           {list.data.rows.length === 0 && <Typography>{empty}</Typography>}
           {list.data.rows.map(renderRow)}
           <Stack direction="row" spacing={1}>
-            {!list.atStart && <Button sx={touch} onClick={list.firstPage}>First page</Button>}
-            {list.data.next && <Button sx={touch} onClick={list.nextPage}>Next page</Button>}
+            {!list.atStart && (
+              <Button sx={touch} onClick={list.firstPage}>
+                First page
+              </Button>
+            )}
+            {list.data.next && (
+              <Button sx={touch} onClick={list.nextPage}>
+                Next page
+              </Button>
+            )}
           </Stack>
         </>
       )}

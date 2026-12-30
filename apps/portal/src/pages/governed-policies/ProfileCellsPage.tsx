@@ -20,7 +20,10 @@ const STATUS_ICON: Record<string, typeof BlockIcon> = {
 };
 
 function ProfileCells({ profileKey }: { profileKey: string }) {
-  const drafts = usePagedList((after) => fetchProfileCellDrafts(profileKey, after), [profileKey, 'd']);
+  const drafts = usePagedList(
+    (after) => fetchProfileCellDrafts(profileKey, after),
+    [profileKey, 'd']
+  );
   const cells = usePagedList((after) => fetchProfileCells(profileKey, after), [profileKey, 'c']);
   const reload = () => {
     drafts.reload();
@@ -79,7 +82,9 @@ export default function ProfileCellsPage() {
   return (
     <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
       <Stack spacing={2}>
-        <Typography variant="h4" component="h1">Profile cells</Typography>
+        <Typography variant="h4" component="h1">
+          Profile cells
+        </Typography>
         <Stack component="form" direction="row" spacing={1} onSubmit={open}>
           <TextField
             label="Release profile name"
@@ -87,7 +92,9 @@ export default function ProfileCellsPage() {
             value={entry}
             onChange={(e) => setEntry(e.target.value)}
           />
-          <Button type="submit" variant="contained" sx={{ minHeight: 48 }}>Open</Button>
+          <Button type="submit" variant="contained" sx={{ minHeight: 48 }}>
+            Open
+          </Button>
         </Stack>
         {profileKey && <ProfileCells key={profileKey} profileKey={profileKey} />}
       </Stack>

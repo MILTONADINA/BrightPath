@@ -50,7 +50,7 @@ export async function fetchLeadPolicies(school: string, after?: string) {
 }
 
 export async function draftLeadPolicy(
-  body: LeadPolicyValues & { organization_id: string; intent_id: string },
+  body: LeadPolicyValues & { organization_id: string; intent_id: string }
 ) {
   await backendApi.post(`${PATH}/drafts`, body);
 }
@@ -59,7 +59,7 @@ export async function publishLeadPolicy(school: string, draftId: string, intent_
   await backendApi.post(
     `${PATH}/drafts/${encodeURIComponent(draftId)}/publish`,
     { intent_id },
-    { params: { organization_id: school } },
+    { params: { organization_id: school } }
   );
 }
 
@@ -67,6 +67,6 @@ export async function endLeadPolicy(school: string, id: string, intent_id: strin
   await backendApi.post(
     `${PATH}/${encodeURIComponent(id)}/end`,
     { intent_id, reason },
-    { params: { organization_id: school } },
+    { params: { organization_id: school } }
   );
 }

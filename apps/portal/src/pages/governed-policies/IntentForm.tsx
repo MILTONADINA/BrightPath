@@ -1,24 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, MenuItem, Stack, TextField } from '@mui/material';
 import { useAdmissionsIntent } from '@/pages/admissions/components/useAdmissionsIntent';
-
-export interface FormField {
-  name: string;
-  label: string;
-  type?: 'text' | 'lines' | 'number' | 'datetime' | 'select' | 'multiselect';
-  options?: { value: string; label: string }[];
-  optional?: boolean;
-  maxLength?: number;
-  helperText?: string;
-}
-
-export type FormValues = Record<string, string>;
-
-/** Multiselect values are comma joined; lines are newline separated. */
-export const listValue = (value: string | undefined, separator: ',' | '\n' = ',') =>
-  (value ?? '').split(separator).map((part) => part.trim()).filter(Boolean);
-
-export const instantValue = (value: string) => new Date(value).toISOString();
+import { listValue, type FormField, type FormValues } from './form-values';
 
 /**
  * One effectful action. The intent id stays the same across a retry of an
@@ -73,10 +56,17 @@ export function IntentForm({
           value={f.type === 'multiselect' ? listValue(values[f.name]) : (values[f.name] ?? '')}
           onChange={(e) => {
             const next: unknown = e.target.value;
-            setValues((v) => ({ ...v, [f.name]: Array.isArray(next) ? next.join(',') : String(next) }));
+            setValues((v) => ({
+              ...v,
+              [f.name]: Array.isArray(next) ? next.join(',') : String(next),
+            }));
           }}
         >
-          {f.options?.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+          {f.options?.map((o) => (
+            <MenuItem key={o.value} value={o.value}>
+              {o.label}
+            </MenuItem>
+          ))}
         </TextField>
       ))}
       {intent.error && (
@@ -89,10 +79,16 @@ export function IntentForm({
       <Stack direction="row" spacing={1}>
         {intent.status === 'unconfirmed' ? (
           <>
-            <Button sx={{ minHeight: 48 }} variant="contained" onClick={() => void intent.retry().then(done)}>
+            <Button
+              sx={{ minHeight: 48 }}
+              variant="contained"
+              onClick={() => void intent.retry().then(done)}
+            >
               Retry
             </Button>
-            <Button sx={{ minHeight: 48 }} onClick={intent.discard}>Discard</Button>
+            <Button sx={{ minHeight: 48 }} onClick={intent.discard}>
+              Discard
+            </Button>
           </>
         ) : (
           <Button

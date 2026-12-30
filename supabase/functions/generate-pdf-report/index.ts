@@ -5,6 +5,12 @@ import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import {
+  CORRECTIONS_EMBED,
+  CORRECTIONS_TENANT,
+  type MarkRow,
+  withEffectiveMark,
+} from "../_shared/attendance-effective-mark.ts";
+import {
   academicReportScope,
   attendanceReportScope,
   financeReportScope,
@@ -321,10 +327,13 @@ export function createGeneratePdfReportHandler(
                 `
                 id,
                 status,
+                organization_id,
+                ${CORRECTIONS_EMBED},
                 student:students!inner(first_name, last_name),
                 attendance_record:attendance_records!inner(date)
               `,
               )
+              .eq(CORRECTIONS_TENANT, profile.tenant_id)
               .eq("tenant_id", profile.tenant_id)
               .eq("student.tenant_id", profile.tenant_id)
               .eq("attendance_record.tenant_id", profile.tenant_id);
@@ -338,7 +347,9 @@ export function createGeneratePdfReportHandler(
               .order("id", { ascending: true })
               .range(from, to);
           });
-          reportData = attendance;
+          reportData = (attendance as MarkRow[]).map((row) =>
+            withEffectiveMark(row)
+          );
           break;
         }
 

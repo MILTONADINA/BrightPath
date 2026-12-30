@@ -8,14 +8,19 @@
  * every call. The legacy /hr/leave*, /hr/leave-requests and /staff/leave paths
  * now render these pages too (admin.routes.tsx, shared.routes.imports.ts).
  *
- * The time day-view (/hr/work-leave/time) and the read-only capture-settings
- * (/hr/work-leave/capture-settings) screens are registered the same way; they
- * stay unreachable until a role capability entry and the release profile
- * admit them.
+ * The time day-view (/hr/work-leave/time) is registered the same way. The
+ * capture settings screen (/hr/work-leave/capture-settings, J172) opens on a
+ * live grant of its own capability, through NAV_OPERATION_BINDINGS.
  */
 import type { RouteObject } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
+
+// J172: opened by a live grant of employment.capture.configure.
+const CaptureSettingsPage = lazyWithRetry(
+  () => import("@/pages/hr/work-leave/capture/CaptureSettingsManagePage"),
+  "CaptureSettingsManagePage",
+);
 
 const FeatureNotAvailablePage = lazyWithRetry(
   () => import("@/pages/employment/FeatureNotAvailablePage"),
@@ -37,5 +42,5 @@ export const workLeaveRoutes: RouteObject[] = [
   rbacRoute(WORK_LEAVE_ROUTE_PATHS.timesheets, FeatureNotAvailablePage),
   rbacRoute(WORK_LEAVE_ROUTE_PATHS.assessments, FeatureNotAvailablePage),
   rbacRoute(WORK_LEAVE_ROUTE_PATHS.time, FeatureNotAvailablePage),
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.captureSettings, FeatureNotAvailablePage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.captureSettings, CaptureSettingsPage),
 ];

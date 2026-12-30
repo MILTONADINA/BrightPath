@@ -16,6 +16,21 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // Operator-roster operations (ledger BM-242, order O97).
+  'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_approve':
+    'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  'profile.claims.check': 'POST /api/v1/profile/claims/check',
+  'profile.budget.record': 'POST /api/v1/profile/budgets',
+  'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
+  'ops.signal_inventory.approve': 'POST /api/v1/ops/signal-inventories',
+  'ops.signal_inventory.draft': 'POST /api/v1/ops/signal-inventory-drafts',
+  'release.manifest.admit': 'POST /api/v1/control/manifests',
+  'release.manifest.transition':
+    'POST /api/v1/control/manifests/:id/transitions',
+  'release.manifest.read': 'GET /api/v1/control/manifests',
+  'release.cohort.read': 'GET /api/v1/control/cohorts',
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',

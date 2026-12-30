@@ -229,6 +229,83 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION (ledger BM-242, order O97): operator-roster operations
+  // of feature 30 FR-091 and FR-093. Reason: no registered id names these acts
+  // alone and a list-A id would widen a release list. Review: cloud report
+  // docs/evidence/cloud-reports/b1229-b2-operator-and-release-authority-report.json
+  // (no verifier has run). supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'saas.catalog.offer_list',
+    requirement: 'BP-SAAS-OFFER-LIST-001',
+    binding: 'GET /api/v1/platform/commercial-offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.catalog.offer_draft',
+    requirement: 'BP-SAAS-OFFER-DRAFT-001',
+    binding: 'POST /api/v1/platform/commercial-offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.catalog.offer_approve',
+    requirement: 'BP-SAAS-OFFER-APPROVE-001',
+    binding: 'POST /api/v1/platform/commercial-offers/:offerId/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.claims.check',
+    requirement: 'BP-PROFILE-CLAIMS-CHECK-001',
+    binding: 'POST /api/v1/profile/claims/check',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.budget.record',
+    requirement: 'BP-PROFILE-BUDGET-RECORD-001',
+    binding: 'POST /api/v1/profile/budgets',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.locale.admit',
+    requirement: 'BP-PROFILE-LOCALE-ADMIT-001',
+    binding: 'POST /api/v1/profile/locales/:locale/admission',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.signal_inventory.approve',
+    requirement: 'BP-OPS-INVENTORY-APPROVE-001',
+    binding: 'POST /api/v1/ops/signal-inventories',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.signal_inventory.draft',
+    requirement: 'BP-OPS-INVENTORY-DRAFT-001',
+    binding: 'POST /api/v1/ops/signal-inventory-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.admit',
+    requirement: 'BP-RELEASE-MANIFEST-ADMIT-001',
+    binding: 'POST /api/v1/control/manifests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.transition',
+    requirement: 'BP-RELEASE-MANIFEST-TRANSITION-001',
+    binding: 'POST /api/v1/control/manifests/:id/transitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.read',
+    requirement: 'BP-RELEASE-MANIFEST-READ-001',
+    binding: 'GET /api/v1/control/manifests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.cohort.read',
+    requirement: 'BP-RELEASE-COHORT-READ-001',
+    binding: 'GET /api/v1/control/cohorts',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

@@ -114,7 +114,7 @@ export async function universityResearchProjects(
   }));
 }
 
-export async function universityThesisSubmissions(
+export function universityThesisSubmissions(
   prisma: PrismaService,
   context: UniversityAuthorizationContext,
 ) {

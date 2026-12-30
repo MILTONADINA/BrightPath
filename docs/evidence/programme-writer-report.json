@@ -43,10 +43,7 @@
     {
       "criterion": "AC5",
       "clause": "STRUCT-PROG-003 (features/feature-02-academic-structure.md)",
-      "test": "university-dvc-dashboard.helper.spec.ts :: seven AC5 cases through universityThesisSubmissions",
-      "red": "Expected \"Name in force\" Received \"Record name\"; reads Expected [3,3] Received [0,0]; another school's draft: Expected \"Record name\" Received \"Draft of another school\". Removing any tenant or school predicate from any one of the three reads fails at least one test, as do removing the date filter, the wire-shape trim and the empty-list skip",
-      "green": "✓ all seven AC5 cases; Tests: 7 passed, 7 total",
-      "code": "backend/src/university/university-programme-in-force.helper.ts; university-dvc-dashboard.helper.ts"
+      "status": "SUPERSEDED, nothing to build: since 4bc326ed68 (Feature 77 FR-025) the DVC thesis list reads research_thesis_submissions, whose programme link is public.programs, and returns no programme name. The unused helper university-programme-in-force.helper.ts and its spec university-dvc-dashboard.helper.spec.ts were removed. The list is covered by university-thesis-read.helper.spec.ts."
     }
   ],
   "changed_assertions": [],

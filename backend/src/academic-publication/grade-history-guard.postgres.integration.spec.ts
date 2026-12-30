@@ -474,8 +474,8 @@ const productionFixtures =
      VALUES ('${P_ASSESSMENT}', '${PT}', '${PO}', 'Term 1 paper', 'exam', 100);
    INSERT INTO public.academic_publication_policies
      (id, tenant_id, organization_id, version, moderation_required, appeal_enabled, appeal_window_days,
-      appeal_evidence_minimum, signed_at, signed_by)
-     VALUES ('${P_POLICY}', '${PT}', '${PO}', 1, false, true, 30, 1, now(), '${P_REVIEWER}');` +
+      appeal_evidence_minimum, signed_at, signed_by, drafted_by)
+     VALUES ('${P_POLICY}', '${PT}', '${PO}', 1, false, true, 30, 1, now(), '${P_REVIEWER}', '${PREPARER}');` +
   // publish(): an earlier current publication and a correction awaiting publication.
   publishedChain('publish') +
   chainVersion('publish', 4, 'APPROVED', P_REVIEWER, {

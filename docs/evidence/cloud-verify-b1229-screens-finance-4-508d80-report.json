@@ -1,0 +1,55 @@
+{
+  "verdict": "FIX",
+  "head": "508d804345fb85123fa0bd07fadd448d80d6416a",
+  "compared_with": "merge base with dev 484bfc1aa3 (the base for every 'also red on base' statement); origin/dev was 9552fc3fe6 at verification time, not merged; git merge-tree of dev and head reports no conflict",
+  "criteria": [
+    "Repaired MEDIUM (backend type check) CLOSED: backend/src/finance/testing/staff-records.spec-helper.ts:272 passes the operator release argument; tsc --noEmit exit 0.",
+    "Repair claim, opacity harness: CLOSED. backend/src/finance/finance-invoice-findings.spec-helper.ts:61-82 stores one finance_preparer grant, no guard overridden in it; finance-invoice-opacity.R3-money-02 5/5.",
+    "Repair claim, database specs: reproduced on a local PostgreSQL 16 with 767 migrations: finance-payment-status.grants 4/4, finance-invoice-report.grants 3/3.",
+    "Repair claim, finance folder: the 7 remaining reds (payments.service 1, finance-platform-invoice-actions.service 5, finance-defensive-branches-d 1) also fail on the base.",
+    "Repair claim 'one red this branch had caused': FALSE as to the branch. Two more backend reds are its own, outside src/finance (findings 1 and 2).",
+    "Spec tests: PASS. J076-4 4/4, J076-5 3/3, J080-3 5/5, FR-010 7/7, StatementDialog 21/21, FinanceReports 3/3, useFinanceReports 11/11, useFinanceExport 23/23, finance-approver-screens 13/13, finance-invoice-ops.controller 4/4.",
+    "Type checks: PASS. Backend tsc exit 0; portal typecheck 0 errors (baseline 0).",
+    "Gate [36]: PASS ('673 Flutter test files, 0 orphans' last line; portal line also 0 orphans). Gate [43]: PASS ('0 RPC / 0 table / 0 column unapplied over 8808 files'). Gate [44]: PASS, both scripts.",
+    "unbounded-queries: PASS (8508 files, 1749 findMany). god-files: PASS (8331 files). OpenAPI freshness: PASS (backend/openapi.json exact).",
+    "Tenant and school boundary: PASS. auth/role-grants/school-capability.guard.ts sets organizationScope to the granted leaf schools only and refuses a foreign tenant or school claim; finance/payments-scoped-read.helper.ts:133-165 and finance/finance-invoice-ops.service.ts:48-89 predicate tenant_id and that scope; sibling-school cases pass over the route.",
+    "Sign-in and permission against dev: no weaker check found. The two reads move from role labels to a live SCHOOL grant of BP-STATEMENT-VIEW-001 (finance-payments.controller.ts:140-145, finance-invoice-ops.controller.ts:83-86; holders finance_preparer and finance_approver, first-school-role.catalogue.ts:233-251). The global MfaPolicyGuard decides from the principal, not the route. The holder change is the PROVISIONAL owner question already recorded.",
+    "Admitting case: PASS in the harness. The clerk has access_grants only, the grant is written by POST /access/role-grants, no guard is overridden (testing/staff-records.spec-helper.ts:314 issueFinancePreparer; the only seeded user_roles row is the unadmitted labelled person, line 203). The harness registers none of the global APP_GUARDs of app.module.ts.",
+    "BAR J076: 1 holds (database specs run only with SCREENS_POSTGRES_URL); 2 holds in the harness; 3 holds subject to release publication; 4 holds for the finance grant (the school administrator grant is seeded); 5 holds outside a release build only; 6 not proven.",
+    "BAR J080: same as J076."
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "Backend suite red from this branch: a second file imports the JWT library outside a spec",
+      "file": "backend/src/finance/testing/staff-records.spec-helper.ts",
+      "test": "backend/src/auth/supabase-token-call-sites.spec.ts, shared verifier call-site contract, 'leaves exactly one production JWT-library verification boundary'",
+      "last_line": "+   \"finance/testing/staff-records.spec-helper.ts\",",
+      "what": "The test reads every non-.spec.ts source file for a jsonwebtoken import. Passes on 484bfc1aa3, fails on the head, alone and in the full run. Test-only code, no product behaviour; it fails the backend test job (backend-deploy.yml runs on backend pull requests). Fix inside the helper's lane: sign the test token where this scan does not read (a *.spec.ts file or an existing shared test signer); do not edit the contract test."
+    },
+    {
+      "severity": "medium",
+      "title": "Backend suite red from this branch: the test helper builds a loose ValidationPipe",
+      "file": "backend/src/finance/testing/staff-records.spec-helper.ts",
+      "line": 286,
+      "test": "backend/src/common/security-content/fr-005-endpoint-conformance.spec.ts, 'strict pipe coverage'",
+      "last_line": "\"fingerprint\": \"loose_validation_pipe|finance/testing/staff-records.spec-helper.ts|286\"",
+      "what": "new ValidationPipe({ whitelist: true, transform: true }) lacks forbidNonWhitelisted, so it also differs from the pipe the app runs. Passes on 484bfc1aa3, fails on the head. Fix: add forbidNonWhitelisted: true, then rerun both database specs."
+    }
+  ],
+  "follow_ups": [
+    "JOIN STEP, this branch's own red in the required Local gates job: backend/operation-catalogue.json is stale (scripts/operation-catalogue.test.mjs 22 of 24; 24 of 24 on base). A fresh generation in a throwaway copy changes only the digest and adds SchoolCapabilityGuard to the two rebound routes.",
+    "JOIN STEP, own red: gate [48] scripts/masterpiece/reachability.py --check fails, the reachable manifest misses 6 new files (current on base).",
+    "JOIN STEP, own red: docs/security/inventories/portal-release-calls is stale (check-portal-release-calls.test.mjs 20 pass, 1 fail; 21 of 21 on base).",
+    "The rest of ci-local-gates.sh was not run, so other gates the join must satisfy may be red.",
+    "Full backend suite at head (integration excluded): 110 failed of 78773. On a rerun of the failing files at base, the only test titles new on the head are findings 1 and 2; two other suites that failed under load pass alone (46/46).",
+    "check-release-catalogue.mjs reports the same 6 failures on base and head: not this branch's.",
+    "LOW, open from earlier verdicts: the two rebound reads answer 403 without the OPERATION.NOT_PERMITTED code; no runner sets SCREENS_POSTGRES_URL; label-only users are refused pdf-data and payment detail; statement payment links carry no status; the report's J076 limit text is stale."
+  ],
+  "not_done": [
+    "Admission of a grant-only holder through the whole app with its global guards: waits for staff admission on dev.",
+    "J100: not built (missing bindings in the builder report).",
+    "BAR point 6 for J076 and J080; the sidebar click to /finance/reports; no way in exists in a release build.",
+    "No browser, Docker, mutants or probes."
+  ]
+}

@@ -1,5 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { researchEnrolmentInScope } from './university-research-project-scope.helper';
 import { countTheses, findTheses } from './university-thesis-read.helper';
 
 function organizationWhere(context: UniversityAuthorizationContext) {
@@ -20,10 +21,10 @@ export async function universityDvcStats(
   const organization = organizationWhere(context);
   const researchWhere = {
     tenant_id: tenantId,
-    student_program_enrollments: {
-      tenant_id: tenantId,
-      students: { tenant_id: tenantId, ...organization },
-    },
+    student_program_enrollments: researchEnrolmentInScope(
+      tenantId,
+      context.organizationScope,
+    ),
   };
   const theses = { tenantId, scope: context.organizationScope };
   const [
@@ -66,7 +67,6 @@ export async function universityResearchProjects(
   context: UniversityAuthorizationContext,
 ) {
   const { tenantId, userId } = context;
-  const organization = organizationWhere(context);
   const institutionalReader = context.roleRows.some((row) =>
     ['admin', 'vice_chancellor', 'deputy_vice_chancellor', 'dean'].includes(
       row.role,
@@ -75,10 +75,10 @@ export async function universityResearchProjects(
   const projects = await prisma.research_projects.findMany({
     where: {
       tenant_id: tenantId,
-      student_program_enrollments: {
-        tenant_id: tenantId,
-        students: { tenant_id: tenantId, ...organization },
-      },
+      student_program_enrollments: researchEnrolmentInScope(
+        tenantId,
+        context.organizationScope,
+      ),
       ...(!institutionalReader
         ? {
             OR: [

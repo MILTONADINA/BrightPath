@@ -113,14 +113,15 @@ export async function findTheses(
     ${THESES}
     JOIN public.tenants t ON t.id = s.tenant_id
     JOIN LATERAL (
-      SELECT l.created_at FROM public.research_thesis_submissions l
+      SELECT l.created_at, l.organization_id
+      FROM public.research_thesis_submissions l
       WHERE l.tenant_id = s.tenant_id AND l.project_id = s.project_id
       ORDER BY l.version DESC LIMIT 1
     ) latest ON TRUE
     LEFT JOIN LATERAL (
       SELECT tp.timezone FROM public.research_school_time_policies tp
       WHERE tp.tenant_id = s.tenant_id
-        AND tp.organization_id = s.organization_id
+        AND tp.organization_id = latest.organization_id
       ORDER BY tp.recorded_at DESC, tp.id DESC LIMIT 1
     ) policy ON TRUE
     ${thesisWhere(filter)}

@@ -33,6 +33,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
   universityDvcStats,
+  universityResearchProjects,
   universityThesisSubmissions,
 } from './university-dvc-dashboard.helper';
 import { dvcPendingPage } from './university-dvc-pending.helper';
@@ -191,6 +192,9 @@ const cross = (n: number) => id(1100 + n);
 // Tenant three's programmes of school four and five, and a programme of tenant
 // four that names school four.
 const [PG_A, PG_B, PG_FOREIGN] = [id(40), id(41), id(42)];
+// Schools ten and eleven record different zones; a project moved between them.
+const [S10, S11] = [id(43), id(44)];
+const [PG_TEN, PG_ELEVEN] = [id(45), id(46)];
 const learner = (n: number, tenant: string, school: string) => `
     INSERT INTO public.students
       (id, tenant_id, organization_id, admission_number, first_name, last_name)
@@ -274,6 +278,17 @@ const crossRows = [
   zonePolicy(2, T3, S7, 'Not/AZone'),
   learner(11, T4, S8) + enrolment(11, T4) + thesisProject(11, T4),
   version(13, T4, S8, 11, 1, '2026-04-02T02:00:00Z'),
+  programme(PG_TEN, T3, S10),
+  programme(PG_ELEVEN, T3, S11),
+  zonePolicy(3, T3, S10, 'Asia/Tokyo'),
+  zonePolicy(4, T3, S11, 'America/Chicago'),
+  // 32: moved from school ten to eleven, then a version filed in eleven.
+  learner(32, T3, S10) + enrolment(32, T3, PG_ELEVEN) + thesisProject(32, T3),
+  version(17, T3, S10, 32, 1, '2026-03-01T12:00:00Z'),
+  version(18, T3, S11, 32, 2, '2026-04-10T02:00:00Z'),
+  // 33: moved the same way; its only version was filed in school ten.
+  learner(33, T3, S10) + enrolment(33, T3, PG_ELEVEN) + thesisProject(33, T3),
+  version(19, T3, S10, 33, 1, '2026-04-10T02:00:00Z'),
   // 30: submitted in school four, then re-anchored to a school five programme,
   // where a later version, an examiner and a result were recorded.
   learner(30, T3, S4) + enrolment(30, T3, PG_B) + thesisProject(30, T3),
@@ -284,6 +299,9 @@ const crossRows = [
   // 31: enrolled on a programme that belongs to another tenant.
   learner(31, T3, S4) + enrolment(31, T3, PG_FOREIGN) + thesisProject(31, T3),
   version(16, T3, S4, 31, 1, APRIL),
+  // 30 and 31 also stand in the research queue.
+  `UPDATE public.research_projects SET status = 'submitted'
+     WHERE id IN ('${cross(30)}', '${cross(31)}');`,
 ].join('\n');
 
 const removeCrossRows =
@@ -364,6 +382,51 @@ describeGuardedHistory(
 
     it('a programme of another tenant puts no thesis in a school scope', async () => {
       expect(await thesis(31, [S4])).toBeUndefined();
+    });
+
+    const researchReads = async (school: string) => {
+      const caller = context(T3, [school]);
+      const listedProjects = await universityResearchProjects(prisma, caller);
+      const waiting = await dvcPendingPage(
+        prisma,
+        T3,
+        'research',
+        { page: 1, limit: 100 },
+        caller.organizationScope,
+      );
+      const stats = await universityDvcStats(prisma, caller);
+      return {
+        listed: listedProjects.map((row) => row.id),
+        waiting: waiting.items.map((row) => row.id),
+        total: stats.researchProjects,
+        pending: stats.pendingResearch,
+      };
+    };
+
+    it("a school holding only the learner reads no research project of another school's programme", async () => {
+      const reads = await researchReads(S4);
+      expect(reads.listed).not.toContain(cross(30));
+      expect(reads.waiting).not.toContain(cross(30));
+      expect(reads.waiting).toEqual([]);
+      expect(reads.pending).toBe(0);
+    });
+
+    it("the school of the project's programme reads it in every research read", async () => {
+      await expect(researchReads(S5)).resolves.toEqual({
+        listed: [cross(30)],
+        waiting: [cross(30)],
+        total: 1,
+        pending: 1,
+      });
+    });
+
+    it('a version filed after a move is dated in the zone of the school it was filed in', async () => {
+      expect((await thesis(32))?.submission_date).toBe('2026-04-09');
+      expect((await thesis(32, [S11]))?.submission_date).toBe('2026-04-09');
+    });
+
+    it('a version filed before a move keeps the zone of the school it was filed in', async () => {
+      expect((await thesis(33, [S11]))?.submission_date).toBe('2026-04-10');
     });
 
     it('a result stamped with another school decides the thesis', async () => {

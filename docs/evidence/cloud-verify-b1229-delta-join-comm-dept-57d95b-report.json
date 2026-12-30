@@ -1,0 +1,43 @@
+{
+  "verdict": "FIX",
+  "head": "57d95b3a1566114a086948879a11bb6827ef63bb",
+  "judged": "git diff 914c6b2547..HEAD (the change since the judged head) and git diff origin/dev...HEAD, merge base bbd700918d. Code under judgement: 091b431656.",
+  "dev_note": "origin/dev is 9552fc3fe6, past the merge base. Not merged, built or tested as a merged tree. git merge-tree reports one conflict, features/feature-30-principal-capabilities.md.",
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "The branch turns three BM-079 tests red (backend/src/grades/grade-row-school.BM-079.spec.ts): green at merge base bbd700918d and on dev 9552fc3fe6",
+      "detail": "Head: 3 failed, 3 passed, 6 total (save, sync create and sync sibling-section push answer 404, expected 201). Cause: the fixture backend/src/grades/grade-row-school.spec-helper.ts:108-116 seeds assessments with a class_section_id and no joined `classes` relation. The branch's predicate (backend/src/hod/grade-row-school.helper.ts:29, used at backend/src/hod/grade-review-target.helper.ts:185, reached by every grade draft write through backend/src/grades/grades-write-authority.helper.ts:72) needs that relation. In a scratch worktree, adding `classes: { id: ID.classA, organization_id: ID.schoolA }` to the fixture gave 6 passed, 6 total. So this is a test-double gap, not a product fault, but it would turn the dev test run red. The builder's and joiner's spec lists did not include this spec.",
+      "repair": "Add that one line to the fixture and rerun the spec. No product change and no assertion change."
+    }
+  ],
+  "criteria": [
+    "Prior verdict (914c6b, FIX): its findings list was empty. Its one ground (mark-review cases admit by a seeded role label) is ruled debt that dev already carries (join brief; BM-202). Both specs now say NOT_PROVEN in title and comment, no assertion changed: backend/src/hod/review-row-school.FR-073.spec.ts:48-50, backend/src/departments/moved-department-marks.FR-073.spec.ts:42-44. No other tracked file outside the cloud reports names either spec. The review routes are still label-gated (follow_ups).",
+    "Change since 914c6b: that retitle and two merges of dev. The only hand resolution is backend/src/auth/role-grants/named-grant-route.spec-helper.ts (branch side kept). One copy exists, the nine importers are the nine the joiner names, and both dev-side zero-role specs equal the merge base's and are in the folder run with no failure.",
+    "No tenant or school boundary crossed, no permission or sign-in check weaker than dev: none found. Stored grants wired: backend/src/communication/communication.module.ts:142. Named-grant path only after a label refusal (backend/src/auth/roles.guard.ts:244,303), only on two routes (backend/src/communication/communication.controller.ts:53,100), refused under impersonation (backend/src/auth/named-grant-admits.helper.ts:41; backend/src/communication/comm-send-permission.guard.ts:208,373). Send reach is checked at the granted school (backend/src/communication/communication-school-reach.helper.ts:49-108).",
+    "Dev's no-role broadcast deny (backend/src/communication/communication-policy.ts:44-45) and the grant path do not meet: the named grant admits only the message send and edit routes, never a broadcast route. So a person with no label reaches no broadcast through it.",
+    "Money: no money rule or payment code in the diff; nothing is charged or recorded twice by it.",
+    "Admitting cases: the grant-only message send goes over the real route with access_grants only (backend/src/communication/comm-grant-only-sender.FR-073.spec.ts). The mark-review cases are role-label cases, named as such.",
+    "Roadmap item 36, communication send by stored grant: points 1, 2, 6 hold; 3 and 5 do not (no BP id, no screen); 4 not shown (tests seed the grant rows).",
+    "Department grant binding: points 1, 2, 6 hold; 3 and 5 do not; 4 not shown.",
+    "J095, J096, J097: not reached.",
+    "Whole folders at head (assessments, auth, common, communication, departments, grades, hod, messages, notifications, teacher): Test Suites: 9 failed, 1672 passed, 1681 total; Tests: 49 failed, 21406 passed, 21455 total. The nine red suites alone: head 9 failed, 49 tests failed of 105; merge base 8 failed, 46 of 103; dev 9552fc3fe6 4 failed, 4 of 103. The merge base and dev runs cover those nine suites, not the whole folders.",
+    "Reds that are not the branch's (all red at the merge base): role-grant-rebinding enumeration (DenyAllPriceListAuthority, also on dev), fr-020 env-read census (also on dev), SEC-F18 linear-time budget (also on dev), openapi-projected-response (also on dev); ceremony-link.store, ceremony-issue-limit.attack, provider-edge-liveness and teacher-parents-page.helper (red at the merge base, green on current dev).",
+    "Spec tests: the files in the joiner's spec_tests are inside the folder run; the only one with a failure is role-grant-rebinding.spec.ts (the enumeration test above).",
+    "Cross-repo contract tests (node --test scripts/cross-repo-contracts/*.test.mjs): 186 tests, 181 pass, 5 fail at head and at the merge base, same names (institution-rules SC-004).",
+    "Type check: backend tsc --noEmit --incremental false, exit 0 (8 GB heap, run alone).",
+    "[36] PASS (7320 backend suites, 0 orphans). [43] PASS (0 RPC / 0 table / 0 column unapplied). [44] PASS (behavioural proofs and cross-surface source proofs); selftests pass.",
+    "unbounded-queries: PASS: 8442 backend files, 1748 findMany calls, zero unbounded. god-files: PASS: 8311 source files scanned with four per-tree floors."
+  ],
+  "follow_ups": [
+    "BM-202: the mark-review routes sit behind RolesGuard and take no stored grant; a later builder binds them. The grant-only admitting case for them waits for that.",
+    "Join with dev 9552fc3fe6: one document conflict. Dev has since changed conversation send and communication specs and added school capability ids (counseling); rerun the communication and messages folders on the joined tree.",
+    "Every grade draft or review act on an assessment is now refused while any live grade of it belongs to no held school, including a legacy row with neither organization_id nor a class section school (backend/src/hod/grade-review-target.helper.ts:194-209). It fails closed; check stored rows before release.",
+    "Carried from the 914c6b verdict: no release catalogue entry for the two message send routes (F2, F3); a label at one school with the grant only at another is refused (F5); parent, learner and conversation send have no grant path (F6)."
+  ],
+  "not_done": [
+    "No merged tree with current dev.",
+    "Whole folders not run on the merge base or dev; only the nine red suites.",
+    "No Docker, browser or full gate run; no mutants."
+  ]
+}

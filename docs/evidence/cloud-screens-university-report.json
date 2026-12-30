@@ -168,7 +168,7 @@
       }
     ],
     "questions": [
-      "QUESTION: (J071, J072) May the routes in backend/src/university/tertiary-registration-submit.controller.ts:47, tertiary-registration-seat.controller.ts:51,82 and tertiary-registration-transition.controller.ts:51,83,114 be bound to the TERTIARY_REGISTRATION_* named grants, with the assignment or relationship check? It admits holders these routes do not admit today.",
+      "QUESTION: (J071, J072) May the routes in backend/src/university/tertiary-registration-submit.controller.ts:47, tertiary-registration.controller.ts:50, tertiary-registration-seat.controller.ts:51,82 and tertiary-registration-transition.controller.ts:51,83,114 be bound to the TERTIARY_REGISTRATION_* named grants, with the assignment or relationship check? It admits holders these routes do not admit today.",
       "QUESTION: (J073) May the routes in backend/src/grades/transcript-issuance.controller.ts:29, transcript-label.controller.ts:37 and transcript-disclosure.controller.ts:43,58 be bound to the transcript.* named grants? Same reason.",
       "QUESTION: (J071 to J073) Who adds the six registration ids and three transcript ids to backend/src/auth/role-grants/school-capability.catalogue.ts? The table they come from is not on dev, and a repair changes no capability.",
       "QUESTION: (J071 to J073) Which piece maps these routes to BP-* operation ids (backend/release-catalogue-unmapped.baseline:2237, 2837-2845)? A cloud builder changes neither a baseline nor the operation catalogue.",
@@ -187,6 +187,12 @@
       }
     ],
     "changed_assertions": [],
+    "commits": [
+      "505683f5dc merge origin/dev (551def0f0a)",
+      "7908f35a64 docs(spec): holder questions brought up to the current grant table",
+      "25108073a5 docs(evidence): repair section",
+      "this update, in the commit after 25108073a5"
+    ],
     "checks": {
       "tests": "None run: no test or product code was written.",
       "type_check": "None run: no package was changed.",

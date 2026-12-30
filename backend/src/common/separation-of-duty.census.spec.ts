@@ -414,6 +414,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'access.school_capability.grantee.read',
   'academic.calendar.draft',
   'academic.year.create',
+  // FR-005.b choice lists: reads, no second actor.
+  'academic.year.choices_read',
+  'academic.assignment.staff_choices_read',
   'academic.calendar.publish',
   'academic.level_structure.create',
   'academic.level_structure.supersede',

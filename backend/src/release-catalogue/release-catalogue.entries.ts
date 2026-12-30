@@ -4357,6 +4357,78 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // manifest admits its exact operation id, and the feature-24 admission guard
   // (rows 16, 17) still refuses every locale-policy operation until its own
   // catalogue admits it.
+  // PENDING REGISTRATION (B1229, ledger BM-242): on no release list, so every
+  // release-restricted runtime refuses it.
+  {
+    catalogue_operation_id: 'academic.year.choices_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/calendar-years',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-YEAR-CHOICES-001',
+    acceptance_ids: ['BP-ACADEMIC-YEAR-CHOICES-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'read the page again; nothing is written',
+    purpose:
+      'offer the academic years and published calendars a school administrator chooses from',
+    resource_scope:
+      'session tenant years; calendar versions of the granted school only, at most 100 years a page',
+    duty_separation:
+      'read-only; creating a year, publishing a calendar and publishing a cohort are separate operations',
+    projection:
+      'year id, name, start and end dates, and the published calendar id and version number',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.year.choices_read',
+  },
+  // PENDING REGISTRATION (B1229, ledger BM-242): on no release list, so every
+  // release-restricted runtime refuses it.
+  {
+    catalogue_operation_id: 'academic.assignment.staff_choices_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assignments/staff-choices',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-STAFF-CHOICES-001',
+    acceptance_ids: ['BP-ACADEMIC-STAFF-CHOICES-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'read the page again; nothing is written',
+    purpose:
+      'offer the staff members a school administrator may give a teaching assignment',
+    resource_scope:
+      'session tenant and granted school staff that are not deleted, at most 100 a page',
+    duty_separation:
+      'read-only; publishing, superseding and ending an assignment are separate operations',
+    projection:
+      'staff id, staff number and name only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.staff_choices_read',
+  },
   {
     catalogue_operation_id: 'academic.year.create',
     operation_class: 'BUSINESS_HTTP',

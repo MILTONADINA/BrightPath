@@ -1,0 +1,72 @@
+{
+  "verdict": "PARTIAL",
+  "head": "18899566e31f9de09755ea76a314f428f324cf66",
+  "built": [
+    "J118",
+    "J119",
+    "J121",
+    "J124",
+    "J127",
+    "J128"
+  ],
+  "built_partly": [
+    "J120: list and publish screen; a new capacity value only for a programme and period an existing record names"
+  ],
+  "already_on_branch": [
+    "J118 J119 J120 routes (feature/cloud-routes-admissions-20261222, merged)",
+    "J121 J124 J128 writers and routes (feature/build-admissions-20261229)",
+    "J127 routes and drafting authority: PlatformOperatorJurisdictionAuthority admits a stored live platform-operator grant; the deny-all the row names is gone on the base",
+    "J128 drafting: the stored school capability privacy.erasure.approve; publish and lift: named approver privacy.legal_hold. No new authority built"
+  ],
+  "screens": {
+    "/admin/admissions-policies": "J118 J119 J120 J121",
+    "/admin/legal-holds": "J128",
+    "/platform-admin/jurisdiction-profiles": "J127",
+    "/platform-admin/profile-cells": "J124"
+  },
+  "way_in": {
+    "school": "buttons on People, School access (/admin/role-grants, menu entry gated on BP-GRANT-REVOKE-001)",
+    "platform": "buttons on Operational signals (/platform-admin/signals, menu entry gated on BP-OPS-SIGNAL-001)"
+  },
+  "missing": {
+    "all": [
+      "No menu entry of their own: admission is a named-approver record or an operator grant, and GET /me/capabilities emits no BP id for these operations.",
+      "A named person who cannot open School access (or an operator who cannot open Operational signals) has no way in.",
+      "No test was written and no screen was run against a backend or in a browser. The brief asks for type checks only.",
+      "No release-catalogue row or pending requirement id was added for the J118-J121, J124 routes.",
+      "The portal has no screen to nominate a named approver (POST /access/schools/{organizationId}/approvers).",
+      "A person who is not named sees 'Could not load. Try again.' where the refusal code is not one the admissions error reader calls denied."
+    ],
+    "J120": "No published list of programmes or periods, so the first capacity value of a pair cannot be chosen; the choices come from the records on the current page.",
+    "J121": "Lead-policy backend repair BM-294 and the applicability cells belong to the admissions-finish brief; not touched.",
+    "J124": "The release profile name is typed (it is a name, not an id); there is no list of profiles.",
+    "J127": "Whether GET /platform/tenants admits every platform operator was not checked.",
+    "J128": "The held person is chosen from the student list only; staff cannot be chosen. Whether a legal-hold drafter is admitted to GET /students was not checked."
+  },
+  "join_steps": [
+    "Release catalogue rows (pending ids, disabled) and censuses for the new routes; route and screen inventories for the four portal paths.",
+    "Dart client not regenerated (brief).",
+    "Current origin/dev is 127 commits past the dev merged here (78531b332b at the start); not merged again.",
+    "Gate sections [36] [43] [44] [72] and the other ratchets were not run."
+  ],
+  "outside_piece": [
+    "backend/src/auth/role-grants/guardian-routes.census.ts is compiled by tsconfig.build.json and imports a spec helper that uses jest, so the OpenAPI export build failed (TS2304). The file is identical on current origin/dev; a clean dev build was not run. For the export only, a scratch copy of check-openapi-freshness.mjs also excluded that file; no repository file was changed for it."
+  ],
+  "questions": [
+    "The rules file forbids changing generated files, yet the portal may call only published operations. I ran the pinned generators (openapi.json, operation catalogue, shared TypeScript projection) in their own commit edba06e4f0, as other b1229 builders did. Revert that commit if it was not wanted; the screens then call unpublished paths.",
+    "Should these screens get their own menu entries, and on which capability id? Default: no new id, links from two mounted screens."
+  ],
+  "changed_assertions": [],
+  "merge_choices": [
+    "Three publication specs from the routes branch conflicted with dev; dev's lines were kept and those specs were not run.",
+    "UNMOUNTED_LOCALE_OPERATIONS is now empty because every row has a route after the merge."
+  ],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS",
+    "backend_tsc": "exit 0 after both merges",
+    "existing_specs_run": "cohort-profiles pages, role-grants pages and g58: Test Files 11 passed (11), Tests 90 passed (90)",
+    "unbounded_queries": "PASS: 8791 backend files, 1821 findMany calls, zero unbounded",
+    "god_files": "PASS: 8399 source files scanned with four per-tree floors"
+  },
+  "migration_numbers_needed": 0
+}

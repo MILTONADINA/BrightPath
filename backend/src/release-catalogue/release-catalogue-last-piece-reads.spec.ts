@@ -126,3 +126,13 @@ it('BP-ACADEMIC-LEVEL-001 FR-012: the school locale policy read is catalogued an
     handler: LocalePolicySettingsController.prototype.view,
   });
 });
+
+it('BP-ASSESSMENT-DEFINE-001 AC-OWN-ASSIGNMENTS-CATALOGUE: the own-assignment read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'academic.assessment_assignment.list_mine',
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    controller: AcademicAssessmentAssignmentsController,
+    handler: AcademicAssessmentAssignmentsController.prototype.mine,
+  });
+});

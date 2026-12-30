@@ -307,6 +307,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.assessment_assignment.list_mine',
     'academic.assignment.list',
     'academic.assessment_assignment.list_school',
     'academic.assessment_definition.list',

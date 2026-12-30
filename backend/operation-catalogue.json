@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:2ae463107a5ddf4a56370dbc206fbeabd770a6f886583ed36e4888ad5158dc86",
-  "count": 3394,
+  "digest": "sha256:afdc44475a017a202823623c82df78fe98bac3764fecdf5a1d8839bb3d9c6ef9",
+  "count": 3407,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1540,6 +1540,20 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/app.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/grades/awaiting-publication",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/grades/awaiting-publication",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-awaiting.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort",
@@ -15540,6 +15554,28 @@
       "source": "backend/src/security-ops/security-operations-incidents.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/institution-schema-variants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/institution-schema-variants",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/institution-schema-variants/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/institution-schema-variants/drafts",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/integrations/health",
       "surface": "backend-http",
       "method": "GET",
@@ -16995,6 +17031,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/schools/:organizationId/staff-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/schools/:organizationId/staff-candidates",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "HiringAdministratorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hire/hire-existing-member.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/search",
@@ -30763,6 +30813,45 @@
       "source": "backend/src/disciplinary/conduct/conduct-outcome-obligation.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/disciplinary/conduct/purpose-grants",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/purpose-grants/:id/renewals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants/:id/renewals",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/disciplinary/conduct/retention-runs",
       "surface": "backend-http",
       "method": "POST",
@@ -30775,6 +30864,45 @@
       ],
       "public_marker": false,
       "source": "backend/src/disciplinary/conduct/conduct-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/safety-assignments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments/:id/revocations",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/disciplinary/counseling",
@@ -38782,6 +38910,28 @@
       "source": "backend/src/security-ops/security-operations-incidents.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/platform/institution-schema-variants/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/institution-schema-variants/drafts",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/institution-schema-variants/drafts/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/institution-schema-variants/drafts/:id/publish",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/platform/job-schedules/:id/disable",
       "surface": "backend-http",
       "method": "POST",
@@ -40383,6 +40533,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/staff-records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/staff-records",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "HiringAdministratorGuard",
+        "RequireIdempotencyKeyGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hire/hire-existing-member.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/incidents",

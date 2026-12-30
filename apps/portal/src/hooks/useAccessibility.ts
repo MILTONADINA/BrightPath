@@ -5,14 +5,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { browserStore } from '@/lib/auth/durable-auth-storage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as analyticsApi from '@/lib/api/analytics';
+import * as accessibilityApi from '@/lib/api/accessibility-preferences';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { applyAccessibilityPreferences } from '@/lib/accessibility/preference-effects';
 
-export type { AccessibilityPreferences } from '@/lib/api/analytics';
+export type { AccessibilityPreferences } from '@/lib/api/accessibility-preferences';
 
 /**
  * Full preference set the UI toggles. The four DTO-backed booleans
@@ -22,7 +22,7 @@ export type { AccessibilityPreferences } from '@/lib/api/analytics';
  * UpdateAccessibilityPreferencesDto rejects unknown keys via
  * forbidNonWhitelisted, so including them would 400 the whole save).
  */
-export interface UiAccessibilityPreferences extends analyticsApi.AccessibilityPreferences {
+export interface UiAccessibilityPreferences extends accessibilityApi.AccessibilityPreferences {
   focus_indicators: boolean;
   keyboard_navigation: boolean;
 }
@@ -62,7 +62,7 @@ export function useAccessibility() {
     queryKey: ['accessibility-preferences', profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      return analyticsApi.fetchAccessibilityPreferences();
+      return accessibilityApi.fetchAccessibilityPreferences();
     },
     enabled: !!profile?.id,
   });
@@ -106,13 +106,13 @@ export function useAccessibility() {
         // Send ONLY the four DTO-whitelisted booleans. user/tenant are derived
         // server-side from the JWT; focus_indicators/keyboard_navigation are
         // local-only and would trip forbidNonWhitelisted (→ 400).
-        const serverPayload: Partial<analyticsApi.AccessibilityPreferences> = {
+        const serverPayload: Partial<accessibilityApi.AccessibilityPreferences> = {
           high_contrast: newPrefs.high_contrast,
           reduce_motion: newPrefs.reduce_motion,
           large_text: newPrefs.large_text,
           screen_reader_optimized: newPrefs.screen_reader_optimized,
         };
-        await analyticsApi.upsertAccessibilityPreferences(serverPayload);
+        await accessibilityApi.upsertAccessibilityPreferences(serverPayload);
         await logAuditEvent({
           userId: profile.id,
           tenantId: profile.tenant_id,

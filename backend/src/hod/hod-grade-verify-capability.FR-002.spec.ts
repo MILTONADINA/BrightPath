@@ -176,6 +176,7 @@ function world(input: {
         deleted_at: null,
         verified_at: null,
         entered_by: 'teacher-of-record',
+        organization_id: org,
         subjects: {
           tenant_id: tenant,
           department_id: dept,
@@ -528,6 +529,7 @@ describe('Feature 13 FR-002/FR-004 the HOD capability read and pending queue fol
       deleted_at: null,
       verified_at: null,
       entered_by: 'hod-user',
+      organization_id: ORG_A,
       subjects: {
         tenant_id: T,
         department_id: 'dept-A',

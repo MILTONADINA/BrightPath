@@ -145,6 +145,7 @@ Route paths in this file are relative to the global `/api/v1` prefix (`backend/s
 No new end-user screen. The portal shows nothing for a family that the active profile has not enabled (navigation is derived from the profile, LB-12), so there is no "coming soon" tile that reads as availability.
 
 - **Platform operator view (portal, MUI, `/platform/*`)**: an optional read-only table of the census gate with loading skeleton, empty state ("No census loaded"), error alert, and a denied state for non-operators. Accessible table semantics (WCAG 2.2 AA); the gate value is conveyed by text, not colour alone. Not part of `FIRST_SCHOOL_PORTAL_V1`.
+- **PROVISIONAL (J075 platform feature flags, 2026-12-29; the owner confirms).** `GET /platform/feature-flags` has no portal use and is not built: the portal reads flags only from `GET /feature-flags`. A failure of that read, a `404` included, is shown as an error; no second route is tried (INV-TRUTH-001).
 - **Native apps**: none. No offline portion: the census is online-only operator data.
 
 ---

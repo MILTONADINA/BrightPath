@@ -1,0 +1,50 @@
+{
+  "verdict": "ACCEPT",
+  "head": "35d896731a72c59d647539d1de76af9eff7e25c2",
+  "scope": "ACCEPT covers the repair of the one MEDIUM of the title-3abc35 verdict. It does not say P5#38 is finished: the six-point bar is not met and 52 FR-004 stays uncredited.",
+  "dev_head": "dfc57223207f11db514bdc206b4d0d1b9a978acf at check time; the branch holds dev up to 608fe21afb. Not merged.",
+  "criteria": [
+    "PASS repaired MEDIUM (04 FR-017 navigation asserted): apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-017.feature-04-navigation.test.tsx:81,87,104 assert absence through buildNavigationItems, CommandMenu, route owners, universal routes, grant routing and a source scan. Tests 3 passed. The row is features/feature-04-admissions.md:158.",
+    "PASS own search for a way in: git grep for 'admission' over apps/portal/src (tests, both admissions page folders, integrations, lib/api/admissions-api.ts and admission-number lines left out) shows no menu entry, link or navigate call to /admissions. Outside admissions source the ADMISSIONS_* constants are imported only by routes/index.tsx (routes) and the new test. Registrar admissions buttons are disabled (apps/portal/src/pages/university/registrar/Dashboard.tsx:152,156,160). Role allowlists name /tertiary/admissions only (feature 84).",
+    "PASS claim 'test' and 'covers': the file and its three titles are as described; palette commands are each clicked (:87-102).",
+    "PARTLY claim 'each absence assertion sits beside a positive control': controls exist for the menu, palette, route owners, grant routing and source scan; none for isUniversalAuthenticatedRoute (:115) or the NAV_OPERATION_BINDINGS key filter (:112).",
+    "PASS claim 'change': the two backend describe titles now name the portal file (fr-017-admissions-release-gate.spec.ts, fr-017-whole-row-route-inventory.spec.ts); no assertion changed. 12 and 1 tests passed.",
+    "NOT REPRODUCED claim 'red: none': a proof-only test; no mutant was run (owner order).",
+    "PASS claim 'other_spec_runs': 12, 1 and 4 passed (feature-52-export-lifecycle-rows.spec.ts).",
+    "PASS claim 'row_check': feature 4 rows 21 uncredited 0; feature 90 rows 28 uncredited 0; feature 52 rows 18 uncredited 1 (FR-004, titles at feature-52-export-lifecycle-rows.spec.ts:318,373,389); exit 1.",
+    "PASS claim 'typecheck': backend tsc --noEmit exit 0; portal typecheck 0 errors (baseline 0).",
+    "PASS claim 'gate_36', 'gate_43', 'gate_44': each PASS with the reported counts line for 43; 36 reports 0 orphans.",
+    "PASS claim 'unbounded_queries' and 'god_files': 8509 files / 1749 findMany calls, zero unbounded; 8326 source files; both exit 0.",
+    "PASS claim 'migration_checks': gate 72, check-migration-rls, check-restore-note-dependencies, check-release-catalogue and wire-contract run at head and at 608fe21afb. All exit 1 on both. Outputs match except restore notes: 6 problems at head, 5 at base; the extra one names 20261223225500 and is this branch's, as reported.",
+    "PASS claim 'dev': 608fe21afb is in the branch and is an ancestor of the current dev head.",
+    "PASS earlier repaired finding stays closed: all three 52 FR-004 titles carry NOT_PROVEN.",
+    "PASS migration versus the database test the earlier report left unrun: supabase/migrations/tests/history_append_only_guards.test.mjs (whole-chain PGlite replay, seeds export_jobs as REQUESTED at :143) 7 of 7 pass. The constraint binds VERIFIED, READY and PARTIAL only.",
+    "PASS tenant and school boundary: against 608fe21afb the branch changes no query predicate, guard or route.",
+    "PASS permission and sign-in: nothing weaker than dev; backend/src/export/cohort-export.service.ts and cohort-export-generation.service.ts only add refusals (isCustodyBound).",
+    "NOT MET admitting cases over the real route with access_grants only: this repair proves absence, so it has none; the export piece still has none and no title claims one.",
+    "P5#38 point 1 (real route or screen): does not hold for 52 FR-004.",
+    "P5#38 point 2 (stored holder admitted): does not hold for exports.",
+    "P5#38 point 3 (BP capability ids): not established for exports.",
+    "P5#38 point 4 (record written by a product chain): does not hold for exports.",
+    "P5#38 point 5 (way in): does not hold; no export screen or entry.",
+    "P5#38 point 6 (record producible): does not hold for exports; every purpose is refused.",
+    "PASS whole folders (not pasted by the builder): vitest src/components/navigation 14 files, 183 tests passed; jest src/admissions src/export 121 suites, 987 tests passed. Head only."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The source scan matches only a quoted literal starting /admissions. A sidebar or bottom-nav entry built from ADMISSIONS_PATHS or a relative path would pass it (the menu builder and palette tests do not cover those components). None exists today.",
+    "Add positive controls for the universal-route and navigation-binding assertions.",
+    "Join: dev moved many sibling navigation tests to apps/portal/src/tests/components/; the new test sits in the old folder. git merge-tree against dfc5722320 reports no conflict; no test or gate ran on a merged tree.",
+    "Join: 20261223225500 is provisional and sorts before dev's latest (20261229200700). After renaming: restore notes (--write --check), migration review declaration, docs/database-schema.md.",
+    "The builder report's top-level base, checks counts and older join_steps sentence are stale beside the later repair sections.",
+    "Feature 52 FR-005 has a proven title and a NOT_PROVEN title (row check note); predates this branch.",
+    "backend/src/export/cohort-export-generation.helper.ts (currentlyHoldsCapability) decides from role-label rows; already on dev, change before any export purpose is enabled."
+  ],
+  "not_done": [
+    "Grant-only admitting case for exports: waits for staff admission on dev.",
+    "The export spec files outside the lifecycle spec were run only as part of the src/export folder.",
+    "Migration not applied to a hosted or server database; no Docker or Playwright run; no mutants.",
+    "Gate 73 not run.",
+    "Admissions, timetable, report card and transcript parts of P5#38 were not judged, apart from 04 FR-017."
+  ]
+}

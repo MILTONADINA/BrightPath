@@ -2984,6 +2984,8 @@ import 'package:brightpath_api/src/model/offering_capacity_dto.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_controller_manifest200_response.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_journey_dto.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_manifest_dto.dart';
+import 'package:brightpath_api/src/model/offline_boundary_create_dto.dart';
+import 'package:brightpath_api/src/model/offline_boundary_end_dto.dart';
 import 'package:brightpath_api/src/model/offline_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/offline_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
@@ -3004,6 +3006,7 @@ import 'package:brightpath_api/src/model/open_case_dto.dart';
 import 'package:brightpath_api/src/model/open_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/open_employment_investigation_dto.dart';
 import 'package:brightpath_api/src/model/open_roll_call_dto.dart';
+import 'package:brightpath_api/src/model/operation_decision_draft_dto.dart';
 import 'package:brightpath_api/src/model/operator_drafts_controller_submit_locale_evidence201_response.dart';
 import 'package:brightpath_api/src/model/ops_journey_signal_view.dart';
 import 'package:brightpath_api/src/model/ops_journey_signals_view.dart';
@@ -4137,6 +4140,7 @@ import 'package:brightpath_api/src/model/subscription_invoice_cursor_page_dto.da
 import 'package:brightpath_api/src/model/subscription_mpesa_initiation_response_dto.dart';
 import 'package:brightpath_api/src/model/subscription_payment_cursor_item_dto.dart';
 import 'package:brightpath_api/src/model/subscription_payment_cursor_page_dto.dart';
+import 'package:brightpath_api/src/model/subscription_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/supersede_assessment_policy_dto.dart';
@@ -8323,6 +8327,8 @@ part 'serializers.g.dart';
   OfflineBoundariesControllerManifest200Response,
   OfflineBoundariesJourneyDto,
   OfflineBoundariesManifestDto,
+  OfflineBoundaryCreateDto,
+  OfflineBoundaryEndDto,
   OfflineControllerCreate201Response,
   OfflineControllerList200Response,
   OfflinePackRequestDto,
@@ -8343,6 +8349,7 @@ part 'serializers.g.dart';
   OpenConfiguredSessionDto,
   OpenEmploymentInvestigationDto,
   OpenRollCallDto,
+  OperationDecisionDraftDto,
   OperatorDraftsControllerSubmitLocaleEvidence201Response,
   OpsJourneySignalView,
   OpsJourneySignalsView,
@@ -9476,6 +9483,7 @@ part 'serializers.g.dart';
   SubscriptionMpesaInitiationResponseDto,
   SubscriptionPaymentCursorItemDto,
   SubscriptionPaymentCursorPageDto,
+  SubscriptionPolicyDraftDto,
   SubscriptionStripeIntentResponseDto,
   SuggestMessageDto,
   SupersedeAssessmentPolicyDto,

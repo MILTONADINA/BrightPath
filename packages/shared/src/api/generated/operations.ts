@@ -10080,6 +10080,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/offline/boundaries/{surface}',
     tags: ['Offline'],
   },
+  OfflineBoundaryAdminController_create: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_end: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries/{id}/end',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
   OfflineController_create: {
     method: 'POST',
     path: '/api/v1/lms/offline/packs',
@@ -10164,6 +10179,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationDecisionController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_drafts: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts/{draftId}/publication',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_revoke: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/{id}/revocation',
+    tags: ['Provider Operation Decisions'],
   },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
@@ -13581,6 +13621,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/finance/subscription-payments/stripe/intent',
     tags: ['Finance'],
+  },
+  SubscriptionPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts/{draftId}/publication',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies',
+    tags: ['Subscription Policies'],
   },
   SupportCuesController_generateFromValue: {
     method: 'POST',

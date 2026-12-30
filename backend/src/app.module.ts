@@ -18,6 +18,7 @@ import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { OperationDecisionModule } from './finance/operation-decisions/operation-decision.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
 import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
@@ -132,6 +133,7 @@ import { ItSupportModule } from './it-support/it-support.module';
 import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
+import { SubscriptionPolicyModule } from './subscriptions/policies/subscription-policy.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
@@ -247,6 +249,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     UsersModule,
     AcademicModule,
     FinanceModule,
+    OperationDecisionModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,
     FinanceLedgerModule,
@@ -361,6 +364,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     LogsModule,
     ConsentsModule,
     SyncModule,
+    SubscriptionPolicyModule,
     EntitlementsModule,
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,

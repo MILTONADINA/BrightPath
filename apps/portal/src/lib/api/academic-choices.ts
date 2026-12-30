@@ -20,16 +20,19 @@ export interface StaffChoice {
   name: string;
 }
 
-async function fetchChoicePage<T>(path: string, cursor?: string) {
-  const { data } = await backendApi.get(path, { params: cursor ? { cursor } : {} });
-  return unwrapEnvelope<VersionPage<T>>(data);
+const after = (cursor?: string) => ({ params: cursor ? { cursor } : {} });
+
+export async function fetchYearChoices(cursor?: string) {
+  const { data } = await backendApi.get('/academic/calendar-years', after(cursor));
+  return unwrapEnvelope<VersionPage<YearChoice>>(data);
 }
 
-export const fetchYearChoices = (cursor?: string) =>
-  fetchChoicePage<YearChoice>('/academic/calendar-years', cursor);
+export async function fetchStaffChoices(cursor?: string) {
+  const { data } = await backendApi.get('/academic/assignments/staff-choices', after(cursor));
+  return unwrapEnvelope<VersionPage<StaffChoice>>(data);
+}
 
-export const fetchStaffChoices = (cursor?: string) =>
-  fetchChoicePage<StaffChoice>('/academic/assignments/staff-choices', cursor);
-
-export const fetchCohortChoices = (cursor?: string) =>
-  fetchChoicePage<CohortVersion>('/academic/cohorts', cursor);
+export async function fetchCohortChoices(cursor?: string) {
+  const { data } = await backendApi.get('/academic/cohorts', after(cursor));
+  return unwrapEnvelope<VersionPage<CohortVersion>>(data);
+}

@@ -1,0 +1,51 @@
+{
+  "verdict": "FIX",
+  "head": "5e81be172c",
+  "answers": {
+    "1": "No MEDIUM or HIGH path found to act or read without authority or outside tenant or school. Fund routes: stored grant, leaf scope, proven second factor, impersonation refused (backend/src/finance/restricted-fund-actor.helper.ts:23; backend/src/alumni/alumni-onboarding-events-contribution.helper.ts:120); they also require a role label (backend/src/finance/restricted-funds.controller.ts:47), which narrows. Self reads bind to the alumnus identity binding (backend/src/alumni/alumni-own-registrations.controller.ts:66). Evidence routes are disabled by pending register rows and an empty role-to-capability map (backend/src/common/capabilities/alumni-outcomes.capabilities.ts:33). One LOW: finding 4.",
+    "2": "No. The fund record holds no amount; allocation keeps bigint minor units, takes a share lock on the fund (backend/src/finance/restricted-fund-allocation.helper.ts:191) and only an ACTIVE fund takes money. Fund writes are compare-and-set on version with an audit row in the same transaction (backend/src/finance/restricted-funds.service.ts:163).",
+    "3": "No. Fund approval needs a different person, state DRAFT and the expected version (backend/src/finance/restricted-funds.service.ts:109). Evidence publication refuses the submitter and needs a school-named approver (backend/src/alumni-outcomes/governed-evidence/evidence-steps.ts:115). Quiet-hours publication needs an independent named approver (backend/src/alumni/governed-policies/quiet-hours.service.ts:68). Fund close is one holder of finance.fund.correct with a state and version check, as the feature text states.",
+    "4": "No secret or stand-in found. The one changed assertion in an existing spec (2 to 4 raw queries, backend/src/finance/restricted-fund-allocation-proof.spec.ts) follows the added lock and does not weaken it. The new catalogue rows break required catalogue checks: findings 1 and 2."
+  },
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Nine new write rows declare idempotency NONE (INCOMPLETE_METADATA): the release catalogue startup check refuses a release-restricted runtime with no build allow-list, so the backend does not start there",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:1212 (noIntent rows from 1020 to 1180); refusal in backend/src/release-catalogue/release-catalogue-startup.service.ts",
+      "evidence": "release-catalogue-startup.spec.ts (5 cases), release-catalogue-supporting-reads.spec.ts and two release-catalogue-fr-007.spec.ts cases fail on the head and pass on the base. Ids: alumni.{metric_values,geography,journey}_evidence.{submit,publish}; finance.restricted_fund.{update,approve,close}"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Seven new list reads state no paging mode (INV-VERIFY-202 census red); finance/restricted-funds also reports OFFSET_SOURCE through audit.service.ts",
+      "file": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:210"
+    },
+    {
+      "severity": "LOW",
+      "title": "Committed production-mode admission census matrix has no rows for the new operations, so the census spec is red (generated inventory: a join step)",
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:1150; docs/security/inventories/production-mode-admission-census.json"
+    },
+    {
+      "severity": "LOW",
+      "title": "The own-registrations read does not refuse an impersonated session, unlike the feedback grant routes beside it",
+      "file": "backend/src/alumni/alumni-own-registrations.controller.ts:66"
+    },
+    {
+      "severity": "LOW",
+      "title": "J173 quiet-hours and J176 feedback-grant operations are refused in every runtime: the ports' admitted() allows only the directory-disclosure and cost-owner prefixes. Fail closed; nobody is admitted",
+      "file": "backend/src/alumni/governed-policies/governed-policy-approver.binding.ts:81"
+    }
+  ],
+  "runs": {
+    "release_catalogue_folder_and_admission_census": "head 5e81be172c: 6 suites failed, 46 passed; 12 tests failed, 592 passed of 604. Base 2fd083dc0f (merge base with origin/dev): 2 suites failed, 50 passed; 2 tests failed (rows15-22 block order, fr-007 id immutability), 602 passed of 604",
+    "branch_backend_specs": "5 files: Test Suites 5 passed; Tests 31 passed",
+    "branch_portal_test": "pending-submissions.test.tsx: Tests 3 passed",
+    "operation_id_segments": "every new catalogue_operation_id in the diff has three segments"
+  },
+  "not_done": [
+    "backend/openapi.json, backend/operation-catalogue.json and packages/shared operations.ts not read line by line",
+    "Portal ConsentWindowFields.tsx and consent-window.helpers.ts not reviewed in full",
+    "No type check, gate section or other check run (brief); the backend was not booted, finding 1 rests on the startup spec and service code",
+    "No test found or run for the new routes' refusal in a release-restricted runtime",
+    "Admission of a holder of only a stored grant waits for staff admission on dev"
+  ]
+}

@@ -5030,6 +5030,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',

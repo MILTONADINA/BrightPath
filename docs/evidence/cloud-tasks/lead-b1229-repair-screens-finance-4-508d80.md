@@ -14,3 +14,5 @@ and do the rest. The repository is public: name weaknesses by id and file, never
 final message is one line starting with DONE or PARTIAL.
 
 Catalogue rows: a NEW operation never cites a list-A requirement; follow the BM-242 paragraph in the rules file (pending id of its own, disabled).
+
+RUNS before DONE (the earlier repairs of this piece ran too little): the WHOLE backend unit and repo-contract jest (not only the touched folders: contract tests elsewhere read your files), backend tsc, sections 36, 43, 44, and every command of the step "Detector self-tests" in .github/workflows/gate-integrity.yml; compare each red with the same run on the branch point from origin/dev and report only what this diff adds, with the last lines.

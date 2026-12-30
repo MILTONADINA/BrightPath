@@ -1,0 +1,88 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d31837587bd63fbc32a819bb22fed32bc82e195b",
+  "head_note": "code head; this report is the next commit on the branch",
+  "base": "origin/dev 78531b332b at the cut; dev moved during the session and was not merged again (rules: a join is a separate step)",
+  "branch": "feature/cloud-b1229-b3-platform-scale",
+  "built": [
+    "P5-41 (quiet-hours admission; screens and policy doors by merge)",
+    "P5-43 (8 tertiary route doors)",
+    "P5-44 (level reads and organization authorities by merge)"
+  ],
+  "already_on_branch": [
+    {
+      "item": "P5-41",
+      "branch": "feature/build-tertiary-alumni-policy-screens-20261229 (holds feature/build-alumni-20261229)",
+      "what": "J173, J175-J179 routes, pending catalogue rows, J137/J173/J174 portal screen and menu entry"
+    },
+    {
+      "item": "P5-41",
+      "branch": "feature/cloud-b1229-b2-alumni",
+      "what": "disclosure and cost-owner port admission, feature 48 route doors"
+    },
+    {
+      "item": "P5-41 stored grant sources",
+      "branch": "dev"
+    },
+    {
+      "item": "P5-43 tertiary family fence",
+      "branch": "dev (fix/tertiary-family-non-restricted-20261223 has nothing left to merge); the university routes stay refused only where the runtime is release-restricted"
+    },
+    {
+      "item": "P5-43 stored sources and 8 structure/appointment doors",
+      "branch": "dev"
+    },
+    {
+      "item": "P5-44",
+      "branch": "feature/cloud-b1229-institution-levels 1077b3ef6e and feature/cloud-b1229-institution-org-authorities bfa95ade19"
+    }
+  ],
+  "missing": {
+    "P5-41": [
+      "Event feedback grant ports still refuse: the grantor is the alumnus and the alumni subject surface is closed (OWNER-GRANT-001).",
+      "Outcome capability grant table is empty by owner decision and the outcome register rows are still pending, so nothing was added.",
+      "Restricted fund allocation and correction need a second factor no port carries.",
+      "Portal: no restricted-fund or outcome screens. The quiet-hours tab enables drafting on alumni.quiet_hours.propose, which no capability emits, so a named approver cannot draft from the screen; the menu entry is gated on alumni.directory_disclosure.propose.",
+      "backend/openapi.json does not publish /alumni/quiet-hours-policies or the other build-alumni routes: regenerate openapi and clients at the join."
+    ],
+    "P5-43": [
+      "Examinations stay deny-all: the port names no school and the services require tenant-wide scope.",
+      "No door on course draft (CURRICULUM_EDIT) or delegate acts (TERTIARY_BROWSE_DELEGATE, TERTIARY_DRAFT_DELEGATE): not in the closed catalogue. Other tertiary handlers without a door were not checked for a capability.",
+      "TVET placement and logbook doors: not built (the port carries no second-factor or assessor-role fact).",
+      "The 8 new doors have no route test.",
+      "feature/build-tertiary-20261229 and the other build-tertiary screen branches were not merged: they carry other rows' work."
+    ],
+    "P5-44": [
+      "RETAINED_PATH_GRANTS and CUSTODY_EXCEPTION_GRANTS stay deny-all: no capability id for either in the closed catalogue.",
+      "No portal way-in for the level reads or organization authorities (needs a BP-* id or a generator change; see the merged reports)."
+    ]
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/alumni/governed-policies/policy-admission.spec.ts",
+      "old": "admitted(alumni.quiet_hours.propose) is false; test 'J173 quiet hours stays refused'",
+      "new": "true outside a release-restricted runtime, false inside; test 'J173 quiet hours has no preparer: only a school-named approver acts'"
+    }
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit: no output; portal typecheck: 0 errors, PASS",
+    "unbounded-queries": "PASS: 8772 backend files, 1812 findMany calls, zero unbounded",
+    "god-files": "PASS: 8386 source files scanned with four per-tree floors",
+    "jest_policies": "Tests: 85 passed, 85 total",
+    "jest_grants": "organization and institution named-grant route specs, role-grants, school-capability-grants: Tests: 4 failed, 1327 passed, 1331 total (no base run; the failures name departments, report-card email, progression policy and roles-guard files this branch did not change)",
+    "jest_university_validation": "Tests: 6 failed, 2889 passed, 2895 total (no base run). Censuses: unprojected routes and organization_id DTO fields from the merged build-alumni routes, two ConductAuthorityCeremonyDto entries from a file this branch did not change, and the release catalogue route census (24 unresolved; not traced)."
+  },
+  "join_steps": [
+    "Regenerate backend/openapi.json, packages/shared, dart-sdk and re-run scripts/generate-operation-catalogue.mjs.",
+    "Clear or baseline the validation censuses for the merged alumni routes.",
+    "Merged migration keeps its name: supabase/migrations/20261229213400_restricted_fund_lifecycle.sql sorts before dev migrations 20261229215800 and later, so the join may need to rename it."
+  ],
+  "migrations": [
+    "20261229213400_restricted_fund_lifecycle.sql (from feature/build-alumni-20261229; none added here)"
+  ],
+  "questions": [
+    "QUESTION: may a school grant admit any examination act, and against which school?",
+    "QUESTION: may quiet hours answer outside release-restricted runtimes? Default taken: yes, PROVISIONAL, same as the other two alumni policy families; owner confirms before main.",
+    "QUESTION: the 8 tertiary doors admit a stored grant holder the role door refuses. Default taken: yes (PROVISIONAL, as for the doors already on dev)."
+  ]
+}

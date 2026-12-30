@@ -75,6 +75,30 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
   },
+  {
+    operation: 'progression.policy.version.draft',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.approve',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions/:id/approve',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.versions.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.read',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
+  },
   // PENDING REGISTRATION: naming an approver and granting a school capability
   // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:
   // the grant ids are on list A, the list read has no row, and 0420 is a check.
@@ -111,6 +135,17 @@ const PENDING_REGISTRATION = [
     binding:
       'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
     ledger: 'BM-139',
+  },
+  // PENDING REGISTRATION: the by-id assessment read (BM-241, feature 01
+  // FR-004). Reason: the draft requirement is on list A, so citing it would put
+  // the read in a release root that only the owner's signed profile may widen.
+  // Review: merge-receipts/verifier-983-reds-fix.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'assessments.assessment.read',
+    requirement: 'BP-ASSESSMENT-READ-001',
+    binding: 'GET /api/v1/assessments/:id',
+    ledger: 'BM-241',
   },
   // PENDING REGISTRATION: governed staff and milestone record versions
   // (feature 62 SR-001). Ledger BM-236. Reason: SR-001 is a feature-spec row,

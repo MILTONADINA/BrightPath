@@ -103,12 +103,15 @@ if (!wholeChain) {
   );
 }
 
-// One client unless a suite boots an application that holds several.
+// One connection unless a suite asks for more: a case that provokes a server
+// error gives that step a client of its own and throws the connection away.
 const server = new PGLiteSocketServer({
   db,
   port: 0,
   host: '127.0.0.1',
-  maxConnections: Number(process.env.PGLITE_MAX_CONNECTIONS ?? 1),
+  maxConnections: Number(
+    process.env.RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS ?? 1,
+  ),
 });
 await server.start();
 const port = Number(String(server.getServerConn()).split(':').pop());

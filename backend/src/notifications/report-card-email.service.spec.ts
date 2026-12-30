@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReportCardEmailService } from './report-card-email.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // Follow-up 2 (FR-014): these cases exercise delivery once the publication
 // gate admits (every covered grade published to a learner/guardian audience,
@@ -48,41 +49,44 @@ describe('ReportCardEmailService', () => {
   let service: ReportCardEmailService;
 
   beforeEach(() => {
-    prisma = {
-      $transaction: jest.fn(),
-      $queryRaw: jest.fn().mockResolvedValue([]),
-      $executeRaw: jest.fn().mockResolvedValue(1),
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+    prisma = staffedAt(
+      {
+        $transaction: jest.fn(),
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+        },
+        students: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: STUDENT,
+            first_name: 'Ada',
+            last_name: 'Lee',
+            guardian_email: dto.recipientEmail,
+          }),
+        },
+        student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              class_section_id: 'class-a',
+              class_sections: { class_teacher_id: STAFF },
+            },
+          ]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
+        report_card_email_log: {
+          // Idempotency dedup: no prior log in the happy path → proceeds to create.
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'log1' }),
+          update: jest.fn().mockResolvedValue({}),
+        },
       },
-      students: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: STUDENT,
-          first_name: 'Ada',
-          last_name: 'Lee',
-          guardian_email: dto.recipientEmail,
-        }),
-      },
-      student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
-      student_enrollments: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            class_section_id: 'class-a',
-            class_sections: { class_teacher_id: STAFF },
-          },
-        ]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
-      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
-      report_card_email_log: {
-        // Idempotency dedup: no prior log in the happy path → proceeds to create.
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'log1' }),
-        update: jest.fn().mockResolvedValue({}),
-      },
-    };
+      'school-1',
+    );
     prisma.$transaction.mockImplementation(
       async (work: (tx: typeof prisma) => unknown) => work(prisma),
     );
@@ -272,6 +276,16 @@ describe('ReportCardEmailService', () => {
         tenant_id: TENANT,
         teacher_id: USER,
         class_section_id: { in: ['subject-section'] },
+        AND: [
+          {
+            class_sections: {
+              OR: [
+                { classes: { organization_id: { in: ['school-1'] } } },
+                { programs: { organization_id: { in: ['school-1'] } } },
+              ],
+            },
+          },
+        ],
       },
       select: { id: true },
     });

@@ -269,6 +269,9 @@ function world() {
     entitlement_suspensions: { findMany: jest.fn(() => Promise.resolve([])) },
     tenant_cancellations: { findFirst: jest.fn(() => Promise.resolve(null)) },
     tenant_lifecycle_transitions: table([], []),
+    // FR-075: acceptance of a school_administrator invitation reads these.
+    tenant_provisioning_intents: table([], []),
+    tenant_owner_records: table([], []),
     tenant_security_settings: table([], []),
     user_sessions: table([], []),
     user_roles: table([], []),

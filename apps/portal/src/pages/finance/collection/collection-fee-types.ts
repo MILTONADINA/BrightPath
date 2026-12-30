@@ -192,7 +192,9 @@ export interface Settlement {
   reference_namespace: string;
   reference: string;
   student_id: string;
-  payer_ref: string;
+  /** Null when the payer is recorded as text (exactly one of the two is set). */
+  payer_ref: string | null;
+  payer_text?: string | null;
   captured_on: string;
   money: SettlementMoney;
   proposed_obligation_id: string | null;

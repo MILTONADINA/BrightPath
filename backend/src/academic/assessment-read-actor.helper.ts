@@ -10,6 +10,10 @@ import {
   type AcademicRequest,
   hasLiveSubjectCohortAssignment,
 } from './academic-structure.helper';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
 
 /**
  * FR-004 (Data Ownership & Isolation, feature 02): who may read which assessment definitions.
@@ -123,7 +127,7 @@ export function isSchoolWideReader(
 export const TEACHER_ASSIGNMENT_LIMIT = 1000;
 
 export async function assignedDefinitionPairs(
-  prisma: Pick<PrismaService, 'class_subjects'>,
+  prisma: Pick<PrismaService, 'class_subjects'> & AssignmentReaderClient,
   tenantId: string,
   organizationId: string,
   actorId: string,
@@ -132,6 +136,7 @@ export async function assignedDefinitionPairs(
     where: {
       tenant_id: tenantId,
       teacher_id: actorId,
+      ...(await liveAssignmentOnly(prisma, tenantId, actorId)),
       class_sections: {
         tenant_id: tenantId,
         classes: { organization_id: organizationId, tenant_id: tenantId },
@@ -162,7 +167,8 @@ export async function assignedDefinitionPairs(
  * its subject and cohort. Anything else answers the identical not-found body.
  */
 export async function assertDefinitionReadable(
-  prisma: Pick<PrismaService, 'class_subjects' | 'terms'>,
+  prisma: Pick<PrismaService, 'class_subjects' | 'terms'> &
+    AssignmentReaderClient,
   tenantId: string,
   definition: {
     organization_id: string;

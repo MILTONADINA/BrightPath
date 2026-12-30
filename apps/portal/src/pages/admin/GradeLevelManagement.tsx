@@ -120,7 +120,7 @@ export default function GradeLevelManagement() {
                     <TableCell>{grade.code}</TableCell>
                     <TableCell>{grade.level}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{grade.education_level}</Badge>
+                      <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{grade.education_level || 'Not stated'}</Badge>
                     </TableCell>
                   </TableRow>
                 ))}

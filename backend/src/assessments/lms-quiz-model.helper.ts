@@ -41,8 +41,7 @@ export async function resolveQuizTenant(
     where: { id: userId },
     select: { tenant_id: true },
   });
-  if (!profile?.tenant_id)
-    throw new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+  if (!profile?.tenant_id) throw quizNotFound();
   return profile.tenant_id;
 }
 
@@ -88,6 +87,16 @@ export async function requireQuizCapability(
 }
 
 /** The one refusal of a quiz capability, said the same for a quiz that is absent. */
+/** An absent quiz, and a quiz the caller does not hold, answer alike. */
+export function quizNotFound(): DomainException {
+  return new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+}
+
+/** What a draft create answers a caller without the authoring grant. */
+export function quizCreateDenied(): DomainException {
+  return quizCapabilityDenied('lms.quiz.author');
+}
+
 export function quizCapabilityDenied(
   capability: LmsQuizCapability,
   signal = 'quiz_authority_denied',
@@ -164,8 +173,7 @@ export async function loadScopedQuiz(
     },
     select: QUIZ_SELECT,
   });
-  if (!quiz)
-    throw new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+  if (!quiz) throw quizNotFound();
   return quiz;
 }
 

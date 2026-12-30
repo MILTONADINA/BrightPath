@@ -200,6 +200,7 @@ import { ReleaseAdmissionSetModule } from './release-authority/release-admission
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
+import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
@@ -328,6 +329,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     ExamsModule,
     UniversityModule,
     LearnerMembershipModule,
+    WaveNWiringModule,
     UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,

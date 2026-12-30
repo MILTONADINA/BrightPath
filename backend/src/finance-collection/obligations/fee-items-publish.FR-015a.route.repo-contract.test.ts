@@ -186,7 +186,7 @@ beforeAll(async () => {
     __dirname,
     '../../../../scripts/lib/pglite-whole-chain-replay.mjs',
   );
-  process.env.PGLITE_MAX_CONNECTIONS = '10';
+  process.env.RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS = '10';
   db = await startReleaseAuthorityDb('boot-sign-in');
   await seed(db.prisma);
   await db.prisma.$disconnect();

@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 219,
+  "catalogue_entry_count": 230,
   "counts": {
     "OK": 90,
-    "UNCATALOGUED": 4506,
-    "NOT-ENABLED": 621
+    "UNCATALOGUED": 4445,
+    "NOT-ENABLED": 654
   },
-  "failures": 5127,
+  "failures": 5099,
   "screens": [
     {
       "route": "/teacher/home",
@@ -173,7 +173,7 @@
       ],
       "reason": "ADR-005 profile section 4: application providers and mounted hosts affect every enabled screen; router children are enumerated separately.",
       "shell": true,
-      "call_sites": 100
+      "call_sites": 99
     },
     {
       "route": "(shared protected layout)",
@@ -591,7 +591,7 @@
         "BP-ENROLMENT-BATCH-001"
       ],
       "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed.",
-      "call_sites": 171
+      "call_sites": 170
     },
     {
       "route": "/students/onboard",
@@ -1057,7 +1057,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 16
+      "call_sites": 17
     },
     {
       "route": "/finance/adjustments/corrections",
@@ -1190,7 +1190,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 19
+      "call_sites": 22
     },
     {
       "route": "/finance/student-summary",
@@ -1238,7 +1238,7 @@
         "BP-REPORT-VIEW-001"
       ],
       "reason": "List A row 43: bounded staff report view; an export encountered here is not admitted.",
-      "call_sites": 194
+      "call_sites": 165
     },
     {
       "route": "/principal/reports",
@@ -3126,7 +3126,7 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
-        "apps/portal/src/lib/web-session/bff-principal-data.ts:122",
+        "apps/portal/src/lib/web-session/bff-principal-data.ts:123",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -3137,12 +3137,12 @@
       "route": "(shared application shell)",
       "operation": "UsersController_getMyProfile",
       "binding": "GET /api/v1/users/me/profile",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.profile.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/auth/user-data-reads.ts:155",
-      "column": 24,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/auth/user-data-reads.ts:156",
+      "column": 36,
       "source_path": "/users/me/profile",
       "expression": "backendApi.get<T | null>(\"/users/me/profile\")",
       "import_chain": [
@@ -3153,10 +3153,10 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/contexts/AuthContext.tsx:56",
-        "apps/portal/src/contexts/useProfileManager.ts:79",
-        "apps/portal/src/contexts/useProfileManager.ts:40",
+        "apps/portal/src/contexts/useProfileManager.ts:76",
+        "apps/portal/src/contexts/useProfileManager.ts:37",
         "apps/portal/src/contexts/profile-request.ts:27",
-        "apps/portal/src/lib/auth/user-data-reads.ts:152"
+        "apps/portal/src/lib/auth/user-data-reads.ts:153"
       ],
       "allowlist_reason": null
     },
@@ -3554,8 +3554,8 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:113",
-      "column": 30,
+      "location": "apps/portal/src/lib/featureFlags.ts:108",
+      "column": 28,
       "source_path": "/feature-flags",
       "expression": "backendApi.get<Array<{",
       "import_chain": [
@@ -3566,34 +3566,8 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/components/exports/CohortExportRequestHost.tsx:15",
         "apps/portal/src/hooks/useCohortExports.ts:39",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "default",
-      "route": "(shared application shell)",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/platform/feature-flags",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:136",
-      "column": 32,
-      "source_path": "/platform/feature-flags",
-      "expression": "backendApi.get<Array<{",
-      "import_chain": [
-        "apps/portal/src/App.tsx:70",
-        "apps/portal/src/App.tsx:54",
-        "apps/portal/src/App.tsx:19",
-        "apps/portal/src/App.tsx:14",
-        "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/components/exports/CohortExportRequestHost.tsx:15",
-        "apps/portal/src/hooks/useCohortExports.ts:39",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
+        "apps/portal/src/lib/featureFlags.ts:150",
+        "apps/portal/src/lib/featureFlags.ts:41"
       ],
       "allowlist_reason": null
     },
@@ -3606,7 +3580,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:165",
+      "location": "apps/portal/src/lib/featureFlags.ts:131",
       "column": 13,
       "source_path": "/feature-flags/{*}",
       "expression": "backendApi.patch(`/feature-flags/${key}`, { default_enabled: value })",
@@ -3618,8 +3592,8 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/components/exports/CohortExportRequestHost.tsx:15",
         "apps/portal/src/hooks/useCohortExports.ts:39",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
+        "apps/portal/src/lib/featureFlags.ts:150",
+        "apps/portal/src/lib/featureFlags.ts:41"
       ],
       "allowlist_reason": null
     },
@@ -3681,7 +3655,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:124",
+      "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:125",
       "column": 43,
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
@@ -3693,7 +3667,7 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
-        "apps/portal/src/lib/web-session/bff-principal-data.ts:122"
+        "apps/portal/src/lib/web-session/bff-principal-data.ts:123"
       ],
       "allowlist_reason": null
     },
@@ -3706,7 +3680,7 @@
       "requirement_id": "BP-SESSION-CREATE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:47",
+      "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:48",
       "column": 28,
       "source_path": "/api/v1/auth/roles",
       "expression": "fetcher(`${API_BASE}${path}`, {",
@@ -3718,8 +3692,8 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
-        "apps/portal/src/lib/web-session/bff-principal-data.ts:122",
-        "apps/portal/src/lib/web-session/bff-principal-data.ts:45"
+        "apps/portal/src/lib/web-session/bff-principal-data.ts:123",
+        "apps/portal/src/lib/web-session/bff-principal-data.ts:46"
       ],
       "allowlist_reason": null
     },
@@ -3728,11 +3702,11 @@
       "route": "(shared application shell)",
       "operation": "UsersController_getMyProfile",
       "binding": "GET /api/v1/users/me/profile",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.profile.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:47",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:48",
       "column": 28,
       "source_path": "/api/v1/users/me/profile",
       "expression": "fetcher(`${API_BASE}${path}`, {",
@@ -3744,8 +3718,8 @@
         "apps/portal/src/AuthenticatedApplication.tsx:34",
         "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
-        "apps/portal/src/lib/web-session/bff-principal-data.ts:122",
-        "apps/portal/src/lib/web-session/bff-principal-data.ts:45"
+        "apps/portal/src/lib/web-session/bff-principal-data.ts:123",
+        "apps/portal/src/lib/web-session/bff-principal-data.ts:46"
       ],
       "allowlist_reason": null
     },
@@ -3928,10 +3902,10 @@
       "route": "(shared protected boundary)",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -5185,18 +5159,18 @@
       "route": "(shared protected boundary)",
       "operation": "UsersController_getMyProfile",
       "binding": "GET /api/v1/users/me/profile",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.profile.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/core.ts:51",
-      "column": 37,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/auth/core.ts:56",
+      "column": 36,
       "source_path": "/users/me/profile",
       "expression": "backendApi.get('/users/me/profile')",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
-        "apps/portal/src/lib/api/auth/core.ts:47"
+        "apps/portal/src/lib/api/auth/core.ts:48"
       ],
       "allowlist_reason": null
     },
@@ -5483,7 +5457,7 @@
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -5898,10 +5872,10 @@
       "route": "(shared protected layout)",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -8681,7 +8655,7 @@
         "apps/portal/src/components/layout/AppHeader.tsx:47",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -9108,10 +9082,10 @@
       "route": "(shared ProtectedPageLayout)",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -9746,10 +9720,10 @@
       "route": "(shared PublicPageLayout)",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -10384,10 +10358,10 @@
       "route": "/academic/assessment-definitions",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -12375,10 +12349,10 @@
       "route": "/academic/cohort-versions",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -14515,10 +14489,10 @@
       "route": "/academic/enrollments/:enrolmentId/withdraw",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -17412,7 +17386,7 @@
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -17844,14 +17818,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17864,14 +17838,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17884,14 +17858,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17904,14 +17878,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -17924,14 +17898,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -18005,7 +17979,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -18026,7 +18000,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -18357,10 +18331,10 @@
       "route": "/academic/staff-assignments",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -20458,7 +20432,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
@@ -20467,7 +20441,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20480,7 +20454,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
@@ -20489,7 +20463,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20502,7 +20476,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
@@ -20511,7 +20485,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20524,7 +20498,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
@@ -20533,7 +20507,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -20546,7 +20520,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
@@ -20555,7 +20529,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24867,14 +24841,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24887,14 +24861,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24907,14 +24881,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24927,14 +24901,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -24947,14 +24921,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33557,14 +33531,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33577,14 +33551,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33597,14 +33571,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33617,14 +33591,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33637,14 +33611,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -33718,7 +33692,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -33739,7 +33713,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:31",
+        "apps/portal/src/hooks/useGradeLevels.ts:32",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -34070,10 +34044,10 @@
       "route": "/admin/role-grants",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -36602,10 +36576,10 @@
       "route": "/attendance/configured/mark",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -38065,10 +38039,10 @@
       "route": "/attendance/mark/:classId",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -41883,7 +41857,7 @@
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -43018,10 +42992,10 @@
       "route": "/attendance/session/:id",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -44515,10 +44489,10 @@
       "route": "/auth",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -46983,14 +46957,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:119",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -47003,14 +46977,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:39",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -47023,14 +46997,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:50",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -47043,14 +47017,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:63",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -47063,14 +47037,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:91",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:31"
+        "apps/portal/src/hooks/useGradeLevels.ts:32"
       ],
       "allowlist_reason": null
     },
@@ -48084,10 +48058,10 @@
       "route": "/dashboard",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -50040,8 +50014,29 @@
       "expression": "backendApi.post('/finance/settlements/manual', body, intentRequestConfig(intentId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:42",
-        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:41",
+        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:44",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:87"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RecordSettlementPage",
+      "route": "/finance/adjustments/settlements/new",
+      "operation": "FinanceStudentsController_listForStatements",
+      "binding": "GET /api/v1/finance/students/list-for-statements",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/financial/statement-students.ts:15",
+      "column": 5,
+      "source_path": "/finance/students/list-for-statements",
+      "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:42",
+        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:44",
+        "apps/portal/src/pages/finance/adjustments/useStatementLearners.ts:25",
+        "apps/portal/src/lib/api/financial/statement-students.ts:11"
       ],
       "allowlist_reason": null
     },
@@ -59414,6 +59409,78 @@
     {
       "screen": "FinanceReports",
       "route": "/finance/reports",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:16",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
+        "apps/portal/src/pages/finance/RecordPaymentLink.tsx:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FinanceReports",
+      "route": "/finance/reports",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:16",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
+        "apps/portal/src/pages/finance/RecordPaymentLink.tsx:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FinanceReports",
+      "route": "/finance/reports",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:16",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
+        "apps/portal/src/pages/finance/RecordPaymentLink.tsx:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FinanceReports",
+      "route": "/finance/reports",
       "operation": "(no generated operation)",
       "binding": "{*} :dynamic",
       "catalogue_id": null,
@@ -59480,8 +59547,8 @@
       "expression": "backendApi.get<InvoiceExportRow[]>('/finance/invoices/export', { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useFinanceExport.ts:22",
         "apps/portal/src/lib/api/financial/invoices.ts:184"
       ],
@@ -59502,8 +59569,8 @@
       "expression": "backendApi.get<unknown>(\"/finance/payments/export-page\", {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useFinanceExport.ts:22",
         "apps/portal/src/lib/api/financial/payments.ts:67",
         "apps/portal/src/lib/api/financial/payment-export-pages.ts:73",
@@ -59526,8 +59593,8 @@
       "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useStatementGeneration.ts:13",
         "apps/portal/src/lib/api/financial/statement-students.ts:11"
       ],
@@ -59548,8 +59615,8 @@
       "expression": "backendApi.get<unknown>(`/finance/students/${studentId}/statement`)",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useStatementGeneration.ts:13",
         "apps/portal/src/lib/api/financial/student-statement.ts:18"
       ],
@@ -63265,10 +63332,10 @@
       "route": "/grades/assessment/:id",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -66228,7 +66295,7 @@
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -66858,10 +66925,10 @@
       "route": "/grades/class-entry",
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "assessments.assessment.read",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",
@@ -67220,10 +67287,10 @@
       "route": "/grades/manager",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -68635,10 +68702,10 @@
       "route": "/grading/scale",
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "assessments.assessment.read",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",
@@ -70212,10 +70279,10 @@
       "route": "/grading/verification",
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "assessments.assessment.read",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",
@@ -73453,10 +73520,10 @@
       "route": "/invoice/:id",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -79690,7 +79757,7 @@
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -81457,10 +81524,10 @@
       "route": "/platform-admin/platform-grants",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -82827,10 +82894,10 @@
       "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -84047,10 +84114,10 @@
       "route": "/platform-admin/tenants/provisioning",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -87068,7 +87135,7 @@
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -95651,10 +95718,10 @@
       "route": "/reports",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -95787,6 +95854,29 @@
     {
       "screen": "Reports",
       "route": "/reports",
+      "operation": "JobResultController_getResult",
+      "binding": "GET /api/v1/queues/jobs/:jobId/result",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/bulk-report-delivery.ts:78",
+      "column": 26,
+      "source_path": "/queues/jobs/{*}/result",
+      "expression": "backendApi.get(`/queues/jobs/${jobId}/result`)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:24",
+        "apps/portal/src/pages/Reports.tsx:199",
+        "apps/portal/src/pages/Reports.tsx:29",
+        "apps/portal/src/components/reports/BulkReportGenerator.tsx:22",
+        "apps/portal/src/hooks/useReportCards.ts:83",
+        "apps/portal/src/hooks/bulk-report-delivery.ts:75"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "Reports",
+      "route": "/reports",
       "operation": "HealthController_getHealth",
       "binding": "GET /api/v1/health",
       "catalogue_id": "meta.health.liveness",
@@ -95850,8 +95940,30 @@
         "apps/portal/src/routes/shared.routes.imports.ts:24",
         "apps/portal/src/pages/Reports.tsx:199",
         "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
+        "apps/portal/src/components/reports/BulkReportGenerator.tsx:22",
         "apps/portal/src/hooks/useAcademicData/terms.ts:13"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "Reports",
+      "route": "/reports",
+      "operation": "ReportCardsController_generateBulkReportCards",
+      "binding": "GET /api/v1/report-cards/class/:classId/bulk",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useReportCards.ts:95",
+      "column": 30,
+      "source_path": "/report-cards/class/{*}/bulk?termId={*}",
+      "expression": "backendApi.get<BulkReportCardJob>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:24",
+        "apps/portal/src/pages/Reports.tsx:199",
+        "apps/portal/src/pages/Reports.tsx:29",
+        "apps/portal/src/components/reports/BulkReportGenerator.tsx:22",
+        "apps/portal/src/hooks/useReportCards.ts:83"
       ],
       "allowlist_reason": null
     },
@@ -97226,105 +97338,6 @@
     {
       "screen": "Reports",
       "route": "/reports",
-      "operation": "LmsAssignmentJourneyResultsController_record",
-      "binding": "POST /api/v1/assignments/submissions/:attemptId/results",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/assignments/core.ts:145",
-      "column": 26,
-      "source_path": "/assignments/submissions/{*}/results",
-      "expression": "backendApi.post<T>(path, body, { headers: { 'Idempotency-Key': body.intent_id } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:107",
-        "apps/portal/src/lib/api/assignments/lms-submit-helper.ts:42",
-        "apps/portal/src/lib/api/assignments/core.ts:140"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsSubmissionsController_createAttempt",
-      "binding": "POST /api/v1/lms/assignments/:id/attempts",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/assignments/core.ts:145",
-      "column": 26,
-      "source_path": "/lms/assignments/{*}/attempts",
-      "expression": "backendApi.post<T>(path, body, { headers: { 'Idempotency-Key': body.intent_id } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:107",
-        "apps/portal/src/lib/api/assignments/lms-submit-helper.ts:42",
-        "apps/portal/src/lib/api/assignments/core.ts:140"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsSubmissionsController_submit",
-      "binding": "POST /api/v1/lms/assignments/:id/submit",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/assignments/core.ts:145",
-      "column": 26,
-      "source_path": "/lms/assignments/{*}/submit",
-      "expression": "backendApi.post<T>(path, body, { headers: { 'Idempotency-Key': body.intent_id } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:107",
-        "apps/portal/src/lib/api/assignments/lms-submit-helper.ts:42",
-        "apps/portal/src/lib/api/assignments/core.ts:140"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "AssignmentsController_findAll",
-      "binding": "GET /api/v1/assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/assignments/pages.ts:15",
-      "column": 30,
-      "source_path": "/assignments",
-      "expression": "backendApi.get<T[] | { data: T[]; meta?: PageMeta }>('/assignments', {",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:81",
-        "apps/portal/src/lib/api/assignments/pages.ts:12"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
       "operation": "(no generated operation)",
       "binding": "{*} :dynamic",
       "catalogue_id": null,
@@ -97597,513 +97610,6 @@
         "apps/portal/src/components/IconSidebar.tsx:80",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsContentConfigController_capabilities",
-      "binding": "GET /api/v1/lms/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/capabilities.ts:37",
-      "column": 26,
-      "source_path": "/lms/capabilities",
-      "expression": "backendApi.get<LmsCapabilitiesResponse>('/lms/capabilities')",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/capabilities.ts:36"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "EnrollmentsController_findAll",
-      "binding": "GET /api/v1/enrollments",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:134",
-      "column": 5,
-      "source_path": "/enrollments",
-      "expression": "backendApi.get<DetailedEnrollmentRow[]>('/enrollments', {",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:132"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsCreateController_uploadFile",
-      "binding": "POST /api/v1/lms/materials/upload",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:34",
-      "column": 26,
-      "source_path": "/lms/materials/upload",
-      "expression": "backendApi.post<{ url: string }>('/lms/materials/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:31"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "MaterialProgressController_track",
-      "binding": "POST /api/v1/lms/materials/:materialId/progress",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:48",
-      "column": 9,
-      "source_path": "/lms/materials/{*}/progress",
-      "expression": "backendApi.post(`/lms/materials/${materialId}/progress`, { progress })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:47"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsReadsController_studentProgress",
-      "binding": "GET /api/v1/lms/progress/student/:studentId",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:52",
-      "column": 26,
-      "source_path": "/lms/progress/student/{*}",
-      "expression": "backendApi.get<LearningProgress[]>(`/lms/progress/student/${studentId}`, { params: { courseId } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:51"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsCreateController_create",
-      "binding": "POST /api/v1/lms/materials",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:67",
-      "column": 26,
-      "source_path": "/lms/materials",
-      "expression": "backendApi.post<CourseMaterial>('/lms/materials', input)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:66"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsController_deleteMaterialFile",
-      "binding": "DELETE /api/v1/lms/materials/:id/file",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:71",
-      "column": 9,
-      "source_path": "/lms/materials/{*}/file",
-      "expression": "backendApi.delete(`/lms/materials/${materialId}/file`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:70"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsWriteController_editDraft",
-      "binding": "PATCH /api/v1/lms/materials/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:75",
-      "column": 26,
-      "source_path": "/lms/materials/{*}",
-      "expression": "backendApi.patch<CourseMaterial>(`/lms/materials/${materialId}`, { isPublished })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:74"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsController_deleteMaterial",
-      "binding": "DELETE /api/v1/lms/materials/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:79",
-      "column": 9,
-      "source_path": "/lms/materials/{*}",
-      "expression": "backendApi.delete(`/lms/materials/${materialId}`, { params: { deleteStorage: true } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:78"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsWriteController_getDownloadUrl",
-      "binding": "GET /api/v1/lms/materials/:id/download",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/extended.ts:89",
-      "column": 26,
-      "source_path": "/lms/materials/{*}/download",
-      "expression": "backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:88"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsController_getMaterialsDetailed",
-      "binding": "GET /api/v1/lms/materials/detailed",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/material-pages.ts:21",
-      "column": 7,
-      "source_path": "/lms/materials/detailed",
-      "expression": "backendApi.get<{ data: T[] }>(path, {",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/extended.ts:22",
-        "apps/portal/src/lib/api/lms/material-pages.ts:14"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "AssignmentSubmissionsController_listForAssignment",
-      "binding": "GET /api/v1/assignments/:id/submissions",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:130",
-      "column": 26,
-      "source_path": "/assignments/{*}/submissions",
-      "expression": "backendApi.get<AssignmentSubmission[]>(`/assignments/${assignmentId}/submissions`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:129"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "AssignmentSubmissionsReadController_getOne",
-      "binding": "GET /api/v1/assignments/submissions/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:130",
-      "column": 26,
-      "source_path": "/assignments/{*}/submissions",
-      "expression": "backendApi.get<AssignmentSubmission[]>(`/assignments/${assignmentId}/submissions`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:129"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsAssignmentsController_mySubmission",
-      "binding": "GET /api/v1/lms/assignments/:id/my-submission",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:134",
-      "column": 26,
-      "source_path": "/lms/assignments/{*}/my-submission",
-      "expression": "backendApi.get<AssignmentSubmission | null>(`/lms/assignments/${assignmentId}/my-submission`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:133"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsCreateController_create",
-      "binding": "POST /api/v1/lms/materials",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:60",
-      "column": 26,
-      "source_path": "/lms/materials",
-      "expression": "backendApi.post<CourseMaterial>('/lms/materials', input)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:59"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsReadsController_listMaterials",
-      "binding": "GET /api/v1/lms/materials",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:64",
-      "column": 26,
-      "source_path": "/lms/materials",
-      "expression": "backendApi.get<CourseMaterial[]>('/lms/materials', { params })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:63"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsWriteController_editDraft",
-      "binding": "PATCH /api/v1/lms/materials/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:68",
-      "column": 26,
-      "source_path": "/lms/materials/{*}",
-      "expression": "backendApi.patch<CourseMaterial>(`/lms/materials/${id}`, input)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:67"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsMaterialsController_deleteMaterial",
-      "binding": "DELETE /api/v1/lms/materials/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:71",
-      "column": 79,
-      "source_path": "/lms/materials/{*}",
-      "expression": "backendApi.delete(`/lms/materials/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:71"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsAssignmentsController_create",
-      "binding": "POST /api/v1/lms/assignments",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:78",
-      "column": 26,
-      "source_path": "/lms/assignments",
-      "expression": "backendApi.post<LMSAssignment>('/lms/assignments', input)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:77"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "AssignmentsController_findOne",
-      "binding": "GET /api/v1/assignments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:90",
-      "column": 26,
-      "source_path": "/assignments/{*}",
-      "expression": "backendApi.get<LMSAssignment | null>(`/assignments/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:89"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "LmsAssignmentsController_update",
-      "binding": "PATCH /api/v1/lms/assignments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:94",
-      "column": 26,
-      "source_path": "/lms/assignments/{*}",
-      "expression": "backendApi.patch<LMSAssignment>(`/lms/assignments/${id}`, input)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:93"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "AssignmentsAdminController_remove",
-      "binding": "DELETE /api/v1/assignments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/lms/materials.ts:97",
-      "column": 78,
-      "source_path": "/assignments/{*}",
-      "expression": "backendApi.delete(`/assignments/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/api/lms/materials.ts:97"
       ],
       "allowlist_reason": null
     },
@@ -99723,7 +99229,7 @@
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
-        "apps/portal/src/lib/auth/user-data-reads.ts:142",
+        "apps/portal/src/lib/auth/user-data-reads.ts:143",
         "apps/portal/src/lib/auth/session-roles.ts:200",
         "apps/portal/src/lib/auth/session-roles.ts:141"
       ],
@@ -100064,8 +99570,8 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:113",
-      "column": 30,
+      "location": "apps/portal/src/lib/featureFlags.ts:108",
+      "column": 28,
       "source_path": "/feature-flags",
       "expression": "backendApi.get<Array<{",
       "import_chain": [
@@ -100077,35 +99583,8 @@
         "apps/portal/src/lib/api/reports.ts:123",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:85",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:75",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/platform/feature-flags",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:136",
-      "column": 32,
-      "source_path": "/platform/feature-flags",
-      "expression": "backendApi.get<Array<{",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/TermReportCard.tsx:17",
-        "apps/portal/src/hooks/useStudentReport.ts:7",
-        "apps/portal/src/lib/api/reports.ts:123",
-        "apps/portal/src/lib/cohort-exports/client-export-gate.ts:85",
-        "apps/portal/src/lib/cohort-exports/client-export-gate.ts:75",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
+        "apps/portal/src/lib/featureFlags.ts:150",
+        "apps/portal/src/lib/featureFlags.ts:41"
       ],
       "allowlist_reason": null
     },
@@ -100118,7 +99597,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:165",
+      "location": "apps/portal/src/lib/featureFlags.ts:131",
       "column": 13,
       "source_path": "/feature-flags/{*}",
       "expression": "backendApi.patch(`/feature-flags/${key}`, { default_enabled: value })",
@@ -100131,133 +99610,8 @@
         "apps/portal/src/lib/api/reports.ts:123",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:85",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:75",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/reports/transcript-data/:dynamic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:134",
-      "column": 42,
-      "source_path": "/reports/transcript-data/{*}",
-      "expression": "backendApi.get<{",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:51",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:16",
-        "apps/portal/src/lib/pdf/pdf-generator/academic.ts:133"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/reports/timetable-data/:dynamic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:196",
-      "column": 41,
-      "source_path": "/reports/timetable-data/{*}",
-      "expression": "backendApi.get<{",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:51",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:16",
-        "apps/portal/src/lib/pdf/pdf-generator/academic.ts:193"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/reports/report-card-data/:dynamic/:dynamic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:25",
-      "column": 38,
-      "source_path": "/reports/report-card-data/{*}/{*}",
-      "expression": "backendApi.get<{",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:51",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:16",
-        "apps/portal/src/lib/pdf/pdf-generator/academic.ts:19"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "AttendanceStatsController_getStudentStats",
-      "binding": "GET /api/v1/attendance/stats/student/:studentId",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:50",
-      "column": 38,
-      "source_path": "/attendance/stats/student/{*}",
-      "expression": "backendApi.get<AttendanceStats>(attendanceUrl, {",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:51",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:16",
-        "apps/portal/src/lib/pdf/pdf-generator/academic.ts:19"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Reports",
-      "route": "/reports",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/reports/invoice-data/:dynamic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13",
-      "column": 39,
-      "source_path": "/reports/invoice-data/{*}",
-      "expression": "backendApi.get<{",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:24",
-        "apps/portal/src/pages/Reports.tsx:199",
-        "apps/portal/src/pages/Reports.tsx:29",
-        "apps/portal/src/components/reports/BulkReportGenerator.tsx:24",
-        "apps/portal/src/hooks/usePDFGeneration.ts:9",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:51",
-        "apps/portal/src/lib/pdf/pdf-generator/generator.ts:16",
-        "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:12"
+        "apps/portal/src/lib/featureFlags.ts:150",
+        "apps/portal/src/lib/featureFlags.ts:41"
       ],
       "allowlist_reason": null
     },
@@ -104434,10 +103788,10 @@
       "route": "/students",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -108824,8 +108178,8 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:113",
-      "column": 30,
+      "location": "apps/portal/src/lib/featureFlags.ts:108",
+      "column": 28,
       "source_path": "/feature-flags",
       "expression": "backendApi.get<Array<{",
       "import_chain": [
@@ -108836,34 +108190,8 @@
         "apps/portal/src/lib/cohort-exports/student-export-route.ts:22",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:85",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:75",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Students",
-      "route": "/students",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/platform/feature-flags",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:136",
-      "column": 32,
-      "source_path": "/platform/feature-flags",
-      "expression": "backendApi.get<Array<{",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:18",
-        "apps/portal/src/pages/Students.tsx:300",
-        "apps/portal/src/pages/Students.tsx:40",
-        "apps/portal/src/hooks/useExport.ts:27",
-        "apps/portal/src/lib/cohort-exports/student-export-route.ts:22",
-        "apps/portal/src/lib/cohort-exports/client-export-gate.ts:85",
-        "apps/portal/src/lib/cohort-exports/client-export-gate.ts:75",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
+        "apps/portal/src/lib/featureFlags.ts:150",
+        "apps/portal/src/lib/featureFlags.ts:41"
       ],
       "allowlist_reason": null
     },
@@ -108876,7 +108204,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/featureFlags.ts:165",
+      "location": "apps/portal/src/lib/featureFlags.ts:131",
       "column": 13,
       "source_path": "/feature-flags/{*}",
       "expression": "backendApi.patch(`/feature-flags/${key}`, { default_enabled: value })",
@@ -108888,8 +108216,8 @@
         "apps/portal/src/lib/cohort-exports/student-export-route.ts:22",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:85",
         "apps/portal/src/lib/cohort-exports/client-export-gate.ts:75",
-        "apps/portal/src/lib/featureFlags.ts:184",
-        "apps/portal/src/lib/featureFlags.ts:45"
+        "apps/portal/src/lib/featureFlags.ts:150",
+        "apps/portal/src/lib/featureFlags.ts:41"
       ],
       "allowlist_reason": null
     },
@@ -108993,10 +108321,10 @@
       "route": "/students/onboard",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -109491,10 +108819,10 @@
       "route": "/students/roster-batch",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -113873,10 +113201,10 @@
       "route": "/teacher/attendance/configured",
       "operation": "UxJourneysCapabilitiesController_project",
       "binding": "GET /api/v1/me/capabilities",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
       "column": 25,
       "source_path": "/me/capabilities",
@@ -119070,10 +118398,10 @@
       "route": "/teacher/grade-entry/:assessmentId",
       "operation": "AssessmentsReadController_findOne",
       "binding": "GET /api/v1/assessments/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "assessments.assessment.read",
+      "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
       "column": 26,
       "source_path": "/assessments/{*}",

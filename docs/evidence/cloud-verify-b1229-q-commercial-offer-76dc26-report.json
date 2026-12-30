@@ -3,10 +3,10 @@
   "head": "76dc261086",
   "scope": "git diff origin/dev...HEAD: origin/dev b067e4d1d7, merge base 78531b332b, 40 files",
   "answers": {
-    "1": "No. No admission without a stored or signed record, and no cross-tenant or cross-school path, was found. Commercial offers: the added door needs a live stored platform-operator grant and a proven second factor and refuses a support session (backend/src/auth/role-grants/operator-grant-admission.helper.ts:41-45), for two named capabilities only (backend/src/auth/role-grants/role-grant-module-adapters.ts:181,211-214). Invitation revoke and re-issue: second factor, live grant, then tenant and administrator-ceiling predicates (backend/src/identity/platform-administrator-invitation-lifecycle.helper.ts:40-49). The signed operator roster is now a live second source (see L1). The new commercial-offer door has no test.",
+    "1": "No. No admission without a stored or signed record, and no cross-tenant or cross-school path, was found. Commercial offers: the added door needs a live stored platform-operator grant and a proven second factor and refuses a support session (backend/src/auth/role-grants/operator-grant-admission.helper.ts:41-45), for two named capabilities only (backend/src/auth/role-grants/role-grant-module-adapters.ts:181,211-214). Invitation revoke and re-issue: second factor, live grant, then tenant and administrator-ceiling predicates (backend/src/identity/platform-administrator-invitation-lifecycle.helper.ts:40-49). The signed operator roster is now a live second source (see L1). The new commercial-offer door has no test. The newly mounted POST ops/signal-inventory-drafts takes a signed roster entry for ops.signal_inventory.draft plus a step-up (backend/src/cohort-profiles/operator-drafts.controller.ts:72-90, backend/src/cohort-profiles/cohort-profiles-access.service.ts:48-68). The roster is accepted only with a quorum signature under the installed boot policy, for this deployment, inside its dates (backend/src/auth/role-grants/authority-operator-roster.helper.ts, verifyOperatorRoster). Revoke also asks the delegation ceiling (backend/src/identity/identity-invitation-revoke.helper.ts:126-135, backend/src/auth/role-grants/role-grant-invitation.ports.ts:35-49).",
     "2": "No money path is changed. Price and tax stay validated decimal strings stored as Prisma.Decimal (backend/src/tenancy-lifecycle/commercial-offer.service.ts:85-86).",
-    "3": "No. The author cannot approve and only a draft not authored by the actor is updated (backend/src/tenancy-lifecycle/commercial-offer.service.ts:122,129). Draft and approve still go through authority.assert with its step-up. Revoke and re-issue keep the version and state compare-and-set and take a single-use step-up bound to the request.",
-    "4": "No secret and no stand-in found. Existing specs edited by the branch follow the new routes and rows. But required closed lists and censuses were not updated and are red or cannot hold at this head (F1-F4)."
+    "3": "No. The author cannot approve and only a draft not authored by the actor is updated (backend/src/tenancy-lifecycle/commercial-offer.service.ts:122,129). Draft and approve still go through authority.assert with its step-up. Revoke and re-issue keep the version and state compare-and-set and take a single-use step-up bound to the request. Revoke state check: backend/src/identity/identity-invitation-revoke.helper.ts:171-196. Step-up binding: backend/src/auth/web-credentials/invitation-elevation.helper.ts:62-97.",
+    "4": "No secret and no stand-in found. Existing specs edited by the branch follow the new routes and rows. But required closed lists and censuses were not updated and are red or cannot hold at this head (F1-F4). One assertion is reversed on purpose: backend/src/cohort-profiles/operator-drafts.controller.mounting.spec.ts:67-88 went from 404 and nothing stored to 201 and stored (listed in the b2 report's changed_assertions). Release refusal of that route is meant to be held by the G5.5 census, which is red here (F3); what passed is the catalogue pin that keeps it deny-only and pending (release-catalogue-us-39.3 and release-list-cites-registered-rows), not a request against the route."
   },
   "findings": [
     {
@@ -17,7 +17,9 @@
         "backend/src/identity/platform-administrator-invitation-lifecycle.controller.ts:61-89",
         "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:117 (lists only the create route)",
         "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:190-198"
-      ]
+      ],
+      "disclosed_by_builder": false,
+      "join_step": "Add POST .../administrator-invitations/:id/revoke and :id/reissue to SELF_GATED_PLATFORM_ROUTES in backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts as operatorGrantInService: InvitationReissueGate, and check that its proof fits them"
     },
     {
       "id": "F2",
@@ -26,7 +28,9 @@
       "where": [
         "backend/src/release-authority/production-mode-admission-census.spec.ts:1150",
         "docs/security/inventories/production-mode-admission-census.json"
-      ]
+      ],
+      "disclosed_by_builder": false,
+      "join_step": "Regenerate docs/security/inventories/production-mode-admission-census.json and .md through the census spec's update mode"
     },
     {
       "id": "F3",
@@ -35,7 +39,9 @@
       "where": [
         "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
         "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json"
-      ]
+      ],
+      "disclosed_by_builder": "yes; the b3 note counts two routes, there are three (b2's note covers the draft route)",
+      "join_step": "Write release-operation-disabled.census.G5.5.pins.json with scripts/census-pins.mjs, then rerun the spec"
     },
     {
       "id": "F4",
@@ -45,7 +51,9 @@
         "backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts:243",
         "backend/src/auth/role-grants/operator-grant-admission.helper.ts:45",
         "backend/src/identity/platform-administrator-invitation-lifecycle.helper.ts:42"
-      ]
+      ],
+      "disclosed_by_builder": true,
+      "join_step": "Add the two SITES rows in backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts"
     },
     {
       "id": "L1",
@@ -81,6 +89,14 @@
       "where": [
         "features/feature-96-workflow-identity-enrolment.md FR-013"
       ]
+    },
+    {
+      "id": "L5",
+      "severity": "LOW",
+      "title": "The INV-AUTHZ-352 spec replaces, besides SupabaseGuard, the two readers of session facts (request snapshot and validated intake). The authorization guards and the live-grant read are real, so this is not a stubbed authority, but the second factor there is a test input",
+      "where": [
+        "backend/src/identity/platform-administrator-invitation-lifecycle.INV-AUTHZ-352.spec.ts:45-57"
+      ]
     }
   ],
   "tests": {
@@ -99,6 +115,7 @@
     "Spec documents and the two earlier cloud reports were sampled, not read whole",
     "No test drives the commercial-offer routes with a grant-only holder; that the door admits is by reading only",
     "No type check, gate section or quality script run",
-    "F1-F4 touch closed lists, pins and generated inventories the builder was not allowed to edit: they are join steps before this can land"
+    "F1-F4 are what must be closed before this can land; F1 and F2 were not disclosed by the builder",
+    "Further join steps the b2 report lists and this verification did not check: release-catalogue-unmapped baseline, Dart SDK regeneration, environment-variable inventory, role-grant-rebinding spec"
   ]
 }

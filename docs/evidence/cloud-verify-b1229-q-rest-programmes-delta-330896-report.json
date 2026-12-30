@@ -1,0 +1,70 @@
+{
+  "verdict": "FIX",
+  "head": "3308968fa4",
+  "compared_with": "git diff origin/dev...HEAD (origin/dev 2fd083dc0f, merge base f673a99282)",
+  "answers": {
+    "1": "No new path found, by reading only: the writer's tests fail at this head (findings 1 and 2). The draft write checks school scope and the school row before it looks up the programme (backend/src/university/university-programme-draft.service.ts:90-113). The lookup predicates tenant and school (backend/src/institution-rules/academic-programme.helper.ts:102-117; academic-programme-read.helper.ts:155-175). The route keeps SupabaseGuard and RolesGuard (backend/src/university/tertiary-programme-draft.controller.ts:42-64). The new portal screens call existing operations; their server controllers are outside the diff and were not re-read. One small item on the replay branch is finding 4.",
+    "2": "No. No money is read or written in the diff. total_credits and load figures are not money (apps/portal/src/pages/record-screens/AcademicProgrammeForm.tsx:78).",
+    "3": "No skip is added by the diff. The portal sends publish, revoke (a draft with action REVOKE, LearnerRecordsPage.tsx:49-55) and end (a draft with ends true, StaffRecordForm.tsx:74) and leaves the second-person and state checks to the server controllers, which the diff does not change and which were not re-read. The programme writer keeps its stale-base check (university-programme-draft.service.ts:133-146) and now also requires a published, in-force, offered programme (academic-programme-read.helper.ts:155-175).",
+    "4": "No secret found, and no removed expect or it line in the changed specs. One stand-in of sorts: a helper, its spec and an AC5 evidence line describe behaviour that this head does not have (finding 2)."
+  },
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "The programme writer tests are red at head: the in-memory double spreads '.prisma' from programmeDb, which is async on this tree, so the programme tables are missing. STRUCT-PROG-004 and FR-019 writer refusals (tenant, school, stale base, replay) are unproven at this head. Run result for the three university files: 27 tests failed in 3 suites (this finding and finding 2 together).",
+      "files": [
+        "backend/src/university/tertiary-programme-draft.spec-helper.ts:80,157-160",
+        "backend/src/institution-rules/academic-programme.spec-helper.ts (export async function programmeDb)",
+        "backend/src/university/tertiary-programme-draft.spec.ts",
+        "backend/src/university/tertiary-programme-draft.controller.response-shape.spec.ts"
+      ]
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "The DVC thesis list change (STRUCT-PROG-003, J084 AC5) is not in the merged code: universityThesisSubmissions reads through findTheses and returns no programme name, withProgrammeNamesInForce has no caller, and the 7 AC5 tests fail. They also use the async programmeDb without await (spec line 137), and would still target a removed read after that is fixed. Decide whether AC5 still applies to the new thesis list; then wire it, or remove the helper, the spec, the leftover async and correct the evidence line.",
+      "files": [
+        "backend/src/university/university-dvc-dashboard.helper.ts:117-127",
+        "backend/src/university/university-programme-in-force.helper.ts:85",
+        "backend/src/university/university-dvc-dashboard.helper.spec.ts:137",
+        "docs/evidence/programme-writer-report.json (spec_map AC5)"
+      ]
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Not run, static reading: the existing CatalogueAuthoringPage test renders the programme form without a QueryClientProvider and submits without choosing a programme. ProgrammeDraftForm now uses useQuery and requires academic_program_id, so this test is expected to fail.",
+      "files": [
+        "apps/portal/src/pages/tertiary/staff/ProgrammeDraftForm.tsx:39-48",
+        "apps/portal/src/tests/pages/tertiary/staff/CatalogueAuthoringPage.test.tsx:98-108"
+      ]
+    },
+    {
+      "severity": "LOW",
+      "title": "The replay branch of the programme draft writer answers before the school-scope check. The order predates this diff; the diff only adds a condition to the branch.",
+      "files": ["backend/src/university/university-programme-draft.service.ts:76-89"]
+    },
+    {
+      "severity": "LOW",
+      "title": "The four new portal screens have no test in the diff.",
+      "files": ["apps/portal/src/pages/record-screens/"]
+    },
+    {
+      "severity": "LOW",
+      "title": "The new sidebar bindings use school capability ids that are not BP-* ids (bar point 3). Whether GET /me/capabilities emits each one was not checked.",
+      "files": ["apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:147-160"]
+    }
+  ],
+  "always_checks": {
+    "release_catalogue_and_admission_census": "backend/src/release-catalogue + backend/src/release-authority/production-mode-admission-census.spec.ts: Test Suites: 46 passed, 46 total; Tests: 563 passed, 563 total",
+    "new_operation_ids": "None: the diff changes no file in backend/src/release-catalogue and adds no path to backend/openapi.json, so there is no new id to check for three segments."
+  },
+  "tests_run": [
+    "jest tertiary-programme-draft* + university-dvc-dashboard.helper.spec + release-catalogue + production-mode-admission-census: Test Suites: 3 failed, 46 passed, 49 total; Tests: 27 failed, 569 passed, 596 total"
+  ],
+  "not_done": [
+    "tertiary-programme-draft-db.repo-contract.test.ts not run (needs a database; no Docker).",
+    "CatalogueAuthoringPage.test.tsx not run (not one of the branch's own test files).",
+    "No type check, lint or gate run.",
+    "Server controllers called by the new screens (learner records, school records, participation definitions, academic programmes) are outside the diff and were not re-read for second-person checks.",
+    "Generated files (backend/openapi.json beyond the diff hunks, packages/dart-sdk, portal-release-calls.json, reachable_files.json) were skimmed or not read; freshness not checked."
+  ]
+}

@@ -89,5 +89,91 @@
     "Join step if a gate is wanted: in scripts/ci-local-gates.sh add `node --test scripts/census-pins.test.mjs` and `node scripts/census-pins.mjs --check` (needs installed backend dependencies; about 100 s cold), and cite them in a clause",
     "origin/dev moved to 388c79bab4 and was not merged (the brief says not to chase it); its delta touches neither census spec nor release-catalogue.entries.ts, git merge-tree reports no conflict, and the checks above ran unmerged. After the join run node scripts/census-pins.mjs --write (or --check)",
     "scripts/release-artifact-http-census.test.mjs keeps its own typed count (158); not one of the two specs"
-  ]
+  ],
+  "cto_ruling_repair": {
+    "verdict": "DONE",
+    "supersedes": [
+      "partial_reason",
+      "writer_rules",
+      "questions[0..2]",
+      "not_done[0..2]"
+    ],
+    "head": "8d90daa8b7",
+    "base": "origin/dev 608fe21afb (plain merge; counts did not move)",
+    "pins_moved": [
+      "compiledBindings",
+      "typedCatalogueBindings",
+      "cataloguedTenantRoutes",
+      "deciderCounts.* (19 deciders): in pin files; values unchanged by this repair (3270, 198, 137)"
+    ],
+    "writer_rules": {
+      "may_grow": "none: no pin's spec comment or clause on origin/dev says 'may grow, never shrink'. The no-shrink wording on this branch was the earlier builder's own PROVISIONAL choice",
+      "named_only": "every pin, both directions: --write <pin name> ...; one unnamed move writes neither file",
+      "also_refused": [
+        "unknown pin name",
+        "deciderCounts.NONE, even when named"
+      ]
+    },
+    "spec_map": [
+      {
+        "criterion": "INV-VERIFY-240 unnamed growth refused",
+        "test": "scripts/census-pins.test.mjs 'an unnamed growth of any pin is refused'",
+        "red": "not ok 3",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "a named shrink is written",
+        "test": "'a shrink of a pin is written when the writer is called with its name'",
+        "red": "not ok 6",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "unknown name is an error",
+        "test": "'a name that is no pin is an error'",
+        "red": "not ok 8",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      },
+      {
+        "criterion": "--check takes no name",
+        "test": "'only --check and --write are accepted, and --check takes no pin name'",
+        "red": "not ok 11",
+        "green": "11/11 pass",
+        "code": "scripts/census-pins.mjs"
+      }
+    ],
+    "changed_assertions": [
+      "census-pins.test.mjs: '--write fixes a stale pin' now passes the pin names",
+      "census-pins.test.mjs: 'a shrink of any count is refused' replaced by unnamed growth/shrink refused and named growth/shrink written",
+      "census-pins.test.mjs: 'NONE' case now names deciderCounts.NONE and is still refused"
+    ],
+    "gate": "[100] in scripts/ci-local-gates.sh (additive, floor 11); the section run alone: PASS (11/11), census --check PASS, gate_fail=0",
+    "checks": {
+      "G5.5 spec": "Tests: 6 passed, 6 total",
+      "G3.3 spec": "Tests: 10 passed, 10 total",
+      "writer test": "# pass 11, # fail 0",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS; PASS",
+      "backend tsc": "exit 0",
+      "eslint on the two census specs": "exit 0",
+      "gate-integrity detector self-tests": "all exit 0",
+      "gate mutation proofs": "PASS: 108 gates, no masked status",
+      "no gate without a clause / traceability": "570 clauses, 110 gates, 0 UNENFORCED (origin/dev: 569, 109, 0); the one FAIL line, check-provider-key-custody.test.mjs cited by no clause, is identical on origin/dev",
+      "check-gate-floors (extra)": "FAIL naming only scripts/check-provider-key-custody.mjs and .test.mjs, outside this piece",
+      "unbounded-queries": "PASS: 8513 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "owner_questions": [
+      "All pins are named-only (PROVISIONAL). Should any be allowed to grow without its name?",
+      "A hand edit of a pin file that equals the measured value passes the gate, so the direction rule binds only the writer; review of the pin file is the control.",
+      "Should scripts/census-pins.mjs be registered in the ratchet-maintenance inventory? Not changed (the brief orders no such change)."
+    ],
+    "not_done": [
+      "The full scripts/ci-local-gates.sh run (only [36], [43], [44] and [100] sections' commands)",
+      "origin/dev already fails traceability and check-gate-floors on the provider-key-custody scripts"
+    ]
+  }
 }

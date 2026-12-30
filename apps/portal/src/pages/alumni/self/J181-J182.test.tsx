@@ -33,7 +33,7 @@ describe('J181/J182 My consent', () => {
   });
 
   it('shows the refusal and no controls when the server refuses', async () => {
-    api.get.mockRejectedValue({ response: { status: 404, data: { code: 'RESOURCE.NOT_FOUND' } } });
+    api.get.mockRejectedValue({ response: { status: 404, data: { error: { code: 'NOT_FOUND' } } } });
     wrap(<MyConsentPanel />);
     expect(await screen.findByRole('alert')).toHaveTextContent('No matching record');
     expect(screen.queryByRole('button', { name: 'Show this detail' })).toBeNull();

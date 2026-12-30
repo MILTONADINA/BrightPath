@@ -92,7 +92,9 @@ Portal screens for the alumnus's own purpose grants and field visibility, on the
 | `alumni.self.field_visibility.list` | `GET /alumni/me/visibility` | Returns only the caller's own latest grants (tenant, leaf school, alumnus predicates); while the surface is closed it answers not-found before any read |
 | `alumni.self.field_visibility.set` / `.revoke` | `PUT` / `DELETE /alumni/me/visibility/:field` | The list has loading, empty, error and refused states; a change or withdrawal names the version the server returned, also after a reload |
 
-Tests: `apps/portal/src/pages/alumni/self/J181-J182.test.tsx`, `backend/src/alumni/alumni-self-visibility.service.spec.ts`.
+A support session has no subject on any of these routes and answers not-found.
+
+Tests: `apps/portal/src/pages/alumni/self/J181-J182.test.tsx`, `backend/src/alumni/alumni-self-visibility.route.spec.ts` (over HTTP; its admit case holds the closed switch open and is not an admission by the shipped build).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

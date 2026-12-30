@@ -311,7 +311,8 @@
       "[44]": "PASS, PASS",
       "unbounded-queries": "PASS: 8589 backend files, 1749 findMany calls, zero unbounded",
       "god-files": "PASS: 8354 source files scanned with four per-tree floors",
-      "openapi freshness": "FAIL: stale (school-offer path)"
+      "openapi freshness": "FAIL: stale (school-offer path)",
+      "after the fourth merge (dev 608fe21afb)": "tsc exit 0; served journey # pass 18, # fail 0; signup-integration, release-catalogue, G5.5, domain-persistence, admission census and validation specs: 1120 passed, 2 failed (FR-008 and G3.6, as above); [36] PASS 673 files 0 orphans; [43] PASS; [44] PASS, PASS; unbounded-queries PASS 8592 files; god-files PASS 8354 files"
     },
     "six_points_P8_61": {
       "1": "holds: POST /practice/signup/school and GET /practice/school-offer",
@@ -358,7 +359,8 @@
     "migration_numbers_needed": 0,
     "not_done": [
       "No portal screen or menu entry for the offer",
-      "G3.4 academic and finance domains, the real-PostgreSQL runner, whole suites, other gates and journey.test.mjs not run"
+      "G3.4 academic and finance domains, the real-PostgreSQL runner, whole suites, other gates and journey.test.mjs not run",
+      "G3.4 and the temporary-openapi run were not repeated after the fourth merge"
     ],
     "commits": [
       "508356c58e",
@@ -369,9 +371,10 @@
       "f6e1c5ecc6",
       "985b084f84",
       "dfee9e06f1",
-      "0a26a25e11"
+      "0a26a25e11",
+      "1852f9a8d9"
     ],
-    "head": "0a26a25e11 (code); this report commit follows",
+    "head": "1852f9a8d9 (merge of dev 608fe21afb); this report commit follows",
     "out_of_lane_edits": [
       "37838a49f7 edits backend/src/platform-pricing/approved-price.reader.ts and price-list-outcome.helper.ts: an optional connection argument"
     ]

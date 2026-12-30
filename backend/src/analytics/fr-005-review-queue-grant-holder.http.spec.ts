@@ -84,11 +84,14 @@ const teaching = (): Record<string, Row[]> => ({
   ],
 });
 
-const lesson = (timetable: Row = {}, teacher_id: string = STAFF): Row => ({
-  id: `lesson-${teacher_id}`,
+const lesson = (
+  timetable: Row = {},
+  class_section_id: string = SECTION,
+): Row => ({
+  id: `lesson-${class_section_id}`,
   tenant_id: TENANT,
-  teacher_id,
-  class_section_id: SECTION,
+  teacher_id: STAFF,
+  class_section_id,
   timetables: {
     tenant_id: TENANT,
     is_active: true,
@@ -262,6 +265,12 @@ describe('FR-005 support cue review queue: stored grant-only holder', () => {
 
   it.each([
     ['a lesson of an active timetable', { timetable_entries: [lesson()] }],
+    [
+      'a lesson of a timetable that ends later',
+      {
+        timetable_entries: [lesson({ effective_to: new Date('2099-01-01') })],
+      },
+    ],
     ['a live subject of the class', { class_subjects: [classSubject()] }],
     [
       'a subject that ends later',
@@ -293,15 +302,6 @@ describe('FR-005 support cue review queue: stored grant-only holder', () => {
       },
     ],
     [
-      'a lesson of a superseded timetable version',
-      {
-        timetable_entries: [
-          lesson({ is_active: false }),
-          lesson({}, '80000000-0000-4000-8000-000000000002'),
-        ],
-      },
-    ],
-    [
       'an ended subject of the class',
       { class_subjects: [classSubject(new Date('2020-12-31'))] },
     ],
@@ -316,6 +316,23 @@ describe('FR-005 support cue review queue: stored grant-only holder', () => {
     w.named(CAPABILITY);
     const res = await (await over(w)).get(QUEUE);
     expect(res.status).toBe(403);
+  });
+
+  it('follows the successor of a superseded timetable', async () => {
+    const w = twoLearners(
+      teachingOnlyBy({
+        class_sections: [section(SECTION, null), section(OTHER_SECTION, null)],
+        timetable_entries: [
+          lesson({ is_active: false }),
+          lesson({}, OTHER_SECTION),
+        ],
+      }),
+    );
+    w.named(CAPABILITY);
+    const res = await (await over(w)).get(QUEUE);
+    expect(res.status).toBe(200);
+    expect(ids(res.body)).toEqual([OTHER_CUE]);
+    expect(res.body.totalOpen).toBe(1);
   });
 
   it('does not replay a review once the timetable is deactivated', async () => {

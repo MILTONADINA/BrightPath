@@ -1,0 +1,42 @@
+{
+  "verdict": "FIX",
+  "head": "29685cebdd",
+  "answers": {
+    "1": "No. The diff changes no controller, guard or service. The five added catalogue rows are deny_only (backend/src/release-catalogue/release-catalogue.entries.ts:6993), which release-catalogue-gate.helper.ts refuses the same way as an unlisted binding. Cancellation keeps own-tenant, recorded-owner and step-up checks (backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts:77-78). The timeline keeps own-tenant and recorded-owner checks (backend/src/tenancy-lifecycle/lifecycle-timeline.controller.ts:115). The new nav bindings (apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:153-155) are presentation only.",
+    "2": "No loss, doubling or money-as-number found. The dialog keeps one intent id across a failed submit and the service replays it or refuses a second scheduled cancellation. No amount is read or written by the diff. See F4 for the pending billing-stop retry.",
+    "3": "No check is skipped by this diff. Cancel still needs the typed tenant name, the TENANT_LIFECYCLE step-up (apps/portal/src/pages/tenancy-lifecycle/organization/OwnerStepUpGate.tsx, same purpose the backend maps for tenant.cancel), the recorded-owner grant and the subscription and policy state checks. The diff adds no approve or revoke path; the owner timeline hides the operator lift controls.",
+    "4": "No secret or stand-in found and no check file is changed. One existing pinned check is left red by the change (F1)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Three nav bindings are added without their reviewed entry in the exact-snapshot test, so an existing portal unit test fails on this head (read from the source, not run)",
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts:58-169 against navOperationBindings.ts:153-155"
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "All five new rows declare a tenant-lifecycle-step-up gate, but the slug claim, domain claim and timeline routes check the grant only. Rows are deny_only, so the effect is wrong metadata",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:7019; slug-claim.controller.ts:65; domain-claim.controller.ts:70; lifecycle-timeline.controller.ts:115"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "The rows cite existing registered requirement ids, not new pending ids as the catalogue-row ruling (BM-242) words it. None of the four ids is on list A and the rows are deny_only, so no release list grows",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:7008"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "After a recorded cancellation the owner screen drops the intent, so a billing stop still pending cannot be retried from this screen",
+      "file": "apps/portal/src/pages/tenancy-lifecycle/organization/OwnerServicePage.tsx:98"
+    }
+  ],
+  "not_done": [
+    "No test was run: the branch changes no test file and the brief allows only the branch's own. F1 comes from reading the test and the bindings.",
+    "Backend and portal type checks, whole jest and vitest folders, catalogue census and totality specs, and gate sections were not run.",
+    "No diff file was left unread. Unchanged grant adapters behind TENANCY_LIFECYCLE_GRANTS were not re-audited."
+  ],
+  "owner_questions": []
+}

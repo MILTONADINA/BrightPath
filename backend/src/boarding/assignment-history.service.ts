@@ -9,6 +9,8 @@ import {
   requireNamedAssignmentApprover,
 } from './assignment-approver.port';
 import type { AssignmentContext } from './assignment-lifecycle.helper';
+import { namedHistory } from './assignment-history-names.helper';
+import { staffOptionsPage } from './assignment-staff-options.helper';
 import type { DutyAssignmentListQueryDto } from './dto/assignment-decision.dto';
 
 /** A purpose-limited decision history, never a general staff/welfare profile. */
@@ -19,11 +21,11 @@ export class AssignmentHistoryService {
     private readonly approvers: AssignmentApproverPort = new RefusingAssignmentApprover(),
   ) {}
 
-  async list(
+  /** Scope, then school, then nomination: nothing else is read before. */
+  private async requireApprover(
     context: AssignmentContext,
     family: AssignmentFamily,
-    query: DutyAssignmentListQueryDto,
-  ) {
+  ): Promise<void> {
     if (!scopeCoversOrganization(context.scope, context.schoolId)) {
       throw new NotFoundException('Assignment target not found');
     }
@@ -39,6 +41,24 @@ export class AssignmentHistoryService {
       family,
       context.actorId,
     );
+  }
+
+  /** The staff the named approver picks from: this school only. */
+  async staffOptions(
+    context: AssignmentContext,
+    family: AssignmentFamily,
+    query: DutyAssignmentListQueryDto,
+  ) {
+    await this.requireApprover(context, family);
+    return staffOptionsPage(this.prisma, context, query);
+  }
+
+  async list(
+    context: AssignmentContext,
+    family: AssignmentFamily,
+    query: DutyAssignmentListQueryDto,
+  ) {
+    await this.requireApprover(context, family);
     const args = {
       where: {
         tenant_id: context.tenantId,
@@ -119,6 +139,10 @@ export class AssignmentHistoryService {
           }),
     }));
     // INV-VERIFY-202: the probe row decides `hasMore`; the mode is declared.
-    return pageOf(items, query.limit, (item) => item.id);
+    const page = pageOf(items, query.limit, (item) => item.id);
+    return {
+      ...page,
+      data: await namedHistory(this.prisma, context, page.data),
+    };
   }
 }

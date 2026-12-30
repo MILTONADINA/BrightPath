@@ -72,6 +72,16 @@ export class AssignmentListItemDto extends AssignmentReceiptDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   target_id?: string;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  staff_name?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Staff assignments only: department, class or subject name.',
+  })
+  target_name?: string | null;
 }
 
 export class DutyAssignmentPageMetaDto {
@@ -94,6 +104,34 @@ export class AssignmentPageDto {
 
   @ApiProperty({ type: [AssignmentListItemDto] })
   data!: AssignmentListItemDto[];
+
+  @ApiProperty({ type: DutyAssignmentPageMetaDto })
+  meta!: DutyAssignmentPageMetaDto;
+}
+
+export class AssignmentStaffOptionDto {
+  @ApiProperty({ format: 'uuid', description: 'Staff record id (the cursor)' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  staff_user_id!: string;
+
+  @ApiProperty({ description: 'Recorded name, else the staff number' })
+  name!: string;
+
+  @ApiProperty()
+  designation!: string;
+}
+
+export class AssignmentStaffOptionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  paging_mode!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [AssignmentStaffOptionDto] })
+  data!: AssignmentStaffOptionDto[];
 
   @ApiProperty({ type: DutyAssignmentPageMetaDto })
   meta!: DutyAssignmentPageMetaDto;

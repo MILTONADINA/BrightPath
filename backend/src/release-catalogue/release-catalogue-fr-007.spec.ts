@@ -32,6 +32,10 @@ const PINNED: Record<string, string> = {
   // Wave c2 boarding and staff assignments; listing is not enabling.
   'boarding.welfare_assignments.decide':
     'POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions',
+  'boarding.placement_assignments.staff_options':
+    'GET /api/v1/boarding/schools/:schoolId/placement-assignments/staff-options',
+  'boarding.welfare_assignments.staff_options':
+    'GET /api/v1/boarding/schools/:schoolId/welfare-assignments/staff-options',
   'boarding.welfare_assignments.history':
     'GET /api/v1/boarding/schools/:schoolId/welfare-assignments',
   'boarding.placement_assignments.decide':

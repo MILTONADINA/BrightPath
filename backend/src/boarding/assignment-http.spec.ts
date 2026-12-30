@@ -438,6 +438,31 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     expect(f.tx.hr_staff_assignments.findMany).not.toHaveBeenCalled();
   });
 
+  if (family.name !== 'hr') {
+    it('AS-BA-AC11: the staff picker list is refused in a release runtime, listed in no manifest, before any read', async () => {
+      await restricted([
+        `GET /api/v1/${family.route}/schools/:schoolId/${family.name}-assignments/staff-options`,
+      ]);
+      const read = jest.spyOn(
+        f.module.get(AssignmentHistoryService),
+        'staffOptions',
+      );
+      const saved = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        const res = await request(app.getHttpServer())
+          .get(`${path}/staff-options`)
+          .set(BFF_TEST_HEADERS)
+          .expect(503);
+        expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+      } finally {
+        process.env.NODE_ENV = saved;
+      }
+      expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+      expect(read).not.toHaveBeenCalled();
+    });
+  }
+
   function familyBindings() {
     const route = `/api/v1/${family.route}/schools/:schoolId/${family.name}-assignments`;
     return [`GET ${route}`, `POST ${route}/decisions`] as const;

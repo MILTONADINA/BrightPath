@@ -577,6 +577,48 @@ function waveC2Entries(): CatalogueEntry[] {
   });
 }
 
+/**
+ * Cloud build b1229 boarding-hr-rest: the named approver's staff picker lists.
+ * PENDING REGISTRATION (ledger BM-242); on no release list, admitted by none.
+ */
+function assignmentStaffOptionEntries(): CatalogueEntry[] {
+  return (['welfare', 'placement'] as const).map((area): CatalogueEntry => {
+    const id = `boarding.${area}_assignments.staff_options`;
+    const requirement = `BP-BOARDING-${area === 'welfare' ? 'WELFARE' : 'PLACE'}-STAFF-LIST`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding: `GET /api/v1/boarding/schools/:schoolId/${area}-assignments/staff-options`,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      gates: [
+        'supabase-session',
+        'school-named-approver',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: ['release_operation_denied_total'],
+      recovery_path: 'repeat the read',
+      purpose: `list the staff a ${area} assignment approver may pick from`,
+      resource_scope:
+        "the live staff of one leaf school of the caller's tenant",
+      duty_separation: 'read-only; a school-named approver',
+      projection: 'staff record id, account id, name and designation only',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 /*
  * Wiring wave a1: a literal copy of fragments/wave-a1.entries.ts, because the
  * catalogue check evaluates this file without imports. The wiring spec holds
@@ -6734,6 +6776,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
   ...waveC2Entries(),
+  ...assignmentStaffOptionEntries(),
   // The three draft routes of the staff permission authority sources
   // (feature 30 FR-062), as written in ./fragments/authority-sources.entries.ts.
   // Listing is not enabling: nothing is admitted until an activated manifest

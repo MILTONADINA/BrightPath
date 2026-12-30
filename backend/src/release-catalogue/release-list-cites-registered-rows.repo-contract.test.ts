@@ -33,6 +33,32 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the named approver's staff picker for welfare duty
+  // assignments (feature 06 AS-BA-AC11). Ledger BM-242. Reason: a new read of
+  // staff names that no registered id covers. Review: verifier report to be
+  // named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-boarding-hr-rest-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'boarding.welfare_assignments.staff_options',
+    requirement: 'BP-BOARDING-WELFARE-STAFF-LIST-001',
+    binding:
+      'GET /api/v1/boarding/schools/:schoolId/welfare-assignments/staff-options',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the named approver's staff picker for placement duty
+  // assignments (feature 06 AS-BA-AC11). Ledger BM-242. Reason: a new read of
+  // staff names that no registered id covers. Review: verifier report to be
+  // named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-boarding-hr-rest-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'boarding.placement_assignments.staff_options',
+    requirement: 'BP-BOARDING-PLACE-STAFF-LIST-001',
+    binding:
+      'GET /api/v1/boarding/schools/:schoolId/placement-assignments/staff-options',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

@@ -30,6 +30,7 @@ import { DutyAssignmentListQueryDto } from './dto/assignment-decision.dto';
 import {
   AssignmentPageDto,
   AssignmentReceiptDto,
+  AssignmentStaffOptionPageDto,
 } from './dto/assignment-response.dto';
 import { PlacementAssignmentDecisionDto } from './dto/assignment-decision.dto';
 import { BoardingPlacementAssignmentsService } from './boarding-placement-assignments.service';
@@ -102,6 +103,27 @@ export class BoardingPlacementAssignmentsController {
     @Req() req: BoardingRequest,
   ) {
     return this.history.list(
+      assignmentHttpContext(req, schoolId),
+      'boarding.placement.assignments',
+      query,
+    );
+  }
+
+  @Get('staff-options')
+  @AdmitsStaffByGrant(pathSchool('schoolId'), schoolNotFound)
+  @Throttle({ long: { ttl: 60000, limit: 60 } })
+  @ApiOperation({
+    summary:
+      'Live staff of the school for the placement assignment picker; named approver only; LIVE_KEYSET, at most 100',
+  })
+  @ProjectedResponse(AssignmentStaffOptionPageDto)
+  @ApiResponse({ status: 400, description: 'Invalid limit or cursor' })
+  staffOptions(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Query() query: DutyAssignmentListQueryDto,
+    @Req() req: BoardingRequest,
+  ) {
+    return this.history.staffOptions(
       assignmentHttpContext(req, schoolId),
       'boarding.placement.assignments',
       query,

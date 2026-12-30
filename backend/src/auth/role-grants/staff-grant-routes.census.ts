@@ -117,6 +117,10 @@ export const STAFF_GRANT_ROUTES: Readonly<
     checkedBy: 'membership',
     refuse: schoolNotFound,
   },
+  'GET /api/v1/boarding/schools/:schoolId/welfare-assignments/staff-options': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
   'POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions': {
     checkedBy: 'membership',
     refuse: schoolNotFound,
@@ -125,6 +129,11 @@ export const STAFF_GRANT_ROUTES: Readonly<
     checkedBy: 'membership',
     refuse: schoolNotFound,
   },
+  'GET /api/v1/boarding/schools/:schoolId/placement-assignments/staff-options':
+    {
+      checkedBy: 'membership',
+      refuse: schoolNotFound,
+    },
   'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions': {
     checkedBy: 'membership',
     refuse: schoolNotFound,

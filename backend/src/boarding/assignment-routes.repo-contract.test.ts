@@ -156,9 +156,10 @@ async function seed(): Promise<void> {
     await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${id}::uuid)`;
     await prisma.$executeRaw`INSERT INTO public.users(id, tenant_id, email, first_name, last_name)
       VALUES (${id}::uuid, ${tenant}::uuid, ${email}, 'Synthetic', 'Proof')`;
-    await prisma.$executeRaw`INSERT INTO public.profiles(id, tenant_id, organization_id, status)
-      VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid, 'active')
-      ON CONFLICT (id) DO UPDATE SET status = 'active', tenant_id = EXCLUDED.tenant_id, organization_id = EXCLUDED.organization_id`;
+    const fullName = id === subject ? 'Proof Subject' : 'Proof Person';
+    await prisma.$executeRaw`INSERT INTO public.profiles(id, tenant_id, organization_id, status, full_name)
+      VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid, 'active', ${fullName})
+      ON CONFLICT (id) DO UPDATE SET status = 'active', tenant_id = EXCLUDED.tenant_id, organization_id = EXCLUDED.organization_id, full_name = EXCLUDED.full_name`;
     await roleGrant(id, 'teacher', ROLE_CAPABILITIES.teacher);
   }
   // The issuer may name approvers on a grant of its own.
@@ -367,6 +368,45 @@ function assignmentCases(entry: (typeof items)[number]): void {
     );
     await expect(stored()).resolves.toEqual([school]);
   });
+
+  it(`${entry.ac}-${entry.ac === 'AS-BA' ? 'AC12' : 'AC11'}: the history names the person and the target`, async () => {
+    caller = named;
+    const history = await read(school);
+    const [row] = (history.body as { data: { data: object[] } }).data.data;
+    expect(row).toMatchObject(
+      entry.ac === 'AS-BA'
+        ? { staff_name: 'Proof Subject' }
+        : { staff_name: 'Proof Subject', target_name: 'Proof department' },
+    );
+  });
+
+  if (entry.ac === 'AS-BA') {
+    const options = (at: string) =>
+      request(app.getHttpServer()).get(`${url(at)}/staff-options`);
+
+    it(`${entry.ac}-AC11 (${entry.name}): the named approver, a role-grant holder, picks from the school's staff only`, async () => {
+      caller = named;
+      const listed = await options(school);
+      expect(listed.status).toBe(200);
+      expect((listed.body as { data: { data: object[] } }).data.data).toEqual([
+        {
+          id: staff,
+          staff_user_id: subject,
+          name: 'Proof Subject',
+          designation: 'Proof duty',
+        },
+      ]);
+      expect((await options(sibling)).status).toBe(404);
+      expect((await options(ref(99))).status).toBe(404);
+      caller = unnamed;
+      const refused = await options(school);
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({
+        error: { code: 'ASSIGNMENT_NAMED_APPROVER_REQUIRED' },
+      });
+      expect(JSON.stringify(refused.body)).not.toContain('Proof Subject');
+    });
+  }
 
   it(`${entry.ac}-AC5: a revocation today brings forward an ending scheduled for next month`, async () => {
     caller = named;

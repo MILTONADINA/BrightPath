@@ -1,0 +1,48 @@
+{
+  "verdict": "ACCEPT",
+  "head": "6a7e92d723",
+  "diff_read": "origin/dev...HEAD; origin/dev was 69af72fa8f, merge base 598cb9de0c. Includes the merged class section create (FR-095).",
+  "answers": {
+    "1": "No. POST /classes and POST /classes/grade-levels admit by grant only after the role door refuses, only for the one school named in the body, with a live grant at an active leaf school of the session tenant; impersonation and tenant mismatch are refused (backend/src/auth/role-grants/school-grant-route.ts:39-59; backend/src/auth/roles.guard.ts:260-266,278,337). PUT institution-level is grant only, a named school outside the grant answers not found, and the write carries tenant and school predicates (backend/src/organization/institution-level.controller.ts:35-62; backend/src/auth/role-grants/school-capability-scope.helper.ts:56-83; backend/src/auth/authorization-snapshot.helper.ts:361-399; backend/src/organization/institution-level.service.ts:22-35). Second factor for a grant-only administrator comes from the global MfaPolicyGuard (backend/src/app.module.ts:496; backend/src/auth/request-authorization-snapshot.helper.ts:276,365), which the new specs do not mount; read, not run.",
+    "2": "No money is read or written by this diff.",
+    "3": "No end, approve or revoke act is added. The one state check asked for, set a level once, is in the write predicate, with the audit row in the same transaction when a row is written (backend/src/organization/institution-level.service.ts:30-62).",
+    "4": "No secret found. The new specs override SupabaseGuard only and go over HTTP with no user_roles row for the grant holder (backend/src/organization/school-setup-doors.FR-096.spec.ts:145-175). No gate, baseline, script or workflow file is changed. The persistence is in-memory."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "Join blocker declared by the builder and not re-run here: BP-GRANT-REBIND-RATCHET is red because the two classes controllers now name a list A id beside RolesGuard. The allowlist was not edited. Label admission is unchanged, so this is not an access hole, but the branch cannot be joined green until it is decided.",
+      "file": "backend/src/auth/role-grants/role-grant-rebinding.spec.ts:209; backend/src/classes/classes.controller.ts:35; backend/src/classes/classes-grade-levels.controller.ts:85"
+    },
+    {
+      "severity": "LOW",
+      "title": "Join blocker declared by the builder and not re-run here: check-release-catalogue reports the unmapped baseline entry for the grade-level route as stale.",
+      "file": "backend/release-catalogue-unmapped.baseline"
+    },
+    {
+      "severity": "LOW",
+      "title": "The disabled grade-level row declares mutation-and-denial-audited, but the create writes no audit row. Both new rows declare INTENT_ID and neither route replays an intent. Build both before either row is admitted.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:6365-6393; backend/src/classes/classes-grade-levels.service.ts:69-77"
+    },
+    {
+      "severity": "LOW",
+      "title": "POST /classes gains a grant admission and still has no catalogue row. A release-restricted runtime refuses an unmapped operation, so nothing is opened there.",
+      "file": "backend/release-catalogue-unmapped.baseline:1942; backend/src/classes/classes.controller.ts:35; backend/src/common/guards/release-operation.guard.ts"
+    },
+    {
+      "severity": "LOW",
+      "title": "The pending-registration comment cites the builder's report as the review file; the catalogue ruling asks for the verifier's report.",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:224"
+    }
+  ],
+  "tests_run": {
+    "jest, four spec files of the branch (school-setup-doors.FR-096, class-create-school-grant.FR-095, classes.controller, release-catalogue-fr-007)": "Tests: 64 passed, 64 total",
+    "jest repo-contract, release-list-cites-registered-rows": "Tests: 35 passed, 35 total"
+  },
+  "not_done": [
+    "Not read line by line: backend/openapi.json, backend/operation-catalogue.json beyond the diff, packages/dart-sdk, packages/shared generated operations, the class section report, the FR-095 spec beyond its setup.",
+    "Readers of schools.level other than assertSchoolInstitutionModel were not enumerated. The door accepts every level in the closed list, tertiary family included, set once.",
+    "The two declared join reds, the other folder runs and every gate in the builder's report were not re-run.",
+    "No database run; admission through the global guards was not run."
+  ]
+}

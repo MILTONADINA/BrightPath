@@ -450,7 +450,11 @@
       "dee0af78a7 fix(portal): only a second holder is offered the publication policy signature",
       "be4ebed952 fix(seed): the grade approver signs the synthetic policy the step-up principal drafts",
       "39f66ae845 docs(receipts): regenerate the traceability receipt digest",
-      "d66f2e234b test(tenancy): the pending-draft read is a school row of the G3.3 enumeration"
+      "d66f2e234b test(tenancy): the pending-draft read is a school row of the G3.3 enumeration",
+      "ec826bf3aa docs(evidence): publication policy signer b1229 cloud repair report",
+      "3f75cc48f6 chore(inventory): regenerated portal release-call inventory (join step)",
+      "24ff42b9a5 Revert \"chore(inventory): regenerated portal release-call inventory (join step)\"",
+      "668d707392 fix(portal): an unavailable release authority reads as not in this release"
     ],
     "spec_map": [
       {
@@ -470,8 +474,8 @@
       {
         "finding": "portal drafts and signs in one session (medium)",
         "test": "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.test.tsx",
-        "red": "16 tests | 11 failed",
-        "green": "Tests 16 passed (16)",
+        "red": "16 tests | 11 failed; later release-authority case: 1 failed, 16 passed",
+        "green": "Tests 17 passed (17)",
         "code": "PendingPolicyDraft.tsx; PublicationPolicySection.tsx; lib/api/academic-publication/policy.ts",
         "note": "Two of the new failed-read cases first stubbed the transport after the screen had mounted; the harness was corrected after the code was written."
       },
@@ -498,7 +502,7 @@
       "backend jest src/common src/release-catalogue src/academic-publication (head also admission census)": "head: 6 failed, 11255 passed, 11261 total; dev: 5 failed, 11210 passed, 11215 total (admission census on dev alone: 3 passed). The sixth head failure is the admission census.",
       "repo-contract, same folders and release-root-selected-ids": "head: 1 failed, 188 passed, 189 total; dev: 1 failed, 152 passed, 153 total (same test: reviewed dart digest)",
       "deploy/selfhost/tests": "head: 235 passed, 25 failed; dev: 234 passed, 25 failed (same names)",
-      "portal specs that render the changed component, and the receipt census": "16, 3, 6, 6 and 11 passed"
+      "portal specs that render the changed component, and the receipt census": "17, 3, 6, 6 and 11 passed"
     },
     "checks": {
       "unbounded-queries": "PASS: 8605 backend files, 1776 findMany calls, zero unbounded",
@@ -529,6 +533,12 @@
       "PostgreSQL fixture run, two concurrent sessions, hosted or staging proof, the seed against a live stack.",
       "Low follow-ups: replay returns current row state; drafter comparison is case-sensitive.",
       "Full portal suite and gate sections other than those listed."
+    ],
+    "observed": [
+      "Admission census computes the new operation ADMITTED (200) on BFF_SESSION under its admit-everything fixture, and 503 on BEARER, exactly as for the pending rows access.named_approver.read and staffing.department_membership.version.list.",
+      "Portal release-call census: one more finding (5125 -> 5126 before the revert), the new pending-draft GET, UNCATALOGUED because the scanner reads it as a dynamic path, like the template, draft and sign calls of the same file.",
+      "The regenerated portal inventory is commit 3f75cc48f6, reverted by 24ff42b9a5; the join can take it by reverting the revert, after regenerating against the final tree."
     ]
-  }
+  },
+  "superseded_note": "The b1229_cloud_repair key supersedes the top-level verdict, owner_first, owner_must_add and needs_decision of this file. Do NOT git apply docs/evidence/publication-policy-signer-wiring.patch."
 }

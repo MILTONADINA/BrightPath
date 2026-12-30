@@ -4,13 +4,16 @@
  * grant family stays refused, and no answer here is ever inferred from a role.
  */
 import type { Prisma } from '@prisma/client';
-import { APPROVER_FAMILIES } from '../approver-grants/approver-families';
+import {
+  APPROVER_FAMILIES,
+  type ApproverFamily,
+} from '../approver-grants/approver-families';
 import type { NamedApproverService } from '../approver-grants/named-approver.service';
 import type { SchoolApproverPort } from '../common/security-content/governed-record.helper';
 import type { SecurityRoundApprovers } from './security-round-assignment-lifecycle.helper';
 
 /** Whether the closed list names this family; the adapter throws otherwise. */
-export const isListedFamily = (family: string) =>
+export const isListedFamily = (family: string): family is ApproverFamily =>
   APPROVER_FAMILIES.some((known) => known === family);
 
 /** A family that is not on the closed list is never asked for: it is refused. */

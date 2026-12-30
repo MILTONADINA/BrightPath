@@ -27,6 +27,12 @@ export interface SecurityRoundApprovers extends NamedApproverDirectory {
     personId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
+  hasNamedApprover?(
+    schoolOrInstitutionId: string,
+    family: typeof ROUND_FAMILY,
+    personId?: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
 }
 export interface RoundAssignmentIssue {
   id: string;

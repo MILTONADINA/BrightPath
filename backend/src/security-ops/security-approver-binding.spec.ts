@@ -541,7 +541,7 @@ describe('AC3 every not-named refusal tells the screen to invite and name an app
       () => {
         const f = lifecycleFixture();
         // No appointment authority is bound in the product; this stands in.
-        f.authority.hasNamedApprover = () => Promise.resolve(false);
+        f.authority.hasAppointee = () => Promise.resolve(false);
         return caught(
           f.safety.record(
             LIFECYCLE_ACTOR,

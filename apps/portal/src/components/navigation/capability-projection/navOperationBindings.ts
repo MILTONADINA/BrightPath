@@ -154,6 +154,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /analytics/participation/definition-drafts and definition-versions. The
   // catalogue operation; who publishes is the school-named approver.
   '/records/participation-indicators': 'analytics.participation_definition.version_list',
+  // STRUCT-PROG AcademicProgrammesPage calls /university/programmes; its reads
+  // are guarded by university.curriculum_rule.read (academic-programme.controller).
+  '/records/academic-programmes': 'university.curriculum_rule.read',
 });
 
 /**

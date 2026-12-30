@@ -74,9 +74,7 @@ describe('B1229-AC6 fee-policy reads name year, grade and school', () => {
 
     expect(page.data[0]).toMatchObject(names);
     expect(page.data[0]).not.toHaveProperty('grade_levels');
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ include }),
-    );
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ include }));
   });
 
   it('a school of another tenant is not named', async () => {
@@ -145,6 +143,7 @@ describe('B1229-AC6 fee-policy reads name year, grade and school', () => {
       due_offset: null,
       discount_precedence: [],
       fee_structure_ids: [],
+      fee_item_ids: [],
     };
     findFirst.mockImplementation(async (args: { include?: unknown }) =>
       args.include ? row() : draft,

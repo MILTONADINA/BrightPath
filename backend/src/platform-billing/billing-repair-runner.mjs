@@ -5,6 +5,9 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 require('ts-node/register/transpile-only');
+const {
+  insertPeriod,
+} = require('./billing-runner.spec-helper.ts');
 const { BillingPeriodService } = require('./billing-period.service.ts');
 const { PgBillingDatabase } = require('./billing-database.ts');
 const { PracticeInvoiceNumbers } = require('./billing-period.ports.ts');
@@ -189,6 +192,8 @@ async function pay(scope, period, providerRef) {
     amountMinor: period.snapshot.amountMinor,
     currency: 'USD',
     evidenceRef: `evidence-${providerRef}`,
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef,
   };
   return code(() =>
@@ -278,8 +283,8 @@ try {
   out.reusedRef = await pay(A, second, 'prov-1');
   out.reusedRefByHand = await code(() =>
     db.query(
-      `INSERT INTO public.platform_billing_period_events(tenant_id,school_id,period_id,kind,payload)
-       VALUES ($1,$2,$3,'paid','{"providerRef":"prov-1"}')`,
+      `INSERT INTO public.platform_billing_period_events(tenant_id,school_id,period_id,kind,provider,merchant_account_id,provider_ref,evidence_ref)
+       VALUES ($1,$2,$3,'paid','practice','merchant-1','prov-1','e')`,
       [A.tenantId, A.schoolId, second.id],
     ),
   );
@@ -293,20 +298,8 @@ try {
     snapshot.learners.cutoff = starts;
     snapshot.invoiceNumber = `PRACTICE-ONLY-${starts}-${Math.random()}`;
     change(snapshot);
-    return code(() =>
-      db.query(
-        `INSERT INTO public.platform_billing_periods(id,tenant_id,school_id,subscription_id,starts_at,ends_at,snapshot)
-         VALUES (gen_random_uuid(),$1,$2,$3,$4,$5,$6::jsonb)`,
-        [
-          A.tenantId,
-          A.schoolId,
-          A.subscriptionId,
-          starts,
-          ends,
-          JSON.stringify(snapshot),
-        ],
-      ),
-    );
+    // Text where a number belongs is bound as it is, so the database judges it.
+    return code(() => insertPeriod(db, A, snapshot));
   };
   // A window of its own for each probe, so only the named fault can refuse it.
   let year = 2030;
@@ -332,7 +325,7 @@ try {
       minimum(s);
     }),
     textCount: await probe((s) => {
-      s.learners.count = '51';
+      s.learners.count = 'fifty-one';
     }),
     nullRate: await probe((s) => {
       s.price.rateMinor = null;
@@ -439,6 +432,8 @@ try {
         amountMinor: hand.snapshot.amountMinor,
         currency: 'USD',
         evidenceRef: 'evidence-unsettled',
+        provider: 'practice',
+        merchantAccountId: 'merchant-1',
         providerRef: 'prov-unsettled',
       },
     ),
@@ -455,11 +450,15 @@ try {
   await superuser();
   out.handEvents = (
     await rows(
-      `SELECT payload FROM public.platform_billing_period_events
+      `SELECT evidence_ref AS "evidenceRef", provider, merchant_account_id AS "merchantAccountId",
+         provider_ref AS "providerRef", canonical_ref AS "canonicalRef"
+       FROM public.platform_billing_period_events
        WHERE tenant_id=$1 AND kind='paid'`,
       [H.tenantId],
     )
-  ).map((row) => row.payload);
+  ).map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null)),
+  );
   out.handExcess = (
     await rows(
       `SELECT provider_ref FROM public.platform_billing_excess_charges WHERE tenant_id=$1`,

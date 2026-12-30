@@ -2,6 +2,7 @@ import type { BillingDatabase } from './billing-database';
 import type { BillingLifecyclePort } from './billing-period.ports';
 import type {
   BillingPeriod,
+  ChargeIdentity,
   RenewalLink,
   SchoolBillingScope,
   VerifiedPayment,
@@ -9,20 +10,21 @@ import type {
 import { refuse } from './billing-period.types';
 import { BillingPeriodStore } from './billing-period.store';
 import { BillingQuoteStore } from './billing-quote.store';
+import { sameCharge } from './billing-charge.helper';
 
 /** A charge already used for, or received for, another window is refused. */
 export async function assertRefUnused(
   store: BillingPeriodStore,
-  providerRef: string,
+  charge: ChargeIdentity,
   startsAt: string,
 ): Promise<void> {
   const used = (await store.events())
-    .filter((e) => e.kind === 'paid' && e.payload.providerRef === providerRef)
+    .filter((e) => e.kind === 'paid' && sameCharge(e.payload, charge))
     .map((e) => e.period_id)
-    .concat(await store.excessPeriods(providerRef));
+    .concat(await store.excessPeriods(charge));
   const periods = await store.periods();
   const quotes = new BillingQuoteStore(store.sql, store.scope);
-  const quoteId = await quotes.chargedQuote(providerRef);
+  const quoteId = await quotes.chargedQuote(charge);
   const quoted = quoteId
     ? (await quotes.all()).find((q) => q.id === quoteId)
     : undefined;
@@ -31,7 +33,7 @@ export async function assertRefUnused(
   );
   if (quoted) windows.push(quoted.snapshot.startsAt);
   if (
-    (await store.heldByAnotherSchool(providerRef)) ||
+    (await store.heldByAnotherSchool(charge)) ||
     windows.some((window) => window !== startsAt)
   )
     refuse('BILLING_PROVIDER_REF_REUSED');
@@ -68,11 +70,11 @@ export async function applyVerifiedPayment(
   const another = await db.transaction(async (sql) => {
     const store = new BillingPeriodStore(sql, scope);
     await store.lock(false);
-    await assertRefUnused(store, payment.providerRef, period.snapshot.startsAt);
+    await assertRefUnused(store, payment, period.snapshot.startsAt);
     const settled = (await store.events()).find(
       (e) => e.kind === 'paid' && e.period_id === period.id,
     );
-    return !!settled && settled.payload.providerRef !== payment.providerRef;
+    return !!settled && !sameCharge(settled.payload, payment);
   });
   // No database lock is held while canonical collection runs.
   const held = another
@@ -88,10 +90,12 @@ export async function applyVerifiedPayment(
     );
     const pays =
       (held === null || held === payment.providerRef) &&
-      (!prior || prior.payload.providerRef === payment.providerRef);
+      (!prior || sameCharge(prior.payload, payment));
     if (pays)
       await store.event(period.id, 'paid', {
         evidenceRef: payment.evidenceRef,
+        provider: payment.provider,
+        merchantAccountId: payment.merchantAccountId,
         providerRef: payment.providerRef,
         ...(held === null ? { canonicalRef: 'unrecorded' } : {}),
         ...((await endsTrialLapse(store, period, now))

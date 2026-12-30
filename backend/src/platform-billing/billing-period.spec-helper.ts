@@ -9,7 +9,20 @@ import type {
   SchoolBillingScope,
   StandingProjection,
   VerifiedPayment,
+  TermFigures,
 } from './billing-period.types';
+import {
+  EVENT_COLUMNS,
+  FIGURE_COLUMNS,
+  PERIOD_COLUMNS,
+  eventValues,
+  factsFromRow,
+  figureValues,
+  figuresFromRow,
+  periodValues,
+  snapshotFromRow,
+  type EventFacts,
+} from './billing-columns.helper';
 import { BillingPeriodService } from './billing-period.service';
 import { PracticeInvoiceNumbers } from './billing-period.ports';
 
@@ -41,12 +54,38 @@ export const count = (over: Partial<CountSnapshot> = {}): CountSnapshot => ({
   evidenceRef: 'count-1',
   ...over,
 });
+const rowOf = (
+  id: string,
+  figures: TermFigures,
+  columns: readonly string[],
+  values: unknown[],
+): Record<string, unknown> => ({
+  id,
+  tenant_id: figures.scope.tenantId,
+  school_id: figures.scope.schoolId,
+  subscription_id: figures.scope.subscriptionId,
+  starts_at: figures.startsAt,
+  ends_at: figures.endsAt,
+  ...boundRow(values, 0, columns, {}),
+});
+
+/** The row an INSERT bound, its figures starting at `from`. */
+const boundRow = (
+  values: readonly unknown[],
+  from: number,
+  columns: readonly string[],
+  over: Record<string, unknown>,
+): Record<string, unknown> => ({
+  ...Object.fromEntries(columns.map((c, i) => [c, values[from + i]])),
+  ...over,
+});
+
 export function fixture() {
   const periods: BillingPeriod[] = [];
   const events: {
     period_id: string;
     kind: string;
-    payload: Record<string, string>;
+    payload: EventFacts;
     revision: number;
   }[] = [];
   let now = new Date(scope.firstStartsAt);
@@ -85,20 +124,26 @@ export function fixture() {
       else if (text.includes('SELECT subscription_id FROM'))
         rows = [{ subscription_id: boundSubscription }];
       else if (text.includes('clock_timestamp')) rows = [{ now }];
-      else if (text.includes('SELECT id, snapshot')) rows = periods;
+      else if (
+        text.includes('SELECT id, tenant_id') &&
+        text.includes('FROM public.platform_billing_periods')
+      )
+        rows = periods.map((p) =>
+          rowOf(p.id, p.snapshot, PERIOD_COLUMNS, periodValues(p.snapshot)),
+        );
       else if (text.includes('AS term_end'))
         rows = subscriptionExists ? [subscription] : [];
       else if (text.includes('AS renewal_term_no'))
         rows = [{ renewal_term_no: 1 }];
       else if (text.includes('AS used_period_id'))
         rows = excess
-          .filter((e) => e.provider_ref === values[2])
+          .filter((e) => e.provider_ref === values[4])
           .map((e) => ({ used_period_id: e.period_id }));
       else if (
         text.includes('INSERT INTO public.platform_billing_excess_charges')
       ) {
         const period_id = String(values[2]);
-        const provider_ref = String(values[3]);
+        const provider_ref = String(values[5]);
         if (
           !excess.some(
             (e) => e.period_id === period_id && e.provider_ref === provider_ref,
@@ -123,19 +168,31 @@ export function fixture() {
       else if (text.includes('INSERT INTO public.platform_billing_quotes'))
         quotes.push({
           id: String(values[0]),
-          effect_id: String(values[5]),
-          snapshot: JSON.parse(String(values[6])) as PeriodSnapshot,
+          effect_id: String(values[6]),
+          snapshot: figuresFromRow(
+            boundRow(values, 7, FIGURE_COLUMNS, {
+              tenant_id: values[1],
+              school_id: values[2],
+              subscription_id: values[3],
+              starts_at: values[4],
+              ends_at: values[5],
+            }),
+          ) as PeriodSnapshot,
         });
-      else if (text.includes('SELECT id, effect_id, snapshot')) rows = quotes;
+      else if (text.includes('SELECT id, effect_id'))
+        rows = quotes.map((q) => ({
+          ...rowOf(q.id, q.snapshot, FIGURE_COLUMNS, figureValues(q.snapshot)),
+          effect_id: q.effect_id,
+        }));
       else if (
         text.includes('INSERT INTO public.platform_billing_quote_charges')
       ) {
         const quote_id = String(values[2]);
-        const provider_ref = String(values[3]);
+        const provider_ref = String(values[5]);
         if (!quoteCharges.some((c) => c.provider_ref === provider_ref))
           quoteCharges.push({ quote_id, provider_ref });
       } else if (text.includes('SELECT quote_id'))
-        rows = quoteCharges.filter((c) => c.provider_ref === values[2]);
+        rows = quoteCharges.filter((c) => c.provider_ref === values[4]);
       else if (text.includes('MAX(term_no)'))
         rows = [{ term_no: periods.length + 1 }];
       else if (text === 'SELECT gen_random_uuid() AS id')
@@ -147,7 +204,15 @@ export function fixture() {
       else if (text.includes('INSERT INTO public.platform_billing_periods'))
         periods.push({
           id: String(values[0]),
-          snapshot: JSON.parse(String(values[6])) as PeriodSnapshot,
+          snapshot: snapshotFromRow(
+            boundRow(values, 6, PERIOD_COLUMNS, {
+              tenant_id: values[1],
+              school_id: values[2],
+              subscription_id: values[3],
+              starts_at: values[4],
+              ends_at: values[5],
+            }),
+          ),
         });
       else if (
         text.includes('INSERT INTO public.platform_billing_period_events')
@@ -158,10 +223,16 @@ export function fixture() {
           events.push({
             period_id,
             kind,
-            payload: JSON.parse(String(values[4])) as Record<string, string>,
+            payload: factsFromRow(boundRow(values, 4, EVENT_COLUMNS, {})),
             revision: events.length + 1,
           });
-      } else if (text.includes('SELECT period_id')) rows = events;
+      } else if (text.includes('SELECT period_id'))
+        rows = events.map((e) => ({
+          period_id: e.period_id,
+          kind: e.kind,
+          revision: e.revision,
+          ...boundRow(eventValues(e.payload), 0, EVENT_COLUMNS, {}),
+        }));
       else if (
         text.includes('INSERT INTO public.platform_billing_standing_revisions')
       )
@@ -290,6 +361,8 @@ export function verified(
     amountMinor: period.snapshot.amountMinor,
     currency: period.snapshot.price.currency,
     evidenceRef: 'payment-1',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'provider-1',
   };
 }
@@ -311,6 +384,8 @@ export function verifiedQuote(
     amountMinor: quote.snapshot.amountMinor,
     currency: quote.snapshot.price.currency,
     evidenceRef: 'payment-1',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'provider-1',
     ...over,
   };

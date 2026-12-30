@@ -93,7 +93,7 @@ async function canonical(
             (b) =>
               b.schoolId !== schoolId &&
               b.f.events.some(
-                (e) => e.kind === 'paid' && e.payload.providerRef === values[2],
+                (e) => e.kind === 'paid' && e.payload.providerRef === values[4],
               ),
           )
           .map(() => ({ held: 1 }));
@@ -364,6 +364,8 @@ describe('R-AC12: a hand settlement that holds no provider reference', () => {
       expect(c.paid().map((e) => e.payload)).toEqual([
         {
           evidenceRef: 'evidence-provider-1',
+          provider: 'practice',
+          merchantAccountId: 'merchant-1',
           providerRef: 'provider-1',
           canonicalRef: 'unrecorded',
         },

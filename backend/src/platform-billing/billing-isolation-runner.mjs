@@ -4,6 +4,9 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 require('ts-node/register/transpile-only');
+const {
+  periodRows,
+} = require('./billing-runner.spec-helper.ts');
 const { BillingPeriodService } = require('./billing-period.service.ts');
 const { BillingPeriodStore } = require('./billing-period.store.ts');
 const { PgBillingDatabase } = require('./billing-database.ts');
@@ -253,7 +256,12 @@ try {
     ),
     foreignEvent: await code(() =>
       database.transaction((sql) =>
-        new BillingPeriodStore(sql, A).event(bPeriod.id, 'paid', {}),
+        new BillingPeriodStore(sql, A).event(bPeriod.id, 'paid', {
+          provider: 'practice',
+          merchantAccountId: 'merchant-1',
+          providerRef: 'provider-foreign',
+          evidenceRef: 'payment-foreign',
+        }),
       ),
     ),
     foreignInsert: await code(() =>
@@ -294,6 +302,8 @@ try {
     amountMinor: period.snapshot.amountMinor,
     currency: 'USD',
     evidenceRef: 'payment-s',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'provider-s',
   });
   evidence = charge(S, sPeriod);
@@ -378,18 +388,15 @@ try {
     amountMinor: early.snapshot.amountMinor,
     currency: 'USD',
     evidenceRef: 'payment-c',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'provider-c',
   };
   await service.verifiedPayment(...as(C), early.id, 'payment-c');
   await service.verifiedPayment(...as(C), early.id, 'payment-c');
   now = new Date(TRIAL_END);
   await service.tick(...as(C));
-  const rows = (
-    await db.query(
-      'SELECT snapshot FROM public.platform_billing_periods WHERE tenant_id=$1',
-      [tenantC],
-    )
-  ).rows;
+  const rows = await periodRows(db, tenantC);
   out.early = {
     periods: rows.length,
     startsAt: rows[0]?.snapshot.startsAt,

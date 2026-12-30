@@ -83,8 +83,15 @@ export interface VerifiedPayment {
   amountMinor: string;
   currency: string;
   evidenceRef: string;
+  /** A charge is identified by these three together, across all tenants. */
+  provider: string;
+  merchantAccountId: string;
   providerRef: string;
 }
+export type ChargeIdentity = Pick<
+  VerifiedPayment,
+  'provider' | 'merchantAccountId' | 'providerRef'
+>;
 export interface StandingProjection {
   tenantId: string;
   schoolId: string;

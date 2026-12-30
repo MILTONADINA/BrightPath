@@ -4,6 +4,10 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 require('ts-node/register/transpile-only');
+const {
+  insertPeriod,
+  periodRows,
+} = require('./billing-runner.spec-helper.ts');
 const { BillingPeriodService } = require('./billing-period.service.ts');
 const { PgBillingDatabase } = require('./billing-database.ts');
 const { PracticeInvoiceNumbers } = require('./billing-period.ports.ts');
@@ -209,6 +213,8 @@ try {
     amountMinor: first.snapshot.amountMinor,
     currency: 'USD',
     evidenceRef: 'payment-1',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'provider-1',
   };
   await service.verifiedPayment(
@@ -226,12 +232,7 @@ try {
   assert.equal(standing.standing, 'full');
   now = new Date(first.snapshot.endsAt);
   await service.tick(scope.tenantId, scope.schoolId);
-  const rows = (
-    await db.query(
-      'SELECT id,snapshot FROM public.platform_billing_periods WHERE tenant_id=$1 ORDER BY starts_at',
-      [scope.tenantId],
-    )
-  ).rows;
+  const rows = await periodRows(db, scope.tenantId);
   assert.equal(rows.length, 2);
   assert.deepEqual(rows[0], first);
   assert.equal(rows[1].snapshot.amountMinor, '27000');
@@ -258,7 +259,7 @@ try {
     );
   await assert.rejects(
     db.query(
-      "UPDATE public.platform_billing_periods SET snapshot=jsonb_set(snapshot,'{price,version}','\"changed\"') WHERE id=$1",
+      "UPDATE public.platform_billing_periods SET price_version='changed' WHERE id=$1",
       [first.id],
     ),
     /BILLING_IMMUTABLE/,
@@ -275,7 +276,10 @@ try {
   );
   await assert.rejects(
     db.query(
-      `INSERT INTO public.platform_billing_periods SELECT gen_random_uuid(),tenant_id,school_id,subscription_id,starts_at,ends_at,snapshot FROM public.platform_billing_periods WHERE id=$1`,
+      `INSERT INTO public.platform_billing_periods SELECT (jsonb_populate_record(
+        NULL::public.platform_billing_periods,
+        to_jsonb(p) || jsonb_build_object('id', gen_random_uuid()))).*
+       FROM public.platform_billing_periods p WHERE p.id=$1`,
       [first.id],
     ),
     /duplicate key/,
@@ -287,17 +291,14 @@ try {
   invalid.learners.cutoff = invalid.startsAt;
   invalid.invoiceNumber = 'PRACTICE-ONLY-invalid-scope';
   await assert.rejects(
-    db.query(
-      `INSERT INTO public.platform_billing_periods(id,tenant_id,school_id,subscription_id,starts_at,ends_at,snapshot)
-    VALUES(gen_random_uuid(),$1,$2,$3,$5,$6,$4)`,
-      [
-        scope.tenantId,
-        invalid.scope.schoolId,
-        scope.subscriptionId,
-        invalid,
-        invalid.startsAt,
-        invalid.endsAt,
-      ],
+    insertPeriod(
+      db,
+      {
+        tenantId: scope.tenantId,
+        schoolId: invalid.scope.schoolId,
+        subscriptionId: scope.subscriptionId,
+      },
+      invalid,
     ),
     /foreign key constraint/,
   );

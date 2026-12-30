@@ -80,16 +80,29 @@ describe('provisional billing rules on the complete migration chain', () => {
     expect(seen.foreignPeriods).toBe(0);
   });
   it('PBR-1: replaces exactly the whole-term amount check', () => {
-    const numbered = [...Array(14).keys()]
-      .map((n) => `snapshot_check${n || ''}`)
-      .filter((name) => name !== 'snapshot_check7');
     expect(seen.periodChecks).toEqual(
       [
         'amount',
+        'amount_minor_check',
+        'cadence_check',
         'check',
-        ...[1, 2, 3, 4, 5, 6].map((n) => `check${n}`),
-        'measured',
-        ...numbered,
+        'check1',
+        'check2',
+        'country_check',
+        'currency_check',
+        'invoice_number_check',
+        'learner_count_check',
+        'learner_evidence_ref_check',
+        'learner_source_version_check',
+        'minimum_minor_check',
+        'plan_version_check',
+        'practice_only_check',
+        'price_version_check',
+        'rate_minor_check',
+        'region_check',
+        'region_version_check',
+        'tax_status_check',
+        'term_no_check',
       ].sort(),
     );
   });

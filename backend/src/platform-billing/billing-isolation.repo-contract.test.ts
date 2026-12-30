@@ -85,7 +85,7 @@ describe('billing isolation and early payment on the complete migration chain', 
       renewForeignSubscription: 'BILLING_SUBSCRIPTION_NOT_FOUND',
     });
     expect(seen.refusals.foreignEvent).toContain('foreign key constraint');
-    expect(seen.refusals.foreignInsert).toContain('violates');
+    expect(seen.refusals.foreignInsert).toContain('BILLING_SCOPE_MISMATCH');
     expect(seen.wroteNothing).toBe(true);
     expect(seen.foreignVerifications).toBe(0);
   });

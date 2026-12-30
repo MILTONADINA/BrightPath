@@ -5,12 +5,13 @@
 -- evidence. A later migration drops a constraint, index or trigger added here by
 -- name; nothing here rewrites a row.
 BEGIN;
-CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 -- A verified provider charge that could not settle its period. Kept for refund
 -- or manual reconciliation; it never marks anything paid.
 CREATE TABLE public.platform_billing_excess_charges (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider text NOT NULL CHECK (length(provider) > 0),
+  merchant_account_id text NOT NULL CHECK (length(merchant_account_id) > 0),
   provider_ref text NOT NULL CHECK (length(provider_ref) > 0),
   tenant_id uuid NOT NULL,
   school_id uuid NOT NULL,
@@ -24,10 +25,9 @@ CREATE TABLE public.platform_billing_excess_charges (
     REFERENCES public.platform_billing_periods(tenant_id,school_id,id) ON DELETE RESTRICT
 );
 -- One record per charge and period, so redelivery adds nothing; also the scoped
--- access path. The practice runtime has no merchant account to key by: admitting
--- a real provider adds merchant_account_id here and to the paid-reference index.
+-- access path.
 CREATE UNIQUE INDEX platform_billing_excess_charges_once
-  ON public.platform_billing_excess_charges(tenant_id,school_id,period_id,provider_ref);
+  ON public.platform_billing_excess_charges(tenant_id,school_id,period_id,provider,merchant_account_id,provider_ref);
 CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_excess_charges
   FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
 CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_excess_charges
@@ -39,21 +39,12 @@ REVOKE ALL ON public.platform_billing_excess_charges FROM PUBLIC,anon,authentica
 GRANT SELECT,INSERT ON public.platform_billing_excess_charges TO service_role;
 
 CREATE UNIQUE INDEX platform_billing_paid_provider_ref
-  ON public.platform_billing_period_events((payload->>'providerRef')) WHERE kind='paid';
+  ON public.platform_billing_period_events(provider, merchant_account_id, provider_ref)
+  WHERE kind='paid';
 
 ALTER TABLE public.platform_billing_periods
   ADD CONSTRAINT platform_billing_periods_no_overlap
-    EXCLUDE USING gist (subscription_id WITH =, tstzrange(starts_at, ends_at) WITH &&),
-  ADD CONSTRAINT platform_billing_periods_measured CHECK (
-    jsonb_typeof(snapshot->'learners'->'count') = 'number'
-    AND jsonb_typeof(snapshot->'learners'->'cutoff') = 'string'
-    AND jsonb_typeof(snapshot->'learners'->'sourceVersion') = 'string'
-    AND jsonb_typeof(snapshot->'learners'->'evidenceRef') = 'string'
-    AND jsonb_typeof(snapshot->'price'->'version') = 'string'
-    AND jsonb_typeof(snapshot->'price'->'regionVersion') = 'string'
-    AND jsonb_typeof(snapshot->'price'->'region') = 'string'
-    AND jsonb_typeof(snapshot->'price'->'rateMinor') = 'string'
-    AND jsonb_typeof(snapshot->'price'->'minimumMinor') = 'string');
+    EXCLUDE USING gist (subscription_id WITH =, tstzrange(starts_at, ends_at) WITH &&);
 
 CREATE FUNCTION public.bp_billing_standing_advances() RETURNS trigger
 LANGUAGE plpgsql SET search_path=public AS $$

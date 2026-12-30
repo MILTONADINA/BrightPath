@@ -5,6 +5,10 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 require('ts-node/register/transpile-only');
+const {
+  insertPeriod,
+  periodRows,
+} = require('./billing-runner.spec-helper.ts');
 const { BillingPeriodService } = require('./billing-period.service.ts');
 const { PgBillingDatabase } = require('./billing-database.ts');
 const { PracticeInvoiceNumbers } = require('./billing-period.ports.ts');
@@ -170,11 +174,7 @@ const as = (scope) => {
   resolved = scope;
   return [scope.tenantId, scope.schoolId];
 };
-const periodsOf = (scope) =>
-  rows(
-    'SELECT id, snapshot FROM public.platform_billing_periods WHERE tenant_id=$1 ORDER BY starts_at',
-    [scope.tenantId],
-  );
+const periodsOf = (scope) => periodRows(db, scope.tenantId);
 const serviceRole = () => db.exec('SET ROLE service_role');
 const superuser = () => db.exec('RESET ROLE');
 
@@ -210,6 +210,8 @@ try {
     amountMinor: quote?.snapshot.amountMinor,
     currency: 'KES',
     evidenceRef: 'evidence-a',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'prov-a',
   };
   out.pay = await code(async () => {
@@ -244,6 +246,8 @@ try {
     amountMinor: own.snapshot.amountMinor,
     currency: 'KES',
     evidenceRef: 'evidence-d',
+    provider: 'practice',
+    merchantAccountId: 'merchant-1',
     providerRef: 'prov-a',
   };
   out.foreignCharge = await code(() =>
@@ -281,8 +285,8 @@ try {
   );
   out.foreignRow = await code(() =>
     db.query(
-      `INSERT INTO public.platform_billing_quote_charges(tenant_id,school_id,quote_id,provider_ref,evidence_ref,amount_minor,currency)
-       VALUES ($1,$2,$3,'prov-x','e',1,'KES')`,
+      `INSERT INTO public.platform_billing_quote_charges(tenant_id,school_id,quote_id,provider,merchant_account_id,provider_ref,evidence_ref,amount_minor,currency)
+       VALUES ($1,$2,$3,'practice','merchant-1','prov-x','e',1,'KES')`,
       [uuid(77), A.schoolId, quote?.id],
     ),
   );
@@ -321,20 +325,7 @@ try {
       'INSERT INTO public.platform_billing_accounts(tenant_id,school_id,subscription_id) VALUES ($1,$2,$3)',
       [C.tenantId, C.schoolId, C.subscriptionId],
     );
-    return code(() =>
-      db.query(
-        `INSERT INTO public.platform_billing_periods(id,tenant_id,school_id,subscription_id,starts_at,ends_at,snapshot)
-         VALUES (gen_random_uuid(),$1,$2,$3,$4,$5,$6::jsonb)`,
-        [
-          C.tenantId,
-          C.schoolId,
-          C.subscriptionId,
-          snapshot.startsAt,
-          snapshot.endsAt,
-          JSON.stringify(snapshot),
-        ],
-      ),
-    );
+    return code(() => insertPeriod(db, C, snapshot));
   };
   const probes = {
     control: () => {},

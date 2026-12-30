@@ -102,7 +102,9 @@ describe('billing repairs on the complete migration chain', () => {
     for (const [name, result] of Object.entries(unmeasured))
       expect([name, result]).toEqual([
         name,
-        expect.stringContaining('violates check constraint'),
+        expect.stringMatching(
+          /violates (check|not-null) constraint|invalid input syntax/,
+        ),
       ]);
   });
   it('R-AC9: a standing revision only advances', () => {
@@ -139,6 +141,8 @@ describe('billing repairs on the complete migration chain', () => {
     expect(seen.handEvents).toEqual([
       {
         evidenceRef: 'evidence-prov-hand',
+        provider: 'practice',
+        merchantAccountId: 'merchant-1',
         providerRef: 'prov-hand',
         canonicalRef: 'unrecorded',
       },

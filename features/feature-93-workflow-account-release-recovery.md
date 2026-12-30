@@ -150,6 +150,23 @@ Acceptance criteria:
 | PLC-AC7 | every operator route has one valid catalogue row with its own pending id | PLC-6 | `backend/src/plan-catalogue/plan-catalogue.release.spec.ts` |
 | PLC-AC8 | a release-restricted runtime refuses every one of those routes | PLC-6 | same |
 
+### Billing storage, term calendars and price reading
+
+`PROVISIONAL: awaiting the owner (CTO rulings 2026-12-30)`. These refine the billing period rules above. They admit, enable and activate nothing.
+
+**`billing_term_calendars` persistence contract.** The table is platform control-plane configuration. It has no `tenant_id` because a calendar belongs to a country, not to a tenant or school. Browser roles get nothing. `service_role` holds `SELECT` only: a calendar is published by a reviewed migration and by nothing else. A published row is immutable.
+
+- Each `version` carries the country's whole calendar. A reader takes the current version first (the version whose rows were published last, ties broken by version text, none published after the reading instant) and only then matches the date. A date the current version does not cover is `BILLING_TERM_CALENDAR_UNPUBLISHED`, even if an older version covered it.
+- `published_at` is the column default, so it comes from the database at the time the migration runs. A publishing migration MUST NOT supply it. (A database test may, to stage a future publication.)
+- Within one country and version no two terms overlap (database exclusion constraint).
+- The country is read from the school's own stored country profile selection in force. A school with none is refused `BILLING_SCHOOL_COUNTRY_UNRECORDED`; the country is never guessed from the tenant, the currency or a default.
+
+**Billing evidence storage.** A period, a quote and a period event hold every fact that code reads in typed columns. No JSON column holds a billing fact.
+
+**Provider charge ownership.** A charge is identified by provider, merchant account and provider reference. That identity is unique in `platform_billing_quote_charges` and among paid events, across all tenants, so one provider payment can never be credited to two schools. The database also refuses the same identity recorded for another school in any billing money table. The refusal is `BILLING_PROVIDER_REF_REUSED` and names no other tenant or school.
+
+**Price reading (P8 66).** A period is priced from the approved price list and approved region map in force at the period's start (`effective_at` at or before it). A version with a later `effective_at` therefore applies from the next billing period, and a stored period never changes. With no approved version or an unpriced country the period is refused `BILLING_PRICE_UNAVAILABLE`; there is no default price.
+
 ### Billing periods: operator read
 
 `PROVISIONAL: awaiting the owner (cloud builder default 2026-12-23)`. These clauses refine `BP-SAAS-RENEW-001` with the one read of stored billing periods. They admit, enable and activate nothing, and the route stays outside every release profile.

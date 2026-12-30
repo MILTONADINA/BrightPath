@@ -30,7 +30,6 @@ export class BillingPeriodReadService {
         school_id: schoolId,
         ...(after ? { starts_at: { gt: new Date(after) } } : {}),
       },
-      select: { id: true, starts_at: true, ends_at: true, snapshot: true },
       orderBy: { starts_at: 'asc' },
       take: limit + 1,
     });

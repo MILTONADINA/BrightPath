@@ -94,7 +94,7 @@ export class BillingPeriodService {
       const payload = events.find(
         (e) => e.period_id === period.id && e.kind === 'renewal_linked',
       )?.payload;
-      return payload
+      return payload?.termId && payload.intentId && payload.effectId
         ? {
             termId: payload.termId,
             intentId: payload.intentId,

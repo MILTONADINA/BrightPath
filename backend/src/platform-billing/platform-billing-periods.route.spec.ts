@@ -21,6 +21,7 @@ import { SupabaseStrategy } from '../auth/supabase.strategy';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
+import { PERIOD_COLUMNS, periodValues } from './billing-columns.helper';
 import { fixture, scope } from './billing-period.spec-helper';
 import type { PeriodSnapshot } from './billing-period.types';
 import { PlatformBillingModule } from './platform-billing.module';
@@ -149,13 +150,16 @@ async function world() {
     start: string,
     over: Partial<PeriodSnapshot> = {},
   ) => {
-    const row = {
+    const stored = { ...snapshot, startsAt: start, ...over };
+    const row: Record<string, unknown> = {
       id: randomUUID(),
+      ...Object.fromEntries(
+        PERIOD_COLUMNS.map((column, i) => [column, periodValues(stored)[i]]),
+      ),
       tenant_id: tenantId,
       school_id: schoolId,
       starts_at: new Date(start),
       ends_at: new Date(new Date(start).getTime() + 86_400_000),
-      snapshot: { ...snapshot, startsAt: start, ...over },
     };
     periods.rows.push(row);
     return row;
@@ -295,21 +299,21 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
     });
 
     const row = w.put(scope.tenantId, scope.schoolId, scope.firstStartsAt);
-    const stored = row.snapshot;
+    const stored = { ...row };
     for (const broken of [
-      { ...stored, amountMinor: undefined },
-      { ...stored, amountMinor: 10200 },
-      { ...stored, invoiceNumber: undefined },
-      { ...stored, price: { ...stored.price, currency: undefined } },
-      { ...stored, price: { ...stored.price, rateMinor: undefined } },
-      { ...stored, price: { ...stored.price, minimumMinor: '1.5' } },
-      { ...stored, learners: { ...stored.learners, count: undefined } },
+      { amount_minor: undefined },
+      { amount_minor: 10200 },
+      { invoice_number: undefined },
+      { currency: undefined },
+      { rate_minor: undefined },
+      { minimum_minor: '1.5' },
+      { learner_count: undefined },
     ]) {
-      row.snapshot = broken as PeriodSnapshot;
+      Object.assign(row, stored, broken);
       expect((await get(OWN)).status).toBe(500);
     }
 
-    row.snapshot = stored;
+    Object.assign(row, stored);
     w.periods.findMany.mockImplementationOnce(() =>
       Promise.reject(new Error('database unavailable')),
     );

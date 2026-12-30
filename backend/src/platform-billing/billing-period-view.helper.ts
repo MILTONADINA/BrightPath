@@ -1,41 +1,40 @@
 import { InternalServerErrorException } from '@nestjs/common';
 import type { PlatformBillingPeriodDto } from './dto/billing-period-read.dto';
 import type { PeriodSnapshot } from './billing-period.types';
+import { snapshotFromRow } from './billing-columns.helper';
 
-export interface StoredPeriod {
+export type StoredPeriod = Record<string, unknown> & {
   id: string;
   starts_at: Date;
   ends_at: Date;
-  snapshot: unknown;
-}
+};
 
 const MINOR = /^[0-9]{1,15}$/;
 const isMinor = (value: unknown) =>
-  typeof value === 'string' && MINOR.test(value);
+  (typeof value === 'bigint' || typeof value === 'string') &&
+  MINOR.test(String(value));
 const isText = (value: unknown) =>
   typeof value === 'string' && value.length > 0;
 
 /** BPR-3: a money fact that is not stored is never shown as zero or defaulted. */
-function readable(snapshot: unknown): PeriodSnapshot {
-  const s = snapshot as Partial<PeriodSnapshot> | null | undefined;
+function readable(row: StoredPeriod): PeriodSnapshot {
   if (
-    !s ||
-    !isText(s.invoiceNumber) ||
-    !isMinor(s.amountMinor) ||
-    !isText(s.price?.currency) ||
-    !isMinor(s.price?.rateMinor) ||
-    !isMinor(s.price?.minimumMinor) ||
-    !Number.isSafeInteger(s.learners?.count)
+    !isText(row.invoice_number) ||
+    !isMinor(row.amount_minor) ||
+    !isText(row.currency) ||
+    !isMinor(row.rate_minor) ||
+    !isMinor(row.minimum_minor) ||
+    !Number.isSafeInteger(row.learner_count)
   )
     throw new InternalServerErrorException('BILLING_PERIOD_UNREADABLE');
-  return s as PeriodSnapshot;
+  return snapshotFromRow(row);
 }
 
 export function periodView(
   row: StoredPeriod,
   paidRecordedAt: Date | undefined,
 ): PlatformBillingPeriodDto {
-  const s = readable(row.snapshot);
+  const s = readable(row);
   return {
     id: row.id,
     invoice_number: s.invoiceNumber,

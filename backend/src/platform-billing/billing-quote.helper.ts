@@ -86,7 +86,7 @@ export async function applyQuotePayment(
   await ports.db.transaction(async (sql) => {
     const store = new BillingPeriodStore(sql, scope);
     await store.lock(false);
-    await assertRefUnused(store, payment.providerRef, startsAt);
+    await assertRefUnused(store, payment, startsAt);
     await new BillingQuoteStore(sql, scope).receive(quote.id, payment);
   });
   const period = await ports.db.transaction(async (sql) => {

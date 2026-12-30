@@ -11,7 +11,6 @@ import {
   isText,
   nullable,
   oneOf,
-  storedContent,
 } from '../release-control/governed/governed.content';
 import type { KcseRow } from './kcse-analytics-scope.helper';
 

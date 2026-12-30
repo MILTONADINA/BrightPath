@@ -20856,14 +20856,20 @@ expectations written in those two specs are not pins under this clause.
 **Normative:** These pins MUST live in the two pin files, not as numbers in the specs.
 Each pin MUST equal the value measured by the spec's own measuring code, which the
 spec and the writer both call. The files MUST be written only by
-`scripts/census-pins.mjs`. No pin has a free direction: the writer MUST refuse a move
-up or down, a decider appearing or disappearing included, unless it is called with that
-pin's name, and one refused move MUST leave both files unchanged. It MUST refuse an
-unknown pin name, and a catalogued tenant route with no decider even when named.
+`scripts/census-pins.mjs`. Every pin is named-only, because no spec or clause names a
+direction: the writer MUST refuse to move a pin, up or down, unless it is called with
+that pin's name (`compiledBindings`, `typedCatalogueBindings`,
+`cataloguedTenantRoutes`, `deciderCounts.*`), a decider appearing or disappearing
+included, and one refused move MUST leave both files unchanged. It MUST refuse an
+unknown pin name, and a catalogued tenant route with no decider even when named. The
+optional, repeatable `--expect <pin>=<n>` names no pin: with it, `--write` MUST move
+the named pin only if the value it measures equals `n`, and otherwise MUST exit
+non-zero naming the measured and expected values and leave both files unchanged.
 
 **Falsified by:** a pin that differs from the measured value passing `--check`; `--write`
-moving a pin it was not called with, in either direction; a refused run changing either
-file; a route with no decider being written.
+moving a pin it was not called with, in either direction; `--write` succeeding when a
+measured value differs from its `--expect` value; a refused run changing either file; a
+route with no decider being written.
 
 **Why:** Counts typed into the specs were edited by hand by every piece that added a
 route, and collided at each join. A writer that accepts any measured value would turn

@@ -1,0 +1,42 @@
+{
+  "verdict": "ACCEPT",
+  "head": "c5588a3387",
+  "compared_with": "git diff origin/dev...HEAD, origin/dev = 111eac2725",
+  "answers": {
+    "1": "No. All three routes pass SupabaseGuard and TvetCompetencyReadGuard (backend/src/tvet/tvet-competency-reads.controller.ts:59,64,78,96). The guard refuses impersonation, narrows the scope to the schools where the stored grant is held and reads no role label (backend/src/tvet/competency/tvet-competency-read.guard.ts:54-74). A school outside that scope answers not found (tvet-competency-scope.ts:35-41). Each domain query names tenant and school, and the learner, unit version, programme and cursor are checked in that school (tvet-competency-reads.service.ts:64-96,120-139). No role holds the three capabilities in ROLE_CAPABILITIES. The production-mode census admits the new ids under its all-operations test profile, the same shape as the existing pending learner.record rows; the pending-list suite (36 tests) passes, including the restricted-runtime refusal for each new id.",
+    "2": "No. The piece adds three GET reads and no write and handles no money amount (tvet-competency-reads.service.ts:48-150). policy_snapshot.costRequired is a boolean.",
+    "3": "No. No end, approve or revoke act is added. A revoked or ended grant stops admission (backend/src/auth/role-grants/school-capability-holding.helper.ts:113-160; backend/src/common/tenancy/G3.3.tvet-competency-read-rows.spec-helper.ts:75-99). Only approved rule versions are returned (tvet-competency-scope.ts:66-81).",
+    "4": "No secret found by a pattern scan of the added lines. No stand-in in product code; the route spec replaces only the session, the database and the unused Supabase client (backend/src/tvet/tvet-competency-reads.http.spec.ts). Pins moved by the three new routes, not weakened: release-operation-disabled.census.G5.5.pins.json, G3.3.catalogue-scope-census.pins.json, the production-mode census counts, and three read ids added to SINGLE_ACTOR_ENTRIES (backend/src/common/separation-of-duty.census.spec.ts:272-275). The release-root selected-ids files are unchanged."
+  },
+  "operation_id_segments": {
+    "tvet.competency.rule_version.read": 4,
+    "tvet.competency.attempt.list": 4,
+    "tvet.competency.award.decision.list": 5
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "The attempts read returns outcomes with no invalidation marker, so an invalidated outcome looks the same as a standing one. The acceptance criterion asks for recorded outcomes and the progress projection excludes invalidated ones; this is a note, outside the four questions.",
+      "file": "backend/src/tvet/competency/tvet-competency-reads.service.ts:93-112"
+    },
+    {
+      "severity": "LOW",
+      "title": "The read guard passes no second-factor proof to the shared reader, so a grant that requires a second factor is always refused on these routes. Fails closed.",
+      "file": "backend/src/tvet/competency/tvet-competency-read.guard.ts:59-66"
+    },
+    {
+      "severity": "LOW",
+      "title": "The PENDING_REGISTRATION comment says 'Review: none yet' and names the builder report; the BM-242 ruling asks for the verifier's report file (join step: name this file).",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:221-227"
+    }
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts src/tvet/tvet-competency-reads.http.spec.ts src/common/tenancy/G3.3 src/common/separation-of-duty.census.spec.ts --maxWorkers=2 -> Test Suites: 51 passed, 51 total; Tests: 874 passed, 874 total",
+    "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/release-catalogue --maxWorkers=2 (the default config skips *.repo-contract.test.ts) -> Test Suites: 4 passed, 4 total; Tests: 62 passed, 62 total"
+  ],
+  "not_done": [
+    "Generated files were not read line by line or checked for freshness: backend/openapi.json, packages/dart-sdk, packages/shared, scripts/wire-contract-inventory.json. The Dart SDK diff also carries communication and sync models that are not part of this piece.",
+    "The builder report, the census markdown files and the portal screens were not reviewed beyond the two changed hooks and the contract type.",
+    "No type check, lint or gate run (outside this quick brief)."
+  ]
+}

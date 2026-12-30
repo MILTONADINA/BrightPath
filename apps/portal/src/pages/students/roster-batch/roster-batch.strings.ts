@@ -23,7 +23,7 @@ export const ROSTER_BATCH_STRINGS = {
   optionsTruncated: 'Some choices are not shown. Please contact support.',
   pasteLabel: 'Paste rows',
   pasteHelp:
-    'One learner per line: learner number, first name, last name, class (optional, not saved in this step), status. Separate columns with a tab or comma.',
+    'One learner per line: learner number, first name, last name, status. A class column from a spreadsheet may sit before the status; it is not saved. Separate columns with a tab or comma.',
   pasteAction: 'Add pasted rows',
   addRow: 'Add a row',
   removeRow: 'Remove row {row}',
@@ -205,6 +205,7 @@ export const ROSTER_BATCH_REASON_STRINGS: Record<string, string> = {
   'ENROLMENT.BATCH.ITEM_REJECTED': 'This learner could not be saved.',
   'ENROLMENT.BATCH.LEARNER_CONFLICT': 'A learner with this number exists but their record status does not allow enrolment.',
   'ENROLMENT.BATCH.ENROLMENT_EXISTS': 'This learner is already enrolled for this period.',
+  'ENROLMENT.BATCH.ENROLMENT_WITHDRAWN': 'This learner has a withdrawn enrolment for this period.',
   'ENROLMENT.BATCH.FIELDS_REQUIRED':
     'This learner number is not on your school records yet. Adding a new learner needs details this screen does not collect yet.',
   'ENROLMENT.BATCH.TARGET_INVALID': 'The class or grade level is not valid for this period.',

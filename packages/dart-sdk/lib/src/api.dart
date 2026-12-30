@@ -123,6 +123,7 @@ import 'package:brightpath_api/src/api/lms_unlocking_api.dart';
 import 'package:brightpath_api/src/api/lms_video_api.dart';
 import 'package:brightpath_api/src/api/lms_video_recording_api.dart';
 import 'package:brightpath_api/src/api/lab_api.dart';
+import 'package:brightpath_api/src/api/learner_batches_api.dart';
 import 'package:brightpath_api/src/api/learner_membership_api.dart';
 import 'package:brightpath_api/src/api/learner_records_api.dart';
 import 'package:brightpath_api/src/api/library_api.dart';
@@ -953,6 +954,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   LabApi getLabApi() {
     return LabApi(dio, serializers);
+  }
+
+  /// Get LearnerBatchesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LearnerBatchesApi getLearnerBatchesApi() {
+    return LearnerBatchesApi(dio, serializers);
   }
 
   /// Get LearnerMembershipApi instance, base route and serializer can be overridden by a given but be careful,

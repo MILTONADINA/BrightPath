@@ -16,6 +16,14 @@ export function prerequisiteNotConfigured() {
   });
 }
 
+export function prerequisiteKindNotConfigured() {
+  return new ConflictException({
+    code: 'ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED',
+    message:
+      'The prerequisite kind is not one the school published policy names',
+  });
+}
+
 export function prerequisiteNotAuthorized() {
   return new ConflictException({
     code: 'ENROLMENT_PREREQUISITE_NOT_AUTHORIZED',
@@ -24,11 +32,13 @@ export function prerequisiteNotAuthorized() {
   });
 }
 
-export function duplicateActiveEnrolment() {
+export function duplicateActiveEnrolment(scope: 'cohort' | 'year' = 'cohort') {
   return new ConflictException({
     code: 'ENROLMENT_DUPLICATE_ACTIVE',
     message:
-      'The learner already has an active enrolment in this cohort version',
+      scope === 'year'
+        ? 'The learner already has an active enrolment for this academic year'
+        : 'The learner already has an active enrolment in this cohort version',
   });
 }
 

@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=90 UNCATALOGUED=4445 NOT-ENABLED=654; unsuppressed failures=5099. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=96 UNCATALOGUED=4455 NOT-ENABLED=662; unsuppressed failures=5117. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -496,6 +496,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
+| CohortVersionsPage / /academic/cohort-versions | StudentsController_findAll | GET /api/v1/students | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/list.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -509,6 +510,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| CohortVersionsPage / /academic/cohort-versions | EnrolmentPolicyController_published | GET /api/v1/enrolment-prerequisite-policies/published | enrolment.prerequisite-policy.read | yes | OK | apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:43 |
+| CohortVersionsPage / /academic/cohort-versions | EnrolmentMembershipListController_list | GET /api/v1/enrolment-memberships | enrolment.membership.list | yes | OK | apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:34 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:30 |
+| CohortVersionsPage / /academic/cohort-versions | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
 | AcademicDataManager / /academic/data | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | AcademicDataManager / /academic/data | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicDataManager / /academic/data | ProgramPagesController_findPage | GET /api/v1/academic/program-pages | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-program-pages.ts:15 |
@@ -539,6 +544,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsClassQueriesController_findOne | GET /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsController_getStats | GET /api/v1/enrollments/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
+| EnrollmentsManager / /academic/enrollments/:classId? | LearnerBatchListController_list | GET /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentsManager / /academic/enrollments/:classId? | MiscBatchOperationsController_list | GET /api/v1/enrollments/batch-operations | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsMutationsController_update | PATCH /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:35 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsMutationsController_complete | POST /api/v1/enrollments/:id/complete | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:38 |
@@ -1364,6 +1370,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentManager / /admin/enrollments | EnrollmentsClassQueriesController_findOne | GET /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsController_getStats | GET /api/v1/enrollments/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
+| EnrollmentManager / /admin/enrollments | LearnerBatchListController_list | GET /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentManager / /admin/enrollments | MiscBatchOperationsController_list | GET /api/v1/enrollments/batch-operations | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsMutationsController_update | PATCH /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:35 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsMutationsController_complete | POST /api/v1/enrollments/:id/complete | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:38 |
@@ -1444,10 +1451,18 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RoleGrantsPage / /admin/role-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_list | GET /api/v1/access/schools/:organizationId/approvers | access.named_approver.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:34 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_name | POST /api/v1/access/schools/:organizationId/approvers | access.named_approver.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:46 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_withdraw | POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals | access.named_approver.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:46 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_candidates | GET /api/v1/access/role-grants/candidates | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:102 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_issue | POST /api/v1/access/role-grants | access.role_grant.issue | yes | OK | apps/portal/src/pages/admin/role-grants/grants-api.ts:36 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_revoke | POST /api/v1/access/role-grants/:id/revocations | access.role_grant.revoke | yes | OK | apps/portal/src/pages/admin/role-grants/grants-api.ts:36 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_catalogue | GET /api/v1/access/schools/:organizationId/capabilities/catalogue | access.school_capability.catalogue.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:54 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_grants | GET /api/v1/access/schools/:organizationId/capabilities/grants | access.school_capability.grant.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:65 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_people | GET /api/v1/access/schools/:organizationId/capabilities/people | access.school_capability.grantee.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:72 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_grant | POST /api/v1/access/schools/:organizationId/capabilities | access.school_capability.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
+| RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_withdraw | POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals | access.school_capability.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
 | RoleGrantsPage / /admin/role-grants | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:23 |
 | SchoolSettings / /admin/school-settings | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:49 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
@@ -1682,6 +1697,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsClassQueriesController_findOne | GET /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsController_getStats | GET /api/v1/enrollments/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
+| MarkAttendance / /attendance/mark/:classId | LearnerBatchListController_list | GET /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | MarkAttendance / /attendance/mark/:classId | MiscBatchOperationsController_list | GET /api/v1/enrollments/batch-operations | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsMutationsController_update | PATCH /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:35 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsMutationsController_complete | POST /api/v1/enrollments/:id/complete | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:38 |
@@ -4454,6 +4470,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | EnrollmentsClassQueriesController_findOne | GET /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | Students / /students | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | Students / /students | EnrollmentsController_getStats | GET /api/v1/enrollments/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
+| Students / /students | LearnerBatchListController_list | GET /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | Students / /students | MiscBatchOperationsController_list | GET /api/v1/enrollments/batch-operations | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:31 |
 | Students / /students | EnrollmentsMutationsController_update | PATCH /api/v1/enrollments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:35 |
 | Students / /students | EnrollmentsMutationsController_complete | POST /api/v1/enrollments/:id/complete | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:38 |
@@ -4656,14 +4673,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batch-roster-options.ts:46 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batch-roster-options.ts:55 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_create | POST /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:158 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_commit | POST /api/v1/enrollments/batches/:batchId/commit | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:183 |
-| RosterBatchRoutePage / /students/roster-batch | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:192 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:192 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:192 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_items | GET /api/v1/enrollments/batches/:batchId/items | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:202 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_cancel | POST /api/v1/enrollments/batches/:batchId/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:212 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchSupersedeController_supersede | POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:226 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_create | POST /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:159 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_commit | POST /api/v1/enrollments/batches/:batchId/commit | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:184 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:193 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:193 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:193 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_items | GET /api/v1/enrollments/batches/:batchId/items | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:203 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_cancel | POST /api/v1/enrollments/batches/:batchId/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:213 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchSupersedeController_supersede | POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:227 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -4677,7 +4694,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:30 |
 | RosterBatchRoutePage / /students/roster-batch | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_items | GET /api/v1/enrolment-batches/:batchId/items | enrolment.existing_batch.items | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:104 |
+| RosterBatchRoutePage / /students/roster-batch | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:56 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_create | POST /api/v1/enrolment-batches | enrolment.existing_batch.validate | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:67 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_commit | POST /api/v1/enrolment-batches/:batchId/commit | enrolment.existing_batch.commit | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:88 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentPolicyController_published | GET /api/v1/enrolment-prerequisite-policies/published | enrolment.prerequisite-policy.read | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:68 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchListController_list | GET /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/pages/students/roster-batch/place-learners/SchoolBatchList.tsx:52 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | TeacherAssessments / /teacher/assessments | AssessmentsReadController_findAll | GET /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/exams/reports.ts:176 |

@@ -347,14 +347,15 @@
     "code": "backend/src/release-catalogue/release-catalogue.entries.ts and the generated PROFILE-R2-PER-ID-TRACEABILITY.md: git diff from merge base bf93e069ff is empty for both"
    }
   ],
-  "writers": "Only the per-id receipt was regenerated (profile-r2-per-id-traceability.mjs --write). This branch had moved no census pin and no G3.4 count, so none was rewritten. The catalogue now has 205 entries, which is the G3.4 pin (read, not run).",
+  "writers": "Only the per-id receipt was regenerated (profile-r2-per-id-traceability.mjs --write). This branch had moved no census pin and no G3.4 count, so none was rewritten. The catalogue now has 205 entries, matching the assertion at scripts/run-preflight-g3-4-postgres.mjs:160 (read; the Docker run was not made).",
   "changed_assertions": [],
   "test_runs": {
    "jest src/common src/release-authority src/release-catalogue src/platform-pricing src/auth/role-grants src/ux-journeys": "head: 4 suites failed, 897 passed; 5 tests failed, 13966 passed. The same 4 suites run on dev fail the same 5 test names.",
    "repo-contract (all)": "head: 1 suite failed, 117 passed; 1 test failed, 793 passed. The same suite on dev fails the same test.",
    "PGlite price list proofs": "lifecycle 12/12, persistence 26/26, repair 31/31, typed-columns 12/12",
    "node tests under scripts/ that read the catalogue, plus the RLS lint and wire contract tests": "head and dev have the same failing test names (listed in reds)",
-   "backend tsc --noEmit": "exit 0"
+   "backend tsc --noEmit": "exit 0",
+   "wider node tests under scripts/, subfolders included (files reaching the catalogue through other scripts)": "All pass on the head except the five files listed in reds; each of those five gives the same printed results on dev (at most the first 12 failing names per file compared)."
   },
   "reds": [
    {
@@ -384,6 +385,10 @@
    {
     "what": "check-wire-contract-roundtrip: inventoryFloor 485 below 486; unmapped platform_school_offers.amount_minor",
     "owner": "price list; the same two lines on dev. The brief lists this repair as staying, but the head does not turn the check green. Not closed: it needs a baseline change, which the rules forbid."
+   },
+   {
+    "what": "scripts tests: agent-runner-permissions (11 failed), ci/install-playwright-chromium (1), g62-semgrep (1), sign-owner-receipt (27), masterpiece/run-round (no result, stopped at the 600 s limit)",
+    "owner": "dev (same counts on dev; run-round also stopped at the limit there). Causes not investigated."
    }
   ],
   "final_checks": {

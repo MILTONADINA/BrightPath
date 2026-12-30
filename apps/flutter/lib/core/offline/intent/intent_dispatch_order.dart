@@ -1,7 +1,7 @@
 import 'intent_catalogue.dart';
 import 'intent_record.dart';
 import 'intent_retry_policy.dart';
-import 'intent_store.dart' show intentRetryExhaustedCode;
+import 'intent_store.dart' show LockedIntent, intentRetryExhaustedCode;
 
 /// Backend batch ceiling (`SyncOperationBatchDto` maxItems).
 const intentBatchLimit = 100;
@@ -31,11 +31,14 @@ final class IntentDispatchPlan {
 ///   earlier edit is never overtaken by a later one.
 /// - Backoff, an exhausted budget and a non-admitted operation hold an intent
 ///   and everything after it on the same record.
+/// - A [locked] intent holds every later intent of its record until it is
+///   committed: it cannot be sent, so nothing may overtake it.
 IntentDispatchPlan planIntentDispatch(
   List<OperationIntent> intents, {
   required int now,
   required bool Function(IntentOperationId operation) admitted,
   int limit = intentBatchLimit,
+  List<LockedIntent> locked = const [],
 }) {
   final ordered = [...intents]
     ..sort((a, b) => a.sequence.compareTo(b.sequence));
@@ -44,11 +47,22 @@ IntentDispatchPlan planIntentDispatch(
   final busyRecords = <String>{};
   final send = <OperationIntent>[];
   final blocked = <OperationIntent>[];
+  // The first unsettled locked sequence of each record.
+  final lockedAt = <String, int>{};
+  for (final held in locked) {
+    if (held.state == IntentState.committed) continue;
+    final record = _recordKey(held.operationId, held.recordId);
+    final first = lockedAt[record];
+    if (first == null || held.sequence < first) {
+      lockedAt[record] = held.sequence;
+    }
+  }
 
   for (final intent in ordered) {
     if (intent.state == IntentState.committed) continue;
-    final record =
-        '${intent.operation.wireId.split('.').first}:${intent.recordId}';
+    final record = _recordKey(intent.operation.wireId, intent.recordId);
+    final held = lockedAt[record];
+    if (held != null && held < intent.sequence) continue;
     if (!intent.state.dispatchable || busyRecords.contains(record)) {
       busyRecords.add(record);
       continue;
@@ -78,6 +92,9 @@ IntentDispatchPlan planIntentDispatch(
   }
   return IntentDispatchPlan(send, blocked);
 }
+
+String _recordKey(String operationId, String recordId) =>
+    '${operationId.split('.').first}:$recordId';
 
 bool _due(OperationIntent intent, int now) {
   if (intent.lastCode == intentRetryExhaustedCode) return false;

@@ -30454,3 +30454,33 @@ model security_retention_policy_ends {
 
   @@schema("public")
 }
+
+model profile_cell_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_key    String   @db.VarChar(64)
+  base_version   Int
+  cells          Json
+  drafted_by     String   @db.Uuid
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([drafted_by, intent_id], map: "profile_cell_drafts_intent_key")
+  @@schema("public")
+}
+
+model profile_cell_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_key     String   @db.VarChar(64)
+  profile_version Int
+  draft_id        String   @unique @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_key, profile_version], map: "profile_cell_publications_version_key")
+  @@unique([published_by, intent_id], map: "profile_cell_publications_intent_key")
+  @@schema("public")
+}

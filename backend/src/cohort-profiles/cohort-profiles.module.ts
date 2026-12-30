@@ -12,6 +12,9 @@ import { RoleGrantCohortProfilesGrants } from '../auth/role-grants/role-grant-mo
 import { OpsSignalEmitterService } from './ops-signal-emitter.service';
 import { OpsSignalsController } from './ops-signals.controller';
 import { OpsSignalsService } from './ops-signals.service';
+import { PrismaModule } from '../prisma/prisma.module';
+import { ProfileCellLifecycleController } from './profile-cell-lifecycle.controller';
+import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -36,14 +39,16 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
  * every effect stays refused until owner acts replace those providers.
  */
 @Module({
-  imports: [RoleGrantsModule],
+  imports: [PrismaModule, RoleGrantsModule],
   controllers: [
     ProfileClaimsController,
     ProfileEvidenceController,
     OpsSignalsController,
     CohortProfileReleaseControlController,
+    ProfileCellLifecycleController,
   ],
   providers: [
+    ProfileCellLifecycleService,
     CohortProfilesAccessService,
     ProfileClaimsService,
     ProfileBudgetsService,

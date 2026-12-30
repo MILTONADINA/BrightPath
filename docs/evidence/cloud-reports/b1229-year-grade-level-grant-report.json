@@ -20,7 +20,7 @@
       "six_points": "none hold for a grant-only administrator"
     },
     {
-      "item": "grade level create and list (POST and GET /classes/grade-levels)",
+      "item": "grade level create and list (POST and GET /academic/grade-levels and /classes/grade-levels)",
       "state": "not built: role-label only, in the guard and again in the service",
       "six_points": "none hold for a grant-only administrator"
     }
@@ -36,11 +36,12 @@
     }
   ],
   "join_steps": [
-    "Order: join feature/staff-admission-20261223 first (admitOnRoleRefusal, AdmitsStaffByGrant, staff-grant-routes.census.ts; none is on dev). Then make the steps below, each with its admitting and refusing cases over HTTP. Do not add another hook. feature/cloud-b1229-class-section-create carries its own minimal copy of the hook and overlaps it.",
-    "backend/src/academic.controller.ts:67 (GET years): declare @AdmitsStaffByGrant and add the census row (checkedBy membership). Years carry no school, so the school function must derive it from the caller's current SCHOOL grant and answer null when there is none or several. AcademicYearsService.findAll (academic-years.service.ts:66-93) reads no role labels and needs no change.",
-    "backend/src/classes/classes-grade-levels.controller.ts:50 (GET grade-levels): same declaration and derived school; census row checkedBy membership. classes-grade-levels.service.ts:35-40 then throws 403 for a grant-only caller (it reads user_roles), so for an admitted request it must take the school from request.organizationScope. The label path keeps its current read.",
-    "backend/src/classes/classes-grade-levels.controller.ts:79 (POST grade-levels): school from body.organization_id, or derived as above when omitted; census row capability BP-ACADEMIC-LEVEL-001, checkedBy service. Bare membership is not enough: it would admit teacher and finance grants, which the label path refuses. classes-grade-levels.service.ts:64-80 reads user_roles twice; for an admitted request check the capability with schoolCapabilityGrants at that school and keep the tenant check.",
-    "backend/src/academic-grade-levels.controller.ts:43 and :58 (POST and GET /academic/grade-levels) are a second label-only pair; the portal calls only the /classes pair. GET /settings/academic-years (settings-admin.controller.ts:83), which portal pickers call, is label-only too. Decide whether either needs the grant."
+    "The staff grant admission (admitStaffByGrant, AdmitsStaffByGrant, staff-grant-routes.census.ts) is on dev. None of the routes below declares it. Each step needs its admitting and refusing cases over HTTP. Do not add another hook. feature/cloud-b1229-class-section-create carries its own minimal copy of the hook and overlaps it.",
+    "The screens call both grade-level pairs. The create screen (GradeLevelManagement, via hooks/useGradeLevels.ts) calls POST and GET /academic/grade-levels, and so does the class section tab for its list. BulkOperationsManager lists through GET /classes/grade-levels. No screen calls POST /classes/grade-levels.",
+    "backend/src/academic-grade-levels.controller.ts:43 and :58 (POST and GET /academic/grade-levels), first: declare @AdmitsStaffByGrant and add the census rows. GradeLevelsService.create and findAll (academic/grade-levels.service.ts) read role labels, so an admitted request must be decided from request.organizationScope; create checks BP-ACADEMIC-LEVEL-001 at that school and keeps the tenant check. The school is body.organization_id, or derived from the caller's one current SCHOOL grant when omitted. The label path keeps its current read.",
+    "backend/src/classes/classes-grade-levels.controller.ts:50 and :79 (GET and POST /classes/grade-levels): the same, in classes-grade-levels.service.ts. Bare membership is not enough for create: it would admit teacher and finance grants, which the label path refuses.",
+    "backend/src/academic.controller.ts (GET /academic/years): years carry no school, so the school function derives it from the caller's current SCHOOL grant and answers null when there is none or several.",
+    "GET /settings/academic-years (settings/settings-admin.controller.ts:83), which portal pickers call, is label-only too. Decide whether it needs the grant."
   ],
   "owner_questions": [
     {
@@ -64,7 +65,7 @@
   ],
   "owner_must_add": [],
   "not_done": [
-    "Grant admission for GET /academic/years, GET and POST /classes/grade-levels.",
+    "Grant admission for GET /academic/years, GET and POST /academic/grade-levels, GET and POST /classes/grade-levels.",
     "A grant-only administrator still cannot create a grade level, so cannot yet offer a class section from the product.",
     "Ratchet sections [36] [43] [44] not run: the owner order limits tests to the spec's."
   ]

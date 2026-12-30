@@ -179,7 +179,7 @@ A grant-only school administrator needs an academic year and a grade level befor
 
 - **AS-YG1**: Over HTTP, a person with no role label and a live administrator grant creates an academic year; without the grant, or with only a teacher grant, the request is refused and nothing is written.
 
-Not built. `GET /academic/years`, `GET /classes/grade-levels` and `POST /classes/grade-levels` are still role-label only. They wait for the staff grant admission (FR-071a and FR-073 on `feature/staff-admission-20261223`); no second admission mechanism is added for them.
+Not built. These are still role-label only: `GET /academic/years`; `POST` and `GET /academic/grade-levels`, the pair the grade-level create screen calls (class section and other screens list through it); and `POST` and `GET /classes/grade-levels` (bulk operations lists through the `GET`; no screen calls the `POST`). The staff grant admission (FR-073, `backend/src/auth/role-grants/staff-grant-route.ts`) is on dev, but none of these routes declares it or a grant door, so a grant-only administrator cannot create a grade level from the product. QUESTION: who may create a grade level on a grant? PROVISIONAL default: nobody new.
 
 ### Tertiary and TVET sources bound to the reader (FR-072c, PROVISIONAL)
 

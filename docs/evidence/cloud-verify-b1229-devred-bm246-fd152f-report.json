@@ -1,0 +1,46 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: head fd152f1f49 closes BM-246 (V2) on both sync delete paths; no new HIGH or MEDIUM from this diff. The unversioned conflict-resolution delete is MEDIUM, the same on origin/dev, a follow-up.",
+  "head": "fd152f1f49c2090000cabaa8064d9f755c252ae3",
+  "base": "46fcf0358d (accepted head); origin/dev read at 9552fc3fe6, not merged",
+  "criteria": [
+    "V2, DELETE /sync/record (later or ISO week-date base): CLOSED. backend/src/sync/sync-record-conflict.helper.ts:146 refuses unless isStoredVersion (sync-upsert.helpers.ts:68-76); read and delete share one SERIALIZABLE transaction (:144-150). PASS.",
+    "V2, POST /sync/intents delete: CLOSED. backend/src/sync/sync-operation-commit.helper.ts:110-116 calls assertDeleteBaseIsStoredVersion (sync-operation-base.helper.ts:100-111) after authorization and before the intent claim. The batch route reaches the same commitOperation (by reading). PASS.",
+    "Claim, spec file 12 of 12 at the head: run, 12 passed. PASS.",
+    "Claim, red before the code: run at f49338b385, 4 failed (later and week-date, both paths: 200 and 201 instead of 409), 8 passed. PASS.",
+    "Claim, no base and older base already refused: they passed at the red commit. PASS.",
+    "Claim, unparseable base gets 400 at the pipe on both paths: spec cases pass at both commits; dto/sync-params.dto.ts:52-59, dto/sync-operation-record.dto.ts:139-141. PASS.",
+    "Claim, sync folder at head 104 suites and 1165 tests: run, identical. The base figure (103 and 1153) was not re-run; it differs by exactly the new file. PASS.",
+    "Claim, 52 suites and 1190 tests outside sync: the path list is not in the report, so NOT reproduced exactly. My own reference search gave 51 paths: 49 jest specs, 1203 passed; the other 2 are repo-contract tests, run with the 4 in src/sync: 6 suites, 26 passed. No red.",
+    "Claim, backend tsc exit 0: run, exit 0. PASS.",
+    "Claim, update path unchanged, no DTO, openapi or existing spec changed: git diff --name-only 46fcf0358d HEAD lists 3 helpers, 1 new spec, the feature file and the builder report. PASS.",
+    "Claim, grade and security-round sync deletes refused for everyone before any base check: sync-delete-authz.service.ts, assertCanDelete (first two returns); record route sync-record-write.helper.ts removeSyncRecord calls it before deleteAtBase; intents sync-operation-commit.helper.ts dispatchOperation calls it before admitted(). PASS by reading.",
+    "Claim, follow-up text 'missing or older' is stale: sync-record.controller.ts 409 description and dto/sync-params.dto.ts:52-56. PASS.",
+    "Tenant and school boundary: the diff adds no query; the version read keeps tenant_id (sync-operation-base.helper.ts:21) and authorization and school checks run before the new refusal. No crossing found by reading. PASS.",
+    "Sign-in and permission: the diff changes no guard, role list, gate or route. Against origin/dev, the admission and assertCanDelete lines removed from sync-record.controller.ts are present in sync-record-write.helper.ts. PASS by reading.",
+    "Admitting case over the real route with access_grants only: NOT MET. The holder is a teacher role row with a test capture grant (role-label case, sync-delete-exact-version.FR-032.http.spec.ts, world()). Follow-up per the brief.",
+    "Six-point bar, sync delete: 1 holds; 2 for a role-label holder only; 4 does not hold (role-label case); 3 and 5 not applicable (no screen); 6 not shown."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "MEDIUM, same on origin/dev, not made worse: the delete branch of a conflict resolution compares no version (backend/src/sync/sync-conflict-apply.helper.ts:39-55, softDeleteSafe with no base). APPLY_AUTHORED on a retained delete conflict can delete a draft attendance register that changed after the conflict was stored; the update branch of the same function does carry the retained version. Bounded by the resolver's current delete authority, DRAFT status and school leaf (sync-attendance-record-delete.helper.ts). Grades and security rounds are refused; students and classes have no sync operation to retain a conflict. sync-conflict-apply.helper.ts and sync-soft-delete.helper.ts do not differ from origin/dev. By reading, not run. The requests this diff newly refuses used to delete at once, so their retained conflicts are no wider an effect. Suggested repair: refuse unless the current updated_at equals conflict.server_updated_at, inside the resolution transaction.",
+    "Join step: update the two 'missing or older' descriptions and regenerate backend/openapi.json.",
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Note, not this diff: the Flutter generic record delete sends no _base_updated_at (apps/flutter/lib/core/offline/sync_record_dispatch.dart:15-17), which this stack refuses since before 46fcf0. A search of apps/flutter/lib found no producer of a delete operation outside switch cases; check before any delete is enqueued."
+  ],
+  "checks": {
+    "head": "git rev-parse HEAD: fd152f1f49c2090000cabaa8064d9f755c252ae3",
+    "spec": "Tests: 12 passed, 12 total",
+    "sync_folder": "Test Suites: 104 passed, 104 total; Tests: 1165 passed, 1165 total",
+    "outside_sync_jest": "Test Suites: 49 passed, 49 total; Tests: 1203 passed, 1203 total",
+    "repo_contract": "Test Suites: 6 passed, 6 total; Tests: 26 passed, 26 total",
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev.",
+    "Gate sections [36] [43] [44], lint, Flutter and Dart, Docker, PostgreSQL, browser and hosted runs.",
+    "Some read and check commands were chained, against the one-command rule; one jest call with a wrong --testRegex form collected non-test files and its output is discarded."
+  ]
+}

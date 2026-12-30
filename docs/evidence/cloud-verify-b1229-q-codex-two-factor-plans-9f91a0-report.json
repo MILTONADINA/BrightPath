@@ -4,9 +4,9 @@
   "compared_with": "origin/dev 61347b3ffc (three-dot diff, merge base 1fafd7060c)",
   "answers": {
     "1": "No bypass found. The four new routes require a live platform-operator grant (backend/src/platform/plan-entitlement.controller.ts:26), the service checks it again and both write functions check it in the database (supabase/migrations/20261229224101_plan_entitlement_versions.sql); impersonation is refused. The catalogue is global and holds no tenant data. The invoice picker's select leaves out the new school and terms columns (backend/src/owner/owner-invoice.helper.ts:362).",
-    "2": "No money is written, doubled or handled as a JS number by this diff; the activation trigger compares numeric columns (supabase/migrations/20261229224102_subscription_plan_instances.sql:31-50). Both legacy invoice paths refuse an instance with no plan definition. One latent activation risk is F2.",
+    "2": "No money is written, doubled or handled as a JS number by this diff; the activation trigger compares numeric columns (supabase/migrations/20261229224102_subscription_plan_instances.sql:31-50). Both legacy invoice paths refuse an instance with no plan definition. Activation risks, both fail-closed, are F2 and F5.",
     "3": "Second person holds for publication: service (backend/src/platform/plan-entitlement.service.ts:56) and database function refuse the drafter. Plan instances come only from active terms of an approved school offer. Ending an instance on cancellation demands a grant no product route writes (F1).",
-    "4": "No secret or stand-in found and no existing check weakened. PlatformOperatorGrantGuard is narrowed (now refuses impersonation). Catalogue-row convention gap is F3."
+    "4": "No secret or stand-in found and no existing check weakened. PlatformOperatorGrantGuard is narrowed (now refuses impersonation, backend/src/platform/platform-operator-grant.guard.ts:24). Catalogue-row convention gap is F3."
   },
   "findings": [
     {
@@ -24,7 +24,7 @@
     {
       "id": "F3",
       "severity": "LOW",
-      "title": "The four new catalogue rows cite the registered list-C id BP-SAAS-CATALOG-001 instead of a new pending id on PENDING_REGISTRATION (ledger BM-242), and no test pins the release-restricted refusal. By reading, no release selector takes a list-C row.",
+      "title": "The four new catalogue rows cite the registered list-C id BP-SAAS-CATALOG-001 instead of a new pending id on PENDING_REGISTRATION (ledger BM-242), and no test pins the release-restricted refusal. Under the rules' description selectors take list-A requirements, so a list-C row should not be selected; the practice and hosted builders were not read and the pin test was not run.",
       "file": "backend/src/release-catalogue/release-catalogue.entries.ts:756"
     },
     {
@@ -32,12 +32,22 @@
       "severity": "LOW",
       "title": "The older tenant plan-cancel routes change the subscription without a cancellation record, so a contracted instance keeps status contracted (its end date is unchanged).",
       "file": "backend/src/organization/organization-billing.controller.ts:84; supabase/migrations/20261229224102_subscription_plan_instances.sql:86"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The activation join requires exact equality between the offer's entitlement end and the subscription period end. The request validator does not limit fractional seconds, while the backend writes the period end at millisecond precision, so an offer stated with finer precision would fail to activate at commit. By reading only.",
+      "file": "supabase/migrations/20261229224102_subscription_plan_instances.sql:45; backend/src/platform-pricing/dto/school-offer.dto.ts:22-23"
     }
   ],
   "not_done": [
     "Nothing was executed: the branch diff adds or changes no test file, so there were no branch tests to run. Bar points 1 and 2 are therefore unproven.",
     "Migrations were not applied to a database; trigger and function behaviour is judged by reading.",
-    "No gates, type check or repo-contract tests were run, including route inventories that may need rows for the new controller.",
+    "No gates, type check or repo-contract tests were run, including route inventories that may need rows for the new controller. Only the two pre-push checks ran (see checks).",
     "Portal is untouched by the diff, so bar point 5 (a way in) is not provided by this piece."
-  ]
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8695 backend files, 1798 findMany calls, zero unbounded",
+    "god-files": "PASS: 8353 source files scanned with four per-tree floors"
+  }
 }

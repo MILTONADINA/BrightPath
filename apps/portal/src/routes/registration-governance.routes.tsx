@@ -12,7 +12,7 @@ const QualificationPoliciesPage = lazyWithRetry(
   "QualificationPoliciesPage",
 );
 
-export const governedRoutes: RouteObject[] = [
+export const registrationGovernanceRoutes: RouteObject[] = [
   rbacRoute("/university/governance/registration", RegistrationPoliciesPage),
   rbacRoute("/university/governance/qualifications", QualificationPoliciesPage),
 ];

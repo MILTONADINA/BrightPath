@@ -60,6 +60,7 @@ export function governedWorld() {
       { tenant_id: OTHER_TENANT, organization_id: SCHOOL },
     ]),
     lms_governed_records: table('lms_governed_records'),
+    lms_governed_record_items: table('lms_governed_record_items'),
     lms_discussion_holds: table('lms_discussion_holds'),
     lms_discussion_retention_plans: table('lms_discussion_retention_plans'),
     lms_discussion_retention_plan_items: table(

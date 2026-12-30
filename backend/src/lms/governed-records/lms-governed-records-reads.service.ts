@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { unavailable } from '../access-grants/access-governance';
 import { headRecord, unexpired } from './lms-governed-in-force.helper';
-import { governedView } from './lms-governed-records.view';
+import { governedView, governedViews } from './lms-governed-records.view';
 import {
   GOVERNED,
   LMS_GOVERNED_AUTHORITY,
@@ -42,7 +42,7 @@ export class LmsGovernedRecordsReads {
       !unexpired(head, new Date())
     )
       unavailable('LMS.GOVERNED.NOT_IN_FORCE');
-    return governedView(head);
+    return governedView(this.prisma, actor, head);
   }
 
   async history(
@@ -67,7 +67,7 @@ export class LmsGovernedRecordsReads {
         take: limit + 1,
       },
     );
-    return historyPage(rows.map(governedView), limit);
+    return historyPage(await governedViews(this.prisma, actor, rows), limit);
   }
 
   async exact(
@@ -109,7 +109,7 @@ export class LmsGovernedRecordsReads {
         },
       });
     if (!row) throw new NotFoundException();
-    return governedView(row);
+    return governedView(this.prisma, actor, row);
   }
 
   private allow(actor: GovernedActor, family: GovernedFamily) {

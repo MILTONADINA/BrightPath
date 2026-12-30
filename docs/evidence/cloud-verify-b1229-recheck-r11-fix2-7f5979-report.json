@@ -1,0 +1,82 @@
+{
+  "verdict": "FIX",
+  "head": "7f59793d6c670864b233bd533a08b73276ce76ab",
+  "judged_since": "9197d2da7376a45600f15345c7ae97d312c198eb (verdict: branch origin/feature/cloud-verify-auto-platform-payments-r11-fix2-20261222)",
+  "compared_with_dev": "9552fc3fe6 (merged into the head: 6044e217d4)",
+  "summary": "No boundary, permission or money fault found. The one production change since the judged head (F2, S-9) is correct and guarded. FIX is for four checks that this branch turns red and dev does not.",
+  "criteria": [
+    "PASS tenant and school boundary: settlement reads are predicated on tenant, payment and school (backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts:43-45, 94-96). The reference write (line 70) has no school predicate but runs only after the school-predicated lock in the same transaction.",
+    "PASS callback receipts: tenant_id is nullable for uncorrelated CONTROL_PLANE intake; the three scope columns are all set or all null (supabase/migrations/20261222203000_platform_payment_callback_receipts.sql:2,27), service role gets SELECT and INSERT only (line 50), and scope comes from the journal dispatch row, not the callback (backend/src/platform-payments/mpesa-platform-callback-postgres.ts:13-23).",
+    "PASS permission and sign-in: the change since the judged head adds no route, guard, role or capability; the payment path is still registered in no module.",
+    "PASS sandbox money cannot settle outside practice: every settlePaid caller goes through provider(), which refuses any runtime that is not 'practice' (backend/src/platform-payments/platform-payment.service.ts:185); card custody also requires practice mode and test keys (stripe-sandbox-subscription.ts assertSandbox).",
+    "PASS S-9 key mode: the platform passes a server constant (platform-payment-settlement.apply.ts:20,55-59); a school-finance caller still gets the finance key check by default (backend/src/finance/stripe-settlement.queries.ts:915-920).",
+    "PASS money exact and once: settlement repo-contract 'Tests: 21 passed, 21 total'; binding spec 'Tests: 13 passed, 13 total'; separation census 'Tests: 18 passed, 18 total'. PGlite is one session, so real concurrency is not proven.",
+    "F1 open by order (option A, release stays refused, no money moves): owner question, recorded PROVISIONAL in features/feature-93-workflow-account-release-recovery.md.",
+    "F2 closed. F3 (settlement) still passes.",
+    "Six points, BP-SAAS-RENEW-001: point 1 no (no route or screen), 2 no (not wired), 3 no (no screen asks for a capability), 4 no (no admitting chain), 5 no (no screen or entry), 6 no (no product path produces the record). There is no admitting case because there is no route; this is not a wait on staff admission."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "Ratchet [44] is red on this branch and green on dev: platform-payment-separation.spec.ts adds a source-only proof (INV-VERIFY-024)",
+      "where": "backend/src/platform-payments/platform-payment-separation.spec.ts:154",
+      "last_line": "backend backend/src/platform-payments/platform-payment-separation.spec.ts: 1 > 0"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Egress inventory is stale: two new outbound-call files have no reviewed entry; dev is current (builder listed this as a join step)",
+      "where": "backend/src/platform-payments/platform-payment-transport.ts; backend/src/platform-payments/stripe-sandbox-subscription.ts",
+      "last_line": "node scripts/security-inventories.mjs --check: egress-inventory.json is stale; node test 'INV-SEC-230 egress inventory' not ok"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Gate [72] persistence contract has two findings dev does not have",
+      "where": "platform_payment_journal.entry (unregistered JSON extension); platform_payment_callback_receipts (nullable tenant_id)",
+      "last_line": "NEW FR-008 UNREGISTERED_JSON_EXTENSION platform_payment_journal.entry; NEW FR-014 NULLABLE_TENANT_ID platform_payment_callback_receipts"
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Wire contract has an unmapped money column dev does not have",
+      "where": "platform_payment_quotes.amount_minor",
+      "last_line": "FAIL: new unmapped field not in baseline: platform_payment_quotes.amount_minor (also floor 485 below measured 487, and the inventory is stale)"
+    }
+  ],
+  "checks": {
+    "[36]": "exit 0, 0 orphans",
+    "[43]": "exit 0, 0 RPC / 0 table / 0 column unapplied",
+    "[44]": "exit 1, branch only (finding 1); dev PASS",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "unbounded-queries": "PASS: 8465 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8315 source files scanned",
+    "check-migration-rls": "red, dev has it, no line only on the branch",
+    "check-release-catalogue": "red (6 unmapped pricing routes), dev has the same count, none is from this branch",
+    "check-restore-note-dependencies": "red, dev has it (branch 3 problems, dev 5), none names a platform_payment migration"
+  },
+  "test_folders": {
+    "jest src/finance/ (branch)": "Test Suites: 3 failed, 370 passed, 373 total; Tests: 7 failed, 4989 passed, 4996 total",
+    "jest src/finance/ (dev)": "Test Suites: 1 failed, 372 passed, 373 total; Tests: 1 failed, 4948 passed, 4949 total",
+    "jest src/finance/ src/platform-payments/ src/platform-payment-settlement/ (branch)": "Tests: 7 failed, 5349 passed, 5356 total (all 7 reds are in src/finance)",
+    "jest repo-contract, all (branch)": "Test Suites: 3 failed, 115 passed, 118 total; Tests: 3 failed, 870 passed, 873 total"
+  },
+  "reds_in_tests": {
+    "six tests in finance-platform-invoice-actions.service.spec.ts and finance-defensive-branches-d.coverage-r124.spec.ts": "not this branch; from the merged dev head, green on current dev (18aae24ee8)",
+    "payments.service.spec.ts findByInvoiceIds": "dev has it",
+    "canonical-mount-inputs and surface-repo-conformance repo-contract": "not this branch; green on current dev (pins re-measured in 694c5f07b2)",
+    "boot-baseline-v2 'owner show' repo-contract": "dev has it",
+    "node --test tests that stop with 'BPA_TRANSPORT_POSTGRES_URL is required'": "need a real PostgreSQL; not run"
+  },
+  "follow_ups": [
+    "backend/src/finance/stripe-settlement.queries.ts:1326-1331: later financial effects (refund, dispute) still judge a platform payment by the school-finance key.",
+    "backend/src/app.module.ts: PlatformPaymentService and the settlement binding are registered nowhere (open builder QUESTION).",
+    "platform-payment-settlement.ts: a paid, unsettled row is retried only on a later read (open builder QUESTION).",
+    "The next join with current dev should clear the reds that came from the older merged dev head."
+  ],
+  "owner_questions": [
+    "F1: keep refusing (in place) or build an operator resolution with actor, evidence, a fresh terminal-failure query and no paid report, receipt or differing amount?"
+  ],
+  "not_done": [
+    "node --test over supabase/migrations/tests and the replay, registration and inventory script tests: the branch run had not finished when this was written and the dev run had not started. Only the failures named above were read.",
+    "No Docker, real PostgreSQL, staging or provider sandbox.",
+    "The older settlement and platform-payment code already passed by earlier verdicts was not re-proved by mutation."
+  ]
+}

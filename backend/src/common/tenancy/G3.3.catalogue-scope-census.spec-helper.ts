@@ -1,0 +1,166 @@
+import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
+import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
+import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
+import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
+import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
+import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
+import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
+import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
+import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
+import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
+import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
+import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
+import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
+import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
+import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
+import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
+import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
+import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
+import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
+import {
+  routeGuards,
+  type CompiledRoute,
+} from '../testing/app-module-routes.spec-helper';
+
+/** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
+export interface CatalogueScopeCensus {
+  readonly cataloguedTenantRoutes: number;
+  readonly deciderCounts: Readonly<Record<string, number>>;
+}
+
+/** Which guard decides each catalogued tenant route's authority (pinned). */
+type Decider =
+  | 'SchoolCapabilityGuard'
+  | 'FinanceCollectionCapabilityGuard'
+  | 'FinanceAdjustmentsAdmissionGuard'
+  | 'LocalePolicyCapabilityGuard'
+  // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
+  | 'TimetableCapabilityGuard'
+  // In-handler current-grant reads (no route-level capability guard):
+  | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
+  | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
+  | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
+  | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
+  | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  // Wave c1: no route capability grant; a school-named approver grant decides,
+  // asked inside the handler's own service (feature 30 FR-025, FR-026).
+  // reviewProducerRequest -> requireProducerApprover, on the writing tx:
+  | 'TvetProducerNamedApprover'
+  // requireIndependentApprover, then appendReceipt asks again on the writing tx:
+  | 'AlumniPolicyNamedApprover'
+  // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
+  | 'WirePrerequisiteNamedApprover'
+  // Path school guard, then the service's live school_administrator grant at
+  // that school (assertNominationReader, nominationAuthority).
+  | 'NominationIssuerAuthority'
+  // Path school guard, then the live school_administrator grant at that school
+  // re-read inside the grant transaction (capabilityIssuer).
+  | 'CapabilityIssuerAuthority'
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
+  | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
+  | 'ParticipationDefinitionApprover'; // lifecycle service assertApprover in all four methods
+/**
+ * Matched on the handler, not the controller: another resource route on the
+ * same controller stays undecided until its own decider is named here.
+ */
+const NAMED_APPROVER_HANDLERS: ReadonlyArray<
+  readonly [{ prototype: object }, string, Decider]
+> = [
+  [TvetAssessorQualificationController, 'review', 'TvetProducerNamedApprover'],
+  [TvetPlacementRecordController, 'review', 'TvetProducerNamedApprover'],
+  [
+    AlumniDirectoryDisclosurePolicyController,
+    'publish',
+    'AlumniPolicyNamedApprover',
+  ],
+  [AlumniCostApprovalController, 'approve', 'AlumniPolicyNamedApprover'],
+  [
+    AlumniWirePrerequisitesController,
+    'publish',
+    'WirePrerequisiteNamedApprover',
+  ],
+];
+
+function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
+  return NAMED_APPROVER_HANDLERS.find(
+    ([controller, method]) =>
+      r.controller === controller &&
+      r.handler === Reflect.get(controller.prototype, method),
+  )?.[2];
+}
+export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
+  const guards = routeGuards(r);
+  if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(FinanceCollectionCapabilityGuard))
+    return 'FinanceCollectionCapabilityGuard';
+  if (guards.includes(FinanceAdjustmentsAdmissionGuard))
+    return 'FinanceAdjustmentsAdmissionGuard';
+  if (guards.includes(LocalePolicyCapabilityGuard))
+    return 'LocalePolicyCapabilityGuard';
+  if (guards.includes(TimetableCapabilityGuard))
+    return 'TimetableCapabilityGuard';
+  if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  if (
+    r.controller === ApproverNominationsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'NominationIssuerAuthority';
+  if (
+    r.controller === SchoolCapabilityGrantsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
+  if (r.controller === AcademicPublicationReadsController)
+    return 'AcademicHandlerAdmission';
+  if (
+    r.controller === AssetJourneyAlertsController &&
+    guards.includes(AssetJourneyAdmissionGuard)
+  )
+    return 'AssetJourneyHandlerAdmission';
+  if (r.controller === AssetStockLedgerController)
+    return 'AssetCapabilityHandler';
+  if (r.controller === FinanceRefundsController)
+    return 'LegacyRefundDelegation';
+  if (guards.includes(CommDispatchCapabilityGuard))
+    return 'CommDispatchCapabilityGuard';
+  if (guards.includes(InstitutionRulesCapabilityGuard))
+    return 'InstitutionRulesCapabilityGuard';
+  if (r.handler === AcademicProgrammeController.prototype.publish)
+    return 'NamedApproverOnWrite';
+  if (r.controller === ParticipationDefinitionController)
+    return 'ParticipationDefinitionApprover';
+  return namedApproverDeciderOf(r) ?? 'NONE';
+}
+
+/** The one compiled handler of each BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry. */
+export function cataloguedTenantRoutesOf(
+  compiled: readonly CompiledRoute[],
+): CompiledRoute[] {
+  return RELEASE_CATALOGUE_ENTRIES.filter(
+    (e) =>
+      e.operation_class === 'BUSINESS_HTTP' &&
+      e.scope_kind === 'TENANT_SCHOOL_RESOURCE',
+  ).map((e) => {
+    const hits = compiled.filter((r) => r.binding === e.binding);
+    if (hits.length !== 1)
+      throw new Error(`${e.binding}: ${hits.length} compiled handlers`);
+    return hits[0];
+  });
+}
+
+export function measureCatalogueScopeCensus(
+  routes: readonly CompiledRoute[],
+): CatalogueScopeCensus {
+  const counts: Record<string, number> = {};
+  for (const r of routes) {
+    const d = deciderOf(r);
+    counts[d] = (counts[d] ?? 0) + 1;
+  }
+  return { cataloguedTenantRoutes: routes.length, deciderCounts: counts };
+}

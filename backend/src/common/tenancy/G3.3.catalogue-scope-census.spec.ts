@@ -28,7 +28,6 @@ import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../errors/error-codes';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
-import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import {
   SCHOOL_CAPABILITY_KEY,
@@ -39,28 +38,6 @@ import {
   rolesHolding,
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
-import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
-import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
-import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
-import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
-import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
-import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
-import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
-import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
-import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
-import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
-import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
-import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
-import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
-import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
-import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
-import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
-import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
-import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
-import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
-import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
-import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
-import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -83,96 +60,28 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { join } from 'node:path';
+import { readCensusPins } from '../testing/census-pins.spec-helper';
+import {
+  cataloguedTenantRoutesOf,
+  deciderOf,
+  measureCatalogueScopeCensus,
+  type CatalogueScopeCensus,
+} from './G3.3.catalogue-scope-census.spec-helper';
 
-/** Which guard decides each catalogued tenant route's authority (pinned). */
-type Decider =
-  | 'SchoolCapabilityGuard'
-  | 'FinanceCollectionCapabilityGuard'
-  | 'FinanceAdjustmentsAdmissionGuard'
-  | 'LocalePolicyCapabilityGuard'
-  // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
-  | 'TimetableCapabilityGuard'
-  // In-handler current-grant reads (no route-level capability guard):
-  | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
-  | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
-  | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
-  | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
-  | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  // Wave c1: no route capability grant; a school-named approver grant decides,
-  // asked inside the handler's own service (feature 30 FR-025, FR-026).
-  // reviewProducerRequest -> requireProducerApprover, on the writing tx:
-  | 'TvetProducerNamedApprover'
-  // requireIndependentApprover, then appendReceipt asks again on the writing tx:
-  | 'AlumniPolicyNamedApprover'
-  // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
-  | 'WirePrerequisiteNamedApprover'
-  // Path school guard, then the service's live school_administrator grant at
-  // that school (assertNominationReader, nominationAuthority).
-  | 'NominationIssuerAuthority'
-  // Path school guard, then the live school_administrator grant at that school
-  // re-read inside the grant transaction (capabilityIssuer).
-  | 'CapabilityIssuerAuthority'
-  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
-  | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
-  | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
-  | 'ParticipationDefinitionApprover'; // lifecycle service assertApprover in all four methods
+/**
+ * The route total and the per-decider partition are pinned in the JSON file
+ * beside this spec, written only by `node scripts/census-pins.mjs --write
+ * <pin name>` (INV-VERIFY-240: a move in either direction is written only by
+ * name). Explain a new change in its commit, not here. Earlier history:
+ */
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
-const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
-  AcademicHandlerAdmission: 2,
-  // asset.alert.list adds one service-authorized, admission-guarded stores read.
-  AssetJourneyHandlerAdmission: 1,
-  // asset.stock.lot.quarantine_expired: resolveAssetCapability('asset.stock.movement.append').
-  AssetCapabilityHandler: 1,
-  FinanceAdjustmentsAdmissionGuard: 29,
-  FinanceCollectionCapabilityGuard: 20,
-  LegacyRefundDelegation: 1,
-  // Wiring wave a2 adds eight school-scoped routes, decided as named below.
-  LocalePolicyCapabilityGuard: 7,
-  // The three approver naming routes (feature-30 FR-039).
-  NominationIssuerAuthority: 3,
-  // School capability grant and withdrawal (feature-30 FR-086).
-  CapabilityIssuerAuthority: 2,
-  RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
-  CommDispatchCapabilityGuard: 1,
-  TimetableCapabilityGuard: 13,
-  InstitutionRulesCapabilityGuard: 3,
-  NamedApproverOnWrite: 1,
-  ParticipationDefinitionApprover: 4,
-  TvetProducerNamedApprover: 2,
-  AlumniPolicyNamedApprover: 2,
-  WirePrerequisiteNamedApprover: 1,
-};
-/**
- * Matched on the handler, not the controller: another resource route on the
- * same controller stays undecided until its own decider is named here.
- */
-const NAMED_APPROVER_HANDLERS: ReadonlyArray<
-  readonly [{ prototype: object }, string, Decider]
-> = [
-  [TvetAssessorQualificationController, 'review', 'TvetProducerNamedApprover'],
-  [TvetPlacementRecordController, 'review', 'TvetProducerNamedApprover'],
-  [
-    AlumniDirectoryDisclosurePolicyController,
-    'publish',
-    'AlumniPolicyNamedApprover',
-  ],
-  [AlumniCostApprovalController, 'approve', 'AlumniPolicyNamedApprover'],
-  [
-    AlumniWirePrerequisitesController,
-    'publish',
-    'WirePrerequisiteNamedApprover',
-  ],
-];
-
-function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
-  return NAMED_APPROVER_HANDLERS.find(
-    ([controller, method]) =>
-      r.controller === controller &&
-      r.handler === Reflect.get(controller.prototype, method),
-  )?.[2];
-}
+// asset.alert.list adds one service-authorized, admission-guarded stores read.
+// asset.stock.lot.quarantine_expired: resolveAssetCapability('asset.stock.movement.append').
+// Wiring wave a2 adds eight school-scoped routes, decided as named below.
+// The three approver naming routes (feature-30 FR-039).
+// School capability grant and withdrawal (feature-30 FR-086).
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
@@ -182,7 +91,9 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 // School capability grants add their two: 122 -> 124 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132. Wave c1's five named-approver
 // routes on top of that: 132 -> 137 (measured).
-const CATALOGUED_TENANT_ROUTES = 137;
+const PINS = readCensusPins<CatalogueScopeCensus>(
+  join(__dirname, 'G3.3.catalogue-scope-census.pins.json'),
+);
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -190,50 +101,6 @@ const NOW = new Date('2026-11-28T12:00:00Z');
 let routes: CompiledRoute[] = [];
 
 const targets = (r: CompiledRoute) => [r.handler, r.controller];
-
-function deciderOf(r: CompiledRoute): Decider | 'NONE' {
-  const guards = routeGuards(r);
-  if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
-  if (guards.includes(FinanceCollectionCapabilityGuard))
-    return 'FinanceCollectionCapabilityGuard';
-  if (guards.includes(FinanceAdjustmentsAdmissionGuard))
-    return 'FinanceAdjustmentsAdmissionGuard';
-  if (guards.includes(LocalePolicyCapabilityGuard))
-    return 'LocalePolicyCapabilityGuard';
-  if (guards.includes(TimetableCapabilityGuard))
-    return 'TimetableCapabilityGuard';
-  if (r.controller === RoleGrantsController) return 'RoleGrantsController';
-  if (
-    r.controller === ApproverNominationsController &&
-    guards.includes(ApproverPathSchoolGuard)
-  )
-    return 'NominationIssuerAuthority';
-  if (
-    r.controller === SchoolCapabilityGrantsController &&
-    guards.includes(ApproverPathSchoolGuard)
-  )
-    return 'CapabilityIssuerAuthority';
-  if (r.controller === AcademicPublicationReadsController)
-    return 'AcademicHandlerAdmission';
-  if (
-    r.controller === AssetJourneyAlertsController &&
-    guards.includes(AssetJourneyAdmissionGuard)
-  )
-    return 'AssetJourneyHandlerAdmission';
-  if (r.controller === AssetStockLedgerController)
-    return 'AssetCapabilityHandler';
-  if (r.controller === FinanceRefundsController)
-    return 'LegacyRefundDelegation';
-  if (guards.includes(CommDispatchCapabilityGuard))
-    return 'CommDispatchCapabilityGuard';
-  if (guards.includes(InstitutionRulesCapabilityGuard))
-    return 'InstitutionRulesCapabilityGuard';
-  if (r.handler === AcademicProgrammeController.prototype.publish)
-    return 'NamedApproverOnWrite';
-  if (r.controller === ParticipationDefinitionController)
-    return 'ParticipationDefinitionApprover';
-  return namedApproverDeciderOf(r) ?? 'NONE';
-}
 
 // ---------------------------------------------------------------------------
 // A grant store that APPLIES the where the backend sends (service_role
@@ -382,21 +249,12 @@ beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
   const compiled = compiledRoutesOf(loadAppModule({ fullSurface: true }));
-  routes = RELEASE_CATALOGUE_ENTRIES.filter(
-    (e) =>
-      e.operation_class === 'BUSINESS_HTTP' &&
-      e.scope_kind === 'TENANT_SCHOOL_RESOURCE',
-  ).map((e) => {
-    const hits = compiled.filter((r) => r.binding === e.binding);
-    if (hits.length !== 1)
-      throw new Error(`${e.binding}: ${hits.length} compiled handlers`);
-    return hits[0];
-  });
+  routes = cataloguedTenantRoutesOf(compiled);
 }, 180_000);
 
 describe('PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider', () => {
   it('G3.3 every BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry resolves to exactly one compiled handler', () => {
-    expect(routes).toHaveLength(CATALOGUED_TENANT_ROUTES);
+    expect(routes).toHaveLength(PINS.cataloguedTenantRoutes);
   });
 
   it('G3.3 no catalogued tenant operation is public or a release probe, and each authenticates the session', () => {
@@ -414,15 +272,12 @@ describe('PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operatio
   });
 
   it('G3.3 each catalogued tenant operation is decided by a current-grant guard, partition pinned', () => {
-    const counts: Record<string, number> = {};
-    for (const r of routes) {
-      const d = deciderOf(r);
-      counts[d] = (counts[d] ?? 0) + 1;
-    }
     expect(
       routes.filter((r) => deciderOf(r) === 'NONE').map((r) => r.binding),
     ).toEqual([]);
-    expect(counts).toEqual(DECIDER_COUNTS);
+    expect(measureCatalogueScopeCensus(routes).deciderCounts).toEqual(
+      PINS.deciderCounts,
+    );
   });
 
   it('G3.3 every SchoolCapabilityGuard operation declares a capability a school role holds', () => {

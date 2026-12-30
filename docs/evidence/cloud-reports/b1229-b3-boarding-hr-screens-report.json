@@ -1,0 +1,60 @@
+{
+ "verdict": "PARTIAL",
+ "head": "af048067a2d93b12b51fee6c044c005a07c15baa",
+ "branch": "feature/cloud-b1229-b3-boarding-hr-screens",
+ "base": "origin/feature/q-wave-c2-boarding-hr-20261223 c3efd09337, with origin/dev 78531b332b merged (dev moved during the session; not merged again)",
+ "built": [
+  "J122",
+  "J123",
+  "J164",
+  "J090",
+  "J126"
+ ],
+ "already_on_branch": {
+  "J122": "writer, routes and catalogue rows (c2 branch); joined with dev here",
+  "J123": "writer, routes and catalogue rows (c2 branch); joined with dev here",
+  "J164": "writer, routes and catalogue rows (waveC2Entries lists staff.hr_assignments.decide and .history, so the brief's 'no catalogue rows' is stale)",
+  "J090": "writer, routes and migration 20261229202100 (j090 branch); merged here",
+  "J126": "routes and operator authority are already on origin/dev; only the screen was added"
+ },
+ "screens": {
+  "J122": "/boarding/welfare-assignments, linked from the placement duty screen",
+  "J123": "/boarding/placement-assignments, linked from the boarding overview",
+  "J164": "/staff/duty-assignments, linked from Staff",
+  "J090": "/parent/diet-limits, linked from the parent dashboard",
+  "J126": "/platform-admin/schema-variants, linked from the platform dashboard"
+ },
+ "missing": {
+  "J125": "not merged: a dry-run merge of feature/cloud-wave-d-r2-fix2-20261222 conflicts in 16 files (grant store, role grants, identity specs, cohort module, catalogue) across 70 commits; it needs its own join. Membership writer and screen are not on this branch and the drafting authority was not bound (binding it admits people).",
+  "menu": "No capability-gated sidebar or command entry: GET /me/capabilities emits no BP-* id for a school-named approver, a diet-limit guardian or the schema-variant operator acts. Entries are links from mounted screens, shown to whoever can open them; the server still refuses. No binding or enabled-screens change was made, so restricted builds do not offer these screens, and a grant-only holder with no role label may not get past the route guard.",
+  "J164_names": "GET /hr/employments carries no person name or staff id, so the employment picker and history show dates, status and a short reference. It also needs employment read access, which a named approver may not hold.",
+  "J122_J123_staff_list": "The staff picker uses GET /staff, which admits admin, principal and deputy roles only; a named approver without one sees 'Could not load'.",
+  "J164_targets": "History shows a short reference for the department, class or subject, not its name.",
+  "J090_J126_labels": "A guardian's child is named by short id (the server sends no name). Institution types on the variant form are typed, comma separated; no published list was found on the portal."
+ },
+ "join_steps": [
+  "node scripts/census-pins.mjs --write for the G5.5 and G3.3 pins; dev's G3.3 decider mapping needs the three assignment controllers as AssignmentNamedApprover",
+  "regenerate both Dart clients (no Dart in this session); the Dart files here are the git merge of the two branches",
+  "node scripts/check-wire-contract-roundtrip.mjs --update/--write (hr_staff_assignments effective_from/to now mapped)",
+  "crypto inventory, production-mode admission census (and its canonical-mount copy): kept at the dev-side bytes during the merges"
+ ],
+ "checks": {
+  "backend_tsc": "0 errors",
+  "portal_typecheck": "PASS (0 errors)",
+  "unbounded_queries": "PASS: 8796 backend files, 1825 findMany calls, zero unbounded",
+  "god_files": "PASS: 8391 source files scanned",
+  "persistence_72": "findings only on platform_* pricing tables, which are already on origin/dev",
+  "migration_rls": "FAIL only on 20261223231700_platform_pricing.sql, already on origin/dev",
+  "release_catalogue": "16 failures, same lines as the dev base (16 duplicates my first join introduced were removed)",
+  "restore_notes": "19 problems, same count as the dev base",
+  "portal_release_calls": "inventory rewritten; exits 1 on retained findings",
+  "tests": "only BoardingDashboard.test.tsx (3 passed) and custody US-06.1.test.tsx (5 passed); no suites, per the brief. No screen was run in a browser."
+ },
+ "changed_assertions": [],
+ "migrations_needed": 0,
+ "questions": [
+  "QUESTION: should the employment list carry staff_id (or a name) so a named approver can see who they are assigning? It widens a minimised projection, so it was not done.",
+  "QUESTION: which id should /me/capabilities emit for a school-named approver, so these screens get a gated menu entry?",
+  "QUESTION: the c2 operations cite BP-BOARDING-WELFARE-001, BP-BOARDING-PLACE-001 and BP-EMPLOYMENT-TERMS-001 as the branch wrote them, not new pending ids (BM-242). Should they be retargeted before main?"
+ ]
+}

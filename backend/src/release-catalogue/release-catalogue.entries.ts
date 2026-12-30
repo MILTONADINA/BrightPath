@@ -7272,7 +7272,122 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
   ...hireExistingMemberEntries(),
+  // Feature 93 PLC-6: platform operator plan catalogue, plan instance and
+  // billing period routes. Ledger BM-242: pending ids, on no release list.
+  ...platformPlanEntries(),
 ];
+
+/**
+ * DISABLED: listed so each binding is classed; no manifest admits these ids.
+ * Columns: id suffix, pending requirement stem, binding, writes.
+ */
+function platformPlanEntries(): CatalogueEntry[] {
+  const catalogue = 'platform/plan-catalogue';
+  const instances = 'platform/tenants/:tenantId/plan-instances';
+  const rows: ReadonlyArray<readonly [string, string, string, boolean]> = [
+    [
+      'plan.catalogue.feature.create',
+      'PLAN-FEATURE-CREATE',
+      `POST /api/v1/${catalogue}/features`,
+      true,
+    ],
+    [
+      'plan.catalogue.parameter.create',
+      'PLAN-PARAMETER-CREATE',
+      `POST /api/v1/${catalogue}/parameters`,
+      true,
+    ],
+    [
+      'plan.catalogue.addon.create',
+      'PLAN-ADDON-CREATE',
+      `POST /api/v1/${catalogue}/addons`,
+      true,
+    ],
+    [
+      'plan.catalogue.pricing_rule.create',
+      'PLAN-PRICING-RULE-CREATE',
+      `POST /api/v1/${catalogue}/pricing-rules`,
+      true,
+    ],
+    [
+      'plan.catalogue.entry.list',
+      'PLAN-CATALOGUE-LIST',
+      `GET /api/v1/${catalogue}/:kind`,
+      false,
+    ],
+    [
+      'plan.catalogue.entry.activate',
+      'PLAN-CATALOGUE-ACTIVATE',
+      `POST /api/v1/${catalogue}/:kind/:id/activate`,
+      true,
+    ],
+    [
+      'plan.catalogue.entry.retire',
+      'PLAN-CATALOGUE-RETIRE',
+      `POST /api/v1/${catalogue}/:kind/:id/retire`,
+      true,
+    ],
+    [
+      'plan.instance.create',
+      'PLAN-INSTANCE-CREATE',
+      `POST /api/v1/${instances}`,
+      true,
+    ],
+    [
+      'plan.instance.list',
+      'PLAN-INSTANCE-LIST',
+      `GET /api/v1/${instances}`,
+      false,
+    ],
+    [
+      'plan.instance.cancel',
+      'PLAN-INSTANCE-CANCEL',
+      `POST /api/v1/${instances}/:id/cancel`,
+      true,
+    ],
+    [
+      'billing_period.list',
+      'BILLING-PERIOD-READ',
+      'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
+      false,
+    ],
+  ];
+  return rows.map(([suffix, stem, binding, writes]) => ({
+    catalogue_operation_id: `platform.${suffix}`,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-${stem}-001`,
+    acceptance_ids: [`BP-${stem}-AC-001`],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_BILLING_METADATA',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      ...(writes ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    // Global plan catalogue writes reach the service log only (no tenant).
+    audit_policy: !writes
+      ? 'read-not-audited'
+      : suffix.startsWith('plan.instance.')
+        ? 'mutation-audit-log'
+        : 'mutation-service-log-only',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes ? 'repeat the same request' : 'repeat the read',
+    purpose: `platform operator ${suffix.replaceAll('.', ' ')}`,
+    resource_scope: 'platform plan and billing records named by the path',
+    duty_separation: 'live platform-operator grant; no role label admits',
+    projection: 'the stored record only, lists at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:platform.${suffix}`,
+  }));
+}
 
 /**
  * Legacy generic table sync (spec API table). Catalogued so the binding is

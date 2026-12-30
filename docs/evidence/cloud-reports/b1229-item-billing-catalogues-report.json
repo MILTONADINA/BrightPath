@@ -1,0 +1,238 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "docs/evidence/cloud-tasks/lead-b1229-item-billing-catalogues.md",
+ "branch": "feature/cloud-b1229-item-billing-catalogues",
+ "base": "dev at 598cb9de0c6ebb6960848c087e2a540124958aa3",
+ "head": "801c22fc30fb663aef3a49fd8b5ffddc02327194 (this report is committed after it)",
+ "items": {
+  "J111": {
+   "status": "already on branch feature/cloud-b1229-billing (writer routes); finished here: disabled catalogue row, paging, projection, censuses, clients",
+   "source": "origin/feature/cloud-b1229-billing at c991cf513fedafc86a08023345f07b417193cd59",
+   "what": "feature catalogue",
+   "catalogue": "BP-PLAN-FEATURE-CREATE-001 plus the shared list, activate and retire rows",
+   "test": "backend/src/plan-catalogue/plan-catalogue.route.spec.ts; plan-catalogue.release.spec.ts",
+   "six_points": {
+    "1_real_route": "holds in a module test (AppModule not booted)",
+    "2_stored_holder": "holds: bootstrapped operator grant, real grant guard, no user_roles row",
+    "3_capability_ids": "does not hold: no screen",
+    "4_product_written_record": "does not hold: the first operator grant is written by a local ceremony",
+    "5_way_in": "does not hold: no screen",
+    "6_record_producible": "holds: the operator creates the entry through the route"
+   }
+  },
+  "J112": {
+   "status": "already on branch feature/cloud-b1229-billing (writer routes); finished here: disabled catalogue row, paging, projection, censuses, clients",
+   "source": "origin/feature/cloud-b1229-billing at c991cf513fedafc86a08023345f07b417193cd59",
+   "what": "parameter catalogue",
+   "catalogue": "BP-PLAN-PARAMETER-CREATE-001 plus the shared rows",
+   "test": "backend/src/plan-catalogue/plan-catalogue.route.spec.ts; plan-catalogue.release.spec.ts",
+   "six_points": {
+    "1_real_route": "holds in a module test (AppModule not booted)",
+    "2_stored_holder": "holds: bootstrapped operator grant, real grant guard, no user_roles row",
+    "3_capability_ids": "does not hold: no screen",
+    "4_product_written_record": "does not hold: the first operator grant is written by a local ceremony",
+    "5_way_in": "does not hold: no screen",
+    "6_record_producible": "holds: the operator creates the entry through the route"
+   }
+  },
+  "J113": {
+   "status": "already on branch feature/cloud-b1229-billing (writer routes); finished here: disabled catalogue row, paging, projection, censuses, clients",
+   "source": "origin/feature/cloud-b1229-billing at c991cf513fedafc86a08023345f07b417193cd59",
+   "what": "add-on catalogue",
+   "catalogue": "BP-PLAN-ADDON-CREATE-001 plus the shared rows",
+   "test": "backend/src/plan-catalogue/plan-catalogue.route.spec.ts; plan-catalogue.release.spec.ts",
+   "six_points": {
+    "1_real_route": "holds in a module test (AppModule not booted)",
+    "2_stored_holder": "holds: bootstrapped operator grant, real grant guard, no user_roles row",
+    "3_capability_ids": "does not hold: no screen",
+    "4_product_written_record": "does not hold: the first operator grant is written by a local ceremony",
+    "5_way_in": "does not hold: no screen",
+    "6_record_producible": "holds: the operator creates the entry through the route"
+   }
+  },
+  "J114": {
+   "status": "already on branch feature/cloud-b1229-billing (writer routes); finished here: disabled catalogue row, paging, projection, censuses, clients",
+   "source": "origin/feature/cloud-b1229-billing at c991cf513fedafc86a08023345f07b417193cd59",
+   "what": "pricing rules",
+   "catalogue": "BP-PLAN-PRICING-RULE-CREATE-001 plus the shared rows",
+   "test": "backend/src/plan-catalogue/plan-catalogue.route.spec.ts; plan-catalogue.release.spec.ts",
+   "six_points": {
+    "1_real_route": "holds in a module test (AppModule not booted)",
+    "2_stored_holder": "holds: bootstrapped operator grant, real grant guard, no user_roles row",
+    "3_capability_ids": "does not hold: no screen",
+    "4_product_written_record": "does not hold: the first operator grant is written by a local ceremony",
+    "5_way_in": "does not hold: no screen",
+    "6_record_producible": "holds: the operator creates the entry through the route"
+   }
+  }
+ },
+ "carried_by_the_merge": "The plain merge also brings the whole billing branch: the billing period service and operator read, four migrations, plan instance draft and cancel (J108), and provisional money rules PBR-1 to PBR-6. The billing period read and the three plan instance routes had no catalogue row, so each got a disabled one here (11 rows in total).",
+ "spec_map": [
+  {
+   "criterion": "PLC-AC7",
+   "clause": "PLC-6",
+   "test": "plan-catalogue.release.spec.ts 'one row for every route, each citing its own pending id'",
+   "red": "expected 11 bindings, received []",
+   "green": "passes in the 820-test run",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts platformPlanEntries"
+  },
+  {
+   "criterion": "PLC-AC8",
+   "clause": "PLC-6",
+   "test": "same file 'a release-restricted runtime refuses every route'",
+   "red": "at merge commit 4b4d0ca75e: expected reason NOT_ADMITTED, received UNLISTED_BINDING",
+   "green": "passes; none of the 11 ids is reachable from a release list",
+   "code": "same"
+  },
+  {
+   "criterion": "paging mode on the three list reads",
+   "clause": "INV-VERIFY-202",
+   "test": "release-catalogue-list-paging.census.spec.ts",
+   "red": "3 bindings NO_MODE, one with OFFSET_SOURCE",
+   "green": "passes",
+   "code": "plan-instance-read.controller.ts and the three page DTOs"
+  },
+  {
+   "criterion": "nested rule config is validated",
+   "clause": "G3.6 census",
+   "test": "G3.6.release-route-validation-census.spec.ts",
+   "red": "CreatePlanPricingRuleDto.config accepted a hostile nested shape",
+   "green": "passes",
+   "code": "backend/src/plan-catalogue/dto/rule-config-shape.validator.ts"
+  }
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/subscriptions/subscription.service.spec.ts",
+   "old": "currentPeriodEnd 2027-02-15 after an earlier cancellation",
+   "new": "2027-02-28 (PBR-4, provisional, from the merged branch)"
+  },
+  {
+   "file": "backend/src/subscriptions/subscription-cache.service.spec.ts",
+   "old": "current_period_end 2027-02-15",
+   "new": "2027-02-28 (same rule)"
+  },
+  {
+   "file": "backend/src/platform-billing/platform-billing-periods.route.spec.ts",
+   "old": "empty page {items, next_after}",
+   "new": "also pagination LIVE_KEYSET"
+  },
+  {
+   "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+   "old": "pinned id to binding map",
+   "new": "11 ids added"
+  },
+  {
+   "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+   "old": "PENDING_REGISTRATION",
+   "new": "11 rows added from a spec helper"
+  },
+  {
+   "file": "backend/src/common/separation-of-duty.census.spec.ts",
+   "old": "no-second-actor list",
+   "new": "11 ids added (see owner_questions)"
+  },
+  {
+   "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+   "old": "row kinds",
+   "new": "PLAN_OPERATOR kind with 11 rows and a real-guard prover"
+  },
+  {
+   "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json",
+   "old": "compiledBindings 3284, typedCatalogueBindings 212",
+   "new": "3295, 223, written by scripts/census-pins.mjs"
+  }
+ ],
+ "checks": {
+  "jest": "src/common, plan-catalogue, platform-billing, release-catalogue, owner, subscriptions: 11812 of 11815 passed. The 3 failures: SEC-F18 and openapi-projected-response also fail on dev 598cb9de0c; feature-14-contract-rows is new with this branch (see red_new_with_this_branch)",
+  "jest_after_last_edit": "same folders plus release-root-selected-ids on the final code: Tests: 3 failed, 11812 passed, 11815 total; repo-contract release-root-selected-ids, release-catalogue, platform-billing: Tests: 101 passed, 101 total",
+  "shared_tests": "25 passed",
+  "type_check": "backend tsc exit 0 (8192 MB); shared tsc exit 0",
+  "[36]": "PASS: 673 Flutter test files, 0 orphans",
+  "[43]": "PASS",
+  "[44]": "PASS (both commands)",
+  "unbounded_queries": "PASS: 8645 backend files, 1783 findMany calls, zero unbounded",
+  "god_files": "PASS: 8355 source files scanned with four per-tree floors",
+  "openapi_freshness": "PASS",
+  "dart_contract_sdk": "regenerated by its generator; a second run changed nothing. packages/dart-sdk/mobile was not regenerated or checked (rsync absent). The first run also picked up communication and sync changes dev had not regenerated",
+  "five_checks_last_lines": {
+   "[72] domain persistence (last NEW line; 21 NEW, 15 on dev)": "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header",
+   "check-migration-rls": "  new violation platform_trial_term_versions: unclassified-no-tenant-id",
+   "check-restore-note-dependencies": "FAIL: restore-note dependencies - 292 notes, 3 problems",
+   "release catalogue": "release-catalogue: entries=230 failures=6 catalogue_unmapped_binding_total=3072 unmapped_new=6 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+   "wire contract": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+  }
+ },
+ "red_new_with_this_branch": [
+  "restore-note dependencies: 3 problems (dev: 0). The restore note in 20261110124436_93_saas_lifecycle_contracts.sql does not name the billing migrations. Editing an applied migration was left to the join.",
+  "migration order: the 4 billing migrations sort before dev's newest 20261229203500",
+  "[72] and feature-14-contract-rows: 6 billing findings (platform_billing_quote_charges.provider_ref uniqueness, 3 unregistered JSON columns, billing_term_calendars control-plane contract unreviewed)",
+  "wire contract: baseline still lists plan_addon_catalog.price as unmapped; inventory stale (the script also reports a platform_school_offers field; not compared on dev)",
+  "[62] migration RLS lint: billing_term_calendars unclassified. The billing branch had added it to the allowlist and raised the pin in scripts/check-migration-rls.mjs; both files are kept as on dev here"
+ ],
+ "red_on_dev_already": [
+  "migration RLS lint [62] and migration review [73]: platform pricing tables",
+  "release catalogue check: 6 unmapped platform pricing routes (same count on dev)",
+  "SEC-F18 linear time test, openapi-projected-response test"
+ ],
+ "migrations": [
+  "20261223231300_platform_billing_period_snapshots",
+  "20261223231400_platform_billing_period_repairs",
+  "20261223231500_platform_billing_provisional_rules",
+  "20261223231600_platform_billing_school_chains"
+ ],
+ "questions": [
+  "QUESTION: migration_numbers_needed = 4, for the four inherited billing migrations, which must be renamed after dev's newest. No migration was added or renamed here.",
+  "QUESTION: platform_billing_quote_charges is unique on provider_ref alone. Making it tenant and merchant-account scoped changes a money rule; which namespace?",
+  "QUESTION: may scripts/migration-rls-control-plane-allowlist.json gain billing_term_calendars (PLATFORM_CONTROL_PLANE) with ALLOWLIST_SIZE 127? The exact change is in the diff of the commit 'Keep the migration RLS allowlist and its pin as they are on dev'.",
+  "QUESTION: is PBR-4 right that an earlier cancellation keeps the paid-until date? BP-SAAS-CANCEL-AC-001 now expects it in backend/src/subscriptions/subscription.service.spec.ts and subscription-cache.service.spec.ts."
+ ],
+ "owner_questions": [
+  {
+   "question": "Who creates plan catalogue entries, by what ceremony?",
+   "default_taken": "PROVISIONAL: a platform operator with a live grant; entries created inactive."
+  },
+  {
+   "question": "Does creating or activating a price need a second actor or a step-up?",
+   "default_taken": "PROVISIONAL: one operator; listed in the separation-of-duty census as no second actor. The routes stay disabled."
+  },
+  {
+   "question": "Global catalogue writes reach only the service log. Is a control-plane audit fact needed?",
+   "default_taken": "Unchanged; each catalogue row says mutation-service-log-only."
+  },
+  {
+   "question": "Are PBR-1 to PBR-6 decided (PBR-4 changes what a tenant keeps after an early cancellation)?",
+   "default_taken": "Left provisional as on the billing branch."
+  }
+ ],
+ "design_choices": [
+  "Built nothing second in backend/src/billing: the writers already existed in backend/src/plan-catalogue.",
+  "The plan instance list moved to its own read controller and service, so its import closure holds no offset paging.",
+  "One pending requirement id per operation."
+ ],
+ "join_steps": [
+  "Number and rename the 4 migrations, then update the restore note in 20261110124436.",
+  "Before any runtime serves plan instances: supabase/functions/generate-subscription-invoice must refuse draft and cancelled instances (J108, not in this brief).",
+  "Apply the [72] registrations for the billing tables and refresh the wire-contract inventory and baseline with their writers.",
+  "Add the billing_term_calendars allowlist entry and pin once the owner or CTO agrees."
+ ],
+ "not_done": [
+  "No screen, menu entry or capability id (bar points 3 and 5); no capability may be added here.",
+  "Release catalogue rows are on no release list; nothing is enabled. No verifier has judged the pending rows.",
+  "AppModule not booted against a database; no Docker, lint of the whole backend or coverage.",
+  "The activate, retire and cancel rows declare INTENT_ID; those routes take no intent id and are repeat-safe by the record id.",
+  "Unbound sink: plan catalogue writes do not write control_plane_audit_facts, which has product writers elsewhere (for example backend/src/locale-policy/locale-policy-control-intent.helper.ts)."
+ ],
+ "commits": [
+  "801c22fc30 Pin the plan rows as unadmitted and unreachable, check the projected bodies and name the billing period operation",
+  "5340eb7097 Keep the migration RLS allowlist and its pin as they are on dev; the billing entry is a join step",
+  "5794b7164d Report the b1229 billing catalogues piece",
+  "e24eb521cd State where each plan route write is actually recorded in its catalogue row",
+  "97b6c5d992 Satisfy the route censuses for the plan and billing period operator routes: rows, projection, config shape and pins",
+  "4c99914115 Give the plan and billing period operator routes disabled catalogue rows and a paging mode; regenerate the contract clients",
+  "4b4d0ca75e Merge origin/feature/cloud-b1229-billing (plan catalogue lifecycles J111 to J114) into feature/cloud-b1229-item-billing-catalogues"
+ ],
+ "owner_must_add": [
+  "register rows for the 11 pending requirement ids before main"
+ ]
+}

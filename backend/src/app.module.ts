@@ -155,6 +155,8 @@ import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
+import { PlatformBillingModule } from './platform-billing/platform-billing.module';
+import { PlanCatalogueModule } from './plan-catalogue/plan-catalogue.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { EnumerationSignalInterceptor } from './common/security-signals/enumeration-signal.interceptor';
@@ -400,6 +402,8 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     SecurityOpsModule,
     ContentModule,
     BillingModule,
+    PlatformBillingModule,
+    PlanCatalogueModule,
     UniversityExamsModule,
     TertiaryAttendanceModule,
     ExamTimetableSlotsModule,

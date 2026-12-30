@@ -145,5 +145,72 @@
       "668e0acd5e",
       "dd63150a60"
     ]
+  },
+  "repair_b1229_r2": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-platform-payments-r11-7f5979",
+    "started_at": "7f59793d6c",
+    "tested_head": "8244a63294",
+    "branch_point": "6044e217d4",
+    "findings": [
+      {
+        "id": "M1 ratchet [44] (INV-VERIFY-024)",
+        "status": "fixed",
+        "commit": "8244a63294",
+        "file": "backend/src/platform-payments/platform-payment-separation.spec.ts",
+        "change": "file-level CLASS marker: the suite enumerates production sources; no assertion changed",
+        "red": "FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024): backend backend/src/platform-payments/platform-payment-separation.spec.ts: 1 > 0",
+        "green": "check-cross-surface-source-proofs: PASS; separation spec 18 passed of 18"
+      },
+      {
+        "id": "M2 egress inventory (INV-SEC-230)",
+        "status": "not done: needs a script change",
+        "question": "QUESTION: may reviewed entries for backend/src/platform-payments/platform-payment-transport.ts and backend/src/platform-payments/stripe-sandbox-subscription.ts be added in scripts/lib/security-inventory-scan.mjs, followed by node scripts/security-inventories.mjs --write?"
+      },
+      {
+        "id": "M3 gate [72]: platform_payment_journal.entry (FR-008)",
+        "status": "not done: needs a baseline entry or a change to stored rows",
+        "question": "QUESTION: the column is queried by its keys, so an honest extension registration would still be refused. Record it as debt in scripts/domain-persistence-contract-baseline.json, or move the queried keys to typed columns in a new migration (migration_numbers_needed: 1)?"
+      },
+      {
+        "id": "M3 gate [72]: platform_payment_callback_receipts.tenant_id (FR-014)",
+        "status": "not done: needs an independent review or a change to stored rows",
+        "question": "QUESTION: the migration comment names CONTROL_PLANE and tenant_id is null for uncorrelated intake by design. Either the class is declared in a migration header and an independent reviewer (not a builder) records the contract in backend/src/common/domain-persistence-contract/scope-class.helper.ts, or uncorrelated intake moves to its own table (migration number needed). Which?"
+      },
+      {
+        "id": "M4 wire contract: platform_payment_quotes.amount_minor (INV-VERIFY-078)",
+        "status": "not done: needs a baseline change",
+        "question": "QUESTION: no route returns this column and adding one would widen admission. May it be listed in scripts/wire-contract-baseline.json, with the inventory regenerated, at the join?"
+      }
+    ],
+    "runs": {
+      "backend tsc --noEmit --incremental false": "exit 0 with an 8192 MB heap (out of memory at 4096)",
+      "backend unit jest, whole, head": "Test Suites: 19 failed, 7156 passed, 7175 total; Tests: 106 failed, 77434 passed, 77540 total",
+      "the 19 red unit suites on the branch point": "Test Suites: 17 failed, 2 passed, 19 total; Tests: 106 failed, 332 passed, 438 total; same failing test names",
+      "the other 2 suites on head": "they crashed in the full run (Jest worker out of memory); rerun alone: Test Suites: 2 passed; Tests: 46 passed",
+      "repo-contract jest, whole, head": "Test Suites: 3 failed, 115 passed, 118 total; Tests: 3 failed, 870 passed, 873 total",
+      "the 3 red repo-contract suites on the branch point": "Test Suites: 3 failed; same failing test names",
+      "section 36": "exit 0, 0 orphans",
+      "section 43": "PASS",
+      "section 44": "PASS (both checkers)",
+      "gate-integrity Detector self-tests": "all 7 commands exit 0",
+      "unbounded-queries": "PASS: 8465 backend files, 1743 findMany calls, zero unbounded",
+      "god-files": "PASS: 8315 source files scanned with four per-tree floors",
+      "check-domain-persistence-contract": "exit 1 (the two findings above, plus findings on platform_price_* and other tables not from this piece)",
+      "check-migration-rls": "exit 1; last line: new violation platform_trial_term_versions: unclassified-no-tenant-id",
+      "check-restore-note-dependencies": "exit 1; FAIL: restore-note dependencies - 292 notes, 3 problems",
+      "check-release-catalogue": "exit 1; entries=189 failures=6 unmapped_new=6",
+      "check-wire-contract-roundtrip": "exit 1 (platform_payment_quotes.amount_minor; stale inventory)",
+      "security-inventories --check": "egress-inventory.json is stale"
+    },
+    "changed_assertions": [],
+    "owner_questions": [
+      "F1 from the earlier round stays open: the default (keep refusing) is unchanged."
+    ],
+    "not_done": [
+      "M2, M3 and M4 (see the questions)",
+      "The verifier's low follow-ups",
+      "No Docker or real PostgreSQL run"
+    ]
   }
 }

@@ -70,8 +70,9 @@ export class KcseResultsService {
     await assertSubjectOfResult(this.prisma, scope, dto);
     const content: ExamResultContent = {
       action: dto.action,
-      studentId: dto.studentId,
-      subjectId: dto.subjectId,
+      // Stored as the database reports them: lower case.
+      studentId: dto.studentId.toLowerCase(),
+      subjectId: dto.subjectId.toLowerCase(),
       year: dto.year,
       meanScore: dto.meanScore ?? null,
       grade: dto.grade ?? null,

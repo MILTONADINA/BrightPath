@@ -164,6 +164,63 @@ describe('J116 governed national exam results', () => {
     expect((await read(s)).map((r) => r.grade)).toEqual(['OLD']);
   });
 
+  it('GR-09 an upper-case learner or subject id replaces and withdraws the legacy row', async () => {
+    const s = setup();
+    s.db.kcse_results.rows.push(legacy(STUDENT_A, 'OLD'));
+    // A uuid column matches any letter case; the memory table does not.
+    for (const table of [s.db.students, s.db.subjects]) {
+      const find = table.findFirst.bind(table);
+      jest.spyOn(table, 'findFirst').mockImplementation((args) =>
+        find({
+          ...args,
+          where: { ...args?.where, id: String(args?.where?.id).toLowerCase() },
+        }),
+      );
+    }
+    const app: INestApplication = await governedApp(
+      KcseResultsController,
+      [
+        { provide: KcseResultsService, useValue: s.service },
+        { provide: PrismaService, useValue: s.db },
+      ],
+      () => ({
+        user: { sub: actor, tenant_id: TENANT },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      }),
+    );
+    let actor = DRAFTER;
+    const send = async (over: object) => {
+      actor = DRAFTER;
+      const draft = await request(app.getHttpServer())
+        .post('/kcse-results/drafts')
+        .set('Idempotency-Key', randomUUID())
+        .send({
+          ...body(),
+          studentId: STUDENT_A.toUpperCase(),
+          subjectId: SUBJECT.toUpperCase(),
+          ...over,
+        })
+        .expect(201);
+      actor = APPROVER;
+      const { id } = draft.body as { id: string };
+      await request(app.getHttpServer())
+        .post(`/kcse-results/drafts/${id}/publication`)
+        .set('Idempotency-Key', randomUUID())
+        .send({ organizationId: SCHOOL_A })
+        .expect(201);
+    };
+    await send({});
+    expect((await read(s, SCHOOL_A)).map((r) => r.grade)).toEqual(['G1']);
+    await send({
+      action: 'WITHDRAW',
+      meanScore: undefined,
+      grade: undefined,
+      points: undefined,
+    });
+    expect(await read(s)).toEqual([]);
+    await app.close();
+  });
+
   it('GR-09 publish, supersede and withdraw decide what is read', async () => {
     const s = setup();
     s.db.kcse_results.rows.push(legacy(STUDENT_A, 'OLD'));

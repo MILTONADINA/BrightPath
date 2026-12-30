@@ -39,11 +39,12 @@ export const isExamResultContent = contentGuard<ExamResultContent>({
   stream: nullable(isText),
 });
 
+/** A uuid names one record in any letter case, so the key ignores it. */
 export const examResultKey = (
   year: number,
   studentId: string,
   subjectId: string,
-) => `${year}|${studentId}|${subjectId}`;
+) => `${year}|${studentId.toLowerCase()}|${subjectId.toLowerCase()}`;
 
 /** Learner-and-subject keys a publication decided, and the rows it records. */
 export interface GovernedKcse {

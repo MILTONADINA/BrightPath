@@ -3,7 +3,7 @@ import { Box, Button } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
 import { GovernedPager } from '@/components/governed/GovernedPager';
-import { formatMinor, toIso, toMinorUnits } from '@/components/governed/values';
+import { describeInstant, formatMinor, requireMinorUnits, toIso } from '@/components/governed/values';
 import { COST_PATH, EVIDENCE_FIELDS, evidence, latestVersion, loadReceipts, type PolicyReceipt } from './policy-api';
 import { ReceiptCard } from './ReceiptCard';
 
@@ -32,13 +32,15 @@ export function CostOwnerTab({ mayRequest }: { mayRequest: boolean }) {
           const version = latestVersion(decisions);
           const approved = row.operation === 'COST_APPROVE';
           const pending = row.operation === 'COST_REQUEST' && !decisions.some((r) => r.values.requestId === row.id);
-          const { purpose, channel, amountMinor, currency } = row.values;
+          const { purpose, channel, amountMinor, currency, budgetReference, expiresAt } = row.values;
           const amount = typeof amountMinor === 'string' ? formatMinor(amountMinor, String(currency)) : '';
           return (
             <ReceiptCard
               row={row}
               title={`${row.operation.replace('COST_', '').toLowerCase()}: ${String(purpose)} by ${String(channel)}`}
-              detail={amount}
+              detail={budgetReference === undefined
+                ? amount
+                : `${amount}, ${String(budgetReference)}, ${describeInstant(expiresAt, 'expires', 'no expiry')}`}
               actions={pending ? (
                 <Button onClick={() => setDecision({ row, expectedVersion: version, kind: 'approve' })}>Approve</Button>
               ) : approved && row.version === version ? (
@@ -63,11 +65,10 @@ export function CostOwnerTab({ mayRequest }: { mayRequest: boolean }) {
           ]}
           onSubmit={(v, intentId) => {
             const currency = v.currency.trim().toUpperCase();
-            const amountMinor = toMinorUnits(v.amount, currency);
-            // The server's own validation answers an amount this cannot convert.
+            const amountMinor = requireMinorUnits(v.amount, currency);
             return backendApi.post(COST_PATH, {
               ...evidence(v, intentId), purpose: v.purpose, channel: v.channel,
-              budgetReference: v.budgetReference, currency, amountMinor: amountMinor ?? v.amount,
+              budgetReference: v.budgetReference, currency, amountMinor,
               expiresAt: toIso(v.expiresAt),
             });
           }}

@@ -3,7 +3,7 @@ import { Box, Button } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
 import { GovernedPager } from '@/components/governed/GovernedPager';
-import { toIso } from '@/components/governed/values';
+import { describeInstant, toIso } from '@/components/governed/values';
 import { DISCLOSURE_PATH, EVIDENCE_FIELDS, evidence, latestVersion, loadReceipts } from './policy-api';
 import { ReceiptCard } from './ReceiptCard';
 
@@ -27,7 +27,9 @@ export function DisclosureTab({ mayDraft }: { mayDraft: boolean }) {
             <ReceiptCard
               row={row}
               title={draft ? (done ? 'Draft (published)' : 'Draft') : `Published version ${row.version}`}
-              detail={`Minimum cohort ${String(row.values.minCohort)}, from ${String(row.values.effectiveFrom)}`}
+              detail={`Minimum cohort ${String(row.values.minCohort)}, ${
+                describeInstant(row.values.effectiveFrom, 'effective', 'no start date')}, ${
+                describeInstant(row.values.effectiveUntil, 'until', 'no end date')}`}
               actions={draft && !done ? (
                 <Button onClick={() => setPublishing({ id: row.id, expectedVersion: latestVersion(published) })}>
                   Publish as approver

@@ -1,7 +1,9 @@
 import { errorCode } from '@/lib/api/comm-safety';
+import { InputRefused } from './values';
 
 /** Turns a typed refusal into text; the server's code decides, never a role. */
 export function describeRefusal(error: unknown): { title: string; text: string } {
+  if (error instanceof InputRefused) return { title: 'Check what you entered', text: error.message };
   const code = errorCode(error);
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   const suffix = code ? ` (${code})` : '';

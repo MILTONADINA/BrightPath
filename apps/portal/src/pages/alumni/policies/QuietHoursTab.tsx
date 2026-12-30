@@ -3,7 +3,7 @@ import { Alert, Box, Button } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
 import { GovernedPager } from '@/components/governed/GovernedPager';
-import { toIso } from '@/components/governed/values';
+import { describeInstant, toIso } from '@/components/governed/values';
 import { useAuth } from '@/contexts/AuthContext';
 import { EVIDENCE_FIELDS, evidence, latestVersion, type PolicyReceipt } from './policy-api';
 import { ReceiptCard } from './ReceiptCard';
@@ -47,7 +47,9 @@ export function QuietHoursTab({ mayDraft }: { mayDraft: boolean }) {
             <ReceiptCard
               row={row}
               title={draft ? (done ? 'Draft (published)' : 'Draft') : `Published version ${row.version}`}
-              detail={`${clock(row.values.startMinute)} to ${clock(row.values.endMinute)}, ${String(row.values.timezone)}`}
+              detail={`${clock(row.values.startMinute)} to ${clock(row.values.endMinute)}, ${String(row.values.timezone)}, ${
+                describeInstant(row.values.effectiveFrom, 'effective', 'no start date')}, ${
+                describeInstant(row.values.effectiveUntil, 'until', 'no end date')}`}
               actions={draft && !done ? (
                 <Button onClick={() => setPublishing({ id: row.id, expectedVersion: latestVersion(published) })}>
                   Publish as approver

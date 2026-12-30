@@ -31,3 +31,5 @@ repository is public: no secret or personal data; never read .env or settings fi
 
 Report `docs/evidence/cloud-reports/b1229-b3-billing-screens-report.json`: `verdict` (DONE or PARTIAL), `head`, `built` (item ids), `already_on_branch`,
 `missing` (per item), `questions`. Your final message is one line starting with DONE or PARTIAL.
+
+CTO RULING (12-29 23:06): J108 plan instances come only from paid, approved terms (feature 36 FR-007; codex 9f91a003f9): build NO screen or route that creates a plan instance by hand; read screens only for instances. Plan catalogue J111-J114 screens stay.

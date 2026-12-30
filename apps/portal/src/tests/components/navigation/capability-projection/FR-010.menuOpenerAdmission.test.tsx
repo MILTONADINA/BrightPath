@@ -12,12 +12,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ get: vi.fn() }));
+const state = vi.hoisted(() => ({ get: vi.fn(), roles: [] as { role: string }[] }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'person-1' },
     profile: { id: 'person-1', tenant_id: '00000000-0000-4000-8000-000000000001', school_id: null },
-    roles: [],
+    roles: state.roles,
     isLoading: false,
     hasRole: () => false,
     hasAnyRole: () => true,
@@ -122,6 +122,7 @@ describe('FR-010.a the other menus of a release build', () => {
     Element.prototype.scrollIntoView = vi.fn();
     __resetProjectionStoreForTests();
     state.get.mockReset();
+    state.roles = [];
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -138,6 +139,12 @@ describe('FR-010.a the other menus of a release build', () => {
     menu.open();
     await waitFor(() => expect(menu.control()).toBeInTheDocument());
   }
+
+  it.each(MENUS)('$name: a school role label does not bring Students back', async (menu) => {
+    state.roles = [{ role: 'admin' }];
+    await show(menu, [...BINDINGS, CONTROL]);
+    expect(screen.queryByText('Students')).not.toBeInTheDocument();
+  });
 
   it.each(MENUS)('$name: no Students while its reads are not admitted', async (menu) => {
     await show(menu, [...BINDINGS, CONTROL]);

@@ -6,21 +6,52 @@
     {
       "id": "BM-209",
       "cause": "Both screens open with reads that have no release catalogue row, while their menu entry is admitted by a list-A binding for another operation; the menus had no notion of the opening read. Read from the code and from the earlier report on fix/portal-class-names-menu-openers-20261229, not run against a release runtime.",
-      "introduced": "'/students' binding 03ceeeb69d; assessment-definitions binding 736121a84e (merged by 3b7d45f97f); sidebar way in f9968f38b2 (merged by 9f42981a1e)"
+      "introduced": "'/students' binding 03ceeeb69d (into dev by 14304840d0, PR #708); assessment-definitions binding 736121a84e (924812d069, PR #762); sidebar way in f9968f38b2 (d01e226abb, PR #996)"
     }
   ],
   "spec_map": [
-    { "criterion": "AC1 not admitted: absent from the sidebar", "clause": "feature 41 FR-010.a (BM-209 bullet)", "test": "FR-010.menuOpenerAdmission.test.tsx 'absent from a release menu'", "red": "AssertionError: expected [ …(2) ] to not include '/students'", "green": "passes", "code": "capability-projection/filterNavigation.ts filterAdmitted; navOperationBindings.ts openersAdmitted" },
-    { "criterion": "AC2 not admitted: absent from the command palette, bottom bar, icon sidebar, floating menu", "clause": "feature 41 FR-010.a (BM-209 bullet)", "test": "FR-010.menuOpenerAdmission.test.tsx 'the other menus of a release build'", "red": "expect(element).not.toBeInTheDocument()", "green": "passes", "code": "CommandMenu.tsx, BottomNav.tsx, IconSidebar.tsx, FloatingMenu.tsx via useMenuOpeners.ts" },
-    { "criterion": "AC3 admitted: shown", "clause": "feature 41 FR-010.a (BM-209 bullet)", "test": "FR-010.menuOpenerShown.test.tsx; menuOpenerAdmission 'shown once every read is admitted'", "red": "no red: showing was already the behaviour; proven with an injected or mocked opener table", "green": "passes", "code": "navOpenerOperations.ts" },
-    { "criterion": "AC4 direct address unchanged", "clause": "feature 41 FR-010.a (BM-209 bullet)", "test": "menuOpenerAdmission 'the direct address is untouched' (route guard decision only; the page's own refusal text was not rendered)", "red": "none (unchanged behaviour)", "green": "passes", "code": "grantRouting.ts not changed" }
+    {
+      "criterion": "AC1 not admitted: absent from the sidebar",
+      "clause": "feature 41 FR-010.a (BM-209 bullet)",
+      "test": "FR-010.menuOpenerAdmission.test.tsx 'absent from a release menu'",
+      "red": "AssertionError: expected [ \u2026(2) ] to not include '/students'",
+      "green": "Tests  18 passed (18)",
+      "code": "capability-projection/filterNavigation.ts filterAdmitted; navOperationBindings.ts openersAdmitted"
+    },
+    {
+      "criterion": "AC2 not admitted: absent from the command palette, bottom bar, icon sidebar, floating menu",
+      "clause": "feature 41 FR-010.a (BM-209 bullet)",
+      "test": "FR-010.menuOpenerAdmission.test.tsx 'the other menus of a release build'",
+      "red": "expect(element).not.toBeInTheDocument()",
+      "green": "Tests  18 passed (18)",
+      "code": "CommandMenu.tsx, BottomNav.tsx, IconSidebar.tsx, FloatingMenu.tsx via useMenuOpeners.ts"
+    },
+    {
+      "criterion": "AC3 admitted: shown",
+      "clause": "feature 41 FR-010.a (BM-209 bullet)",
+      "test": "FR-010.menuOpenerShown.test.tsx; menuOpenerAdmission 'shown once every read is admitted'",
+      "red": "no red: showing was already the behaviour; proven with an injected or mocked opener table",
+      "green": "FR-010.menuOpenerShown: Tests  8 passed (8); admission: Tests  18 passed (18)",
+      "code": "navOpenerOperations.ts"
+    },
+    {
+      "criterion": "AC4 direct address unchanged",
+      "clause": "feature 41 FR-010.a (BM-209 bullet)",
+      "test": "menuOpenerAdmission 'the direct address is untouched' (route guard decision only; the page's own refusal text was not rendered)",
+      "red": "none (unchanged behaviour)",
+      "green": "Tests  18 passed (18)",
+      "code": "grantRouting.ts not changed"
+    }
   ],
   "changed_assertions": [
-    "FR-010.everyBoundScreenEntry 'keeps every entry in a production build' (every bound screen offered with its bound ids) -> two cases: with no opener rule, every screen offered (old assertion whole); with the product table, every other screen offered and the two absent. SCREENS and NO_ENTRY unchanged. The per-screen follow cases still pass for the two only because vitest runs in test mode.",
+    "FR-010.everyBoundScreenEntry 'keeps every entry in a production build' (every bound screen offered with its bound ids, product rules) -> two cases: (a) every screen offered with the rule on and each affected screen's stand-in read set to its own binding id; (b) with the product table, every screen except those in NAV_OPENER_OPERATIONS offered, and those absent. SCREENS and NO_ENTRY unchanged. The per-screen follow cases still pass for the two only because vitest runs in test mode.",
     "tests/release/enabled-screens.test.ts: sample entry href /students -> /students/onboard",
     "tests/release/enabled-screens-capabilities.test.ts: sample parent href /students -> /students/onboard (and its binding added)"
   ],
-  "commits": ["b3feb73e3a"],
+  "commits": [
+    "b3feb73e3a",
+    "the commit after it: role-label cases, stand-in openers in the every-bound test, spec Verified-by"
+  ],
   "commands": {
     "vitest src/components src/tests src/release src/hooks src/routes src/pages (base 9552fc3fe6)": "Test Files 3345 passed (3345); Tests 29464 passed (29464)",
     "vitest, same (head b3feb73e3a)": "Test Files 3347 passed (3347); Tests 29487 passed (29487)",
@@ -28,7 +59,12 @@
     "code-quality-subgates.py unbounded-queries": "PASS: 8520 backend files, 1755 findMany calls, zero unbounded",
     "code-quality-subgates.py god-files": "PASS: 8331 source files scanned with four per-tree floors",
     "jest FR-003.release-artifact-absence repo-contract (reads the nav table)": "Tests: 1 passed, 1 total",
-    "jest feature-24-fr-005-release-gate.spec": "Tests: 1 passed, 1 total"
+    "jest feature-24-fr-005-release-gate.spec": "Tests: 1 passed, 1 total",
+    "after the last test and spec edits: vitest src/tests/components/navigation src/components/navigation": "Test Files  17 passed (17); Tests  218 passed (218) (the whole-folder counts above are from b3feb73e3a)",
+    "after the last edits: vitest FR-010 src/tests/release": "Test Files  31 passed (31); Tests  270 passed (270)",
+    "after the last edits: portal typecheck": "PASS",
+    "jest surface-repo-conformance, surface-boundaries, graph-ux-journeys, school-capability.catalogue": "Test Suites: 6 passed; Tests: 56 passed",
+    "jest repo-contract fr-029-portal-online-only, surface-repo-conformance": "Test Suites: 2 passed; Tests: 19 passed"
   },
   "reds_left": [],
   "design_choices": [
@@ -37,6 +73,7 @@
     "openersAdmitted sits beside opensRoute in navOperationBindings.ts, so its admitted.has(id) falls under the census's existing pass-through key for that file. No list or baseline was edited; the new test asserts every id the opener table names is emittable."
   ],
   "owner_questions": [
+    "QUESTION: the brief says no new exception in the FR-010 every-bound-screen test, and also that these two entries are absent while their reads are not admitted. The old production case (all bound screens offered) cannot hold with the second. It is now split: see changed_assertions; case (b) leaves the two screens of the opener table out of the 'offered' list and asserts them absent. Accept this, or rule otherwise.",
     "QUESTION: which emittable id will admit GET /students, /students/stats, the assessment policy list and the school assignment list? Until one is named the two entries stay hidden in release builds (PROVISIONAL, admits nobody).",
     "QUESTION: the capability census accepts the opener predicate under the existing navOperationBindings.ts pass-through entry, whose wording names only the two older tables. Should the census read the opener table too (a script change, not made here)?"
   ],

@@ -134,7 +134,11 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
   };
 
   it('keeps every entry in a production build whose opening reads are admitted', () => {
-    expect(inProduction({})).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href)));
+    // The rule stays on: each screen's stand-in read is its own binding id, which is admitted.
+    const openers = Object.fromEntries(
+      SCREENS.filter(({ href }) => href in NAV_OPENER_OPERATIONS).map(({ href, id }) => [href, [id]]),
+    );
+    expect(inProduction(openers)).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href)));
   });
 
   it('keeps every other entry in a production build, and not those with no admitted reads (BM-209)', () => {

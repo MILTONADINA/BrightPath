@@ -5,16 +5,19 @@
   "reading_applied": "The repair reports PARTIAL, so it is judged on what it claims: J062 and the J061 way in are named as open and are not by themselves the reason for FIX.",
   "criteria": [
     "J061 medium: partly closed, as claimed. Route admits a stored grant-only holder (analytics.module.ts:188-193, stored-support-cue-grant.source.ts:28-44); no menu entry or routed screen for that holder.",
-    "J062 medium: open, as claimed. No route serves one learner's cue (features/feature-63-lms-analytics-recognition.md:277).",
+    "J062 medium: open, as claimed. No route serves one learner's cue (features/feature-63-lms-analytics-recognition.md:274).",
     "Claim, only analytics.support_cue.review is bound: holds (stored-support-cue-grant.source.ts:12-14,33).",
     "Claim, impersonation refused: holds (analytics-capability.guard.ts:78-79).",
     "Claim, missing_bindings 3 and 4 closed on dev: holds (school-capability.catalogue.ts:135-136; backend/openapi.json:23698).",
-    "Claim, bar d grant row: holds by reading. The issue path writes SCHOOL scope, one named operation, empty purposes, delegable false (school-capability-grants.lifecycle.helper.ts:165-189), which the reader requires (school-capability-holding.helper.ts:133-155). The issue route was not run.",
-    "Claim, two routes admit the holder: understated. GET /analytics/support-cues/review-queue is opened too (support-cues-review.controller.ts:70-81); the new spec does not call it.",
-    "Tenant boundary: holds. Tenant comes from the principal; the reader and every cue query predicate it (school-capability-holding.helper.ts:133-137; support-cues-prisma.store.ts:71-73).",
-    "School boundary: holds for reads and state changes (support-cues-review-queue.helper.ts:21-25; support-cues-review.controller.ts:120-130).",
+    "Claim, bar d grant row: holds by reading. The issue path writes SCHOOL scope, one named operation, empty purposes, delegable false (school-capability-grants.lifecycle.helper.ts:164-200), with mfa_condition NONE for this capability (school-capability-grants.authority.helper.ts:151-153; school-capability.catalogue.ts:136), status ACTIVE and no role (principal-grant-issue.helper.ts:155-167), which the reader requires (school-capability-holding.helper.ts:119-175). The issue route was not run.",
+    "Claim, two routes admit the holder: understated. GET /analytics/support-cues/review-queue is opened too (support-cues-review.controller.ts:71-81); the new spec does not call it.",
+    "Tenant boundary: holds. Tenant comes from the principal; the reader and every cue query predicate it (school-capability-holding.helper.ts:119-121; support-cues-prisma.store.ts:71-73).",
+    "School boundary: holds for reads and state changes (support-cues-review-queue.helper.ts:21-25; support-cues-review.controller.ts:105-116).",
     "No permission check weaker than dev: does not hold for class scope (finding 1).",
-    "Admitting case: real route with access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden (named-grant-route.spec-helper.ts:246-276). Module scope only: AnalyticsModule is imported, so no global APP_GUARD ran."
+    "Admitting case: real route with access_grants rows only, user_roles empty; SupabaseGuard is the only guard overridden (named-grant-route.spec-helper.ts:246-276). Module scope only: AnalyticsModule is imported, so no global APP_GUARD ran.",
+    "Nothing else enabled: holds. The diff against the merge base is six files, none of them openapi.json, a catalogue or a protected path; the review capability gates three routes of one controller (support-cues-review.controller.ts:59,71,83).",
+    "Six-point bar, J061: 1 met at module scope only (no release-catalogue entry found); 2 met; 3 not met (no screen asks; the id is dotted, not BP-*); 4 met by reading; 5 not met; 6 not met (no product chain found that produces a cue).",
+    "Six-point bar, J062: 1 to 6 not met."
   ],
   "findings": [
     {
@@ -24,7 +27,7 @@
       "line": 33,
       "clause": "feature 63 Data Ownership, Scope (line 121) and required negative case (line 314)",
       "what": "Reads and review outcomes are scoped by school only. Line 121 requires a current class or offering assignment for teachers (school-leaf grant for an administrator), and line 314 requires a teacher without one to get 403/404 on cues. The repair raised this as a QUESTION but took the admitting default; the cloud rules give the admit-nobody default and say a repair that would widen admission stops that part.",
-      "counter_reading": "The Cue review row (line 125) asks only for the capability and the same leaf, and queue rows carry no learner identity. An owner ruling on that reading would settle this.",
+      "counter_reading": "The Cue review row (line 123) asks only for the capability and the same leaf, and queue rows carry no learner identity. An owner ruling on that reading would settle this.",
       "repair": "Narrow teachers to their assigned classes (support_cues rows carry student_id), with a failing negative case first; or leave the token deny-all until the owner answers."
     }
   ],
@@ -43,7 +46,7 @@
     "THE BAR f is not met, rather than unchecked: cue generation stays refused and no non-test caller of createSuggestedCue was found at this head, so no product chain read here produces a cue for this queue.",
     "THE BAR c and e need a portal change that the repair reports as blocked on scripts/generate-portal-capability-ids.mjs (owner or join step).",
     "role-grant-rebinding.spec.ts fails on one entry, platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority, which this repair does not touch; origin/dev's role-grants folder does not list it either.",
-    "POST /analytics/support-cues/:cueId/review answers 403 for a cue of another school of the same tenant and 404 for an unknown id (support-cues-review.controller.ts:117-130). Low.",
+    "POST /analytics/support-cues/:cueId/review answers 403 for a cue of another school of the same tenant and 404 for an unknown id (support-cues-review.controller.ts:105-116). Low.",
     "No support-cue entry was found under backend/src/release-catalogue; admission of these routes under the global release guards was not tested.",
     "origin/dev moved after the repair's merge; under backend/src/analytics, backend/src/auth/role-grants and request-identity.ts the only differences from this head are the repair's own."
   ],

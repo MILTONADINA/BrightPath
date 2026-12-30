@@ -9,7 +9,7 @@
     },
     "b": {
       "holds": "YES, with notes",
-      "note": "Titles 1 to 5 of the deleted BP-GRADE-DRAFT-001.assessment-picker.test.tsx live in apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx at lines 113, 146, 137, 137 and 169/188. Title 4 (period has no assessment) is covered by title 3's empty list on the screen: the server answers both with no items. The separate wording is gone, and no backend case seeds 'assigned, but no assessment defined'. Title 5 is restored and passes, but its first case states a release fact for a non-release cause (finding M3)."
+      "note": "Titles 1 to 5 of the deleted BP-GRADE-DRAFT-001.assessment-picker.test.tsx live in apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx at lines 113, 146, 137, 137 and 169/188. Title 4 (period has no assessment) is covered by title 3's empty list on the screen: the server answers both with no items. The separate wording is gone, and no backend case seeds 'assigned, but no assessment defined'. Title 5 is restored and passes, but its first case states a release fact for a non-release cause (finding M3). Title 2: the alert role survives (ErrorState uses MUI Alert, default role=alert) but the new case asserts neither the role nor the copy, and the screen now says 'Your assessments could not be loaded' instead of the standard 'Could not load. Try again.'. Title 5: the list reads only error.code, which is the shape the application's exception filter sends (backend/src/common/filters)."
     },
     "c": {
       "holds": "YES",
@@ -24,8 +24,8 @@
       "note": "Six routes: four in 7bd89085f4 (3155 back to 3151), two in 08e8b53380 (3151 to 3149), at backend/src/common/validation/response-projection-route-wide.spec.ts:27, 3 passed. 17 labels (7 and 10) in school-capability.labels.ts, labels spec 366 passed. The four stand-ins add definition reads only, change no assertion, and no test asserts on what they return; specs pass (12, 10, 13, 3). The definition segment's scoping is not tested by those specs, which was not their subject."
     },
     "f": {
-      "holds": "NO",
-      "note": "Neither part reaches a saved draft as described (finding M2). Portal part is real from sidebar to roster (FR-022.grade-entry-list.test.tsx:113; only network and session stubbed) and stops there: no score is typed or saved. Backend route spec runs the real guards over HTTP with grant-only holders (grade-chain-route-admission.spec.ts:278) but discards the list answer and takes the id from the seed (:246)."
+      "holds": "PARTLY",
+      "note": "Portal part (sidebar to entry from the list) is real: FR-022.grade-entry-list.test.tsx:113 stubs only network and session. Backend part (list, roster, draft over real routes) is not linked over routes (finding M2): grade-chain-route-admission.spec.ts runs the real guards over HTTP with grant-only holders (:278) but never inspects the holder's list body and takes the id from the seed (:246)."
     }
   },
   "findings": [
@@ -44,20 +44,20 @@
     {
       "id": "M2",
       "severity": "MEDIUM",
-      "title": "Menu-to-saved-draft without a typed id is not proven",
-      "detail": "Portal test never saves a draft. No backend test links list id, roster and draft over HTTP: the route spec uses a seeded id (:246); the journey spec links the ids but calls controller methods directly, which is not the route."
+      "title": "The backend half of 'menu to saved draft' does not link the list to the draft over real routes",
+      "detail": "The route spec uses a seeded id (grade-chain-route-admission.spec.ts:246) instead of the one the list returns; the journey spec links list, roster and draft ids but calls controller methods directly. Same root as M1: the route proof never reads the holder's list."
     },
     {
       "id": "M3",
       "severity": "MEDIUM",
       "title": "A person with no grant is told the school's release does not offer the list",
-      "detail": "GradeEntry.tsx:51-54 treats 'ready and BP-GRADE-DRAFT-001 not admitted' as not offered. GET /me/capabilities answers published AND granted (backend/src/ux-journeys/ux-journeys-capabilities.service.ts), so a role-label teacher without a live grant, in a release that offers the operation, gets the release notice. The test case at FR-022.grade-entry-list.test.tsx:169 ('the list operation is not admitted') pins this. By reading; not run against a real release."
+      "detail": "GradeEntry.tsx:51-54 treats 'ready and BP-GRADE-DRAFT-001 not admitted' as not offered. GET /me/capabilities answers published AND granted (backend/src/ux-journeys/ux-journeys-capabilities.service.ts), so a role-label teacher without a live grant, in a release that offers the operation, gets the release notice. The test case at FR-022.grade-entry-list.test.tsx:169 ('the list operation is not admitted') pins this. By reading; not run against a real release. Other release notices in the portal trigger on refusal codes (GradesTable.tsx:35, enrolment-acts.strings.ts:14), and the navigation notice words non-admission as 'for your account' (CapabilityNavigationNotice.helpers.ts:11)."
     },
     {
       "id": "M4",
       "severity": "MEDIUM",
       "title": "The list A browser journey for draft and submit still fills the removed field",
-      "detail": "apps/portal/e2e/list-a-teacher-grades.ts:33-34 fills 'Assessment ID' and presses 'Open assessment'; this join removed both. The review journey in list-a-grades.spec.ts consumes that submission. By reading; the browser suite was not run."
+      "detail": "Join step: the field is dev's (origin/dev pages/grades/GradeEntry.tsx:165; not under pages/grades at 744e86ccf6), and 2343903056 removed it without updating apps/portal/e2e/list-a-teacher-grades.ts:33-34, which fills 'Assessment ID' and presses 'Open assessment'. The review journey in list-a-grades.spec.ts consumes that submission. By reading; the browser suite was not run."
     }
   ],
   "earlier_f0": "enrolment_membership_ends.ended_on is no longer reported. scripts/check-wire-contract-roundtrip.mjs is still red at this head: 'inventoryFloor 486 is below the measured 487' and 'new unmapped field not in baseline: platform_school_offers.amount_minor'. That field is the price list's (in dev's inventory at 6044e217d4, not in its baseline), so it is read as dev's BM-228 and not counted against this piece.",

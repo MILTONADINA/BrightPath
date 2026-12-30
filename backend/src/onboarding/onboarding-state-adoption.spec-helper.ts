@@ -259,6 +259,11 @@ function createStore(world: World) {
           return [{ tenant_id: TENANT, organization_id: ORG }];
         }
         const sql = query as Prisma.Sql;
+        // INV-AUTHZ-356: the caller lock a school join takes on its profile.
+        if (/FROM public\.profiles .* FOR UPDATE/.test(sql.sql)) {
+          const held = profile({ id: sql.values[0] });
+          return held ? [{ id: held.id }] : [];
+        }
         return sql.sql.includes('INSERT INTO public.onboarding_state')
           ? upsert(sql.values)
           : [];

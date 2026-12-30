@@ -59,7 +59,12 @@ export async function resolveDispatchContext(
       conversation_id: audience.conversation_id,
       is_deleted: false,
     },
-    select: { id: true, content: true, conversation_id: true },
+    select: {
+      id: true,
+      content: true,
+      conversation_id: true,
+      created_at: true,
+    },
   });
   const participant = await tx.conversation_participants.findFirst({
     where: {
@@ -94,7 +99,7 @@ export async function resolveDispatchContext(
     ))
   )
     refuseDispatch();
-  return { audience, body };
+  return { audience, body, sentAt: message.created_at };
 }
 
 export type DispatchContext = Awaited<

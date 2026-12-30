@@ -3625,6 +3625,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/manifests/{id}/transitions',
     tags: ['Release Control'],
   },
+  CohortSectionLinkController_draft: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_publish: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/publication',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_sectionOptions: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
+    tags: ['Enrolment'],
+  },
   CommDispatchAcceptController_accept: {
     method: 'POST',
     path: '/api/v1/communication/dispatches',

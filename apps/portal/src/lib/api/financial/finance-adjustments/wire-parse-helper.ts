@@ -41,6 +41,11 @@ function strOrNull(o: Wire, key: string): string | null {
   return value;
 }
 
+/** A field older stored export snapshots do not carry reads as null. */
+function strIfPresent(o: Wire, key: string): string | null {
+  return o[key] === undefined ? null : strOrNull(o, key);
+}
+
 function int(o: Wire, key: string): number {
   const value = o[key];
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
@@ -81,7 +86,8 @@ export function parseSettlement(data: unknown): SettlementRecord {
     reference_namespace: str(o, 'reference_namespace'),
     reference: str(o, 'reference'),
     student_id: str(o, 'student_id'),
-    payer_ref: str(o, 'payer_ref'),
+    payer_ref: strOrNull(o, 'payer_ref'),
+    payer_text: strIfPresent(o, 'payer_text'),
     captured_on: str(o, 'captured_on'),
     money,
     proposed_obligation_id: strOrNull(o, 'proposed_obligation_id'),
@@ -192,7 +198,8 @@ function parseRow(value: unknown): ReportRow {
     settlement_id: str(o, 'settlement_id'),
     kind: str(o, 'kind'),
     reference: str(o, 'reference'),
-    payer_ref: str(o, 'payer_ref'),
+    payer_ref: strOrNull(o, 'payer_ref'),
+    payer_text: strIfPresent(o, 'payer_text'),
     captured_on: str(o, 'captured_on'),
     money: assertWireMoney(o.money, 'money'),
   };

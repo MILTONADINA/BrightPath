@@ -78,8 +78,15 @@ export async function resolveStaffProvisioningContext(
     throw new NotFoundException('Creator has no organization defined');
   }
 
+  // D17-HIRE-001: staff are recorded at an active school of the tenant only.
   const organization = await prisma.organizations.findFirst({
-    where: { id: organizationId, tenant_id: resolvedTenantId },
+    where: {
+      id: organizationId,
+      tenant_id: resolvedTenantId,
+      type: 'school',
+      is_active: true,
+      archived_at: null,
+    },
     select: { id: true },
   });
   if (!organization) {

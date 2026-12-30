@@ -46,7 +46,8 @@ import { RBACRoute } from '@/components/RBACRoute';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
-import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
+import generated from '@/tests/support/capability-ids.generated.json';
+import { EMITTABLE_CAPABILITY_IDS, emittable, pendingId } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
@@ -70,6 +71,27 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/ow
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
   .filter(([href]) => !href.includes('/:') && !(href in NO_ENTRY))
   .map(([href, id]) => ({ href, id }));
+
+/** FR-010.a (BM-160): the ids pending registration, as the generated table names them. */
+const PENDING_IDS: ReadonlySet<string> = new Set(
+  Object.values(generated.pending_admissions).map((row) => row.id),
+);
+const LISTED = SCREENS.filter(({ id }) => !PENDING_IDS.has(id));
+const PENDING = SCREENS.filter(({ id }) => PENDING_IDS.has(id));
+
+/** The addresses the menu of a build of this mode offers a holder of `ids`. */
+function offered(
+  ids: Set<string>,
+  mode: string,
+  bindings?: Record<string, string>,
+  menu: readonly { href: string }[] = buildNavigationItems(() => true, mode),
+) {
+  return filterNavigation(
+    menu,
+    { status: 'ready', admitted: ids, fetchedAtMs: Date.now() },
+    { mode, bindings },
+  ).items.map((item) => item.href);
+}
 
 function signIn(href: string) {
   // A platform operator has no tenant; every other person works in one.
@@ -130,18 +152,36 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
     for (const href of Object.keys(NO_ENTRY)) expect(Object.keys(NAV_OPERATION_BINDINGS)).toContain(href);
   });
 
-  it('keeps every entry in a production build', () => {
-    const admitted = emittable(SCREENS.map(({ id }) => id));
-    const { items } = filterNavigation(
-      buildNavigationItems(() => true, 'production'),
-      { status: 'ready', admitted, fetchedAtMs: Date.now() },
-      { mode: 'production' },
-    );
-    const released = SCREENS.map(({ href }) => href).filter((href) => !NOT_IN_RELEASE_BUILD.includes(href));
-    expect(items.map((item) => item.href)).toEqual(expect.arrayContaining(released));
+  it('keeps every listed entry in a production build', () => {
+    expect(LISTED.length + PENDING.length).toBe(SCREENS.length);
+    const hrefs = offered(emittable(LISTED.map(({ id }) => id)), 'production');
+    const released = LISTED.map(({ href }) => href).filter((href) => !NOT_IN_RELEASE_BUILD.includes(href));
+    expect(hrefs).toEqual(expect.arrayContaining(released));
     for (const href of NOT_IN_RELEASE_BUILD) {
       expect(portalRouteInBuild(href, 'production')).toBe(false);
     }
+  });
+
+  it('offers no pending screen in a production build', () => {
+    const hrefs = offered(emittable(PENDING.map(({ id }) => id)), 'production');
+    for (const { href } of PENDING) expect(hrefs).not.toContain(href);
+  });
+
+  // The portal cannot tell a pending id from a listed one: it sees an address
+  // and the ids it was answered. A release build withholds an address that is
+  // off the release list whatever id it is bound to (the listed-id control
+  // below); that a restricted runtime answers no pending id at all is the
+  // server's rule, proven in staging-route-admission.spec.ts.
+  it.each([
+    ['the pending hire id', pendingId('hire')],
+    ['a listed id', 'BP-GRANT-ISSUE-001'],
+  ])('withholds an address off the release list in a release build, bound to %s', (_which, id) => {
+    const bindings = { ...NAV_OPERATION_BINDINGS, '/staff': id };
+    const held = emittable([id]);
+    const entry = [{ href: '/staff' }];
+    expect(offered(held, 'development', bindings, entry)).toEqual(['/staff']);
+    expect(offered(held, 'production', bindings, entry)).toEqual([]);
+    expect(offered(new Set(), 'development', bindings, entry)).toEqual([]);
   });
 
   it.each(SCREENS)('$href: a person holding only $id sees the entry and follows it', async ({ href, id }) => {

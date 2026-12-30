@@ -1,0 +1,95 @@
+{
+  "verdict": "FIX",
+  "head": "e2c4c7dc64",
+  "method": "Read of git diff origin/dev...HEAD (origin/dev at 351a4297db) and the code it calls. No test was run: the diff adds no test file. Statements about existing specs are by reading only.",
+  "answers": {
+    "1": "No cross-tenant or cross-school path found. The new school lifecycles check a stored named nomination inside the writing transaction and predicate tenant_id and organization_id (backend/src/admissions/lead-policy/admissions-lead-policy.service.ts:83-100; backend/src/security-ops/security-retention-policy.service.ts:83-100; backend/src/approver-grants/named-approver.service.ts:80-130). Profile cells and jurisdiction profiles require a live platform-operator grant (backend/src/cohort-profiles/profile-cell-lifecycle.controller.ts:42; backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts). But see F1: ending a retention policy removes the time limit on evidence already held.",
+    "2": "No money is read or written by this diff.",
+    "3": "Publishing requires a second person (admissions-lead-policy-records.helper.ts publishIn; security-retention-policy-records.helper.ts publishIn; profile-cell-lifecycle.service.ts:95-99 and migration 20261229213800 CHECK; legal hold lift refuses the placer in locale-policy-legal-hold.helper.ts liftHold). Ending a lead or retention policy does not (F2), and publishing does not look at whether the head was ended (F5).",
+    "4": "No secret found. The deny-only applicability register is satisfied by builder-set unsigned cells (F3)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "An ended retention policy is treated as no policy on the evidence read path, which then applies no retention expiry to evidence already held. New in this diff: a class head could not become null before.",
+      "files": [
+        "backend/src/security-ops/security-incident-evidence.helper.ts:92-101",
+        "backend/src/security-ops/security-incident-evidence.helper.ts:139-157",
+        "backend/src/common/graph-security-operations-policy-helper.ts:492-496",
+        "backend/src/common/graph-security-operations-policy-helper.ts:478-485"
+      ],
+      "expected": "Ending a policy stops new collection and never widens access to stored records (keep the ended version's period for them, or deny)."
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "End has no second-person check, so one named person can do it (which makes F1 a one-person act). Both service comments say publish and end are by a different named person; the feature text requires that only of publish.",
+      "files": [
+        "backend/src/security-ops/security-retention-policy-records.helper.ts (endIn)",
+        "backend/src/security-ops/security-retention-policy.service.ts:26-30 (class comment)",
+        "backend/src/admissions/lead-policy/admissions-lead-policy-records.helper.ts (endIn)",
+        "backend/src/admissions/lead-policy/admissions-lead-policy.service.ts:26-30 (class comment)"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "Legal-hold and jurisdiction operations moved to unregistered requirement ids whose thirteen applicability cells the builder set to APPLIES with no signed receipt. The legal-hold operations were blocked in every runtime by PENDING cells; all seven are now admitted outside a release-restricted runtime. Three existing specs assert the old state and were not updated.",
+      "files": [
+        "backend/src/locale-policy/locale-policy-operations.catalogue.ts:242-258",
+        "backend/src/locale-policy/locale-policy-operations.catalogue.ts:200-206",
+        "backend/src/locale-policy/locale-policy.FR-008.spec.ts:20",
+        "backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts:39-47",
+        "backend/src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts:18-23"
+      ],
+      "expected": "Cells stay PENDING until signed (the default that admits nobody)."
+    },
+    {
+      "id": "F4",
+      "severity": "MEDIUM",
+      "title": "Lead intake now calls admission_lead_policy_ends, which the existing admissions lead test double does not provide, so intake cases with a published policy are expected to fail. Not run.",
+      "files": [
+        "backend/src/admissions/admissions-lead-intake.service.ts:70-79",
+        "backend/src/admissions/testing/admissions-lead.spec-helper.ts:180-212"
+      ]
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "A draft made before an end keeps a matching base_version and can still be published afterwards, reinstating the policy (two persons still required).",
+      "files": [
+        "backend/src/admissions/lead-policy/admissions-lead-policy-records.helper.ts (publishIn)",
+        "backend/src/security-ops/security-retention-policy-records.helper.ts (publishIn)"
+      ]
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "The feature text says the lead-policy, retention-policy and profile-cell ids are pending registration, but none appears in code or in PENDING_REGISTRATION and no catalogue row was added (CTO catalogue-row ruling). The lead-policy controller also lacks the AdmissionsReleaseGuard its sibling admissions controllers use. An unmarked route is refused by the release operation guard in a restricted runtime.",
+      "files": [
+        "features/feature-04-admissions.md:1250",
+        "features/feature-08-cohort-profiles.md:930",
+        "features/feature-33-security-operations.md:605",
+        "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+        "backend/src/admissions/lead-policy/admissions-lead-policy.controller.ts:49-50",
+        "backend/src/common/guards/release-operation-admission.guard.ts:89-91"
+      ]
+    },
+    {
+      "id": "F7",
+      "severity": "LOW",
+      "title": "No test file in the diff, so no acceptance criterion of the four lifecycles is proved. The new profile-cell service also casts with 'as unknown as', which the builder rules forbid.",
+      "files": [
+        "backend/src/cohort-profiles/profile-cell-lifecycle.service.ts:26",
+        "backend/src/cohort-profiles/profile-cell-lifecycle.service.ts:107"
+      ]
+    }
+  ],
+  "not_done": [
+    "No test, type check, lint or ratchet was run (brief: at most the branch's own test files, and there are none).",
+    "Not read in full: admissions-lead-policy.dto.ts after the draft DTO, and the backend/prisma/schema.prisma diff beyond the new and related models.",
+    "Unchanged services behind the newly mounted jurisdiction routes were read only in part.",
+    "Whether the release-authority gate path (other than the release operation guard) refuses the unmarked routes was not traced."
+  ]
+}

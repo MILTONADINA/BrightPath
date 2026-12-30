@@ -1,0 +1,86 @@
+{
+  "verdict": "FIX",
+  "head": "cc4e342b2156e745b29e8b46dd2b0dc66f72ee30",
+  "base_note": "origin/dev 551def0f0a is the merge base, so the head contains current dev. The diff judged is origin/dev...cc4e342b21.",
+  "summary": "No route on this head was found to give row content to a caller the normal read refuses (no HIGH). Condition 4 is not met and condition 3 is not proven for students.",
+  "criteria": [
+    {
+      "condition": "1. Nobody receives more than on dev from the four places or the table/id read",
+      "holds": true,
+      "evidence": [
+        "backend/src/sync/sync-conflict-content.helper.ts:45-96: content exists only for attendance_records and grades, each through its normal read with the normal route's role list; security_rounds, students and classes are null; a new table does not compile without an entry.",
+        "helper.ts:107-145: server_record and server_version are replaced by the helper's answer on both the error and the body path, resolution history included.",
+        "backend/src/sync/sync-conflict-read.service.ts:82: the table/id read answers the normal read's row, else {id, updated_at}; dev answered the stored row.",
+        "All three conflict-answering controllers carry the interceptor (sync-conflict-read.controller.ts:44, sync-operation.controller.ts:73, sync-record.controller.ts:50); POST /sync/intents/batch returns typed results with no row.",
+        "Who is admitted to content is the same as or narrower than dev (route-authorized roles instead of all assigned roles; deleted grades and withdrawn learners now withheld)."
+      ],
+      "note": "A caller the normal read admits now gets the normal read's fields, which dev's stored-row answer did not have (learner first and last name and admission number, subject, tenant_id). This is what condition 2 asks for and the same caller can read them on the normal route."
+    },
+    {
+      "condition": "2. Attendance and grades: an admitted caller gets exactly the normal read",
+      "holds": true,
+      "evidence": [
+        "helper.ts:47-64: attendance uses findAttendanceRecord with the ATTENDANCE_WRITE_ROLES the route authorizes (GET /attendance/records/:id); grades use GradesReadsService.findAll with GRADE_LIST_ROLES, learner-only refused (GET /grades).",
+        "sync-conflict-content-read.FR-032.http.spec.ts:733-829: deep equality with the mounted normal route at conflict read, resolution, table/id read (attendance), intents and PATCH record. GET /sync/conflicts/grades/:id answers 403 (ruled)."
+      ]
+    },
+    {
+      "condition": "3. Fail-closed tables answer ids and versions only, a test per table, and the client accepts it",
+      "holds": false,
+      "evidence": [
+        "Client accepts it: apps/flutter/lib/features/sync_conflicts/data/sync_conflict_models.dart:58-92 takes a null server_version and an empty authored_version; packages/dart-sdk sync_conflict_view.dart declares server_version nullable and authored_version a map.",
+        "No loop: apps/flutter/lib/core/offline/sync_dio_failure_helper.dart:91 marks a 409 conflicted and does not resend; a 409 without a record still carries server_updated_at.",
+        "Test: sync-conflict-content-read.FR-032.http.spec.ts:677-700. security_rounds and classes reach answers checked for ids only. Every students cell is [404, 404, 400, 400, 400, 400, 404]: no conflict answer is ever built, so ids-only is not proven for students (finding M2)."
+      ]
+    },
+    {
+      "condition": "4. The census fails when a route builds a conflict answer any other way",
+      "holds": false,
+      "evidence": [
+        "sync-conflict-content-read.FR-032.http.spec.ts:855-909 checks only: which files contain the words server_record or server_version, which SyncModule controller classes carry the interceptor, and that one service file contains the text readConflictRowAsCaller(. See finding M1."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "id": "M1",
+      "title": "The census does not fail for several ways of adding a route that answers a conflict outside the helper",
+      "detail": "Judged by reading the three assertions; no probe was added. (a) A new handler on any of the seven controllers classified false (for example SyncController) that calls SyncUpsertService.upsert: throwSyncConflict puts the whole stored row in the 409, the controller file contains neither word, and class metadata is unchanged. (b) A handler that returns sync_conflicts rows from Prisma sends the server_version column without naming it. (c) A controller outside SyncModule that provides these services is not listed by the second assertion. The builder's own report says the census does not prove this. No route on this head does any of these.",
+      "suggested_fix": "Pin the importers of SyncUpsertService, SyncConflictResolutionService and the sync_conflicts models across backend/src, and pin the route list of the unwired controllers; or move the redaction to a global interceptor so no route can leave without it."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": "M2",
+      "title": "No test shows the students table answering a conflict with ids and versions only",
+      "detail": "A school admin can reach a students conflict through DELETE /sync/record/students/:id with a stale base (deleteSyncRecordAtBase builds it from the whole student row); the helper strips it (students: NO_ROW), but the census fixture ends that cell in 404 at the delete authority, so the ruling's 'proven by a test per table' is not met for students.",
+      "suggested_fix": "Give the census a student the admin's delete authority admits, so the DELETE cell ends in 409 and runs expectIdsOnly."
+    }
+  ],
+  "follow_ups": [
+    "apps/flutter sync_conflict_versions.dart:20 and :26: a withheld server version is shown as 'No server version is recorded.' and the authored panel is blank, which reads as empty rather than not available (INV-TRUTH-001). 'Keep mine' is still offered from server_updated_at without the person seeing the school's values.",
+    "backend/src/common/errors/error-contract.registry.ts: 'conflict_id' is listed twice for SYNC.CONFLICT.",
+    "Release admission of the normal routes is not applied by the helper (PROVISIONAL in FR-032).",
+    "The HTTP specs seed user_roles rows for the admitted caller and stand in the write grant and ownership checks; grant-only holders are refused on the /sync routes (ruled, F3)."
+  ],
+  "six_points": "1 holds (real routes, real RolesGuard). 2 holds for role-row holders only; grant-only holders are not admitted (ruled). 3, 5, 6: no screen or capability id in this piece. 4: the test role rows are seeded, not written through a product chain.",
+  "checks": {
+    "sync-conflict-content-read.FR-032.http.spec.ts": "Tests: 63 passed, 63 total",
+    "sync-record-grade-authz.FR-032.http.spec.ts": "Tests: 12 passed, 12 total",
+    "sync-record-conflict-id.FR-032.spec.ts": "Tests: 23 passed, 23 total",
+    "sync-conflict-read.service.spec.ts": "Tests: 7 passed, 7 total",
+    "sync-conflict-read.controller.spec.ts": "Tests: 5 passed, 5 total",
+    "sync-conflict-read.controller.response-shape.spec.ts": "Tests: 1 passed, 1 total",
+    "sync-conflict-resolution.service.spec.ts": "Tests: 11 passed, 11 total",
+    "sync-fr021-conflict-resolution.spec.ts": "Tests: 2 passed, 2 total",
+    "sync-operation-conflict-contract.spec.ts": "Tests: 4 passed, 4 total",
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0 (backend is the only changed package with source)",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No Flutter or Dart test was run and no Dart type check: this head changes no Dart file. Phone behaviour was judged by reading.",
+    "No PostgreSQL, Docker or browser run.",
+    "The three ratchet sections [36], [43], [44] were not run (verifier scope: the spec tests only)."
+  ]
+}

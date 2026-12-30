@@ -14,7 +14,7 @@ function assertBefore(source, prerequisite, consumer) {
 
 test('Semgrep is installed and exported before the custody proofs spawn it', () => {
   const source = read('.github/workflows/workflow-guard-tests.yml');
-  const install = '"$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0';
+  const install = '"$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.190.0';
   const expose = 'echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"';
   const proofs = '- name: Production-license and RSC guard proofs stay non-vacuous';
   assertBefore(source, install, expose);

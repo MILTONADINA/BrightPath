@@ -21,6 +21,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { FamilyRouteAdmissionGuard } from '../common/family-route-admission.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles } from '../auth/roles.decorator';
@@ -50,7 +51,7 @@ import { TVET_PLACEMENT_READ_ROLES } from './tvet-industry-roles';
 @ApiForbiddenResponse({ description: 'Refused with a stable code' })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet/placement-record-requests')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(FamilyRouteAdmissionGuard, SupabaseGuard, RolesGuard)
 export class TvetPlacementRecordController {
   constructor(private readonly service: TvetGovernedProducersService) {}
 

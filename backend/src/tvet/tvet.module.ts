@@ -114,6 +114,16 @@ const TVET_CONTROLLERS = [
   TvetPlacementRecordController,
 ];
 
+/**
+ * BM-238: the routes of these two are typed catalogue bindings. They run the
+ * family check as their first guard, after the global release containment,
+ * instead of in the middleware.
+ */
+const FAMILY_GUARDED_CONTROLLERS: readonly unknown[] = [
+  TvetAssessorQualificationController,
+  TvetPlacementRecordController,
+];
+
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
   controllers: [...TVET_CONTROLLERS],
@@ -174,6 +184,10 @@ export class TvetModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
       .apply(FamilyRouteAdmissionMiddleware)
-      .forRoutes(...TVET_CONTROLLERS);
+      .forRoutes(
+        ...TVET_CONTROLLERS.filter(
+          (controller) => !FAMILY_GUARDED_CONTROLLERS.includes(controller),
+        ),
+      );
   }
 }

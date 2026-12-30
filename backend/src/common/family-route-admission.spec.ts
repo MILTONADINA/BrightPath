@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { RequestMethod } from '@nestjs/common';
 import {
   assertFamilyRouteAdmitted,
@@ -7,6 +11,7 @@ import {
   isFamilyAdmitted,
   resolveRouteFamily,
 } from './family-route-admission.helper';
+import { FamilyRouteAdmissionGuard } from './family-route-admission.guard';
 import { FamilyRouteAdmissionMiddleware } from './family-route-admission.middleware';
 import {
   ActiveReleaseProfile,
@@ -17,6 +22,8 @@ import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-he
 import { UniversityModule } from '../university/university.module';
 import { UniversityExamsModule } from '../university/university-exams.module';
 import { TvetModule } from '../tvet/tvet.module';
+import { TvetAssessorQualificationController } from '../tvet/tvet-assessor-qualification.controller';
+import { TvetPlacementRecordController } from '../tvet/tvet-placement-record.controller';
 import { MiscModule } from '../misc/misc.module';
 import { MiscTvetEquipmentController } from '../misc/misc-tvet-equipment.controller';
 
@@ -222,6 +229,17 @@ describe('feature 61 FR-003 / US-61.1 family route admission', () => {
   });
 
   it('FR-003: each family-owned module applies the admission middleware to all of its controllers', () => {
+    // BM-238: a controller may carry the same check as its first guard instead,
+    // so that the release containment answers first. Exactly these two do.
+    const guarded = (controller: Ctor): boolean =>
+      (
+        Reflect.getMetadata(GUARDS_METADATA, controller) as
+          unknown[] | undefined
+      )?.[0] === FamilyRouteAdmissionGuard;
+    expect(controllersOf(TvetModule).filter(guarded)).toEqual([
+      TvetAssessorQualificationController,
+      TvetPlacementRecordController,
+    ]);
     const cases: Array<[unknown, Ctor[]]> = [
       [UniversityModule, controllersOf(UniversityModule)],
       [UniversityExamsModule, controllersOf(UniversityExamsModule)],
@@ -234,7 +252,9 @@ describe('feature 61 FR-003 / US-61.1 family route admission', () => {
       const instance = new (Mod as new () => { configure(c: unknown): void })();
       instance.configure({ apply });
       expect(apply).toHaveBeenCalledWith(FamilyRouteAdmissionMiddleware);
-      expect(forRoutes.mock.calls[0]).toEqual(expected);
+      expect(forRoutes.mock.calls[0]).toEqual(
+        expected.filter((controller) => !guarded(controller)),
+      );
     }
   });
 });

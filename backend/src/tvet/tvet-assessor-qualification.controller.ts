@@ -21,6 +21,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { FamilyRouteAdmissionGuard } from '../common/family-route-admission.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles } from '../auth/roles.decorator';
@@ -49,7 +50,7 @@ import {
 @ApiForbiddenResponse({ description: 'Refused with a stable code' })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet/assessor-qualification-requests')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(FamilyRouteAdmissionGuard, SupabaseGuard, RolesGuard)
 export class TvetAssessorQualificationController {
   constructor(private readonly service: TvetGovernedProducersService) {}
 

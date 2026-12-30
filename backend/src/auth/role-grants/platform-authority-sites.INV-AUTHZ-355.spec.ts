@@ -1,4 +1,10 @@
 // INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none outside the closed site list reads a platform operator grant.
+// Reason: the spec enumerates every backend source against the closed list of
+// platform authority sites, and that no unlisted file reads a platform grant is
+// a fact about the source that no behavioural case alone can prove.
+// Ledger BM-245; review file
+// merge-receipts/verifier-platform-operator-gate44-6f8d074686.json;
+// supervisor ruling 2026-12-23, owner confirms before main
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { ExecutionContext } from '@nestjs/common';

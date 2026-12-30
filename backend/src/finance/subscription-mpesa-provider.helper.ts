@@ -157,12 +157,32 @@ function isExplicitDarajaHttpRejection(value: unknown): boolean {
   );
 }
 
+/** Exact amount text: canonical non-negative integer, at most 15 digits. */
+const AMOUNT_TEXT = /^(?:0|[1-9][0-9]{0,14})$/;
+
+/**
+ * Daraja takes `Amount` as a JSON number. Text digits are written as that
+ * number literal, so they never pass through an IEEE value. The caller has
+ * already matched them against AMOUNT_TEXT.
+ */
+function collectionBody(fields: Record<string, unknown>): string {
+  const body = JSON.stringify(fields);
+  const whole = fields.Amount;
+  return typeof whole === 'string'
+    ? body.replace(`"Amount":"${whole}"`, `"Amount":${whole}`)
+    : body;
+}
+
 export async function requestMpesaSubscriptionCollection(args: {
   config: MpesaSubscriptionProviderConfig;
   identity: MpesaSubscriptionReservationIdentity;
   phoneNumber: string;
-  amount: number; // justified: bounded whole-KES integer required by Daraja after exact bigint validation.
+  amount: number | string; // justified: bounded whole-KES integer required by Daraja after exact bigint validation.
+  now?: Date;
 }): Promise<MpesaSubscriptionProviderResponse> {
+  if (typeof args.amount === 'string' && !AMOUNT_TEXT.test(args.amount)) {
+    throw new MpesaSubscriptionRequestNotSentError();
+  }
   const baseUrl =
     args.config.environment === 'production'
       ? 'https://api.safaricom.co.ke'
@@ -176,6 +196,7 @@ export async function requestMpesaSubscriptionCollection(args: {
       `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
       {
         headers: { Authorization: `Basic ${auth}` },
+        redirect: 'error',
         signal: AbortSignal.timeout(15000),
       },
     );
@@ -189,7 +210,7 @@ export async function requestMpesaSubscriptionCollection(args: {
     throw new MpesaSubscriptionRequestNotSentError();
   }
 
-  const issuedAt = timestamp();
+  const issuedAt = timestamp(args.now);
   const password = Buffer.from(
     `${args.config.shortcode}${args.config.passkey}${issuedAt}`,
   ).toString('base64');
@@ -197,11 +218,12 @@ export async function requestMpesaSubscriptionCollection(args: {
   try {
     response = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
+      body: collectionBody({
         BusinessShortCode: args.config.shortcode,
         Password: password,
         Timestamp: issuedAt,
@@ -223,6 +245,11 @@ export async function requestMpesaSubscriptionCollection(args: {
     throw new MpesaSubscriptionOutcomeUnknown();
   }
   if (!response.ok) {
+    // A server failure or throttle may follow an accepted prompt, so an error
+    // body on it is not proof that nothing was queued.
+    if (response.status >= 500 || response.status === 429) {
+      throw new MpesaSubscriptionOutcomeUnknown();
+    }
     let rejection: unknown;
     try {
       rejection = await response.json();

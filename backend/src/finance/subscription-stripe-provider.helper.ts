@@ -18,7 +18,7 @@ export class UnknownStripeSubscriptionOutcome extends Error {}
 export type StripeSubscriptionTerms = {
   secretKey: string;
   livemode: boolean;
-  amountMinor: number; // justified: Stripe's provider-native safe integer, derived from exact ledger text.
+  amountMinor: number | string; // justified: Stripe's provider-native safe integer, or its exact decimal text.
   currency: string;
   tenantId: string;
   invoiceId: string;
@@ -30,6 +30,16 @@ export type StripeSubscriptionIntent = {
   status: string;
   clientSecret: string | null;
 };
+
+/** Exact amount text: canonical non-negative integer, at most 15 digits. */
+const AMOUNT_TEXT = /^(?:0|[1-9][0-9]{0,14})$/;
+
+function malformedAmountText(terms: StripeSubscriptionTerms): boolean {
+  return (
+    typeof terms.amountMinor === 'string' &&
+    !AMOUNT_TEXT.test(terms.amountMinor)
+  );
+}
 
 function exactMetadata(
   value: unknown,
@@ -58,7 +68,7 @@ function checkedIntent(
     !intent.id ||
     (expectedId !== undefined && intent.id !== expectedId) ||
     !Number.isSafeInteger(intent.amount) ||
-    intent.amount !== terms.amountMinor ||
+    String(intent.amount) !== String(terms.amountMinor) ||
     intent.currency !== terms.currency.toLowerCase() ||
     intent.livemode !== terms.livemode ||
     typeof intent.status !== 'string' ||
@@ -133,14 +143,21 @@ function definitiveRejection(error: unknown): boolean {
 export async function createStripeSubscriptionIntent(
   terms: StripeSubscriptionTerms,
   idempotencyKey: string,
+  cardOnly = false,
 ): Promise<StripeSubscriptionIntent> {
+  // Nothing has been sent, so the provider holds no intent.
+  if (malformedAmountText(terms)) {
+    throw new DefinitiveStripeSubscriptionRejection();
+  }
   const body = new URLSearchParams({
     amount: String(terms.amountMinor),
     currency: terms.currency.toLowerCase(),
     'metadata[tenant_id]': terms.tenantId,
     'metadata[invoice_id]': terms.invoiceId,
     'metadata[subscription_payment_id]': terms.paymentId,
-    'automatic_payment_methods[enabled]': 'true',
+    ...(cardOnly
+      ? { 'payment_method_types[]': 'card' }
+      : { 'automatic_payment_methods[enabled]': 'true' }),
   });
   let data: unknown;
   try {
@@ -154,6 +171,7 @@ export async function createStripeSubscriptionIntent(
           'Idempotency-Key': idempotencyKey,
         },
         timeout: STRIPE_REQUEST_TIMEOUT_MS,
+        maxRedirects: 0,
       },
     );
     data = response.data;
@@ -174,6 +192,8 @@ export async function recoverStripeSubscriptionIntent(
   terms: StripeSubscriptionTerms,
   paymentIntentId: string,
 ): Promise<StripeSubscriptionIntent> {
+  // An earlier intent may exist, so this is unknown, never a rejection.
+  if (malformedAmountText(terms)) throw new UnknownStripeSubscriptionOutcome();
   let data: unknown;
   try {
     const response = await providerAxios.get(
@@ -181,6 +201,7 @@ export async function recoverStripeSubscriptionIntent(
       {
         headers: { Authorization: `Bearer ${terms.secretKey}` },
         timeout: STRIPE_REQUEST_TIMEOUT_MS,
+        maxRedirects: 0,
       },
     );
     data = response.data;

@@ -105,6 +105,19 @@
 - **FR-013** (`BP-SAAS-REACTIVATE-001`): Reactivation MUST re-evaluate eligibility at request time and refuse, with an itemized blocker list and no state change, when: the prior profile is stale; any indeterminate effect is outstanding; legal/provider evidence is expired; quota (students, staff, storage) is exceeded under the new terms; or retained artifacts/data are incompatible with the target release.
 - **FR-014** (`BP-SAAS-REACTIVATE-001`): A successful reactivation MUST run under newly approved terms as a new term/version and MUST append, never rewrite, the subscription, financial and audit history; it is idempotent by `intent_id`.
 
+### Settlement of a platform-paid payment (renewal collection, `BP-SAAS-RENEW-001`)
+
+This is the step from "the platform journal reads paid" to "the school's subscription invoice shows the money". INV-MONEY-271 and INV-MONEY-002 are unchanged. It enables nothing: the platform payment path stays unregistered and every operation stays refused in a release runtime.
+
+- **S-1** A journal that reads paid stays paid whatever settlement does. A settlement that is not wired, fails or is refused MUST be reported as `unsettled` on the row, never dropped and never read as settled. Every later paid read tries again.
+- **S-2** Settlement MUST be tried on every read of a row that folds to paid (a reconcile, a card callback, an M-Pesa callback, an operator retire that finds money, a repeated collect), and never for a row that reads pending, failed, indeterminate or quarantined.
+- **S-3** The tenant, school and payment are the only inputs. The provider reference, amount and currency MUST come from the platform's own journal and quote, never from the caller.
+- **S-4** In one database transaction, under the finance writers' tenant lock: the reservation's `payment_reference` changes from `platform-dispatched:<payment>` to the bound provider reference only where tenant, payment id and status `pending` match and the quote belongs to that school; then the existing subscription settlement function applies the exact decimal text of the quoted minor amount. Both commit or neither does.
+- **S-5** Exactly once: any order of reconcile and callback, a duplicated callback, and a crash between journal and settlement leave one completed payment and one invoice movement.
+- **S-6** A row that is not pending on the marker (settled, completed by another path, failed or retired) MUST NOT be written again. It is reported from what it now says.
+- **S-7** Where the finance settlement holds the money (`refund_required`: the invoice no longer owes it), that is committed and reported as `refund_required`.
+- **S-8** The tenant's subscription cache is invalidated after the commit, never before it and never for a rolled-back settlement. A failed invalidation does not undo a settlement.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

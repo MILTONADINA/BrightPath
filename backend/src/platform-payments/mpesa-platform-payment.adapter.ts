@@ -1,0 +1,196 @@
+import type { MpesaSubscriptionProviderConfig } from '../finance/subscription-mpesa-provider.helper';
+import { normalizeMpesaSubscriptionPhone } from '../finance/subscription-mpesa-provider.helper';
+import { assertMpesaSandboxCustody } from './platform-payment-custody';
+import type {
+  MpesaPlatformInitiation,
+  PlatformPaymentBinding,
+  PlatformPaymentExpected,
+  PlatformPaymentProvider,
+  PlatformPaymentRuntime,
+  PlatformPaymentTransport,
+} from './platform-payment-contract';
+import {
+  equal,
+  fingerprint,
+  object,
+  parseCallback,
+  refuse,
+  text,
+  validateExpected,
+} from './platform-payment-helper';
+import { beforeSend } from './platform-payment-failure';
+
+export interface MpesaPlatformCustody extends MpesaSubscriptionProviderConfig {
+  callbackSecret: string;
+}
+
+/** Daraja callback bytes are a hint, never signed financial evidence. */
+export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
+  readonly id = 'mpesa';
+  readonly merchant: string;
+
+  constructor(
+    private readonly runtime: PlatformPaymentRuntime,
+    private readonly custody: MpesaPlatformCustody | null,
+    private readonly initiation: MpesaPlatformInitiation,
+    private readonly transport: PlatformPaymentTransport,
+  ) {
+    this.custody = custody ? Object.freeze({ ...custody }) : null;
+    this.merchant = custody?.shortcode ?? '';
+  }
+
+  assertConfigured(): void {
+    assertMpesaSandboxCustody(this.runtime, this.custody);
+  }
+
+  preflight(expected: PlatformPaymentExpected, phone?: string) {
+    return Promise.resolve().then(() => {
+      this.prepare(expected, phone);
+    });
+  }
+
+  private prepare(expected: PlatformPaymentExpected, phone?: string) {
+    this.assertConfigured();
+    if (!this.initiation.assertSandbox(this.custody!))
+      refuse('PROVIDER_NOT_CONFIGURED');
+    validateExpected(expected);
+    if (expected.country !== 'KE' || expected.currency !== 'KES')
+      refuse('PLATFORM_PAYMENT_PROVIDER_MISMATCH');
+    if (BigInt(expected.amountMinor) % 100n !== 0n)
+      refuse('WHOLE_KES_REQUIRED');
+    if (BigInt(expected.amountMinor) > 1000000000n)
+      refuse('PROVIDER_AMOUNT_INVALID');
+    const normalized = normalizeMpesaSubscriptionPhone(phone ?? '');
+    if (!/^254[17][0-9]{8}$/.test(normalized))
+      refuse('PLATFORM_PAYMENT_PHONE_INVALID');
+    return normalized;
+  }
+
+  async create(expected: PlatformPaymentExpected, phone?: string) {
+    const normalized = await beforeSend(() => this.prepare(expected, phone));
+    const started = await this.initiation.initiate(
+      expected.tenantId,
+      expected.invoiceId,
+      normalized,
+      expected,
+    );
+    return {
+      providerRef: text(started.checkout_request_id),
+      merchantRequestId: text(started.merchant_request_id),
+    };
+  }
+
+  authenticateCallback(signature?: string) {
+    this.assertConfigured();
+    if (!signature || !equal(signature, this.custody!.callbackSecret))
+      return refuse('PLATFORM_PAYMENT_UNVERIFIED');
+  }
+
+  callback(raw: Buffer, signature?: string) {
+    this.authenticateCallback(signature);
+    const callback = object(object(parseCallback(raw).Body).stkCallback);
+    const providerRef = text(callback.CheckoutRequestID);
+    return {
+      providerRef,
+      merchantRequestId: text(callback.MerchantRequestID),
+      evidence: 'query_only' as const,
+      eventId: `stk:${providerRef}:${text(String(callback.ResultCode))}`,
+      fingerprint: fingerprint(raw),
+    };
+  }
+
+  async reconcile(
+    expected: PlatformPaymentExpected,
+    binding: PlatformPaymentBinding,
+  ) {
+    this.assertConfigured();
+    validateExpected(expected);
+    if (expected.country !== 'KE' || expected.currency !== 'KES')
+      refuse('PLATFORM_PAYMENT_PROVIDER_MISMATCH');
+    if (BigInt(expected.amountMinor) % 100n !== 0n)
+      refuse('WHOLE_KES_REQUIRED');
+    if (BigInt(expected.amountMinor) > 1000000000n)
+      refuse('PROVIDER_AMOUNT_INVALID');
+    const query = await this.verifyReference(binding);
+    const digest = fingerprint(JSON.stringify(query));
+    // The query has no amount: success verifies the immutable initiation amount.
+    // Only the documented cancellation is terminal; timeout/unknown stay open.
+    return {
+      status:
+        query.ResultCode === '0' || query.ResultCode === 0
+          ? ('paid' as const)
+          : query.ResultCode === '1032' || query.ResultCode === 1032
+            ? ('failed' as const)
+            : ('indeterminate' as const),
+      eventId: `query:${digest}`,
+      fingerprint: digest,
+    };
+  }
+
+  async verifyReference(binding: PlatformPaymentBinding) {
+    this.assertConfigured();
+    text(binding.providerRef);
+    text(binding.merchantRequestId);
+    const query = await this.query(binding);
+    if (
+      query.CheckoutRequestID !== binding.providerRef ||
+      query.MerchantRequestID !== binding.merchantRequestId ||
+      query.ResponseCode !== '0'
+    )
+      return refuse('PLATFORM_PAYMENT_UNVERIFIED');
+    return query;
+  }
+
+  private async query(binding: PlatformPaymentBinding) {
+    const config = this.custody!;
+    const oauth = await this.request(
+      '/oauth/v1/generate?grant_type=client_credentials',
+      {
+        Authorization: `Basic ${Buffer.from(`${config.consumerKey}:${config.consumerSecret}`).toString('base64')}`,
+      },
+    );
+    const accessToken = text(oauth.access_token);
+    const timestamp = this.runtime
+      .now()
+      .toISOString()
+      .replace(/[-T:.Z]/g, '')
+      .slice(0, 14);
+    const password = Buffer.from(
+      `${this.merchant}${config.passkey}${timestamp}`,
+    ).toString('base64');
+    return this.request(
+      '/mpesa/stkpushquery/v1/query',
+      {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      JSON.stringify({
+        BusinessShortCode: this.merchant,
+        Password: password,
+        Timestamp: timestamp,
+        CheckoutRequestID: text(binding.providerRef),
+      }),
+    );
+  }
+
+  private async request(
+    path: string,
+    headers: Record<string, string>,
+    body?: string,
+  ) {
+    let result;
+    try {
+      result = await this.transport.request({
+        method: body === undefined ? 'GET' : 'POST',
+        url: `https://sandbox.safaricom.co.ke${path}`,
+        headers,
+        body,
+        timeoutMs: 15000,
+      });
+    } catch {
+      return refuse('PROVIDER_OUTCOME_UNKNOWN');
+    }
+    if (result.status !== 200) return refuse('PROVIDER_OUTCOME_UNKNOWN');
+    return object(result.body);
+  }
+}

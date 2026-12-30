@@ -1,0 +1,143 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "PARTIAL. AC1 to AC3, AC6 to AC8 met; AC4 met for amount and currency, country UNCONFIRMED (no provider report of it is read); AC5 met for refusals decided before the claim, a later account-read failure still consumes it. Inventories and the G3.4 pin are the owner job's.",
+  "checks": {
+    "tsc": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false: exit 0, no diagnostics",
+    "jest_module": "jest src/platform-payments --coverage (test files excluded): Tests: 284 passed, 284 total; statements 100% (719/719), branches 98.77% (563/570), functions 100%, lines 100%. Base f7059a7007 as recorded in round 9: statements 100% (692/692), branches 98.72% (541/548); not re-measured this round",
+    "repo_contract": "jest -c jest.repo-contract.config.js src/platform-payments: Tests: 23 passed, 23 total",
+    "database_scripts": "platform-payments-r4, r6, r7, r8 database scripts: each ends PASS ... database proofs",
+    "eslint": "eslint src/platform-payments/*.ts --max-warnings=0: exit 0 (the two .mjs runners are outside the typed lint project)",
+    "migration_review": "PASS: migration review - 957 reviewed tables, 0 baselined findings (all nine branch migrations present)",
+    "spec_traceability": "PASS",
+    "tenancy": "436 findings, 114 current / 114 recorded identities",
+    "jest_mount_scope": "PASS: 7083 backend jest specs read only inside backend/",
+    "semgrep": "FAIL, inherited: 2 portal BackupRestore test findings, same fingerprints as round 9; none in backend",
+    "security_inventories": "FAIL: egress-inventory.json and crypto-inventory.json stale (owner job)",
+    "g3_4": "FAIL: 316 !== 307 (owner job pin)"
+  },
+  "deviations": [
+    "mem-guard.py was run only before the type check.",
+    "The module-wide jest run was repeated to close coverage gaps.",
+    "Commits 69ea1a03de and 9dbf8fd803 landed with lint errors; 44446fb6da and 81857257e8 fix them."
+  ],
+  "lessons": [
+    "lint errors committed twice | fixed in follow-up commits | lint and commit were issued in one batch, so the result was not read first | lint, read the result, then commit | later commits were lint clean before commit",
+    "agent-lessons.jsonl not appended | kept here | it is outside the only checkout this job may change | none | n/a"
+  ],
+  "follow_ups": [
+    "Gate [84] total rises by 13 tests in the new repo-contract suite (floor not raised).",
+    "This round adds 3 trigger functions, 3 triggers and 1 check constraint; G3.4 assertions after the table census are unmeasured.",
+    "A failure after dispatch and before binding leaves the reservation marked platform-dispatched: with the claim consumed; Stripe can recover it for 24 h, otherwise neither path collects it without an operator.",
+    "A quote refused as already prompted still leaves its inert immutable quote row (publish inserts, then load refuses); nothing can load or claim it."
+  ],
+  "commits": [
+    "ae7f082b23 AC1 collected trigger tests",
+    "f6f517d5cf AC2 forward-recovery notes",
+    "cd7e20a4f4 spec: INV-MONEY-271 additions for AC3 to AC7",
+    "6b4f9d0bca AC3 one prompt per reservation",
+    "69ea1a03de AC4 mismatch held",
+    "44446fb6da format",
+    "9dbf8fd803 AC5 preflight before the claim",
+    "81857257e8 lint",
+    "a96bcf5ce1 AC6 outstanding at collection",
+    "cd64e8815e AC7 stable reused-reference code",
+    "61c7bf7a87 unit cover for AC7",
+    "the commit that carries this report"
+  ],
+  "closes": { "AC1": ["F2"], "AC2": ["F1"], "AC3": ["F3"], "AC4": ["F4"], "AC5": ["F5"], "AC6": ["F6"], "AC7": ["F8", "F9"], "AC8": ["F7 (listed, not regenerated)"] },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/platform-payments/platform-payment-triggers.repo-contract.test.ts :: the first seven sections",
+      "red": "mutants, one at a time: conflict loop predicates removed 4 failed, 4 passed; fan-out guard always true 1 failed, 7 passed; settlement index removed 1 failed, 7 passed ('Missing expected rejection.'); 215100 trigger removed 2 failed, 6 passed",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "platform-payment-triggers.pglite-runner.mjs (no product change; migrations restored exactly)"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-TENANCY-030 (migration review, FR-007)",
+      "test": "node scripts/check-migration-review.mjs",
+      "red": "20261222203000_platform_payment_callback_receipts.sql: platform_payment_callback_receipts: RESTORE_PATH_MISSING (note removed)",
+      "green": "PASS: migration review - 957 reviewed tables, 0 baselined findings",
+      "code": "comment lines in 20261222191000, 203000, 215000, 215100, 223000"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-MONEY-271",
+      "test": "platform-payment-triggers.repo-contract.test.ts :: a reservation prompted elsewhere is not quoted or loaded; a dispatched or paid reservation gets no second prompt or intent (runs the real finance reservation helper, both providers, journal writes under service_role)",
+      "red": "Received: \"after dispatch the finance path answered resume\"; 2 failed, 8 passed",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "supabase/migrations/20261222231100_platform_payment_single_prompt.sql; platform-payment-quotes.ts; platform-payment-postgres.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-MONEY-271",
+      "test": "platform-payment.service.spec.ts :: holds a part capture of 9999 on 10000 with a reconciliation record, for good; adapters and minor-units specs; repo-contract :: a mismatch record persists and refuses paid",
+      "red": "Tests: 24 failed, 143 passed, 167 total ('Received promise rejected instead of resolved')",
+      "green": "Tests: 167 passed, 167 total; repo-contract 11 passed",
+      "code": "stripe-platform-payment.adapter.ts; platform-payment-ledger.ts; platform-payment-contract.ts; supabase/migrations/20261222231200_platform_payment_mismatch_hold.sql"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-MONEY-271",
+      "test": "platform-payment.service.spec.ts :: a mistyped phone consumes nothing; the corrected request prompts once; an unreadable merchant account consumes nothing before a card intent",
+      "red": "Expected substring: \"PLATFORM_PAYMENT_PHONE_INVALID\" Received message: \"PROVIDER_OUTCOME_UNKNOWN\"; 2 failed, 27 passed",
+      "green": "11 specs: Tests: 269 passed, 269 total",
+      "code": "platform-payment.service.ts; both adapters (preflight)"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "INV-MONEY-271",
+      "test": "platform-payment-triggers.repo-contract.test.ts :: a quote overtaken by another payment is refused at collection",
+      "red": "Received: \"Missing expected rejection.\"; 1 failed, 11 passed",
+      "green": "Tests: 12 passed, 12 total",
+      "code": "supabase/migrations/20261222231300_platform_payment_outstanding_guard.sql; platform-payment-postgres.ts"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "INV-MONEY-271",
+      "test": "platform-payment.service.spec.ts :: answers a reference bound elsewhere with its code and holds the payment; repo-contract :: a reused provider reference is refused by code and held; platform-payment-postgres.spec.ts :: names a reference bound elsewhere and keeps any other duplicate raw",
+      "red": "code \"PROVIDER_OUTCOME_UNKNOWN\" instead of PLATFORM_PAYMENT_REFERENCE_IN_USE; with bind moved outside the try: Expected \"indeterminate\" Received \"pending\"",
+      "green": "Tests: 30 passed, 30 total; repo-contract 13 passed",
+      "code": "platform-payment-postgres.ts; platform-payment.service.ts"
+    },
+    {
+      "criterion": "AC8",
+      "clause": "list only",
+      "test": "none (no behaviour)",
+      "red": "not applicable",
+      "green": "see owner_list, pins_to_move, generators_to_rerun, catalogue_entries_needed",
+      "code": "none"
+    }
+  ],
+  "owner_list": {
+    "security_inventories": "docs/security/inventories/egress-inventory.json and crypto-inventory.json are stale: node scripts/security-inventories.mjs --write",
+    "g3_4_pin": "supabase/migrations/tests/preflight-g3-4.helper.mjs census.tables: measured 316, pinned 307 (3 of the difference are this branch's tables; node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs; later assertions are unmeasured)",
+    "catalogue_entries": "none added this round (no route, DTO or catalogue change)"
+  },
+  "new_migrations": [
+    "supabase/migrations/20261222231100_platform_payment_single_prompt.sql",
+    "supabase/migrations/20261222231200_platform_payment_mismatch_hold.sql",
+    "supabase/migrations/20261222231300_platform_payment_outstanding_guard.sql"
+  ],
+  "pins_to_move": [
+    { "pin": "preflight-g3-4.helper.mjs census.tables", "measured": 316, "pinned": 307, "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs" }
+  ],
+  "generators_to_rerun": ["node scripts/security-inventories.mjs --write"],
+  "catalogue_entries_needed": [],
+  "module_registration_needed": ["unchanged"],
+  "ports": ["unchanged; PlatformPaymentProvider now also requires preflight(expected, phone)"],
+  "behaviour_changes": [
+    "A platform collection now writes the platform subscription reservation row's payment_reference (dispatch marker, then the provider reference). backend/src/finance is unchanged; no school fee table is touched.",
+    "Adapter and minor-units specs that asserted a refusal for amount or currency mismatch now assert the held record, as the clause says."
+  ],
+  "not_done": [
+    "Country mismatch from a provider report: neither provider reports a country the adapters read; the country stays enforced at quote publication. Nothing was built for it.",
+    "A read failure between the preflight and the send (the initiation's second GET /account) still consumes the claim; there is no release entry in the append-only journal.",
+    "A subscription (backend/src/finance) M-Pesa request already in flight on a new reservation when the platform quotes it is not detected; that path is refused today (no admitted callback).",
+    "A failed M-Pesa platform payment leaves the reservation pending (it did before); retiring it is not built.",
+    "scripts/run-r124-finance-postgres-regression.sh and any real-PostgreSQL contention proof: not run (no Docker)."
+  ],
+  "fields_unconfirmed": ["unchanged from round 9"]
+}

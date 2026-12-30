@@ -1,0 +1,55 @@
+{
+  "verdict": "PARTIAL",
+  "head": "4f31f4e2844ad95d23da088c6673a33f58a2acc0",
+  "head_note": "The commit the checks ran on: a plain merge of origin/dev bbd700918d. The commit that adds this report sits on top and changes no other file.",
+  "dev_merges": [
+    { "dev": "58f36fce2676b93870c7c76abb34a7923b5e8d3b", "commit": "609ad6118685b6f4c03f98eda40fc331746e3c3f" },
+    { "dev": "bbd700918d1c7515b0e1fed32c8e8476da80af12", "commit": "4f31f4e2844ad95d23da088c6673a33f58a2acc0" }
+  ],
+  "product_files_that_conflicted": ["backend/prisma/schema.prisma"],
+  "conflicts": [
+    "backend/prisma/schema.prisma (second merge): both sides appended models at the end of the file. Both kept: the three platform_payment_* models and dev's platform pricing models. prisma validate passes.",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (first merge): both sides added a clause at the same place. Both kept: INV-MONEY-271 and INV-MONEY-371, one heading each.",
+    "docs/security/inventories/crypto-inventory.json (first merge): not merged by hand. Dev's copy was taken and the file regenerated with scripts/security-inventories.mjs --write, as the verdict's join step requires; egress-inventory.json was rewritten by the same run."
+  ],
+  "checks": {
+    "specs": {
+      "platform-payment-separation.spec.ts": "24 passed",
+      "mpesa-platform-callback.spec.ts": "17 passed",
+      "mpesa-platform-settlement.spec.ts": "15 passed",
+      "platform-payment-adapters.spec.ts": "99 passed",
+      "platform-payment-bindings.spec.ts": "18 passed",
+      "platform-payment-callback-boundary.spec.ts": "3 passed",
+      "platform-payment-minor-units.spec.ts": "41 passed",
+      "platform-payment-postgres.spec.ts": "16 passed",
+      "platform-payment-release.spec.ts": "36 passed",
+      "platform-payment-settlement.spec.ts": "10 passed",
+      "platform-payment-transport.spec.ts": "19 passed",
+      "platform-payment-verification.spec.ts": "24 passed",
+      "platform-payment.service.spec.ts": "30 passed",
+      "stripe-platform-recovery.spec.ts": "6 passed",
+      "subscription-mpesa-provider.helper.spec.ts": "60 passed",
+      "subscription-stripe-provider.helper.spec.ts": "37 passed",
+      "platform-payment-money.repo-contract.test.ts": "44 passed",
+      "platform-payment-rls.repo-contract.test.ts": "10 passed",
+      "platform-payment-triggers.repo-contract.test.ts": "13 passed"
+    },
+    "typecheck": "backend tsc --noEmit: exit 0",
+    "[36]": "PASS: 672 Flutter test files — 0 orphans (selftest PASS)",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "check-behavioural-proofs PASS; check-cross-surface-source-proofs PASS",
+    "security_inventories_check": "current; egress 1 unlisted; crypto 0 unreviewed",
+    "egress_census": "RED: 6 pass, 1 fail (platform-payment-transport.ts is unlisted)",
+    "security_inventories_test": "RED: 20 pass, 1 fail (the same unlisted file)",
+    "unbounded-queries": "PASS: 8462 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8312 source files scanned with four per-tree floors"
+  },
+  "questions": [
+    "QUESTION: the census entry for backend/src/platform-payments/platform-payment-transport.ts needs a ledger row and a review file. I found no ledger row for it (searched docs/evidence, scripts and the brief folder) and did not pick one. Which BM id and which review file? Then add to ALLOWLIST in scripts/lib/outbound-site-census.mjs: 'backend/src/platform-payments/platform-payment-transport.ts': e(1, 'constant', 'takes its URL from the caller and admits only the literal Stripe API and Daraja sandbox origins, follows no redirect, bounds time and size; Ledger BM-<id>; review file <path>; supervisor ruling 2026-12-23, owner confirms before main'), then run node scripts/security-inventories.mjs --write. Default taken: no entry, census left red."
+  ],
+  "not_done": [
+    "Census entry not added (see questions), so egress-census and security-inventories.test stay red. The head is not joinable to dev until this is answered.",
+    "No Docker, hosted database or provider call. docs/evidence/platform-payments*-database.mjs not run.",
+    "The verdict's low follow-ups are still open; none is in this brief."
+  ]
+}

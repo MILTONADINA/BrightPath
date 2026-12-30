@@ -30177,6 +30177,56 @@ model platform_operator_drafts {
   @@schema("public")
 }
 
+/// Tenant SaaS quote snapshots; append-only guards and scoped FKs live in SQL.
+model platform_payment_quotes {
+  payment_id   String   @id @db.Uuid
+  tenant_id    String   @db.Uuid
+  school_id    String   @db.Uuid
+  invoice_id   String   @db.Uuid
+  quote_id     String
+  country      String
+  currency     String
+  amount_minor Decimal  @db.Decimal(64, 0)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([payment_id, tenant_id, school_id])
+  @@index([tenant_id], map: "platform_payment_quotes_tenant")
+  @@schema("public")
+}
+
+/// Append-only SaaS payment and audit facts; never the school fee ledger.
+model platform_payment_journal {
+  payment_id  String   @db.Uuid
+  tenant_id   String   @db.Uuid
+  school_id   String   @db.Uuid
+  sequence    Int
+  provider    String
+  merchant    String
+  entry       Json
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([payment_id, sequence])
+  @@index([tenant_id, school_id, payment_id], map: "platform_payment_scope")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE callback intake audit; correlated scope derives from dispatch.
+model platform_payment_callback_receipts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String?  @db.Uuid
+  school_id          String?  @db.Uuid
+  payment_id         String?  @db.Uuid
+  merchant           String
+  correlation_digest String
+  body_digest        String
+  disposition        String
+  observed_at        DateTime @db.Timestamptz(6)
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, school_id, payment_id], map: "platform_payment_callback_receipt_scope")
+  @@schema("public")
+}
+
 /// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
 model platform_price_list_versions {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

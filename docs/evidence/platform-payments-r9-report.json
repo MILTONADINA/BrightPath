@@ -1,0 +1,99 @@
+{
+  "verdict": "DONE",
+  "first_line": "DONE for AC1 to AC5. Owner items: the Semgrep ratchet still fails on 2 inherited portal test findings; G3.4 table pin (316 measured, 307 pinned); restore notes and security inventories to regenerate; real-PostgreSQL regression not run (no Docker).",
+  "commits": [
+    "caf2e0e319 helpers, platform callers, migration, prisma index, clause, tests",
+    "the commit that carries this report"
+  ],
+  "built": [
+    { "point": "AC1", "tests": "scripts/semgrep-invariants-ratchet.sh; the two finance helper specs" },
+    { "point": "AC2", "tests": "table tests appended to the two helper specs" },
+    { "point": "AC3", "tests": "platform-payment-rls.repo-contract.test.ts; scripts/check-migration-review.mjs" },
+    { "point": "AC4", "tests": "backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts (10 tests)" },
+    { "point": "AC5", "tests": "jest src/platform-payments; R4, R6, R7, R8 database proofs" }
+  ],
+  "not_built": [],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-MONEY-002 and INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "bash scripts/semgrep-invariants-ratchet.sh",
+      "red": "mutant (both Number() conversions restored): 4 findings, including brightpath-no-ieee-money-conversion mpesa-sandbox-subscription.ts:117 and stripe-sandbox-subscription.ts:183",
+      "green": "2 findings, both brightpath-portal-export-owner in apps/portal BackupRestore specs; none in backend/src/platform-payments or backend/src/finance",
+      "code": "mpesa-sandbox-subscription.ts; stripe-sandbox-subscription.ts; the two finance provider helpers"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-MONEY-271",
+      "test": "subscription-mpesa-provider.helper.spec.ts :: puts the same bytes on the wire, refuses the amount text; subscription-stripe-provider.helper.spec.ts :: gives the same request and verdict, refuses the amount text",
+      "red": "before the code: M-Pesa 20 failed, 29 passed; Stripe 15 failed, 3 passed (new tests only)",
+      "green": "M-Pesa 49 passed; Stripe 34 passed. Existing callers: subscription-mpesa-payment.service 18, subscription-stripe-payment.service 22, finance-http-deadline 9 passed. Spec diffs are additions only",
+      "code": "subscription-mpesa-provider.helper.ts; subscription-stripe-provider.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TENANCY-030 and INV-MONEY-271",
+      "test": "platform-payment-rls.repo-contract.test.ts :: platform_payment_quotes has an index leading with tenant_id",
+      "red": "Expected value: \"tenant_id\"; Received array: [\"payment_id\", \"payment_id\"]; check-migration-review: platform_payment_quotes: INDEX_MISSING",
+      "green": "10 passed; check-migration-review prints no INDEX_MISSING (it still fails on RESTORE_PATH_MISSING, see not_green)",
+      "code": "supabase/migrations/20261222231000_platform_payment_quote_tenant_index.sql; backend/prisma/schema.prisma"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-TENANCY-030 and INV-MONEY-271",
+      "test": "platform-payment-rls.repo-contract.test.ts :: gives client roles nothing as shipped; still gives client roles nothing after a mistaken grant and permissive policy",
+      "red": "mutant (the three deny policies dropped in the in-memory database): 3 failed, 7 passed; e.g. read rows:1, update affected:1, delete affected:1",
+      "green": "Tests: 10 passed, 10 total",
+      "code": "no product change: the policies came with migration 20261222223000"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-MONEY-271",
+      "test": "jest src/platform-payments; platform-payments-r4, r6, r7, r8 database scripts",
+      "red": "not applicable (regression criterion)",
+      "green": "Test Suites: 12 passed; Tests: 275 passed; PASS R4, R6, R7 and R8 database proofs on 741 migrations",
+      "code": "unchanged"
+    }
+  ],
+  "checks": {
+    "tsc": "backend npx tsc --noEmit --incremental false: no errors",
+    "eslint": "the 7 changed TypeScript files, --max-warnings=0: exit 0. The new .mjs runner is outside the lint:ci glob (node --check passes)",
+    "prettier": "All matched files use Prettier code style",
+    "coverage": "platform-payments statements 100% (692/692), branches 98.72% (541/548), functions 100%, lines 100%; the two finance helpers 100% statements, their uncovered branches are on unchanged lines",
+    "spec_traceability": "PASS",
+    "jest_mount_scope": "PASS: 7083 backend jest specs read only inside backend/",
+    "tenancy": "436 findings, 114 current / 114 recorded identities",
+    "migration_rls": "PASS: 741 migrations, 0 baselined violations",
+    "not_green": "semgrep ratchet (2 inherited portal findings); check-migration-review (RESTORE_PATH_MISSING in 20261222191000 and 20261222203000); G3.4 (census.tables 316 != 307); security-inventories --check (egress and crypto stale)",
+    "not_run": "scripts/run-r124-finance-postgres-regression.sh (needs Docker); canonical backend run; whole gate script"
+  },
+  "ports": ["unchanged"],
+  "catalogue_entries_needed": ["none added this round"],
+  "module_registration_needed": ["unchanged"],
+  "migrations": ["supabase/migrations/20261222231000_platform_payment_quote_tenant_index.sql"],
+  "pins_to_move": [
+    {
+      "pin": "supabase/migrations/tests/preflight-g3-4.helper.mjs:357 census.tables",
+      "measured": 316,
+      "pinned": 307,
+      "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "note": "All 3 tests stop at this assertion, so any later pin in the helper is unmeasured"
+    }
+  ],
+  "generators_to_rerun": [
+    "restore notes for 20261222191000 and 20261222203000 (check with: node scripts/check-migration-review.mjs)",
+    "migration review declarations (same command)",
+    "node scripts/security-inventories.mjs --write (egress, crypto)"
+  ],
+  "fields_unconfirmed": [
+    "Whether Daraja accepts Amount as a JSON string is UNCONFIRMED; the wire type was left a JSON number"
+  ],
+  "follow_ups": [
+    "Real PostgreSQL regression for migrations 20261222223000 and 20261222231000",
+    "Gate [84] runs the new repo-contract test; its total rises by 10 (the floor was not raised)"
+  ],
+  "lessons": [
+    "a type annotation amount: number | string in a new spec raised brightpath-no-float-money | typed it from the helper signature | .claude/semgrep/brightpath-invariants.yml brightpath-no-float-money has no spec exclusion | the ratchet itself catches it; run it after adding tests | 3 findings before, 2 after",
+    "agent-lessons.jsonl not appended | kept here | the launch message limits writes to the checkout | none | n/a"
+  ]
+}

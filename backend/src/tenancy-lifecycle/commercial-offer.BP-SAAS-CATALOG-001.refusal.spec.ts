@@ -232,12 +232,22 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
         .get(ROUTE)
         .set('x-test-subject', subject);
       expect(res.status).toBe(403);
-      expect(res.body.error).toEqual(
-        expect.objectContaining({
-          code: 'LIFECYCLE.OPERATION.NOT_GRANTED',
-          details: { capability: 'saas.catalog.manage' },
-        }),
-      );
+      expect(res.body.success).toBe(false);
+      expect(res.body.data).toBeNull();
+      expect(res.body.error).toEqual({
+        ...envelopeIds(res.body.error),
+        code: 'LIFECYCLE.OPERATION.NOT_GRANTED',
+        message: 'This lifecycle operation is not granted',
+        message_key: 'error.lifecycle.operation.not_granted',
+        envelope_version: 1,
+        retryable: false,
+        retryability: 'never',
+        reconciliation: 'read_status_by_intent',
+        client_transition: 'unavailable',
+        details: { capability: 'saas.catalog.manage' },
+        user_key: 'errors.lifecycle.operation.not_granted',
+        next_action: 'CONTACT_ADMINISTRATOR',
+      });
       expect(resolver.holdsOnPlatform).not.toHaveBeenCalled();
       expect(offers.listForOperator).not.toHaveBeenCalled();
     },

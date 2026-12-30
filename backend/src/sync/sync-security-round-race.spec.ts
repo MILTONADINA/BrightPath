@@ -217,19 +217,23 @@ describe('upsertSecurityRound optimistic concurrency', () => {
       notes: 'ORIGINAL-NOTES',
     });
 
-    const replay = await upsertSecurityRound(
-      db.prisma,
-      { log: jest.fn() } as never,
-      {
-        id: ROUND,
-        checkpoint: 'RETRIED-CHECKPOINT',
-      } as SyncPushSecurityRoundDto,
-      USER,
-      TENANT,
-      ['security'],
-      { tenantWide: true, organizationIds: [] },
-    );
-    expect(replay).toEqual({
+    const push = (checkpoint: string, notes: string) =>
+      upsertSecurityRound(
+        db.prisma,
+        { log: jest.fn() } as never,
+        { id: ROUND, checkpoint, notes } as SyncPushSecurityRoundDto,
+        USER,
+        TENANT,
+        ['security'],
+        { tenantWide: true, organizationIds: [] },
+      );
+    // Feature 57 FR-032: different content without a base is a conflict.
+    await expect(
+      push('RETRIED-CHECKPOINT', 'ORIGINAL-NOTES'),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    await expect(
+      push('ORIGINAL-CHECKPOINT', 'ORIGINAL-NOTES'),
+    ).resolves.toEqual({
       success: true,
       id: ROUND,
       server_updated_at: BASE.toISOString(),

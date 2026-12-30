@@ -59,6 +59,10 @@ it('records why GET profile cannot truthfully be added as an effect-free read', 
       findUnique: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 'user-1' }),
     },
+    // Making a lost profile again first ends the account's operator grants
+    // (INV-AUTHZ-355): a write, so this read is all the less effect free.
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
     auth_users: {
       findUnique: jest.fn().mockResolvedValue({
         email: 'a@example.test',
@@ -75,6 +79,8 @@ it('records why GET profile cannot truthfully be added as an effect-free read', 
 
   await module.get(UsersProfileService).getProfile('user-1');
 
+  // The profile lock, then the appended revocations.
+  expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
   expect(prisma.profiles.upsert).toHaveBeenCalledWith(
     expect.objectContaining({
       where: { id: 'user-1' },

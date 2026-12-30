@@ -165,7 +165,7 @@ export function assertConversationTenantPolicy(
 }
 
 export async function claimConversationDailySlot(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$queryRaw'>,
   tenantId: string,
   senderId: string,
   limit: number,

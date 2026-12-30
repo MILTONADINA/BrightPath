@@ -1193,6 +1193,66 @@ rules:
       - pattern: $STORE ?? [{ ... }, ...]
       - pattern: $STORE || [{ ... }, ...]
 
+  # INV-STRUCT-013 — each feature 24 record table has one writer, its lifecycle.
+  # One rule per table: each excludes only its own lifecycle, so a lifecycle
+  # that writes another's table is reported too.
+  - id: brightpath-single-writer-institution-schema-variants
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-013: institution_schema_variants is written only by
+      locale-policy-variant-lifecycle.helper.ts (feature 24 LC-001).
+    paths:
+      include: ["backend/src"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+        - "backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts"
+    patterns:
+      - pattern: $CLIENT.institution_schema_variants.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: '^(create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)$'
+
+  - id: brightpath-single-writer-jurisdiction-profiles
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-013: jurisdiction_profiles is written only by
+      locale-policy-jurisdiction-lifecycle.helper.ts (feature 24 LC-001).
+    paths:
+      include: ["backend/src"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+        - "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts"
+    patterns:
+      - pattern: $CLIENT.jurisdiction_profiles.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: '^(create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)$'
+
+  - id: brightpath-single-writer-privacy-legal-holds
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-013: privacy_legal_holds is written only by
+      locale-policy-legal-hold.helper.ts (feature 24 LC-001).
+    paths:
+      include: ["backend/src"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+        - "backend/src/locale-policy/locale-policy-legal-hold.helper.ts"
+    patterns:
+      - pattern: $CLIENT.privacy_legal_holds.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: '^(create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)$'
+
   # SEC-039 / INV-SEC-070 / ADR-012 4.7. Measurement: zero outside the
   # owner and the recorded, unimported generated Supabase client exception.
   - id: p35-browser-storage-sink-measurement
@@ -1249,3 +1309,51 @@ rules:
           - metavariable-regex:
               metavariable: $GLOBAL
               regex: '^(window|globalThis|self)$'
+
+  # INV-STRUCT-014 — the governed alumni evidence lifecycle declares no route.
+  - id: brightpath-alumni-evidence-lifecycle-has-no-route
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-014: backend/src/alumni-outcomes/governed-evidence declares no
+      Nest controller, module or route handler (feature 49 AC5).
+    paths:
+      include: ["backend/src/alumni-outcomes/governed-evidence"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+    pattern-regex: '@(Controller|Module|Get|Post|Put|Patch|Delete|All|Sse)\s*\('
+
+  # INV-STRUCT-015 — only the two approval refusals put a school id into refusal
+  # details; an unregistered code passes its details to the caller unchanged.
+  - id: brightpath-school-id-in-refusal-details
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-015: a school id goes into refusal details only in
+      alumni-outcomes/governed-evidence/evidence-guard.ts and
+      alumni/governed-policies/governed-policy-helper.ts.
+    paths:
+      include: ["backend/src"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+        - "backend/src/alumni-outcomes/governed-evidence/evidence-guard.ts"
+        - "backend/src/alumni/governed-policies/governed-policy-helper.ts"
+    patterns:
+      - pattern-either:
+          - pattern: '({..., details: $PAYLOAD, ...})'
+          - pattern: new DomainException(..., $PAYLOAD, ...)
+          - patterns:
+              - pattern: 'const $PROMPT = (...) => $PAYLOAD;'
+              - metavariable-regex:
+                  metavariable: $PROMPT
+                  regex: '.*Prompt$'
+      - metavariable-pattern:
+          metavariable: $PAYLOAD
+          pattern-either:
+            - pattern: '({..., school_id: $SCHOOL, ...})'
+            - pattern: '({..., organization_id: $SCHOOL, ...})'
+            - pattern: '({..., organizationId: $SCHOOL, ...})'

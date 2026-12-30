@@ -34,6 +34,7 @@ function fakePrisma(status: 'DRAFT' | 'PUBLISHED'): any {
     lms_quizzes: {
       findFirst: jest.fn().mockResolvedValue({
         id: 'quiz-1',
+        organization_id: X,
         class_id: 'cls',
         subject_id: 'subj',
         status,
@@ -93,7 +94,11 @@ function fakePrisma(status: 'DRAFT' | 'PUBLISHED'): any {
 function service(prisma: any) {
   return new LmsQuizQuestionsService(
     prisma as PrismaService,
-    { grantedOrganizationId: jest.fn().mockResolvedValue(X) },
+    {
+      holds: jest.fn((scope: { organizationId: string }) =>
+        Promise.resolve(scope.organizationId === X),
+      ),
+    },
     {
       creatorAssignmentVersion: jest.fn().mockResolvedValue(1),
       learnerRelationshipVersion: jest.fn(),

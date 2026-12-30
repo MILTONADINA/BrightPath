@@ -5,6 +5,10 @@ import {
   assertGradeDraftEditable,
   assertGradeDraftsAuthorable,
 } from '../grades/grades-write-authority.helper';
+import {
+  gradeRolesEffectiveAtTarget,
+  loadGradeSectionOrganization,
+} from '../grades/grades-write-organization.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertSyncGradeMutable } from './sync-upsert.helpers';
 
@@ -22,8 +26,10 @@ import { assertSyncGradeMutable } from './sync-upsert.helpers';
  *                  narrowing of the canonical class/subject (assertCanImport)
  *   live update    additionally the grant on the existing grade
  *                  (PATCH /grades/:id: assertGradeDraftEditable) and its
- *                  author/department narrowing (assertCanMutate); a
- *                  tombstone keeps the sync author narrowing (never looser)
+ *                  author/department narrowing (assertCanMutate)
+ *   tombstone      the grant for the STORED grade's assessment, then the sync
+ *                  author narrowing by the roles held in the STORED grade's
+ *                  school only (FR-032)
  *   delete         refused for everyone, as DELETE /grades/:id
  *                  (refuseGradeDelete in SyncDeleteAuthzService)
  *
@@ -44,6 +50,9 @@ export interface SyncGradeAuthority {
     deleted_at: Date | null;
     subject_id: string;
     entered_by: string | null;
+    assessment_id: string;
+    class_section_id: string;
+    organization_id: string | null;
   }): Promise<void>;
 }
 
@@ -70,17 +79,31 @@ export function syncGradeAuthority(
         roles,
       ),
     async assertUpdatable(existing) {
-      // A tombstone has no live row for the PATCH helpers to read; its revival
-      // keeps the existing sync author/department narrowing, which only
-      // narrows after the assessment grant and assignment checks above.
+      // A tombstone has no live row for the PATCH helpers to read. The checks
+      // above were made on what the caller SENT; the stored row decides here.
       if (existing.deleted_at) {
+        await assertGradeDraftsAuthorable(prisma, tenantId, principal(), [
+          existing.assessment_id,
+        ]);
+        const effective = await gradeRolesEffectiveAtTarget(
+          prisma,
+          tenantId,
+          principal(),
+          roles ?? [],
+          existing.organization_id ??
+            (await loadGradeSectionOrganization(
+              prisma,
+              existing.class_section_id,
+              tenantId,
+            )),
+        );
         return assertSyncGradeMutable(
           prisma,
           tenantId,
           existing.subject_id,
           existing.entered_by,
           principal(),
-          roles,
+          effective,
         );
       }
       await assertGradeDraftEditable(

@@ -74,6 +74,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - Caller sends `tenant_id` equal to its own tenant: still rejected as an unknown/authority field (equal value is not an exemption).
 - Validation failure while a Supabase or provider outage is active: still a validation failure, never a 5xx.
 - Duplicate query keys and array-vs-scalar query confusion: rejected by the query DTO.
+- `GET /communication/notifications` (US-53.2): the real role guard admits a caller who holds a stored role row for a listed role and refuses (403) a caller with no row in the tenant, before any notification is read; proved over HTTP by `backend/src/communication/communication-notification-list.http.spec.ts`.
 
 ## Success Criteria
 

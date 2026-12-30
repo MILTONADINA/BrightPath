@@ -84,7 +84,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables recognition_audience_history, recognition_awards, recognition_definitions, support_cues, participation_contests, participation_indicator_values, participation_indicator_definitions, then the function recognition_append_only_guard().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes, 20261110124457_63_support_cue_reviews, 20261110124105_analytics_collection_policy_withdrawal, 20261110124027_support_cue_generation_intent, 20261110124010_risk_alerts_to_support_cues, 20261110124009_participation_contest_intent, 20261110124008_participation_indicator_value_window_key).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261223225200_participation_definition_scope_immutability, 20261223224600_participation_definition_lifecycle, 20261126235000_scoped_access_path_indexes, 20261110124457_63_support_cue_reviews, 20261110124105_analytics_collection_policy_withdrawal, 20261110124027_support_cue_generation_intent, 20261110124010_risk_alerts_to_support_cues, 20261110124009_participation_contest_intent, 20261110124008_participation_indicator_value_window_key).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -618,7 +618,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table tertiary_academic_period_versions.",
-        "Revert first the later migrations that mention these objects (20261118200000_align_bounded_text_columns_to_prisma).",
+        "Revert first the later migrations that mention these objects (20261223225100_enrolment_academic_period_version, 20261118200000_align_bounded_text_columns_to_prisma).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1352,7 +1352,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table tertiary_programme_versions.",
-        "No later migration mentions these objects.",
+        "Revert first, newest first, the later migrations that depend on these objects (20261223225400_programme_version_programme_record).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2030,7 +2030,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables competency_award_decisions, competency_outcome_invalidations, competency_component_outcomes, competency_accommodations, competency_attempts, competency_assessor_qualifications, programme_unit_references, competency_unit_versions, competency_rule_versions.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229200700_tvet_typed_publication_and_invalidation_reviews, 20261229200300_tvet_qualification_and_placement_records, 20261229200100_tvet_producer_submission_reviews, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2225,7 +2225,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables export_snapshot_members, export_disclosure_receipts, export_retrievals, export_recipients, export_artifacts, export_jobs, then the function export_jobs_guard_transition().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229203500_52_export_data_class_key_custody, 20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2417,7 +2417,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables alumni_report_reads, alumni_wire_attempts, alumni_wire_prerequisites, alumni_journey_evidence, alumni_regulator_correction_receipts, alumni_regulator_submissions, alumni_chapters, alumni_geography_projection, alumni_outcome_cohorts, alumni_metric_values, alumni_metric_definitions.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229200600_alumni_wire_prerequisite_lifecycle, 20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2485,7 +2485,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables privacy_correction_facts, privacy_erasure_work_items, privacy_legal_holds, privacy_erasure_plans, privacy_rights_case_requests, privacy_rights_cases, locale_policy_effect_intents, jurisdiction_profiles, academic_subject_versions, academic_levels, academic_level_structures, institution_schema_variants, then the functions bp_locale_level_structure_guard(), bp_locale_append_only_guard(), bp_locale_subject_version_guard(), bp_locale_legal_hold_guard().",
-        "Revert first the later migrations that mention these objects (20261130200500_academic_subject_version_effective_dates, 20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261223224900_24_legal_hold_lifecycle, 20261223224800_24_jurisdiction_profile_lifecycle, 20261223224700_24_schema_variant_lifecycle, 20261130200500_academic_subject_version_effective_dates, 20261118160000_op_rls_close_classification).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2494,7 +2494,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables quota_reservations, school_name_versions, tenant_trials, tenant_subscription_terms, commercial_offers, tenant_restriction_events, tenant_restrictions, then the functions tenancy_lifecycle_append_only_guard(), commercial_offers_immutable_guard().",
-        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term).",
+        "Revert first the later migrations that mention these objects (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive, 20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id, 20261129120300_commercial_offers_entitlement_term, 20261223232000_platform_school_offers, 20261223232200_platform_school_offer_repairs, 20261223232400_platform_school_offer_school_scope).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2748,7 +2748,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables provider_settlements, provider_evidence, provider_intents, ledger_allocations, ledger_adjustments, collection_settlements, finance_due_policies, finance_obligation_batch_items, finance_obligation_batches, finance_fee_items, then the functions finance_fee_items_guard_update(), finance_obligation_batches_guard(), finance_obligation_batch_items_guard_update(), finance_due_policies_guard_update(), ledger_allocations_append_only(), ledger_adjustments_guard_transition(), collection_settlements_guard_transition(), ledger_assert_headroom(), provider_settlements_require_conclusive_evidence(), provider_facts_append_only().",
-        "Revert first the later migrations that mention these objects (20261223224100_fee_policy_fee_items, 20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
+        "Revert first the later migrations that mention these objects (20261229204400_fee_policy_fee_items, 20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2769,7 +2769,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124545_62_institution_model_bindings).",
+        "Revert first the later migrations that mention these objects (20261229200700_tvet_typed_publication_and_invalidation_reviews, 20261223225400_programme_version_programme_record, 20261223225300_academic_programme_versions, 20261110124545_62_institution_model_bindings).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "It removes the tables registration_evidence_bindings, registration_checklist_items, registration_preparation_cases, academic_office_appointments, department_versions, faculty_versions, curriculum_rule_versions, certification_rule_versions, regulator_authority_versions, accreditor_vocabulary_versions, merchant_bindings, communication_audience_snapshots, communication_compositions, staff_leaf_assignments, institution_policy_versions, institution_taxonomy_versions, then the functions institution_versions_immutable(), institution_versions_require_school_leaf(), institution_policy_versions_ordered(), institution_authority_assert_leaf(), institution_rule_versions_immutable(), institution_rule_versions_require_school_leaf(), curriculum_rule_versions_programme_leaf(), tertiary_versions_publish_only(), department_versions_cycle_check(), academic_office_appointments_end_only(), registration_cases_stale_only(), registration_rows_append_only().",
         "Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove index programs_tenant_org_id_key, remove index academic_programs_tenant_id_key, remove index idx_faculties_tenant_org_identity, remove index idx_academic_departments_tenant_identity, remove index idx_staff_tenant_org_identity.",

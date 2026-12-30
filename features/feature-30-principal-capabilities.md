@@ -101,6 +101,7 @@
 - **FR-041** (BP-GRANT-REVOKE-001, INV-AUTHZ-350): Revoking or expiring the platform-operator grant MUST end platform access on the next request, including cross-school money and tenant writes, without changing or deleting the role row.
 - **FR-042** (BP-BLUEPRINT-0135-001, INV-AUTHZ-350): Every direct reader of role rows (role-mutation ceilings, control-plane capability reads, the current-authority projection) MUST apply the same rule as the request snapshot, and a dropped label MUST NOT remove the second-factor requirement it carried.
 - **FR-043** (BP-BLUEPRINT-0128-001, INV-AUTHZ-353): `vendor` is a platform role with platform-wide aggregate reads only. A `vendor` row MUST create authority only for a tenant-less principal on a row with no tenant and no school, and a vendor MUST be admitted to the platform metrics, the subscription summary and the plan catalogue reads and to no route that returns per-school or personal data, including the principal transfer list. These reads are the one exception to FR-040.
+- **FR-045** (BP-GRANT-BOOTSTRAP-001, INV-AUTHZ-356, PROVISIONAL): A principal holding a live platform-operator grant MUST NOT initialize an organization or accept a school invitation of any purpose. The refusal MUST say it is a platform account and a separate account is needed for a school; nothing is written and the invitation stays pending.
 
 #### School-named approvers
 
@@ -169,6 +170,15 @@ PROVISIONAL: decided for dev by the CTO session, supervisor ruling 2026-12-23; t
 
 - **FR-072b (display only)**: The reader MUST also answer which catalogued capabilities a screen may show a person at one school: the capability list of FR-072a with those needing a second factor included. It is never an admission decision; admission stays the reader of FR-072, which demands the step-up. Only the capability projection adapters may use it.
 - **AS-SC7**: A capability that needs a second factor is shown and still refused by the reader without the factor; no production file but the two projection adapters imports the display form.
+
+### Tertiary and TVET sources bound to the reader (FR-072c, PROVISIONAL)
+
+PROVISIONAL (roadmap item 43, 2026-12-29; safest default on each open point; the owner confirms before main).
+
+- **FR-072c (stored source)**: The tertiary offering, academic-structure and TVET placement grant sources MUST answer from the reader of FR-072 for the resource's school and the real actor. A second factor counts only when derived from the session of the request; a source that is not given the request passes none, so it admits only capabilities the catalogue lists without one. The TVET source MUST NOT grant `placement.assessment.record` for an assessor-role scope, which the reader cannot express. The examination source stays deny-all: its port names no school and its acts are tenant-wide.
+- **Route door**: on a route that declares a school-grant capability, a signed-in person whom the role door refuses MAY pass when the reader holds that capability for them at one or more schools; the request's school scope is exactly those schools, a named school outside them answers not found, and every other check of the role door (session, tenant, impersonation) still applies. A route that declares none is unchanged.
+- **AS-SC8**: Over the real route a person with `access_grants` rows only (no `user_roles` row) is admitted by a live named grant at the school.
+- **AS-SC9**: The same request is refused for a sibling school, after revocation, with no named grant, and, for a second-factor capability, without an elevated session.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

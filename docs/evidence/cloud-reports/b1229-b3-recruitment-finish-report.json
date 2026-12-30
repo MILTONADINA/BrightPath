@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "10d520e8f06e8864c9df5504fa7dfebc2cdc90eb",
+ "head": "807cbd43af185a598c95833829b918cc997fd8ea",
  "base": "origin/dev 2fd083dc0f at start; origin/dev a562202298 merged as the last step (cb16db71cf), no conflict",
  "conflicts_left": [],
  "built": [
@@ -20,7 +20,8 @@
    "test": "backend/src/recruitment/recruitment-offers-conversion.service.spec.ts 'feature 32: processing stops once the applicant withdraws' (3 cases)",
    "red": "2 failed (expected a refusal), 29 passed",
    "green": "31 passed",
-   "code": "recruitment-offer-state.helper.ts assertApplicationNotWithdrawn; recruitment-offers.service.ts decide; recruitment-conversion.service.ts complete"
+   "code": "recruitment-offer-state.helper.ts assertApplicationNotWithdrawn; recruitment-offers.service.ts decide; recruitment-conversion.service.ts complete",
+   "after_legacy_case": "offers-conversion spec 32 passed; the added case pins the offer with no application_id (written after the code, no red run)"
   },
   {
    "criterion": "BP-RECRUITMENT-STAFF-OPERATE-AC-001",
@@ -44,6 +45,8 @@
   "recruitment-deliveries.service.spec.ts: the offer fixture gained application_id and the database stand-in returns a submitted application; no assertion changed"
  ],
  "commits": [
+  "807cbd43af test(recruitment): pin the offer without an application and mark the choice provisional",
+  "ace8f11b3e docs(evidence): report for the recruitment finish build",
   "10d520e8f0 test(release-catalogue): name the verifier report on the pending recruitment rows",
   "cb16db71cf Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-b3-recruitment-finish",
   "f0bbdcc8e2 fix(recruitment): type the withdrawal check for offers without an application",
@@ -61,7 +64,8 @@
   "backend_folders_release-catalogue_recruitment_ux-journeys_auth": {
    "merged_head": "8 failed, 577 passed, 585 suites; 19 failed, 7334 passed, 7353 tests",
    "base_2fd083dc0f": "8 failed, 575 passed, 583 suites; 19 failed, 7289 passed, 7308 tests",
-   "failing_names": "identical"
+   "failing_names": "identical",
+   "note": "run before the last one-case test commit"
   },
   "repo_contract_release_catalogue": "6 suites passed, 110 tests passed (only this repo-contract set was run)",
   "portal_folders_navigation_layout_capability-ids_release_receipts_routes_hooks_pages-staff_pages-admin": {
@@ -73,7 +77,14 @@
   "check_domain_persistence_contract": "exit 1; the findings shown are on platform_pricing tables already on dev; none names recruitment",
   "check_migration_rls": "FAIL on platform pricing tables already on dev; none names recruitment; this branch adds no migration",
   "check_restore_note_dependencies": "FAIL: 292 notes, 20 problems (same as base 2fd083dc0f)",
-  "check_wire_contract_roundtrip": "exit 1. This branch's only inventory change is one serializer line, recruitment-conversion.service.ts:59 -> :61. The floor and amount_minor lines come from dev content."
+  "check_wire_contract_roundtrip": "exit 1. This branch's only inventory change is one serializer line, recruitment-conversion.service.ts:59 -> :61. The floor and amount_minor lines come from dev content.",
+  "repo_contract_all": {
+   "head": "8 failed, 164 passed, 172 suites; 39 failed, 1354 passed, 1393 tests",
+   "base_2fd083dc0f": "7 failed, 160 passed, 167 suites; 38 failed, 1301 passed, 1339 tests",
+   "failing_names": "one name differs: staff-grant-admission.app FR-003 quiz list, refuses once the staff grant has ended (429 where 403 is expected)",
+   "that_case": "head failed 4 of 4 runs and base passed 3 of 3; head passes 8 of 8 with THROTTLE_SHORT=1000, so it is the default 5 per second limit on the sixth request. The spec is unchanged since base and this branch touches no LMS or throttle code. Why the timing differs between the trees was not established."
+  },
+  "release_root_selected_ids": "release-root-selected-ids.repo-contract.test.ts fails on head and on base 2fd083dc0f; the differences shown are the same two ids (enrolment.membership.list, enrolment.prerequisite-policy.read) and no recruitment id appears"
  },
  "guard_refusal": "While refreshing my temporary base worktree to a562202298 the hook refused: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. Not retried in any other form; so there is no run of the newer dev alone.",
  "missing": {
@@ -92,7 +103,8 @@
   "JOIN: regenerate scripts/wire-contract-inventory.json",
   "JOIN: list-read rows, with pagination declarations and re-export; audit.service.ts is reported as OFFSET_SOURCE when they are added and needs review",
   "Grant-only admitting case through the real guard chain waits for staff admission on dev; no route test with a stored holder was written",
-  "Verifier F2 (intent replay predicates) and F3 (rebinding inventory and comments) are LOW and left"
+  "Verifier F2 (intent replay predicates) and F3 (rebinding inventory and comments) are LOW and left",
+  "The staff-grant-admission quiz case above needs a look at the join"
  ],
  "bar": {
   "P5-40": {
@@ -117,6 +129,11 @@
   "PROVISIONAL: confirm the menu entries bound to the named recruitment.* capabilities",
   "PROVISIONAL: confirm the pending requirement id and the disabled rows"
  ],
- "questions": [],
- "migration_numbers_needed": 0
+ "questions": [
+  "QUESTION: confirm the menu entries bound to the named recruitment.* capabilities (PROVISIONAL default taken: added)",
+  "QUESTION: confirm the pending requirement id BP-RECRUITMENT-STAFF-OPERATE-001 and the disabled rows (PROVISIONAL default taken: added)",
+  "QUESTION: may an offer row with no application_id still be accepted and converted? (PROVISIONAL default taken: yes, as before)"
+ ],
+ "migration_numbers_needed": 0,
+ "head_note": "head is the code head; the report commit sits on top of it"
 }

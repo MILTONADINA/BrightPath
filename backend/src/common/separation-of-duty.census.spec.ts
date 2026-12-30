@@ -354,6 +354,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.authority.recover',
   'release.authority.lookup',
   'auth.oauth.provider_callback',
+  'communication.capability.self.read',
   'communication.dispatch.accept',
   'release.control.activate_manifest',
   'release.control.rollback_manifest',

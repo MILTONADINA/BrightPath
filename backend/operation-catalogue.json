@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:94760529cd8c64a6692a21c31f6bc0130590ae1e2e5f2588a82d7e837b6f6ef1",
-  "count": 3395,
+  "digest": "sha256:8746486294fa6c92ce7b595285ff1367d1b4f7c012477b21d869c5482af65502",
+  "count": 3396,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6194,6 +6194,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/communication-delivery-extended.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/capabilities",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/capabilities",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/safety-capabilities/comm-safety-capabilities.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/delivery/:messageId",

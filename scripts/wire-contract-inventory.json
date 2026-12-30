@@ -1028,7 +1028,7 @@
       "table": "child_milestone_progress",
       "field": "observed_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:127"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:139"
     },
     {
       "model": "class_subjects",
@@ -1210,7 +1210,7 @@
       "table": "daily_activity_reports",
       "field": "report_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:128"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:140"
     },
     {
       "model": "departments",
@@ -2603,14 +2603,14 @@
       "table": "prefect_board",
       "field": "appointed_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:147"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:162"
     },
     {
       "model": "prefect_board",
       "table": "prefect_board",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:147"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:162"
     },
     {
       "model": "prefect_duty_roster",
@@ -3569,21 +3569,21 @@
       "table": "university_applications",
       "field": "application_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:159"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:180"
     },
     {
       "model": "university_applications",
       "table": "university_applications",
       "field": "deadline",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:159"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:180"
     },
     {
       "model": "university_applications",
       "table": "university_applications",
       "field": "scholarship_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:159"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:180"
     },
     {
       "model": "university_exam_mark_entries",

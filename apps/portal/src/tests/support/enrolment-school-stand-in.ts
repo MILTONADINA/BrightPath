@@ -81,8 +81,8 @@ export function schoolGet(path: string): Promise<unknown> {
       data: { data: [{ school_id: SCHOOL, state: 'ACTIVE' }], meta: { page: 1, limit: 100, total: 1 } },
     });
   }
-  if (path === '/students') {
-    return Promise.resolve({ data: [LEARNER], meta: { total: 1, page: 1, limit: 50, hasMore: false } });
+  if (path === '/students/picker') {
+    return Promise.resolve({ data: { items: [LEARNER], next_cursor: null } });
   }
   return Promise.reject(new Error(`unexpected GET ${path}`));
 }

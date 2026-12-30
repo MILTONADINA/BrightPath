@@ -15,3 +15,5 @@ release list, with their own pending requirement id. No `as any`; no gate, basel
 client. The repository is public: no secret or personal data; never read .env or settings files. Spec and failing test first.
 Report `docs/evidence/cloud-reports/b1229-export-exchange-finish-report.json`: `verdict` (DONE or PARTIAL), `head`, `built`, `missing`, `questions`.
 Your final message is one line starting DONE or PARTIAL.
+
+SUCCESSOR AND JOIN NOTE (CTO 12-30): export-exchange (and its finish build) carries J193, J194 and J195; the connectors copy of those three is DROPPED at its join; J196 and J197 stay with connectors.

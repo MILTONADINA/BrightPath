@@ -35,3 +35,5 @@ repository is public: no secret or personal data; never read .env or settings fi
 
 Report `docs/evidence/cloud-reports/b1229-b3-connectors-report.json`: `verdict` (DONE or PARTIAL), `head`, `built` (item ids), `already_on_branch`,
 `missing` (per item), `questions`. Your final message is one line starting with DONE or PARTIAL.
+
+SUCCESSOR AND JOIN NOTE (CTO 12-30): export-exchange (and its finish build) carries J193, J194 and J195; the connectors copy of those three is DROPPED at its join; J196 and J197 stay with connectors.

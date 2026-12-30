@@ -21418,6 +21418,9 @@
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
+          },
           "429": {
             "description": "Rate limit or verification budget exceeded (generic, no account hint)."
           },
@@ -341709,6 +341712,16 @@
           "code": {
             "type": "string",
             "description": "Stable error code of a refused item"
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Refused for a stored record: its id"
+          },
+          "server_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Refused for a stored record: its current server version"
           }
         },
         "required": [

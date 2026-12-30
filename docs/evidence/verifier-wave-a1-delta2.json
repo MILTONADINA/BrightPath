@@ -1,0 +1,16 @@
+{
+  "verdict": "FIX",
+  "status": "INTERIM: pushed at the first HIGH finding; the final report follows on this branch",
+  "head": "80144437fdf10647eb61a41cba25824bd601205d",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Four backend specs are red on the wave head and green on dev 9139bb620b (unsafe raw SQL calls in two wave spec helpers; stale FR-001 contract baseline entry)",
+      "files": [
+        "backend/src/departments/school-records/approver-nomination.spec-helper.ts:19,63",
+        "backend/src/messages/conversation-recipient-directory.governed.spec-helper.ts:204,243,394,436",
+        "backend/src/common/validation/controller-contract-baseline.json:615"
+      ]
+    }
+  ]
+}

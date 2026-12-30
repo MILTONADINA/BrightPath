@@ -8,7 +8,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ReportCardsService } from '../academic/report-cards/report-cards.service';
 import { SendReportCardDto } from './dto/send-report-card.dto';
 import { escapeHtml } from '../common/escape-html';
-import type { AppRole } from '../auth/app-roles';
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import {
   assertReportCardRecipient,
   assertReportCardStudentAccess,
@@ -89,17 +89,15 @@ export class ReportCardEmailService {
       student,
       dto.recipientEmail,
     );
-    // A named grant is the whole authority at its school (feature 30 FR-073);
-    // a label-admitted caller keeps the teacher assignment rule.
-    if (!authority?.byNamedGrant) {
-      await assertReportCardStudentAccess(
-        this.prisma,
-        tenantId,
-        student.id,
-        userId,
-        roles,
-      );
-    }
+    // FR-024: capability plus current relationship. A caller admitted by the
+    // named grant gets no role-wide reach: the teaching assignment is required.
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      student.id,
+      userId,
+      authority?.byNamedGrant ? [APP_ROLES.TEACHER] : roles,
+    );
 
     const term = await this.prisma.terms.findFirst({
       where: { id: dto.termId, tenant_id: tenantId },

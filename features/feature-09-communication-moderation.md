@@ -99,8 +99,9 @@
 - **FR-024**: Every send, block, report, moderation step, preference change and emergency action MUST be authorized by an explicit capability plus current relationship, resource and purpose (never a role label); the legacy `communication_role_permissions` role matrix MUST NOT be the authority.
   - PROVISIONAL (cloud build b1229, owner to confirm): the report-card email send (`POST /notifications/send-report-card`) admits
     a holder of the stored named school grant `communication.message.send`, and sends only a learner of the one school the
-    grant was checked at. Its role rule (assigned teacher) stays for a caller admitted by a role label. A role label alone
-    sends nothing.
+    grant was checked at. A caller admitted by the grant also needs a current teaching assignment for the learner (capability
+    plus current relationship). A caller admitted by a role label keeps the earlier role rule. A role label alone sends
+    nothing.
 - **FR-025** (`BP-COMMS-MESSAGE-LIFECYCLE-001`, `BP-FILE-ATTACH-001`): Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
 - **FR-026** (all 21 rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: the six atomic rows `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001` and `BP-COMMS-REPORT-001` have `BP_GLOBAL_AC_005` (offline/degraded states) and `BP_GLOBAL_AC_006` (school timezone, exact money for channel cost) `PENDING` and every other cell `APPLIES`; the remaining fifteen rows have `BP_GLOBAL_AC_001` to `012` `PENDING` and `013` `APPLIES`. A `PENDING` cell blocks activation of its row; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per send/dispatch/moderation step, AC-006 quiet hours evaluated in the school timezone and cost as exact minor units with currency, AC-007 minimised previews, AC-011 signals with owner, threshold and runbook, AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
 

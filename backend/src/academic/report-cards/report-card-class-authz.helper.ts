@@ -11,6 +11,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { isLearnerOnly } from '../../grades/grades-learner-visibility.helper';
 import { learnerGradeChannelRefusal } from '../../grades/learner-grade-channel.guard';
+import { teachingSchoolsOf } from '../../teacher/teaching-assignee.helper';
 
 const PRIVILEGED_REPORT_ROLES = new Set<AppRole>([
   APP_ROLES.ADMIN,
@@ -216,6 +217,13 @@ export async function assertReportCardClassAccess(
     organizationId,
     'that class school',
   );
+  // FR-001: one gate for every way of teaching the class.
+  const teachingSchools = await teachingSchoolsOf(prisma, tenantId, userId);
+  if (!organizationId || !teachingSchools.includes(organizationId)) {
+    throw new ForbiddenException(
+      'You can only access report cards for classes you teach',
+    );
+  }
 
   const staff = await prisma.staff.findFirst({
     where: {

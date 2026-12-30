@@ -1,3 +1,4 @@
+import { attendanceRecordOrganizationWhere } from './attendance-organization-scope.helper';
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -82,6 +83,8 @@ export async function findStudentAttendanceRecords(
     page: number;
     limit: number;
     roles: string[];
+    /** FR-018.a: a relationship admitted the read, for this school only. */
+    onlySchool?: string;
   },
 ) {
   const tenantId = await tenantFor(prisma, userId);
@@ -100,7 +103,12 @@ export async function findStudentAttendanceRecords(
     );
   }
   const records: Prisma.attendance_recordsWhereInput = endUserOnly
-    ? { tenant_id: tenantId }
+    ? {
+        tenant_id: tenantId,
+        ...(options.onlySchool
+          ? attendanceRecordOrganizationWhere(options.onlySchool)
+          : {}),
+      }
     : await attendanceRecordReadWhere(prisma, tenantId, userId, options.roles);
   if (options.fromDate || options.toDate) {
     records.date = {

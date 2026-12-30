@@ -20,6 +20,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ResearchCapstoneStatusDto } from './dto/university-research-capstone.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 
 /**
  * UniversityResearchCapstoneController - FR-020 / FR-021 / US-77.12. Read-only
@@ -35,6 +36,7 @@ export class UniversityResearchCapstoneController {
 
   @Get(':id/capstone')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Capstone progression, rule and authority verdict and award contribution (supervisor relationship)',

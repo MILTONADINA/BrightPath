@@ -27,28 +27,34 @@ import {
   loadGradeSectionOrganization,
   loadGradeWriteTarget,
 } from './grades-write-organization.guard';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const TENANT = 'tenant-1';
 const SCHOOL = 'school-a';
 
 function gradeReadPrisma() {
-  return {
-    students: {
-      findFirst: jest.fn(),
-      findMany: jest.fn().mockResolvedValue([]),
+  return staffedAt(
+    {
+      students: {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      user_roles: { findMany: jest.fn() },
+      guardians: {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn() },
+      student_enrollments: { findFirst: jest.fn() },
+      class_subjects: { findMany: jest.fn() },
+      class_sections: { findMany: jest.fn() },
+      timetable_entries: { findMany: jest.fn() },
     },
-    user_roles: { findMany: jest.fn() },
-    guardians: {
-      findFirst: jest.fn(),
-      findMany: jest.fn().mockResolvedValue([]),
-    },
-    student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
-    staff: { findFirst: jest.fn() },
-    student_enrollments: { findFirst: jest.fn() },
-    class_subjects: { findMany: jest.fn() },
-    class_sections: { findMany: jest.fn() },
-    timetable_entries: { findMany: jest.fn() },
-  };
+    SCHOOL,
+    'school-a',
+    'school-b',
+  );
 }
 
 describe('grade read edge contracts', () => {
@@ -223,6 +229,7 @@ describe('grade write organization contracts', () => {
     const prisma = {
       class_sections: { findFirst },
     } as unknown as PrismaService;
+    staffedAt(prisma, SCHOOL, 'school-b', 'program-school');
 
     await expect(
       loadGradeSectionOrganization(prisma, 'section-1', TENANT),
@@ -251,6 +258,7 @@ describe('grade write organization contracts', () => {
           .mockResolvedValueOnce(null),
       },
     } as unknown as PrismaService;
+    staffedAt(prisma, SCHOOL, 'school-b', 'program-school');
     await expect(
       loadGradeWriteTarget(prisma, 'grade-1', TENANT),
     ).resolves.toEqual({
@@ -273,6 +281,7 @@ describe('grade write organization contracts', () => {
         ]),
       },
     } as unknown as PrismaService;
+    staffedAt(prisma, SCHOOL, 'school-b', 'program-school');
 
     await expect(
       gradeRolesEffectiveAtTarget(
@@ -300,6 +309,7 @@ describe('grade paging and current-student contracts', () => {
     const profiles = { findUnique: jest.fn() };
     const students = { findMany: jest.fn() };
     const prisma = { profiles, students } as unknown as PrismaService;
+    staffedAt(prisma, SCHOOL, 'school-b', 'program-school');
 
     profiles.findUnique.mockResolvedValue(null);
     await expect(resolveProfileTenantId(prisma, 'user-1')).resolves.toBeNull();
@@ -329,6 +339,7 @@ describe('grade paging and current-student contracts', () => {
       },
       students,
     } as unknown as PrismaService;
+    staffedAt(prisma, SCHOOL, 'school-b', 'program-school');
     await expect(resolveCurrentStudentId(prisma, 'user-1')).resolves.toBe(
       'student-1',
     );
@@ -345,6 +356,7 @@ describe('grade paging and current-student contracts', () => {
       count: jest.fn().mockResolvedValue(5),
     };
     const prisma = { grades } as unknown as PrismaService;
+    staffedAt(prisma, SCHOOL, 'school-b', 'program-school');
     await expect(
       listStudentGradesPage(
         prisma,

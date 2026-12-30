@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { existingDirectConv } from './conversation-dedup.helper';
 import {
+  groupSchoolId,
+  recordMembershipChanges,
+} from './conversation-membership-record.helper';
+import {
   ConversationType,
   CreateConversationDto,
 } from './dto/conversation-crud.dto';
@@ -38,6 +42,17 @@ async function insertConversation(
     })),
     skipDuplicates: true,
   });
+  // FR-029 rule 4: the members a group starts with are additions too.
+  if (dto.type === ConversationType.GROUP) {
+    await recordMembershipChanges(tx, {
+      tenantId,
+      organizationId: await groupSchoolId(tx, tenantId, userId),
+      conversationId: created.id,
+      actorId: userId,
+      action: 'add',
+      memberIds,
+    });
+  }
   return {
     id: created.id,
     type: created.type ?? 'direct',

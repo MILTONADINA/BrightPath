@@ -2,6 +2,10 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AcademicStructureRefusalException } from './academic-structure.helper';
 import { RESPONSIBLE_ACTOR_LIMIT } from './dto/academic-structure.dto';
+import {
+  assigneesCountingAt,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
 
 /**
  * BP-ASSESSMENT-DEFINE-001 FR-002 (US-02.2): responsible actors of a definition version.
@@ -41,7 +45,7 @@ export function normaliseActorIds(ids: readonly string[]): string[] {
  * assignment for the target. Returns the normalised id list to store.
  */
 export async function assertResponsibleActorsLive(
-  tx: Pick<Tx, 'class_subjects' | 'terms'>,
+  tx: Pick<Tx, 'class_subjects' | 'terms'> & AssignmentReaderClient,
   tenantId: string,
   organizationId: string,
   target: ResponsibleActorTarget,
@@ -84,7 +88,13 @@ export async function assertResponsibleActorsLive(
     // Bounded: one row per (section, actor); sections of one cohort are few.
     take: RESPONSIBLE_ACTOR_LIMIT * 50,
   });
-  const live = new Set(rows.map((row) => row.teacher_id));
+  // Feature 31 FR-001: a stale assignment makes nobody responsible.
+  const live = await assigneesCountingAt(
+    tx,
+    tenantId,
+    organizationId,
+    rows.flatMap((row) => (row.teacher_id ? [row.teacher_id] : [])),
+  );
   if (ids.some((id) => !live.has(id))) {
     throw new AcademicStructureRefusalException('RESPONSIBLE_ACTOR_INVALID');
   }

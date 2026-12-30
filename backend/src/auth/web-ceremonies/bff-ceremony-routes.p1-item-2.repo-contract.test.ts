@@ -82,6 +82,9 @@ const ACCOUNTS = [RECOVERING, HOLDER, INVITEE];
 
 const env = () => ({
   NODE_ENV: 'test',
+  // The 5-per-second route throttle is not under test here. Lifted so the 429
+  // asserted below is only ever the login budget guard's, whatever ran before.
+  THROTTLE_SHORT: '1000',
   BFF_WEB_SESSION_ENABLED: 'true',
   BFF_CEREMONIES_ENABLED: 'true',
   BFF_PORTAL_ORIGIN: ORIGIN,
@@ -540,7 +543,10 @@ describe('P1 item 2: the BFF ceremony routes over the whole application', () => 
     for (let i = 0; i <= IDENTIFIER_LIMIT; i += 1)
       statuses.push((await start('counted@p1item2.example')).status);
     expect(statuses).toEqual([202, 202, 202, 429]);
-    // Another identifier from the same address is still served.
+    // Another identifier from the same address is still served. The second
+    // send puts six starts in one second: the case must not lean on the
+    // 5-per-second route throttle having drained before it began.
+    expect((await start('other@p1item2.example')).status).toBe(202);
     expect((await start('other@p1item2.example')).status).toBe(202);
   });
 

@@ -25,6 +25,14 @@ Read `CLAUDE.md` in the repository first, then this file, then your brief. Where
 
 The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base branch. Read them with `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/<file>`; never merge that branch.
 
+## MENU ENTRIES FOR NAMED SCHOOL GRANTS (CTO, 2026-12-30; wins over any report or older text that says otherwise)
+`GET /me/capabilities` DOES emit named school grants on dev: `backend/src/ux-journeys/staging-release-catalogue.adapter.ts` publishes every id of
+`SCHOOL_CAPABILITIES` and `grantedOperations` adds `capabilitiesVisibleAt(...)` at the acting school (feature 41 FR-009a); the verified adapter does the same for
+ids whose row is on the surface. A screen whose route is admitted by a named school capability therefore needs only: the id in
+`backend/src/auth/role-grants/school-capability.catalogue.ts`, one line in the portal's `navOperationBindings.ts`, and its entry in `nav-bound-screens.ts`,
+with a test that a stored holder sees the entry and a person without the grant does not. No screen waits for J063. Never hand in a named-grant screen
+without its menu entry. A binding or census test that fails on the new line: read what it pins and add your line the way it asks; never weaken it.
+
 ## OWNER ORDER 05:45 CST 2026-12-23 (read first; it wins over everything below and over any older text in a brief)
 
 Verbatim: "can you just focus on building and mergin. not doing any other sort of tests.. just do the tests that are in the spec not any other."

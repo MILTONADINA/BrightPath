@@ -174,7 +174,7 @@ export function useSubscriptionForm() {
       description: plan.description || "",
       tier: plan.tier,
       base_price: plan.price_monthly,
-      currency: plan.currency,
+      currency: plan.currency ?? "",
       billing_cycle: "monthly",
       max_students: plan.max_students?.toString() ?? "",
       max_staff: plan.max_staff?.toString() ?? "",

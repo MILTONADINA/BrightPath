@@ -48,7 +48,7 @@ export function researchPolicyView(
     family: row.family,
     version: row.revision,
     state: row.transition,
-    values: policyValues(family, row.payload),
+    values: policyValues(family, row),
   };
 }
 

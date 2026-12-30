@@ -61,6 +61,25 @@ export function command(
     validTo: new Date('2031-01-01T00:00:00Z'),
   };
 }
+const emptyValues = {
+  labels: [],
+  external_examiner_required: null,
+  viva_required: null,
+  qualifications: [],
+  capacity: null,
+  co_supervisor_allowed: null,
+  requires_proposal_review: null,
+  composition: null,
+  conflict: null,
+  continuity: null,
+  appeal: null,
+  classification: null,
+  rationale: null,
+  duration_days: null,
+  examiner_requirement: null,
+  required_authorities: [],
+  award_includes_assessment: null,
+};
 export function row(
   family: PolicyFamily = 'decision_vocabularies',
   changes: Partial<research_policy_events> = {},
@@ -77,9 +96,9 @@ export function row(
     draft_id: null,
     actor_id: ids.author,
     reason: 'institution review',
-    evidence: [],
-    payload: values[family],
-    request: {},
+    ...emptyValues,
+    ...values[family],
+    request_digest: '0'.repeat(64),
     valid_from: command().validFrom,
     valid_to: command().validTo,
     intent_id: ids.intent,
@@ -97,6 +116,7 @@ export async function setup() {
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: ids.programme }]),
     research_policy_events: events,
+    research_policy_evidence: { createMany: jest.fn() },
     decision_vocabularies: projection(),
     examiner_rules: projection(),
     supervision_rules: projection(),

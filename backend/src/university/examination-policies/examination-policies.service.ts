@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { isDeepStrictEqual } from 'node:util';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import { requireResearchApprover } from '../university-research-named-approver.helper';
@@ -20,6 +19,7 @@ import {
   publicationInForce,
   recordedPublication,
 } from './published-policy.helper';
+import { recordPolicyEvidence, requestDigest } from './policy-record.helper';
 
 /** P2028: the wait for the school lock outlived the transaction. */
 function lockWaitRefused(error: unknown): never {
@@ -43,7 +43,7 @@ export class ExaminationPoliciesService {
     context: UniversityAuthorizationContext,
     command: PolicyCommand,
   ) {
-    const request = canonicalCommand(command);
+    const digest = requestDigest(canonicalCommand(command));
     assertPolicyScope(context, command.organizationId);
     const write = this.prisma.$transaction(async (tx) => {
       // All families for one programme share its row lock, including simultaneous first publications.
@@ -81,7 +81,7 @@ export class ExaminationPoliciesService {
       if (replay) {
         if (
           replay.actor_id !== context.userId ||
-          !isDeepStrictEqual(replay.request, request)
+          replay.request_digest !== digest
         )
           policyRefusal(
             'RESEARCH.POLICY.INTENT_CONFLICT',
@@ -103,7 +103,7 @@ export class ExaminationPoliciesService {
           : await tx.research_policy_events.findFirst({
               where: { ...scope, id: command.draftId, transition: 'draft' },
             });
-      const payload = policyTransitionPayload(
+      const values = policyTransitionPayload(
         context.userId,
         command,
         head,
@@ -118,16 +118,16 @@ export class ExaminationPoliciesService {
           draft_id: command.draftId,
           actor_id: context.userId,
           reason: command.reason,
-          evidence: command.evidence.map((item) => ({ ...item })),
-          payload,
+          ...values,
           valid_from: command.validFrom,
           valid_to: command.validTo,
           intent_id: command.intentId,
-          request,
+          request_digest: digest,
         },
       });
+      await recordPolicyEvidence(tx, row, command.evidence);
       if (command.transition === 'publish')
-        await appendPolicyProjection(tx, row, command.family, payload);
+        await appendPolicyProjection(tx, row, command.family, values);
       await writePolicyAudit(tx, row);
       return row;
     });
@@ -158,7 +158,7 @@ export class ExaminationPoliciesService {
         'RESEARCH.POLICY.NOT_AVAILABLE',
         'Not available until the institution publishes its policy',
       );
-    return { ...row, values: policyValues(family, row.payload) };
+    return { ...row, values: policyValues(family, row) };
   }
 
   /** In-flight evaluations retain their exact immutable publication, even after withdrawal. */
@@ -185,6 +185,6 @@ export class ExaminationPoliciesService {
         'RESEARCH.POLICY.NOT_FOUND',
         'Published policy not available',
       );
-    return { ...row, values: policyValues(family, row.payload) };
+    return { ...row, values: policyValues(family, row) };
   }
 }

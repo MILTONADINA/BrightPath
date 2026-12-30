@@ -83,7 +83,7 @@ export class ExaminationPolicyReadsService {
         family: row.family,
         version: row.revision,
         state: row.transition,
-        values: policyValues(input.family, row.payload),
+        values: policyValues(input.family, row),
         expected_head_id: row.previous_id,
         valid_from: row.valid_from,
         valid_to: row.valid_to,

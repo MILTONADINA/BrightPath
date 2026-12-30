@@ -30611,9 +30611,24 @@ model research_policy_events {
   draft_id        String?   @db.Uuid
   actor_id        String    @db.Uuid
   reason          String
-  evidence        Json
-  payload         Json
-  request         Json
+  labels                     String[] @default([])
+  external_examiner_required Boolean?
+  viva_required              Boolean?
+  qualifications             String[] @default([])
+  capacity                   Int?
+  co_supervisor_allowed      Boolean?
+  requires_proposal_review   Boolean?
+  composition                String?
+  conflict                   String?
+  continuity                 String?
+  appeal                     String?
+  classification             String?
+  rationale                  String?
+  duration_days              Int?
+  examiner_requirement       String?
+  required_authorities       String[] @default([])
+  award_includes_assessment  Boolean?
+  request_digest             String
   valid_from      DateTime  @db.Timestamptz(6)
   valid_to        DateTime? @db.Timestamptz(6)
   intent_id       String    @db.Uuid
@@ -30622,6 +30637,19 @@ model research_policy_events {
   @@unique([tenant_id, organization_id, programme_id, family, id], map: "research_policy_events_scope")
   @@unique([tenant_id, organization_id, programme_id, family, revision], map: "research_policy_events_revision")
   @@unique([tenant_id, organization_id, programme_id, family, intent_id], map: "research_policy_events_intent")
+  @@unique([tenant_id, id], map: "research_policy_events_tenant_id")
+  @@schema("public")
+}
+
+model research_policy_evidence {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String @db.Uuid
+  event_id   String @db.Uuid
+  position   Int
+  reference  String
+  provenance String
+
+  @@unique([tenant_id, event_id, position], map: "research_policy_evidence_position")
   @@schema("public")
 }
 

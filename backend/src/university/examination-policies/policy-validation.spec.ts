@@ -191,10 +191,8 @@ it('appends against existing numeric versions and retains an explicit non-capsto
     draftId: ids.draft,
   };
   const draft = row('capstone_rules', {
-    payload: {
-      classification: 'non_capstone',
-      rationale: 'institution classification',
-    },
+    classification: 'non_capstone',
+    rationale: 'institution classification',
   });
   events.findFirst
     .mockResolvedValueOnce(null)
@@ -205,11 +203,12 @@ it('appends against existing numeric versions and retains an explicit non-capsto
     row('capstone_rules', {
       id: ids.published,
       transition: 'publish',
-      payload: draft.payload,
+      classification: draft.classification,
+      rationale: draft.rationale,
     }),
   );
   expect(await service.transition(context, input)).toMatchObject({
-    payload: { classification: 'non_capstone' },
+    classification: 'non_capstone',
   });
   expect(tx.capstone_rules.create).not.toHaveBeenCalled();
 });

@@ -120,6 +120,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { ExamsModule } from './exams/exams.module';
 import { UniversityModule } from './university/university.module';
+import { ResearchCatalogueModule } from './university/research-catalogue/research-catalogue.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
@@ -212,6 +213,7 @@ import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
+import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
 
 @Module({
   imports: [
@@ -340,6 +342,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    ResearchCatalogueModule,
     LearnerMembershipModule,
     WaveNWiringModule,
     UniversityStructureVersionsModule,
@@ -435,6 +438,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
     WaveA2WiringModule,
+    EnrolmentPrerequisiteReadsWiringModule,
   ],
   controllers: [AppController],
   providers: [

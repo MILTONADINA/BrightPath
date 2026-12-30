@@ -1,0 +1,30 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: not judged. The builder branch tip is d2b25a4eda, the brief pins 1d74edbf17, and the later commits change more than documents.",
+  "head": "1d74edbf17",
+  "tip_found": "d2b25a4eda",
+  "answers": {
+    "1": "not judged: base head moved",
+    "2": "not judged: base head moved",
+    "3": "not judged: base head moved",
+    "4": "not judged: base head moved"
+  },
+  "findings": [
+    {
+      "severity": "BLOCKER (process, not a code finding)",
+      "title": "The pinned head is stale. Commits 57b5b2b21a, 7cab55d65d and d2b25a4eda were added to feature/cloud-b1229-grade-first-publish after 1d74edbf17. No judgement of the code is made or implied.",
+      "files": [
+        "packages/shared/src/api/generated/operations.ts",
+        "backend/src/common/separation-of-duty.census.spec.ts",
+        "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+        "docs/evidence/cloud-tasks/b1229-grade-first-publish-report.json"
+      ]
+    }
+  ],
+  "not_done": [
+    "The whole diff against origin/dev was not reviewed.",
+    "No tests were run.",
+    "Next step: re-issue the brief pinned to d2b25a4eda.",
+    "This report branch was cut from the tip d2b25a4eda, not from the pinned head; its own commit adds only this file."
+  ]
+}

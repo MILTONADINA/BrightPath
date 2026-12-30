@@ -46,7 +46,7 @@
   "checks": {
     "backend_tsc": "exit 0",
     "portal_typecheck": "0 errors (baseline 0)",
-    "jest src/security-ops src/record-boundaries/report-cards": "65 suites, 608 passed (run before the scope narrowing)",
+    "jest src/security-ops src/record-boundaries": "130 suites, 1168 passed on the final code",
     "jest src/sync": "56 failed, 1130 passed; identical counts at the merged tree before this piece's changes (d1a389edd2~1)",
     "vitest navigation, capability-ids, release, routes, security-ops": "60 files, 436 passed",
     "unbounded-queries": "PASS: 8825 backend files, 1830 findMany calls, zero unbounded",

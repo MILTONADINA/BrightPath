@@ -2,7 +2,8 @@
 
 Feature 80 FR-008 and FR-023; security start-now item 11. Names only. No value
 or fingerprint belongs here, and none was read to write it. Taken from the
-committed source at `44978dfb4c4b83b59349aa9ee7ee3e0e8043f573`. It records what
+committed source at `44978dfb4c4b83b59349aa9ee7ee3e0e8043f573`; the sections outside
+`backend/` were rechecked at `663dc5a435`. It records what
 the repository names, not what is installed in any account, host or store.
 
 ## What is checked and what is not
@@ -11,7 +12,9 @@ the repository names, not what is installed in any account, host or store.
 |-------|--------|---------|
 | Backend core keys | `backend/src/common/secret-inventory.ts` | `secret-inventory.spec.ts` |
 | Every other secret-shaped name the backend templates declare or its source reads | `backend/src/common/provider-key-census.ts` | `provider-key-census.spec.ts` fails on a missing, stale or wrongly read row |
-| Everything below (outside `backend/`) | this file | **Nothing checks it.** A new name here goes unnoticed until a census under `scripts/` is added |
+| Edge, CI, self-host and backup, and local or legacy template names (outside `backend/`) | this file | `scripts/check-provider-key-custody.mjs` (FR-024) fails on an unrecorded or stale name in its own section, and on a missing section or empty scan |
+| Deploy and operator scripts, other Compose files and container entrypoints | this file | the same check (INV-SEC-290) |
+| Native release signing names (`key.properties`) | this file | **Nothing checks it** |
 
 Custodian for every production row is the platform owner and the delegated
 operator (OPS-KEYS-001-CUSTODY). Unless a row says otherwise, **no owner record
@@ -31,7 +34,7 @@ Store: Supabase secrets. The Edge compose profile is off by default.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe | Collection and callback signature |
 | `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY`, `MPESA_WEBHOOK_SECRET` | Safaricom Daraja, BrightPath | Payment initiation and callback |
 | `MTN_API_KEY`, `MTN_SUBSCRIPTION_KEY` | MTN Mobile Money | Callback verification |
-| `AIRTEL_WEBHOOK_SECRET` | Airtel Money | Callback verification |
+| `AIRTEL_CLIENT_SECRET`, `AIRTEL_WEBHOOK_SECRET` | Airtel Money | Payment initiation and callback verification |
 | `WHATSAPP_API_KEY`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Meta | WhatsApp send and webhook |
 | `AFRICASTALKING_API_KEY`, `INFOBIP_API_KEY` | Africa's Talking, Infobip | SMS |
 | `RESEND_API_KEY`, `SENDGRID_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Resend, SendGrid, AWS | Email |
@@ -52,6 +55,7 @@ Store: GitHub Actions secrets, readable by any job the workflow grants them.
 | `PROD_SUPABASE_KEY`, `STAGING_SUPABASE_KEY` | Supabase | Deploy jobs; which key class each holds is not recorded |
 | `SLACK_WEBHOOK` | Slack | Deploy notices; the URL is the credential |
 | `SENTRY_DSN` | Sentry | Mobile release build |
+| `SUPABASE_ANON_KEY` | Supabase | Mobile build and release jobs; public by provider contract, not a secret |
 | `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Owner | Android release signing. Losing the keystore blocks app updates |
 
 ## Native release signing
@@ -84,11 +88,29 @@ Compose file also reads `SERVICE_ROLE_KEY_ASYMMETRIC`, `ANON_KEY_ASYMMETRIC` and
 
 The operator supplies `CLOUDFLARE_TUNNEL_TOKEN`, `SMTP_PASS`, `RESEND_API_KEY`,
 `SENTRY_DSN`, `AUTH_HOOK_SECRET`, `MFA_BACKUP_CODE_HMAC_KEY`,
-`BFF_SUBJECT_REFERENCE_KEY`, `SYSTEM_EMAIL_FINGERPRINT_KEY` and the `S3_*`
-storage credentials. `GOTRUE_*`, `PGRST_JWT_SECRET` and the `SUPABASE_*` names in
+`BFF_SUBJECT_REFERENCE_KEY`, `SYSTEM_EMAIL_FINGERPRINT_KEY` and the storage
+credentials `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Operator scripts also
+read `SUPABASE_PUBLISHABLE_KEY`, public by provider contract. `GOTRUE_*`, `PGRST_JWT_SECRET` and the `SUPABASE_*` names in
 the Compose file are other names for the values above.
 
+## Deploy scripts, other Compose files and entrypoints
+
+Root and `monitoring/` Compose files, `monitoring/deploy.sh`, operator scripts
+and `apps/portal/docker-entrypoint.sh`. Custodian and rotation as stated above.
+
+| Names | Issuer | Store | Use |
+|-------|--------|-------|-----|
+| `GRAFANA_ADMIN_PASSWORD` | Operator | Shell or mode-600 `.env` beside the Compose file | Grafana administrator sign-in |
+| `REDIS_PASSWORD`, `MEILISEARCH_MASTER_KEY` | Operator | Shell or mode-600 `.env` beside the Compose file | Redis and Meilisearch in the root Compose stack |
+| `SMTP_PASSWORD` | Mail provider | `monitoring/.env`, mode 600 | Grafana alert mail |
+| `UPTIMEROBOT_API_KEY` | UptimeRobot | Operator shell for the run | `setup-monitoring.sh` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase | Operator shell for the run | `backend/scripts/fix_role_curl.sh` |
+| `SUPABASE_ANON_KEY` (public), `SENTRY_DSN` | Supabase, Sentry | Operator shell for the run | `build-android-release.sh` |
+| `KEY_ALIAS` | Owner | `key.properties` | An alias name set by `generate-android-keystore.sh` |
+
 ## Local, test and legacy templates
+
+Store: an uncommitted `.env` file or shell on the developer machine.
 
 `supabase/config.toml` reads, for the local Supabase CLI only,
 `OPENAI_API_KEY`, `SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN`,
@@ -96,10 +118,24 @@ the Compose file are other names for the values above.
 
 Practice-release owner key files (`OWNER_*_KEY_FILE`, `PRACTICE_*`) and
 `SYNTH_*` seed passwords are disposable test material and must never reach a
-production or pilot store. The root templates (`.env.example`,
-`.env.payment.example`, `.env.vercel.example`) still name `TWILIO_AUTH_TOKEN`,
-`AFRICAS_TALKING_API_KEY` and `MPESA_*_PROD`; no reader was found for these in
-the backend or Edge sources.
+production or pilot store. The load tests take `TOKEN`, a Supabase access token
+for a test target; keep it out of the repository.
+
+The root templates (`.env.example`, `.env.payment.example`,
+`.env.vercel.example`) name these placeholders. They are recorded so a new one
+cannot appear unnoticed; a listing here does not show that anything reads it.
+No reader was found in the backend or Edge sources for `TWILIO_AUTH_TOKEN`,
+`AFRICAS_TALKING_API_KEY` or the `MPESA_*_PROD` names.
+
+- Payments: `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY`,
+  `MPESA_WEBHOOK_SECRET`, `MPESA_CONSUMER_KEY_PROD`,
+  `MPESA_CONSUMER_SECRET_PROD`, `MPESA_PASSKEY_PROD`, `AIRTEL_CLIENT_SECRET`,
+  `MTN_API_KEY`, `MTN_SUBSCRIPTION_KEY`, `STRIPE_SECRET_KEY`,
+  `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY` (public).
+- Messaging: `AFRICAS_TALKING_API_KEY`, `AFRICASTALKING_API_KEY`,
+  `TWILIO_AUTH_TOKEN`, `RESEND_API_KEY`, `SENDGRID_API_KEY`,
+  `WHATSAPP_ACCESS_TOKEN`.
+- Supabase: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` (public).
 
 ## Open owner decisions
 

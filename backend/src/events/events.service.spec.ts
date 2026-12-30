@@ -33,6 +33,8 @@ function row(
 
 function fixture() {
   const prisma = {
+    // FR-007: a caller with no role row is looked up in the grant store.
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     user_roles: {
       findMany: jest
         .fn()

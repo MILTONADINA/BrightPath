@@ -5,8 +5,10 @@
  * existing NAV_OPERATION_BINDINGS id is admitted (filterNavigation), so no role
  * label opens or hides it and no binding is added here.
  */
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
+import DomainIcon from "@mui/icons-material/Domain";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -42,6 +44,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Add Learner", href: "/students/onboard", icon: HowToRegIcon },
   { label: "Grading Policy", href: "/academic/assessment-policies", icon: GradingIcon },
   { label: "Assessment Definitions", href: "/academic/assessment-definitions", icon: AssignmentTurnedInIcon },
+  { label: "Grades", href: "/grades/manager", icon: MenuBookIcon },
   { label: "Attendance Policy", href: "/attendance/policy", icon: EventAvailableIcon },
   { label: "Staff Invitations", href: "/identity/invitations", icon: PersonAddIcon },
   { label: "Fee Items", href: "/finance/collection/fee-items", icon: ListAltIcon },
@@ -57,6 +60,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  // FR-009e: the tenant owner's screens, shown only to the live owner of record.
+  { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
+  { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

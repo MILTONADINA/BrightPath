@@ -10,6 +10,7 @@ import {
   SCHOOL_ROLES,
   type RoleCapability,
 } from '../auth/role-grants/first-school-role.catalogue';
+import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
 import {
   schoolCapabilityGrants,
   type SchoolCapabilityClient,
@@ -30,6 +31,10 @@ import {
 } from './staging-release-catalogue.adapter';
 import type { StagingOperatorRelease } from './staging-operator-publication.helper';
 import { rowOfCapability } from './approve-duty-publication.helper';
+import {
+  approverDutiesOf,
+  approverDutyVocabulary,
+} from './route-admission-publication.helper';
 import {
   openedRouteOperations,
   platformOperatorOperations,
@@ -102,6 +107,9 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
       const on = surfaces.get(rowOfCapability(duty));
       if (on) surfaces.set(duty, on);
     }
+    // FR-009e: the approve duty of a named-approver family, on its row's surfaces.
+    for (const [row, duty] of approverDutyVocabulary((r) => surfaces.has(r)))
+      surfaces.set(duty, surfaces.get(row)!);
     // FR-009a: a named school capability is published only on the surfaces of
     // the requirement its catalogue row names, when a profile lists it.
     for (const id of Object.keys(NAMED_CAPABILITIES)) {
@@ -226,10 +234,19 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       new Date(),
       this.prisma,
     );
-    return visible.filter((id) => {
-      const requirement = releaseRequirementOf(id);
-      return requirement !== undefined && admitted.has(requirement);
-    });
+    const duties = await approverDutiesOf(
+      this.prisma,
+      tenantId,
+      school,
+      actorUserId,
+      (row) => admitted.has(row),
+    ); // FR-009e
+    return visible
+      .filter((id) => {
+        const requirement = releaseRequirementOf(id);
+        return requirement !== undefined && admitted.has(requirement);
+      })
+      .concat(duties);
   }
 
   /**
@@ -278,9 +295,10 @@ export function uxOperationGrantsFor(
   prisma: SchoolCapabilityClient,
   reader: ReleaseAuthorityProfileReader,
   admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
+  owners?: TenantOwnerRecordSource,
 ): UxOperationGrantPort {
   if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
   return admission.projection.size > 0
-    ? new StagingUxOperationGrants(prisma, admission.projection)
+    ? new StagingUxOperationGrants(prisma, admission.projection, owners)
     : new DenyAllUxOperationGrants();
 }

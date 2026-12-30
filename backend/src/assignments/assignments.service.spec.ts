@@ -28,6 +28,7 @@ import {
   withAssignment,
   withStaffAssignment,
 } from './journey/lms-assignment-journey.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('./journey/lms-assignment-notification.helper', () => {
   const actual = jest.requireActual(
@@ -58,64 +59,67 @@ describe('AssignmentsService', () => {
   let service: AssignmentsService;
   let liveService: AssignmentsService;
 
-  const mockPrismaService = {
-    // remove() now holds the assignment locked FOR UPDATE across the submission
-    // count: assignment_submissions.assignment_id is ON DELETE CASCADE, so an
-    // unlocked count let a submission be erased silently.
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 'assignment-1' }]),
-    // create() serializes on withNaturalKeyLock; the void advisory lock is
-    // effect-only and uses $executeRaw (INV-CONC-037).
-    $executeRaw: jest.fn().mockResolvedValue(1),
-    $transaction: jest.fn((arg: unknown) =>
-      typeof arg === 'function'
-        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
-        : Promise.all(arg as Promise<unknown>[]),
-    ),
-    lms_assignments: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
-      deleteMany: jest.fn(),
-      count: jest.fn(),
+  const mockPrismaService = staffedAt(
+    {
+      // remove() now holds the assignment locked FOR UPDATE across the submission
+      // count: assignment_submissions.assignment_id is ON DELETE CASCADE, so an
+      // unlocked count let a submission be erased silently.
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'assignment-1' }]),
+      // create() serializes on withNaturalKeyLock; the void advisory lock is
+      // effect-only and uses $executeRaw (INV-CONC-037).
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn((arg: unknown) =>
+        typeof arg === 'function'
+          ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+          : Promise.all(arg as Promise<unknown>[]),
+      ),
+      lms_assignments: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        count: jest.fn(),
+      },
+      students: {
+        findFirst: jest.fn(),
+      },
+      lms_submissions: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      },
+      // R20-02: remove() guards against cascade-wiping submitted/graded work.
+      assignment_submissions: {
+        count: jest.fn(),
+      },
+      // The assignment hard-delete purges its attachments (bytes then rows):
+      // assignment_files.assignment_id has no FK, so nothing else ever would.
+      assignment_files: {
+        findMany: jest.fn(),
+        deleteMany: jest.fn(),
+      },
+      // R10-06: create/update FK-validate course/class/subject against the
+      // caller tenant via assertAssignmentRefsInTenant.
+      courses: { findFirst: jest.fn() },
+      classes: { findFirst: jest.fn() },
+      subjects: { findFirst: jest.fn() },
+      terms: { findFirst: jest.fn() },
+      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'student', organization_id: null },
+        ]),
+      },
     },
-    students: {
-      findFirst: jest.fn(),
-    },
-    lms_submissions: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      count: jest.fn(),
-    },
-    // R20-02: remove() guards against cascade-wiping submitted/graded work.
-    assignment_submissions: {
-      count: jest.fn(),
-    },
-    // The assignment hard-delete purges its attachments (bytes then rows):
-    // assignment_files.assignment_id has no FK, so nothing else ever would.
-    assignment_files: {
-      findMany: jest.fn(),
-      deleteMany: jest.fn(),
-    },
-    // R10-06: create/update FK-validate course/class/subject against the
-    // caller tenant via assertAssignmentRefsInTenant.
-    courses: { findFirst: jest.fn() },
-    classes: { findFirst: jest.fn() },
-    subjects: { findFirst: jest.fn() },
-    terms: { findFirst: jest.fn() },
-    class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-        { role: 'student', organization_id: null },
-      ]),
-    },
-  };
+    'school-1',
+  );
 
   // Storage double for the `uploads` bucket the attachment objects live in.
   const storageRemove = jest.fn();

@@ -260,7 +260,7 @@ describe('release-owner grant revocation (ADR-007 Amendment 4 ruling R2)', () =>
 
   it.each([
     ['release-owner', 'liveReleaseOwnerGrantRead'],
-    ['operator', 'livePlatformRoleGrantRead'],
+    ['operator', 'platformOperatorAuthorityRead'],
   ] as const)(
     'an incomplete %s read of the revoker fails closed',
     async (_label, read) => {
@@ -350,7 +350,7 @@ describe('release-owner grant issuance fails closed on malformed input and incom
 
   it.each([
     ['the issuer release-owner read', 'liveReleaseOwnerGrantRead', 1],
-    ['the recipient operator read', 'livePlatformRoleGrantRead', 2],
+    ['the recipient operator read', 'platformOperatorAuthorityRead', 2],
     ['the recipient existing-owner read', 'liveReleaseOwnerGrantRead', 2],
   ] as const)(
     'issues nothing when %s is incomplete',

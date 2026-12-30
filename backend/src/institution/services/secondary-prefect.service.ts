@@ -15,6 +15,7 @@ import {
   prefectBoardScopeWhere as boardWhere,
   prefectRosterScopeWhere,
 } from './prefect-scope.helper';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { PREFECT_BOARD_SELECT } from './prefect-board-select';
 import { buildFormStreamResponses } from './form-stream-response.helper';
 import {
@@ -22,6 +23,11 @@ import {
   AppointPrefectDto,
   AssignPrefectDutyDto,
 } from '../dto/institution.dto';
+import { classSchoolWhere } from './institution-learner-scope.helper';
+import {
+  createCombination,
+  listSubjectCombinations,
+} from './subject-combination-school.helper';
 
 @Injectable()
 export class SecondaryPrefectService {
@@ -35,12 +41,16 @@ export class SecondaryPrefectService {
     return profile.tenant_id;
   }
 
-  async getFormStreams(userId: string) {
+  async getFormStreams(userId: string, granted?: ActorOrganizationScope) {
     const tenantId = await this.requireTenantId(userId);
 
     // Form streams = tenant-scoped class_sections mapped to the portal contract.
     const sections = await this.prisma.class_sections.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...(await classSchoolWhere(this.prisma, tenantId, userId, granted)),
+      },
       orderBy: { name: 'asc' },
       take: 200,
     });
@@ -61,33 +71,12 @@ export class SecondaryPrefectService {
     return [] as unknown[];
   }
 
-  async getSubjectCombinations(userId: string) {
+  async getSubjectCombinations(
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.requireTenantId(userId);
-
-    // The portal's "Total Students" tile and per-card count read
-    // `student_count`, which is neither a column on subject_combinations nor
-    // anything this method used to return — so both rendered 0 for every
-    // school. The number exists as a relation; count it here rather than
-    // printing a zero that looks like a real enrolment figure.
-    const rows = await this.prisma.subject_combinations.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { combination_name: 'asc' },
-      take: 100,
-      include: {
-        _count: {
-          select: {
-            // Only CURRENT members: a row is kept when a student changes
-            // combination (`change_reason` exists for exactly that), so an
-            // unfiltered count would keep charging a leaver against capacity.
-            student_subject_combinations: { where: { status: 'active' } },
-          },
-        },
-      },
-    });
-    return rows.map(({ _count, ...row }) => ({
-      ...row,
-      student_count: _count.student_subject_combinations,
-    }));
+    return listSubjectCombinations(this.prisma, tenantId, userId, granted);
   }
 
   async createSubjectCombination(
@@ -95,19 +84,7 @@ export class SecondaryPrefectService {
     data: CreateSubjectCombinationDto,
   ) {
     const tenantId = await this.requireTenantId(userId);
-
-    return this.prisma.subject_combinations.create({
-      data: {
-        tenant_id: tenantId,
-        combination_code: data.combination_code,
-        combination_name: data.combination_name,
-        stream: data.stream ?? null,
-        subjects: data.subjects,
-        requirements: data.requirements ?? null,
-        career_paths: data.career_paths ?? null,
-        max_capacity: data.max_capacity ?? null,
-      },
-    });
+    return createCombination(this.prisma, tenantId, userId, data);
   }
 
   async getPrefectBoard(userId: string) {

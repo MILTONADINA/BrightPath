@@ -24,6 +24,7 @@ import {
 } from './journey/lms-assignment-journey.spec-helper';
 import { recordLegacyGrade } from './journey/legacy/lms-assignment-legacy-result.helper';
 import { recordResultDeliveryEvent } from './journey/lms-assignment-result.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
   const actual = jest.requireActual(
@@ -39,42 +40,46 @@ jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
 describe('AssignmentSubmissionsService', () => {
   let service: AssignmentSubmissionsService;
 
-  const prisma = {
-    assignment_submissions: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-      update: jest.fn(),
-      updateMany: jest.fn(),
-      create: jest.fn(),
-      upsert: jest.fn(),
-      // Grade-integrity lock reads the existing status; default: none (new).
-      findUnique: jest.fn().mockResolvedValue(null),
-    },
-    class_subjects: {
-      findFirst: jest.fn(),
-    },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
-    },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
-            (role) => ({ role, organization_id: null }),
+  const prisma = staffedAt(
+    {
+      assignment_submissions: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        create: jest.fn(),
+        upsert: jest.fn(),
+        // Grade-integrity lock reads the existing status; default: none (new).
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      class_subjects: {
+        findFirst: jest.fn(),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+              (role) => ({ role, organization_id: null }),
+            ),
           ),
-        ),
+      },
+      students: {
+        findFirst: jest.fn(),
+      },
+      lms_assignments: {
+        findFirst: jest.fn(),
+      },
+      student_enrollments: {
+        findFirst: jest.fn(),
+      },
     },
-    students: {
-      findFirst: jest.fn(),
-    },
-    lms_assignments: {
-      findFirst: jest.fn(),
-    },
-    student_enrollments: {
-      findFirst: jest.fn(),
-    },
-  };
+    ORG,
+    'school-1',
+  );
 
   const TENANT = 't1';
   const SUB_ID = 'sub-1';

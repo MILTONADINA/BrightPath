@@ -3,7 +3,8 @@ import { DeletionPlanController } from './deletion-plan.controller';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const PLAN = '22222222-2222-4222-8222-222222222222';
-const req = (sub: string | undefined = 'op-1') => ({ user: { sub } }) as never;
+const req = (sub: string | undefined = 'op-1') =>
+  ({ user: { sub, tenant_id: TENANT } }) as never;
 
 function setup() {
   const authority = {
@@ -11,9 +12,11 @@ function setup() {
     assertGranted: jest.fn().mockResolvedValue(undefined),
   };
   const plans = {
-    createDryRun: jest.fn().mockResolvedValue({ id: PLAN }),
-    read: jest.fn().mockResolvedValue({ id: PLAN, read: true }),
-    execute: jest.fn().mockResolvedValue({ id: PLAN, executed: true }),
+    createDryRun: jest.fn().mockResolvedValue({ id: PLAN, items: [] }),
+    read: jest.fn().mockResolvedValue({ id: PLAN, read: true, items: [] }),
+    execute: jest
+      .fn()
+      .mockResolvedValue({ id: PLAN, executed: true, items: [] }),
   };
   return {
     authority,
@@ -26,8 +29,16 @@ describe('DeletionPlanController', () => {
   it('create asserts tenant.delete for the actor before creating the dry run', async () => {
     const { ctl, authority, plans } = setup();
     const dto = { intent_id: 'i' } as never;
-    await expect(ctl.create(TENANT, dto, req())).resolves.toEqual({ id: PLAN });
-    expect(authority.assert).toHaveBeenCalledWith('op-1', 'tenant.delete');
+    await expect(ctl.create(TENANT, dto, req())).resolves.toEqual({
+      id: PLAN,
+      items: [],
+    });
+    expect(authority.assert).toHaveBeenCalledWith(
+      'op-1',
+      'tenant.delete',
+      req(),
+      TENANT,
+    );
     expect(plans.createDryRun).toHaveBeenCalledWith(TENANT, 'op-1', dto);
   });
 
@@ -36,10 +47,13 @@ describe('DeletionPlanController', () => {
     await expect(ctl.read(TENANT, PLAN, req())).resolves.toEqual({
       id: PLAN,
       read: true,
+      items: [],
     });
     expect(authority.assertGranted).toHaveBeenCalledWith(
       'op-1',
       'tenant.lifecycle.read',
+      req(),
+      TENANT,
     );
     expect(authority.assert).not.toHaveBeenCalled();
     expect(plans.read).toHaveBeenCalledWith(TENANT, PLAN);
@@ -51,8 +65,14 @@ describe('DeletionPlanController', () => {
     await expect(ctl.execute(TENANT, PLAN, dto, req())).resolves.toEqual({
       id: PLAN,
       executed: true,
+      items: [],
     });
-    expect(authority.assert).toHaveBeenCalledWith('op-1', 'tenant.delete');
+    expect(authority.assert).toHaveBeenCalledWith(
+      'op-1',
+      'tenant.delete',
+      req(),
+      TENANT,
+    );
     expect(plans.execute).toHaveBeenCalledWith(TENANT, PLAN, 'op-1', dto);
   });
 

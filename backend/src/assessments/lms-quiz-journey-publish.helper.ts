@@ -4,6 +4,10 @@ import {
   type LmsQuizPublishReason,
 } from '../common/graph-lms-quiz-journey-policy-helper';
 import type { LmsQuizDraft } from './lms-quiz-journey-ports';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
 
 /**
  * Publication reads for BPB-LMS-QUIZ-JOURNEY (FR-001). Every query carries tenant and leaf
@@ -24,7 +28,7 @@ function today(serverNow: Date): Date {
 
 /** Live assignment: this actor teaches this subject in this active section of this school. */
 export async function findLiveQuizAssignment(
-  tx: Pick<Tx, 'class_subjects'>,
+  tx: Pick<Tx, 'class_subjects'> & AssignmentReaderClient,
   tenantId: string,
   organizationId: string,
   actorId: string,
@@ -36,6 +40,7 @@ export async function findLiveQuizAssignment(
     where: {
       tenant_id: tenantId,
       teacher_id: actorId,
+      ...(await liveAssignmentOnly(tx, tenantId, actorId)),
       class_section_id: classSectionId,
       subject_id: subjectId,
       OR: [{ effective_to: null }, { effective_to: { gte: today(serverNow) } }],
@@ -52,7 +57,7 @@ export async function findLiveQuizAssignment(
 
 /** All live (section, subject) assignments of the actor in one school, bounded. */
 export async function listLiveQuizAssignments(
-  tx: Pick<Tx, 'class_subjects'>,
+  tx: Pick<Tx, 'class_subjects'> & AssignmentReaderClient,
   tenantId: string,
   organizationId: string,
   actorId: string,
@@ -62,6 +67,7 @@ export async function listLiveQuizAssignments(
     where: {
       tenant_id: tenantId,
       teacher_id: actorId,
+      ...(await liveAssignmentOnly(tx, tenantId, actorId)),
       OR: [{ effective_to: null }, { effective_to: { gte: today(serverNow) } }],
       class_sections: {
         tenant_id: tenantId,

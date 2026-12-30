@@ -1,0 +1,86 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "Neither listed finding can be closed inside the lane. F1 needs apps/portal and F2 needs backend/openapi.json. The lane (backend/src/principal/**, features/feature-43-work-and-leave.md, docs/evidence/approval-counts-*) holds neither, and the original brief says 'Do not edit apps/portal'. This was the last repair round, so the re-verify will stay FIX unless the owner applies owner_must_add or widens the lane.",
+  "base_head": "f419ea38c7c9f69373bcda155bfb09995c051eb7",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "left",
+      "test": "apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts :: reports no total when a section was not counted and {every counted figure is zero | a counted figure is not zero}",
+      "failing_line": "AssertionError: expected +0 to be null ; AssertionError: expected 6 to be null ; Tests 2 failed | 13 passed (15) (this head, scratch worktree, test hunk of the patch only)",
+      "passing_line": "Tests 15 passed (15) (same scratch worktree, whole patch applied; NOT applied on this branch)",
+      "commit": "",
+      "why_left": "apps/portal is outside the lane. No backend-only change closes it without breaking AC1 or AC3, which require the nulls. The tested patch docs/evidence/approval-counts-portal-f1.patch is already on this head (commit 66d6cdb9). See owner_must_add[0]."
+    },
+    {
+      "id": "F2",
+      "verifier_id": "F3",
+      "severity": "low",
+      "status": "left",
+      "test": "backend/src/common/validation/openapi-projected-response.spec.ts :: BP-BLUEPRINT-0387-001 FR-008 publishes the schema of every @ProjectedResponse DTO",
+      "failing_line": "Tests: 1 failed, 2 passed, 3 total ; grep -c PrincipalApprovalCountsDto backend/openapi.json prints 0 ; missing 6 schemas on this head, 5 on 9b3cb2198b (distinct DTO names, from the spec's own scan)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "backend/openapi.json is a generated file outside the lane. Regenerating it in a scratch worktree publishes PrincipalApprovalCountsDto (missing list 6 -> 2), but the spec stays red there (1 failed, 2 passed) on SchoolRecordPageDto and SchoolRecordVersionDto, which this piece does not bind. See owner_must_add[1] and [2]."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1: an uncounted section never becomes a total or 'All clear'",
+      "clause": "DLP-3a (features/feature-43-work-and-leave.md:228) and INV-TRUTH-001; no new clause is needed",
+      "test": "apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts :: reports no total when a section was not counted (2 tests, in the patch)",
+      "red": "expected +0 to be null ; expected 6 to be null",
+      "green": "Tests 15 passed (15), scratch worktree only",
+      "code": "apps/portal/src/hooks/usePrincipalDashboard.ts:103 (not changed on this branch)"
+    }
+  ],
+  "needs_decision": [],
+  "design_choices": [
+    "Stayed in the lane although the verifier wrote 'Apply it on this branch, or join it in the same merge'. The repair box limits the lane to the original brief's, so the second option is the one open to the owner.",
+    "Committed no openapi.json patch. The scratch export differs from the tracked file by 979 insertions and 8 deletions, most of them from other pieces, so it belongs to the assembled wave."
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [
+    "[0] F1, in the same join as this branch: git apply docs/evidence/approval-counts-portal-f1.patch. At apps/portal/src/hooks/usePrincipalDashboard.ts:103-107 it replaces the '?? 0' sum with a total only when assessments, expenses and leaveRequests are all numbers, else null. It also types expenses and leaveRequests as number | null in apps/portal/src/lib/api/principal.ts and lib/api/principal-portal/dashboard.ts, and adds 3 hook tests. 'git apply --check' passes on this head and on feature/cloud-wave-e-portal-r2-20261222 (8cb9c7b41c).",
+    "[1] F2, on the assembled wave: cd backend && npm run swagger:export; then node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write. Expected in openapi.json: components.schemas.PrincipalApprovalCountsDto = {assessments: integer; expenses: integer, nullable; leaveRequests: integer, nullable; all three required}, referenced as properties.data.$ref of the 200 envelope of GET /api/v1/principal/approvals/counts (the route's 200, 401, 403 and 503 response codes are already in the tracked file).",
+    "[2] Needed before FR-008 can pass, not caused by this piece: DepartmentMembershipModule (departments/school-records/department-membership.module.ts), SubjectAssignmentModule (hod/subject-assignments/subject-assignment.module.ts) and MilestoneDefinitionModule (institution/services/milestone-definitions/milestone-definition.module.ts) are imported only by their own specs, while their controllers bind SchoolRecordPageDto and SchoolRecordVersionDto. So an export cannot publish those two schemas. The owner of those modules has to wire them or record them as absent from the build.",
+    "[3] scripts/tenancy-blindspot-triage.md:357: change the citation backend/src/principal/principal-approvals.service.ts:32 to :49. check-tenancy-invariants fails on this head until then (inherited; verifier follow-up, not a listed finding)."
+  ],
+  "sibling_sweep": [
+    "By code reading, nothing below was changed. None is a listed finding.",
+    "apps/portal/src/lib/api/principal-portal/dashboard.ts:66-68: the fallback reads 'count ?? 0', so a malformed answer shows as zero. The F1 patch does not change it. Outside the lane.",
+    "backend/src/principal/principal-approvals-list.service.ts:125: recent communications answers [] to a school-scoped caller, an unread list shown as empty. Needs its own clause.",
+    "backend/src/principal/principal-grade-release.service.ts:97,139,178: a caller whose profile has no tenant gets [] or {count: 0} without a read. Grade release is not covered by DLP-3a. Reachability not proven.",
+    "backend/src/principal/principal.service.ts:68,109: zeros and [] without a tenant. The controller resolves the tenant with a refusal first.",
+    "backend/src/principal/principal-approvals.service.ts:93: 'row?.count ?? 0' follows a SELECT COUNT(*), which always returns one row, so that zero is a made count.",
+    "backend/src/principal/principal.controller.ts:55: recipient-counts passes only the tenant, so a school-scoped principal gets tenant-wide audience counts. Needs its own clause."
+  ],
+  "tests": [
+    { "where": "this branch", "command": "pnpm --filter backend exec jest src/principal --maxWorkers=2", "last_line": "Test Suites: 25 passed, 25 total ; Tests: 195 passed, 195 total" },
+    { "where": "this branch", "command": "pnpm --filter backend exec jest src/common/validation src/release-catalogue src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/separation-of-duty.census.spec.ts src/auth/platform-admin-school-content-denial.spec.ts src/openapi --maxWorkers=2", "last_line": "Test Suites: 3 failed, 63 passed, 66 total ; Tests: 5 failed, 1125 passed, 1130 total (FR-004 1, FR-008 1, G5.5 3; the same count the earlier reports recorded)" },
+    { "where": "this branch", "command": "pnpm --filter backend exec jest src/common/fr-002-operator-content-denied.spec.ts --maxWorkers=2", "last_line": "Tests: 185 passed, 185 total" },
+    { "where": "this branch", "command": "pnpm --filter backend exec jest src/assessments/assessment-delete-responses.decorator.spec.ts --maxWorkers=2", "last_line": "Tests: 71 passed, 71 total" },
+    { "where": "this branch", "command": "pnpm --filter backend exec jest src/grades/FR-006.grade-max-exact.spec.ts --maxWorkers=2", "last_line": "Tests: 10 passed, 10 total" },
+    { "where": "this branch, backend/", "command": "pnpm exec jest -c jest.repo-contract.config.js wire-contract-roundtrip ; same config, principal", "last_line": "Tests: 6 passed, 6 total ; Tests: 1 passed, 1 total" },
+    { "where": "this branch", "command": "pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit 0" },
+    { "where": "this branch", "command": "node scripts/check-release-catalogue.mjs", "last_line": "entries=176 failures=0 unmapped_new=0" },
+    { "where": "this branch", "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7105 backend jest specs read only inside backend/ (INV-VERIFY-097)" },
+    { "where": "this branch", "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "FAIL: triage citation does not name the query: principal-approvals.service.ts:32 (inherited, owner_must_add[3])" },
+    { "where": "this branch, portal unpatched", "command": "pnpm --filter @brightpath/portal exec vitest run <file>, one per command: usePrincipalDashboard, principal-portal, principal, usePrincipal, PrincipalStatsGrid, PrincipalDashboard", "last_line": "12, 37, 16, 11, 14 and 5 tests, all passed" },
+    { "where": "scratch worktree, patch applied", "command": "the same five files other than usePrincipalDashboard", "last_line": "37, 16, 11, 14 and 5 tests, all passed" },
+    { "where": "scratch worktree, patch applied", "command": "pnpm --filter @brightpath/portal typecheck ; eslint --max-warnings=0 on the 4 patched files", "last_line": "portal typecheck: 0 errors, PASS ; eslint silent" }
+  ],
+  "commits": [
+    "24e2354d (adds this report)",
+    "a following commit that corrects it"
+  ],
+  "not_done": [
+    "F1 is not applied to apps/portal. F2 is not regenerated.",
+    "The Dart projections were not generated, not even in scratch.",
+    "The FR-004 and G5.5 reds were not re-run on a base checkout.",
+    "Real PostgreSQL, Docker, staging and devices: not run. No source, schema, migration or SQL changed.",
+    "Canonical whole-backend verification and coverage: not run.",
+    "Nothing enabled, admitted or activated. No pull request."
+  ]
+}

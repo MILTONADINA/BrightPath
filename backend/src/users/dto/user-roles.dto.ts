@@ -82,6 +82,17 @@ export class UpdateUserAccountDto extends UpdateProfileAdminDto {
   @IsString({ each: true })
   roles!: string[];
 
+  @ApiProperty({
+    description:
+      'Roles the screen showed before the edit; only changes from it are written',
+    type: [String],
+    example: ['teacher'],
+  })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  shown_roles!: string[];
+
   @ApiPropertyOptional({
     description: 'Organization whose profile role set is being replaced',
     format: 'uuid',

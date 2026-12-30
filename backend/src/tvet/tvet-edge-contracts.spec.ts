@@ -16,8 +16,8 @@ const TENANT = 'tenant-1';
 const SCHOOL = 'school-a';
 
 describe('TVET attachment scope edges', () => {
-  it('does not treat a service caller with no roles as a student identity', () => {
-    expect(isStudentOnlyCaller([])).toBe(false);
+  it('FR-009.a holds a caller with no roles to the self check', () => {
+    expect(isStudentOnlyCaller([])).toBe(true);
   });
 
   it('deduplicates explicit school rows while retaining tenant-wide authority', () => {

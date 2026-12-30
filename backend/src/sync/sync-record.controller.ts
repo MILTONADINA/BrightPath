@@ -7,6 +7,8 @@ import {
   Request,
   Patch,
   Delete,
+  Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -22,32 +24,30 @@ import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
-import { SyncHelperService, SyncableTable } from './sync-helper.service';
-import { requireSyncRecordTenant } from './sync-record-scope.helper';
+import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
-import {
-  definedSyncPushPayload,
-  SyncPushRecordDto,
-} from './dto/sync-push-record.dto';
+import { SyncPushRecordDto } from './dto/sync-push-record.dto';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
-import { SyncRowParamsDto, SyncTableParamsDto } from './dto/sync-params.dto';
 import {
-  ApiSyncOperationDisabled,
-  assertSyncReplayAdmitted,
-} from './sync-offline-admission.helper';
+  SyncRecordDeleteQueryDto,
+  SyncRowParamsDto,
+  SyncTableParamsDto,
+} from './dto/sync-params.dto';
+import { ApiSyncOperationDisabled } from './sync-offline-admission.helper';
+import { pushSyncRecord, removeSyncRecord } from './sync-record-write.helper';
+import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
 /**
- * Legacy Flutter POST/PATCH/DELETE /sync/record/:table[/:id]. Profile-denied
- * (feature 28 gate + feature 27 admission, RELEASE.OPERATION.DISABLED before
- * any read); kept until Flutter migrates to generated intents (feature 57
- * migration step 4). clinic_visits is never admitted (feature 07).
+ * Legacy Flutter /sync/record writes. Profile-denied (features 28 and 27)
+ * until Flutter uses intents; clinic_visits is never admitted (feature 07).
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
+@UseInterceptors(SyncConflictContentInterceptor)
 // Offline writes are staff-only (was @SkipRoles(): students/parents could forge).
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncRecordController {
@@ -102,31 +102,25 @@ export class SyncRecordController {
   @ApiResponse({ status: 200, description: 'Sync record deleted' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'SYNC.CONFLICT: _base_updated_at is missing or older than the record',
+  })
   @ApiSyncOperationDisabled()
   async syncRecordDelete(
     @Request() req: AuthenticatedRequest,
     @Param() { table, id }: SyncRowParamsDto,
+    @Query() query?: SyncRecordDeleteQueryDto,
   ) {
-    assertSyncReplayAdmitted(table); // feature 27: admission before any read
-    const tenantId = requireSyncRecordTenant(req, table);
-    // The coarse @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for
-    // THIS row: mirror the online REST DELETE per-table role gate + per-record
-    // ownership (and tenant scope) before deleting (foreign-tenant id → 404).
-    await this.deleteAuthz.assertCanDelete(
-      table as SyncableTable,
+    return removeSyncRecord(
+      this.helper,
+      this.deleteAuthz,
+      req,
+      table,
       id,
-      tenantId,
-      req.user.sub,
-      req.userRoles,
+      query?._base_updated_at,
     );
-    // Errors propagate to the global filter (real non-2xx; no swallow).
-    await this.helper.softDeleteSafe(
-      table as SyncableTable,
-      id,
-      tenantId,
-      req.user.sub,
-    );
-    return { success: true };
   }
 
   private async handleSyncPush(
@@ -134,16 +128,6 @@ export class SyncRecordController {
     table: string,
     data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
-    assertSyncReplayAdmitted(table); // feature 27: admission before any read
-    const tenantId = requireSyncRecordTenant(req, table);
-    // DomainException (409 / 400 missing-FK / validation) propagates to the
-    // global filter, so the client gets the real status (never swallowed).
-    return this.upsertService.upsert(
-      table as SyncableTable,
-      definedSyncPushPayload(data),
-      req.user.sub,
-      tenantId,
-      req.userRoles,
-    );
+    return pushSyncRecord(this.helper, this.upsertService, req, table, data);
   }
 }

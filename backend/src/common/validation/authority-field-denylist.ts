@@ -379,6 +379,18 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'alumni-outcomes/alumni-outcomes-scope.helper.ts resolveAlumniOutcomesContext (assertScopeCoversOrganization over the RolesGuard-authorized scope; every query then uses leafWhere tenant + leaf)',
     },
+  'alumni-outcomes/dto/alumni-outcomes-wire-prerequisite.dto.ts::AlumniWirePrerequisiteDraftDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (after the RolesGuard scope check, operationalSchoolExists in the caller tenant comes first, before any read or write, else ALUMNI.EVIDENCE.UNAVAILABLE)',
+    },
+  'alumni-outcomes/dto/alumni-outcomes-wire-prerequisite.dto.ts::AlumniWirePrerequisitePublishDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (the operational-school proof comes first, before the draft is read; publishWirePrerequisite then asks separately who may approve)',
+    },
   'alumni-outcomes/dto/alumni-outcomes-wire.dto.ts::AlumniOutcomesInitiateWireDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -413,7 +425,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, then per-leaf capability grants)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability, then per-leaf capability grants)',
     },
   'alumni/dto/alumni-job-moderation-queue.dto.ts::AlumniJobModerationPageQueryDto.organization_id':
     {
@@ -449,13 +461,13 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   'alumni/dto/alumni-service-contribution.dto.ts::AlumniServiceContributionIntentDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   // Wiring wave a2, the participation definition school selector.
   // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
@@ -831,7 +843,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'institution-model/institution-model-scope.helper.ts assertInstitutionScope (assertActorScopedToOrganization for the institution-model roles at exactly this leaf)',
+        'institution-model/institution-model-capability.guard.ts InstitutionModelCapabilityGuard (holdsCapability for the route capability at exactly this leaf)',
     },
   // Wiring wave a2, the academic programme school selector.
   // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
@@ -1401,6 +1413,18 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'tvet/competency/tvet-competency-scope.ts resolveTvetCompetencySchool (actor scope must cover the leaf + operationalSchoolExists in the tenant, else 404; capability grants are deny-all)',
+    },
+  'tvet/dto/tvet-governed-records.dto.ts::TvetGovernedDecisionDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet/competency/tvet-competency-scope.ts resolveTvetCompetencySchool (tvet-governed-producers.service.ts context: actor scope must cover the leaf + operationalSchoolExists in the tenant, else 404, before any read or write)',
+    },
+  'tvet/dto/tvet-governed-records.dto.ts::TvetGovernedQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet/competency/tvet-competency-scope.ts resolveTvetCompetencySchool (tvet-governed-producers.service.ts context: actor scope must cover the leaf + operationalSchoolExists in the tenant, else 404, before any read)',
     },
   'university/dto/tertiary-academic-period.dto.ts::AcademicPeriodQueryDto.organization_id':
     {

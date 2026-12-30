@@ -12,6 +12,10 @@ import {
 } from '../common/release-trust-registry';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import {
+  draftedByAnother,
+  steppedUp,
+} from './testing/operator-write.spec-helper';
+import {
   AncestryReleaseProvenance,
   promotionAncestryDefect,
   UnavailableReleaseAncestryFacts,
@@ -206,11 +210,15 @@ function harness(
     'release.manifest.read',
     'release.cohort.read',
   ];
-  const access = new CohortProfilesAccessService({
-    platformGranted: (a: string, c: CohortProfileCapability) =>
-      Promise.resolve(a === PLATFORM && granted.includes(c)),
-    tenantGranted: () => Promise.resolve(false),
-  });
+  const access = new CohortProfilesAccessService(
+    {
+      platformGranted: (a: string, c: CohortProfileCapability) =>
+        Promise.resolve(a === PLATFORM && granted.includes(c)),
+      tenantGranted: () => Promise.resolve(false),
+    },
+    steppedUp,
+    draftedByAnother,
+  );
   const admission = new ReleaseManifestAdmissionService(
     prisma as never,
     reg,
@@ -225,6 +233,11 @@ function harness(
     admission,
     transitions,
     new ReleaseControlReadService(prisma as never),
+    // Feature 30 FR-057: this spec's grant list stands in for the drafter check.
+    {
+      assertTransition: (actor: string) =>
+        access.requirePlatform(actor, 'release.manifest.transition'),
+    } as never,
   );
   return { prisma, controller, admission, source };
 }

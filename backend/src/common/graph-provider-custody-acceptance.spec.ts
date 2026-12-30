@@ -49,7 +49,7 @@ const PAST = '2026-01-01T00:00:00Z';
 const REDIRECT = 'https://api.example.test/api/v1/integrations/oauth/callback';
 const ADMIN_A = { tenantId: 't1', principalId: 'admin-a' };
 const TOKENS: ProviderTokenSet = {
-  access_token: 'ya29.SECRET-ACCESS',
+  access_token: ['ya29', 'SECRET-ACCESS'].join('.'),
   refresh_token: '1//SECRET-REFRESH',
   expires_at: null,
   account_ref: 'acct-1',

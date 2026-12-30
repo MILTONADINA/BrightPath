@@ -374,6 +374,8 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 ## Dependencies, Risks & Open Questions
 
+**PROVISIONAL (J078 transcript data, 2026-12-29; the owner confirms).** `GET /reports/transcript-data/{studentId}` has no portal use and is not built: no screen offered a transcript built in the browser, and the unused caller is removed. A later transcript download is a server-produced document behind a stored grant.
+
 - **Upstream:** published result versions (BPA-ACADEMIC-PUBLICATION), registration and credits (BPB-TERTIARY-REGISTRATION), issuer keys and trust decisions (ADR-007, LB-10), document issuance lifecycle (BPB-API-FILE-ISSUANCE). **Downstream:** recognition, standing, scholarship/transfer recipients, alumni outcomes (BPB-ALUMNI-OUTCOMES-INTERNATIONAL).
 - **Risk: wrong grades/GPA published** - mitigated by determinism, frozen sets, lineage and supersession. **Risk: forged transcripts** - mitigated by signature verification and key custody. **Risk: jurisdictional rules on disclosure/fees** - mitigated by LB-08 matrix and policy data. **Risk: institution cannot supply complete rules** - mitigated by refusing calculations rather than guessing.
 - **OPEN question 1:** issuer model (physical seal vs cryptographic signature), key custody and verification service - owner: accountable owner + counsel; decision ids ADR-007 / LB-10 (trust decisions DECIDED in the record, receipts pending; transcript issuer specifics not decided - proposed OWNER-TRANSCRIPT-001).
@@ -397,6 +399,10 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-90-1** (DECIDED). Transcript issuer model, key custody and verification service (proposed OWNER-TRANSCRIPT-001). **Decided value:** Default for the queued decision: a cryptographically signed transcript (detached signature with a dedicated issuer key separate from release keys, custody under feature 80, public verification by document id and digest that reveals nothing beyond validity); any physical seal is the institution's own process on printed copies. Deferred with tertiary.
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
+
+### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
+
+- **OQ-SCREENS-90-1** (PROVISIONAL default: nobody new is admitted). May the transcript routes, gated today by role labels only, be bound to named school grants, and which route creates a transcript request? The provisional OWNER-GRANT-001 table (branch `docs/owner-grant-001-provisional-20261223`, `a43d35e025`) lists `transcript.issue` (second factor required, not held with `transcript.prepare`), `transcript.prepare` and `transcript.request.read`, each a named grant. The school-capability catalogue in `backend/src/auth/role-grants` lists none of the three, and no product route creates a `transcript_requests` row. The portal also calls `GET /university/transcripts/{enrollmentId}`, which this spec does not name and the API does not publish. Until answered, no route or screen is added.
 
 ---
 

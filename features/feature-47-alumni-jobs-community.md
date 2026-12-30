@@ -81,6 +81,8 @@
 - **FR-005** (BP-BLUEPRINT-0722-001): An alumni newsletter MUST be an explicit purpose subscription with a frequency bound; dispatch MUST re-check subscription, purpose, frequency and approved content at send time and reject any message outside them, despite general alumni membership. The content MUST be only the approved institutional, event and achievement material. *Verified by:* BP-BLUEPRINT-0722-AC-001.
 - **FR-006** (BP-BLUEPRINT-0722-001): Withdrawing purpose or recipient permission before queued dispatch MUST deny the stale message and MUST preserve independently authorized event and alumni history. *Verified by:* BP-BLUEPRINT-0722-AC-001.
 - **FR-007** (BP-BLUEPRINT-0723-001): Event-reminder, emergency and fundraising communications MUST have separate consent, provider, quiet-hours and cost-owner approvals; an opt-in to one purpose MUST NOT authorize another, ordinary outreach MUST NOT be markable as urgent, and emergency authority is a distinct capability with its own audit. *Verified by:* BP-BLUEPRINT-0723-AC-001.
+  - **Quiet-hours versions (FR-007).** A school's quiet hours are published as immutable versions. A version in force is never backdated. A version that has not started and is replaced by one that starts later stays in force until the later start; one replaced by a version that starts no later never takes effect.
+  - **Cost-owner approval lifecycle (FR-007, J174).** A person holding the preparer capability requests an approval for one purpose and one paid channel, with a budget reference, the amount as a whole number of minor units with its ISO 4217 currency, an optional expiry, and reason, evidence reference and provenance. A different person the school named as approver for `alumni.cost_owner` approves that exact request; the default approver port refuses, and approving one's own request is refused with the prompt to invite and name an approver. An approval is never edited: a later approval, or a revocation by a named approver, supersedes it, and a superseded approval never counts again, even after its successor expires. Every decision is an append-only receipt and a replayed request is applied once. Enqueue and dispatch honour only the latest decision in force at the transaction time for that purpose and channel; with none, a paid channel is refused or dropped as before. The amount is retained evidence of what was approved; no spend is metered against it, because no per-message cost is recorded.
 - **FR-008** (BP-BLUEPRINT-0724-001): News, forum and gallery features MUST reuse an accepted moderated communication/forum service and the object/media grants (or an approved equivalent contract); otherwise the capability MUST remain unavailable. A forum or gallery MUST NOT be exposed unmoderated. *Verified by:* BP-BLUEPRINT-0724-AC-001.
 - **FR-009** (BP-BLUEPRINT-0725-001): A link to an external community MUST be published only with a responsible owner, a privacy and moderation notice and an exit path; otherwise publication MUST be refused. Facebook, LinkedIn and WhatsApp are provider candidates, not approved identity or data-exchange channels, and the platform MUST NOT endorse provider safety by brand. *Verified by:* BP-BLUEPRINT-0725-AC-001.
 
@@ -172,10 +174,21 @@ NestJS operations with class-validator DTOs (`forbidNonWhitelisted`), Swagger de
 | `POST` | `/alumni/jobs/{id}/reports` | Report abuse | `intent_id`; rate limited | any viewer in audience |
 | `POST` | `/alumni/newsletters` / `/{id}/approve` | Compose and approve content | `intent_id` | `alumni.newsletter.compose` / `approve` |
 | `PUT` | `/alumni/me/communication-consents/{purpose}` | Grant or withdraw a purpose consent with frequency | `intent_id` | alumnus relationship |
+| `POST` | `/alumni/cost-owner-approvals` | Request an approval for one purpose and paid channel | `intentId` | preparer for `alumni.cost_owner` |
+| `POST` | `/alumni/cost-owner-approvals/{id}/approve` | Approve that exact request | `intentId`; CAS on version | named approver; not the requester |
+| `POST` | `/alumni/cost-owner-approvals/revocations` | Supersede the current approval with a revocation | `intentId`; CAS on version | named approver |
+| `GET` | `/alumni/cost-owner-approvals` | Requests and decisions (keyset, limit <= 100) | n/a | preparer or named approver |
 | (no HTTP route) | durable dispatch job | Dispatch runs only as a durable process (BPA-DURABLE-PROCESS) started by an approved newsletter or reminder, never as a routable endpoint: no controller, no OpenAPI operation, no generated-client method | job key = (`newsletter_id` or `reminder_id`, recipient, purpose); re-checks consent, frequency, quiet hours and cost approval at send | job principal carries the tenant and leaf of the approving actor; a route probe asserts no `/alumni/communications/dispatch` path exists |
 | `POST` | `/alumni/community-links` | Publish an external link with owner, notices, exit | `intent_id`; validates fields | `alumni.community.link` |
 
 State-changing operations are never `GET` (the BFF CSRF contract of ADR-005 covers only unsafe methods). Rate limits use the named throttler tiers (`short`/`medium`/`long`, `backend/src/app.module.ts`) plus per-principal buckets on post, report, consent change and hand-off issue; values are calibrated by LB-34 and are profile evidence, and a `429` carries `Retry-After`. Error contract: 400 (unknown field such as `cv`, `application_status`), 401, 404 (cross-scope or out-of-audience), 409 (stale version), 422 (missing owner/notice/exit, unvalidated destination, missing cost approval), 429. No endpoint accepts a CV or application payload; hosted application routes do not exist.
+
+### Who holds a jobs or community capability
+
+PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.
+
+- **AJ-1 Stored named grant** PROVISIONAL: a person holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing, and a sibling school, another tenant, an ended or revoked grant and no grant are refused.
+- **AJ-2 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. No second factor is passed, so `alumni.newsletter.approve` and `alumni.comms.emergency` are not held.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 
@@ -211,6 +224,8 @@ Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_jobs_community.sql` (revers
 | `alumni_community_links` | `owner_principal_id`, `privacy_notice_ref`, `moderation_notice_ref`, `exit_path`, `state` | NOT NULL on owner, notices and exit |
 
 No forum or gallery tables are created by this feature; they appear only through the accepted moderated service and media grants.
+
+A governed policy receipt holds no JSON (feature 14 FR-008): every value is a typed column. Closed lists are checked in the database (`purpose`, `channel`, `mode`); the cost amount (whole minor units) and currency are present exactly on a cost request or approval; the receipt, draft, event and participant referred to, the effective window and the expiry are typed. Code branches, filters and joins on typed columns only.
 
 ---
 
@@ -652,3 +667,11 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 - Owner actions: ratify the external hand-off choice, amend OWNER-PROVIDER-001 if newsletters or SMS are wanted, name the moderator, decide the moderated forum service.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Cost-owner approval holders (J174, PROVISIONAL)
+
+Supervisor ruling 2026-12-23; the owner confirms before main.
+
+- **CO-1 Preparer** A person holds `alumni.cost_owner.request` in a school only through a stored named grant there, answered by the one school-capability reader (feature 30 FR-072). No role label and no default role gives it. The grant needs no second factor (PROVISIONAL: the policy ports carry no session). Listing it moves no money: only a named approver other than the requester approves.
+- **CO-2 Acting school** The request's school is the one school where the person holds that capability or is the named approver for `alumni.cost_owner`. None, or more than one, is refused. An impersonated request is refused.
+- **CO-3 Release** The lifecycle answers only when the runtime is literally not release-restricted. A release-restricted runtime refuses. The dispatch worker's ports stay refusing.

@@ -489,6 +489,7 @@ describe('G-10 guardian acceptance binds one party', () => {
     opts: { rel?: Row; boundCount?: number } = {},
   ) {
     const tx = {
+      access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
       tenants: {
         findUnique: jest.fn(async () => ({
           id: T,

@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ResubmitCorrectionDto } from './dto/university-research-correction.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchCorrectionCycleView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -37,6 +38,7 @@ export class UniversityResearchCorrectionController {
 
   @Post(':id/corrections')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Resubmit corrections against the examined version (enrolled student)',

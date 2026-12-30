@@ -61,10 +61,14 @@ export class FinancePlanAgreementsService {
     const digest = semanticDigest(p, dto, id);
     return this.commitEvent(p, dto.intent_id, digest, async (tx) => {
       const plan = await this.load(tx, p, id);
-      const payer = await tx.guardians.findFirst({
-        where: { id: plan.payer_ref, tenant_id: p.tenantId },
-        select: { user_id: true },
-      });
+      // PAYER-TEXT-1: payer text identifies nobody, so nobody can accept it.
+      const payer =
+        plan.payer_ref === null
+          ? null
+          : await tx.guardians.findFirst({
+              where: { id: plan.payer_ref, tenant_id: p.tenantId },
+              select: { user_id: true },
+            });
       // Acceptance is the payer's own recorded act; staff cannot accept for them.
       if (!payer?.user_id || payer.user_id !== p.actorId) {
         throw new DomainException(

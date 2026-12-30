@@ -27,7 +27,7 @@ const decision = (v: FieldValues, intentId: string) => ({
  */
 export default function ResearchPoliciesPage() {
   const organizationId = useAuth().getCurrentOrganizationId();
-  const programs = useProgramChoices();
+  const programs = useProgramChoices(organizationId);
   const [programId, setProgramId] = useState('');
   const [family, setFamily] = useState('decision_vocabularies');
   if (!organizationId) return <Alert severity="info">Select a school to continue.</Alert>;

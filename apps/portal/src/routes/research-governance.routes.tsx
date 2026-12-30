@@ -8,6 +8,6 @@ const ResearchPoliciesPage = lazyWithRetry(
   "ResearchPoliciesPage",
 );
 
-export const governedRoutes: RouteObject[] = [
+export const researchGovernanceRoutes: RouteObject[] = [
   rbacRoute("/university/governance/research", ResearchPoliciesPage),
 ];

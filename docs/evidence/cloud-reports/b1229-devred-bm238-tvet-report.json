@@ -1,0 +1,79 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev dfc57223207f11db514bdc206b4d0d1b9a978acf",
+  "branch": "fix/bm238-tvet-typed-routes-20261229",
+  "summary": "Cause named and reproduced. No product change: the six routes answer as feature 61 requires in a release-restricted runtime. The red is the census assertion, which is a gate file, so its change is listed as a join step and is not applied. The red stays on this branch.",
+  "cause": {
+    "red": "scripts/release-artifact-http-census.test.mjs, 'G5.5 every typed catalogue binding is mounted and is not the disabled refusal'",
+    "answers_on_base": "503 RELEASE_AUTHORITY_UNAVAILABLE x181, 404 RELEASE.OPERATION.DISABLED x6",
+    "merge": "484bfc1aa3, pull request 1071 (wave c1). Fragment commit e3ea1ca454; count pin raised 171 to 187 in a5ceafed30.",
+    "mechanism": "backend/src/tvet/tvet.module.ts applies FamilyRouteAdmissionMiddleware (706b7eb337) to every TVET controller, including the two wave c1 controllers. BP-TERTIARY is LATER_TRANCHE, so a release-restricted runtime refuses it before the release containment (feature 61 FR-003, FR-009). The census run logged coverage_family_admission_denied_total for BP-TERTIARY six times. Wave c1 added the first typed catalogue rows behind that fence; the census expects no typed binding to answer the disabled refusal."
+  },
+  "bm242": "Already met: the six rows cite BP-BLUEPRINT-0613-001 and BP-BLUEPRINT-0618-001, registered and on no list A. release-root-selected-ids passes unchanged.",
+  "what_changed": [
+    "docs/evidence/cloud-reports/b1229-devred-bm238-tvet-report.json"
+  ],
+  "spec_map": [],
+  "changed_assertions": [],
+  "admitting_cases": "None owed: nothing is enabled.",
+  "commands": [
+    {
+      "command": "pnpm --filter backend build",
+      "last_line": "PASS: operation catalogue matches the built artifact (... count=3361 built_routes=2945 withheld=332)"
+    },
+    {
+      "command": "node --test --test-reporter=spec scripts/release-artifact-http-census.test.mjs",
+      "last_line": "tests 5, pass 4, fail 1"
+    },
+    {
+      "command": "same test, temporary copy with the proposed patch, then deleted",
+      "last_line": "tests 5, pass 5, fail 0; typed answers 503 x181 outside the six"
+    },
+    {
+      "command": "pnpm --filter backend exec jest (release-catalogue/fragments/wave-c1.entries.spec, common/family-route-admission*, tvet/tvet.module.wiring, tvet/tvet-governed-records) --maxWorkers=2",
+      "last_line": "Test Suites: 5 passed; Tests: 73 passed"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js release-list-cites-registered-rows release-root-selected-ids",
+      "last_line": "Test Suites: 2 passed; Tests: 23 passed"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8516 backend files, 1749 findMany calls, zero unbounded"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8329 source files scanned with four per-tree floors"
+    }
+  ],
+  "reds_left": [
+    {
+      "red": "the census test above",
+      "whose": "dev, since pull request 1071",
+      "cause": "see cause.mechanism"
+    }
+  ],
+  "questions": [
+    "QUESTION: how should the six be reconciled with the census? A (recommended): apply join_step_patch, which expects exactly these six to answer the family refusal and every other typed binding the containment; fence, catalogue and count pins stay as they are. B: remove the six catalogue rows (release-catalogue.entries.ts, fragments/wave-c1.entries.ts and its spec), add six lines to backend/release-catalogue-unmapped.baseline and move the pins 187 to 181 and 2751 to 2757; this goes against BM-242 and needs a baseline entry. C: run the family check after the release containment, so the six answer 503 while no authority is installed; this changes the pinned feature 61 answer for every tertiary route. Default taken: none applied."
+  ],
+  "join_step_patch": {
+    "file": "scripts/release-artifact-http-census.test.mjs",
+    "diff": "--- a/scripts/release-artifact-http-census.test.mjs\n+++ b/scripts/release-artifact-http-census.test.mjs\n@@ -131,6 +131,20 @@\n // (1033). Non-catalogued, generic sync and probes are unchanged.\n // Then 171 -> 187: the sixteen wave c1 routes (pull request 1071).\n const TYPED_CATALOGUE_BINDINGS = 187;\n+/**\n+ * Ledger BM-238. Typed bindings behind the feature 61 family fence (BP-TERTIARY,\n+ * FR-003/FR-009): a release-restricted runtime answers each with the registered\n+ * disabled refusal, before the containment. Exact list: no other typed binding\n+ * may answer it, and none of these may answer anything else.\n+ */\n+const FAMILY_FENCED_TYPED_BINDINGS = [\n+  'GET /api/v1/tvet/assessor-qualification-requests',\n+  'GET /api/v1/tvet/placement-record-requests',\n+  'POST /api/v1/tvet/assessor-qualification-requests',\n+  'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',\n+  'POST /api/v1/tvet/placement-record-requests',\n+  'POST /api/v1/tvet/placement-record-requests/:requestId/review',\n+];\n const PROBE_BINDINGS = 2;\n \n /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */\n@@ -398,8 +412,26 @@\n test('G5.5 every typed catalogue binding is mounted and is not the disabled refusal', async () => {\n   assert.equal(sets.typed.length, TYPED_CATALOGUE_BINDINGS);\n   const answers = new Map();\n+  const fenced = [];\n   for (const r of sets.typed) {\n     const res = await call(r.binding);\n+    if (FAMILY_FENCED_TYPED_BINDINGS.includes(r.binding)) {\n+      // The family refusal carries its own message; every other member is the\n+      // registered one.\n+      assert.deepEqual(\n+        [r.binding, res.status, res.body?.error],\n+        [\n+          r.binding,\n+          404,\n+          {\n+            ...DISABLED_ERROR,\n+            message: 'This operation is not available in this release.',\n+          },\n+        ],\n+      );\n+      fenced.push(r.binding);\n+      continue;\n+    }\n     const key = `${res.status} ${res.body?.error?.code ?? '-'}`;\n     answers.set(key, [...(answers.get(key) ?? []), r.binding]);\n   }\n@@ -407,6 +439,7 @@\n     'G5.5 typed answers:',\n     [...answers].map(([k, v]) => `${k} x${v.length}`).join(', '),\n   );\n+  assert.deepEqual(fenced.sort(), [...FAMILY_FENCED_TYPED_BINDINGS].sort());\n   assert.equal(\n     [...answers.keys()].some((k) => k.includes(DISABLED_ERROR.code)),\n     false,\n"
+  },
+  "outside_this_piece": [
+    "backend/src/institution-rules/academic-programme.controller.ts (route base university/programmes) is mounted by institution-rules.module.ts, which does not apply the family middleware; its typed wave a2 bindings answer the containment, not the family refusal (feature 61 FR-003). Fixing it would add bindings to the census list above.",
+    "The family refusal message differs from the registered disabled message (common/family-route-admission.helper.ts uses LEVEL_NOT_ADMITTED_MESSAGE); feature 91/92 and O-53-4 name one registered response. The proposed patch pins the message as it is today."
+  ],
+  "commits": [
+    "this report commit"
+  ],
+  "owner_must_add": [],
+  "design_choices": [
+    "No new jest pin added: it would pass before any code change, and the existing family-route and wiring specs already cover the fence."
+  ],
+  "not_done": [
+    "The red is not fixed; it waits for the answer to the question.",
+    "No type check: no TypeScript changed.",
+    "Whole tvet folder and ratchet sections [36], [43], [44] not run: the branch changes one evidence file only."
+  ]
+}

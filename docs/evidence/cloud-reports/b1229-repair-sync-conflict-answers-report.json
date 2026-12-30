@@ -1,0 +1,54 @@
+{
+  "verdict": "PARTIAL",
+  "head": "bf80567015 (code head; this report is the next commit)",
+  "branch": "feature/cloud-b1229-sync-conflict-answers",
+  "base": "3304bc3e76, plain merge of 79c9d8abaa (34b8b3ec12); origin/dev 484bfc1aa3 already contained",
+  "partial_because": "security_rounds has no readable conflict content for anyone (no capability grant source is bound), students and classes have no sync conflict content, and GET /sync/conflicts/grades/:id admits nobody through its existing delete gate. So 'an admitted caller gets exactly what the normal read gives' is proved for attendance_records and grades only.",
+  "tables_covered": {
+    "attendance_records": "no content to a non-admitted caller; admitted caller gets exactly GET /attendance/records/:id at 5 places (intents, PATCH record, conflict read, resolution, table/id read)",
+    "grades": "no content to a non-admitted caller; admitted caller gets exactly the GET /grades row at 4 places (intents, PATCH record, conflict read, resolution); table/id read answers 403",
+    "security_rounds": "no content at any place",
+    "students": "no content at any place",
+    "classes": "no content at any place"
+  },
+  "spec_map": [
+    { "criterion": "non-admitted caller gets no row content", "clause": "FR-032", "test": "sync-conflict-content-read.FR-032.http.spec.ts 'FR-032 census: no table gives a caller content it cannot read' (5 tables x 7 places)", "red": "attendance_records: GET /sync/conflicts/:table/:id failed before the code; the other cells already passed on the merged base and are regression cover", "green": "Tests: 62 passed, 62 total", "code": "backend/src/sync/sync-conflict-content.helper.ts" },
+    { "criterion": "admitted caller gets exactly the normal read", "clause": "FR-032", "test": "same file, 'FR-032 census: an admitted caller gets exactly the normal read'", "red": "Tests: 8 failed, 54 passed, 62 total (7 of the 8 are these cells)", "green": "Tests: 62 passed, 62 total", "code": "backend/src/sync/sync-conflict-content.helper.ts, backend/src/sync/sync-conflict-content.interceptor.ts" },
+    { "criterion": "one way to build a conflict answer (census)", "clause": "FR-032", "test": "same file, 'FR-032 census: one way to build a conflict answer'", "red": "none: a structural guard, not red for a product reason before the code", "green": "Tests: 62 passed, 62 total", "code": "NORMAL_READS is a Record over SyncableTable, so a new table does not compile without an entry" },
+    { "criterion": "earlier findings stay closed", "clause": "FR-032", "test": "sync-record-grade-authz.FR-032.http.spec.ts; sync-record-conflict-id.FR-032.spec.ts; sync-no-base-version.FR-032.spec.ts; sync-upsert.service.spec.ts", "red": "not rerun red", "green": "12 passed; 23 passed; 37 passed; 74 passed", "code": "unchanged" }
+  ],
+  "changed_assertions": [
+    "sync-conflict-read.service.spec.ts: the row lookup was asserted with include (attendance entries) or no select; it is now select {id, updated_at}. The returned row is now the normal read's (helper mocked), and one test is added for the refused caller. 7 passed.",
+    "sync-conflict-content-read.FR-032.http.spec.ts: fixtures extended (assessment and class relations, register date and version), attendance capture grant stood in, two read controllers added, the merged soft-delete cases pass their state as the third argument of serve. No earlier assertion changed."
+  ],
+  "design_choices": [
+    "PROVISIONAL: the content is the CURRENT row from the normal read, not the retained snapshot passed through a filter; ids and version times stay those of the conflict. The stored conflict is unchanged.",
+    "Grade normal read is GET /grades narrowed by id (new gradeId filter on GradesReadsService.findAll), so its relations (learner identity, subject) and tenant_id now appear in the conflict record. A grade of a soft-deleted assessment is now withheld, as the list withholds it.",
+    "Attendance normal read is GET /attendance/records/:id. Release admission of the normal routes is not part of the helper: it decides what is offered, not who may read.",
+    "The table comes from the route's :table, the intent's catalogue operation or the stored conflict's operation, never from the row's shape.",
+    "GET /sync/conflicts/:table/:id keeps its school scope and delete authority in front; a caller the normal read refuses gets {id, updated_at}."
+  ],
+  "checks": {
+    "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
+    "36": "PASS: 673 Flutter test files, 0 orphans (selftest PASS: 45 shapes)",
+    "43": "selftest PASS: 29 selftest cases; check last line PASS",
+    "44": "behavioural proofs PASS; cross-surface source proofs PASS (selftests PASS)",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "eslint_note": "eslint over src/sync reports one warning in sync-record-grade-route.spec-helper.ts:249 (arrived with the merged branch) and a project-service parse error for an .mjs file; neither is from this repair"
+  },
+  "commits": ["34b8b3ec12 merge of 79c9d8abaa", "bf80567015 repair"],
+  "owner_must_add": [],
+  "owner_questions": [
+    "Current row or retained snapshot in a conflict answer? Default taken: current row through the normal read. Effect: after a later change, a resolver sees the newer row and APPLY_AUTHORED is still refused against the retained version.",
+    "record_id and server version time stay in a filtered answer, and the author of a conflict who cannot read the row gets an empty authored_version (both carried from the earlier branch)."
+  ],
+  "not_done": [
+    "F3 as ruled: nobody new is admitted and no grant-only admitting case is built.",
+    "security_rounds: the officer entitled to a round gets no server version (earlier verdict F3), pending a bound grant source.",
+    "Resolving a conflict (KEEP_SERVER) still asks no record-level authority (existing on dev, not a content answer).",
+    "Flutter client not checked against the changed GET /sync/conflicts/:table/:id projection; no Flutter, Docker or PostgreSQL run.",
+    "The whole backend src/sync folder was also run once (104 suites, 1151 passed), which is wider than the spec-tests-only order."
+  ]
+}

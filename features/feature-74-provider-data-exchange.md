@@ -488,3 +488,13 @@ for everyone. J195 (identifier mappings) has no route either: a mapping publishe
 after its connection has a J193 publication.
 
 The owner or CTO may change this default. Evidence: `docs/evidence/cloud-routes-wave-l-report.json`.
+
+Governed catalogue publication, school families (identifier mappings, video provider
+evidence). The school is never taken on the request's word: the caller's own
+named-approver grant at that school is proved before any source is read or written, and
+every school statement carries tenant AND school. PROVISIONAL default: the signed-in
+session holds no school, and this mechanism has no route, so a school family command
+must name its school; a command that names none is refused before any read, for a
+caller of one school as well. Deriving the only school of such a caller needs a reader
+this piece does not have. Evidence:
+`docs/evidence/cloud-reports/b1229-governed-catalogue-tables-report.json`.

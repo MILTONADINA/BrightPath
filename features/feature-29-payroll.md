@@ -101,6 +101,7 @@
   | AC-PERIOD-ONCE-7 | One payment channel per period: no instruction beside a bank file, no second bank file, on the same version or a later one | same file |
   | AC-RETURN-BOUND-1 | A signed return is refused on another instruction or for another amount, and nothing changes | same file |
   | AC-RETURN-BOUND-2 | A return already applied is refused and nothing changes | same file |
+  | AC-RETURN-BOUND-3 | A holder of only a stored `payroll.reconcile` grant records `RETURNED` through the reconciliation route from evidence of the instruction's exact amount; another amount and a second return are refused and write nothing | same file |
 
 - **FR-003** (BP-PAYROLL-BANK-EXPORT-001): Export bytes MUST bind the approved payroll, account and currency cohort and a protected payee projection; producing or downloading them MUST NOT mark wages paid or prove bank acceptance.
 - **FR-004** (BP-PAYROLL-BANK-EXPORT-001): Export generation and retrieval are separate operations, each re-authorizing the current caller, purpose and object; BrightPath does not implicitly become a payroll payment provider.

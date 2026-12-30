@@ -70,11 +70,7 @@ function departmentDetail(row: MeanScoreRow) {
 }
 
 function toSourceRow(row: MeanScoreRow, tenantId: string): ProjectionSourceRow {
-  const status = meanStatus(
-    row.lowest_max,
-    row.highest_max,
-    row.scored_count,
-  );
+  const status = meanStatus(row.lowest_max, row.highest_max, row.scored_count);
   return {
     id: `${row.assessment_id}:${row.organization_id}`,
     tenant_id: tenantId,

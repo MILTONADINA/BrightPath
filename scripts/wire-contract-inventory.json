@@ -3,9 +3,9 @@
     "fields": 492,
     "decimal": 201,
     "date": 291,
-    "mappedFields": 42,
-    "mappings": 45,
-    "unmapped": 450,
+    "mappedFields": 43,
+    "mappings": 46,
+    "unmapped": 449,
     "handlersWithResponseDto": 929
   },
   "mapped": [
@@ -101,6 +101,16 @@
       "dtoFile": "backend/src/record-boundaries/attendance-exports/dto/attendance-export.dto.ts",
       "projected": false,
       "handler": "backend/src/record-boundaries/attendance-exports/attendance-exports.controller.ts:64"
+    },
+    {
+      "model": "attendance_sessions",
+      "field": "session_date",
+      "kind": "Date",
+      "dto": "CommittedSessionListItemDto",
+      "property": "session_date",
+      "dtoFile": "backend/src/attendance/dto/attendance-commit-list.dto.ts",
+      "projected": true,
+      "handler": "backend/src/attendance/attendance-commit-list.controller.ts:34"
     },
     {
       "model": "clinic_visits",
@@ -931,13 +941,6 @@
       "field": "date",
       "kind": "Date",
       "serializer": "backend/src/analytics/stats-trends.service.ts:40"
-    },
-    {
-      "model": "attendance_sessions",
-      "table": "attendance_sessions",
-      "field": "session_date",
-      "kind": "Date",
-      "serializer": "backend/src/attendance/attendance-commit-list.service.ts:41"
     },
     {
       "model": "attendance",

@@ -1,0 +1,89 @@
+{
+  "verdict": "FIX",
+  "head": "7b82b5c406d293ac4cd840ffa8235eb2d0fa9bf5",
+  "base_branch": "feature/cloud-b1229-signup-repair",
+  "repaired_verdict": "docs/evidence/cloud-verify-b1229-signup-repair-dcee63-report.json (branch feature/cloud-verify-b1229-signup-repair-dcee63)",
+  "verdict_reason": "No sign-in bypass, tenant or school boundary crossing, or money miscalculation found, and every spec test run passed. FIX rests on three MEDIUM findings: F1 is only partly closed in a running application, the offer route's admitting case does not run the real global guard chain, and the sign-up migrations add six unreported restore-note failures.",
+  "criteria": [
+    "F1, terms source is real: PASS. backend/src/signup-integration/signup-integration.module.ts:65-68 binds the price list; signup-price-list-terms.helper.ts:29-45 reads approved versions on the school transaction and returns null unless all three kinds are approved and the publication record exists.",
+    "F1, running application: FAIL (finding 1). No module imports PlatformPricingModule (backend/src/platform-pricing/platform-pricing.module.ts:32 is its only occurrence outside specs, at HEAD and at origin/dev f6c29506a5), so no product route publishes a version.",
+    "No published version gives a stable error over the real route: PASS. served-journey.test.mjs:272-290, 503 SCHOOL_TRIAL_OFFER_UNAVAILABLE before the password reaches the provider, nothing written. The builder shows no red for it; by reading, a default-terms binding would turn the 503 into 200 and fail it.",
+    "New school gets terms equal to the published version over the real route: PASS. served-journey.test.mjs:292-310 (30 days, sms 7, terms and price list version ids, publication as approver). Versions are written through platform_price_draft and platform_price_approve (test lines 66-82), not through a product route.",
+    "Nothing from the request sets terms: PASS. served-journey.test.mjs:587-616, injected term fields answer 400; the country only selects a region of the approved map.",
+    "30-day trial then read-only until paid: PASS. supabase/migrations/20261223231800_platform_pricing_seed.sql:18 seeds 30 days (unapproved); backend/src/tenancy-lifecycle/trial-lifecycle-state.helper.ts trialAccessAt gives grace only after a paid period; served-journey.test.mjs:376-385 refuses writes at the trial end with 402.",
+    "F2, export cases no longer override authorization guards: PASS. backend/src/export/export-read-only-standing.spec.ts:205 overrides SupabaseGuard only; the holder has no user_roles row (line 272); the spec pins that no export route admits the founder. 102 passed.",
+    "F2, dropped tenant-predicate cases covered elsewhere: PASS. export-students.controller.spec.ts:461, 19 passed.",
+    "Offer read tenant and school scope: PASS. signup-school-offer.service.ts:38-53 takes tenant and subject from the session, predicates founder authorization, live unrevoked grant, lifecycle school and offer tenant; no identifier is read from the request; role labels are not read. Another school's offer refused: served-journey.test.mjs:477-484.",
+    "Offer read admits only the owner of record with access_grants only: PASS for the service and route guards; NOT PROVEN for the full global chain (finding 2).",
+    "Release-restricted runtime refuses the offer route, both directions: PASS. signup-school-offer.controller.ts:25; signup-release-refusal.spec.ts 16 passed (404 in production), served journey serves it in development.",
+    "Pending requirement id on no release list: PASS. release-list-cites-registered-rows.repo-contract.test.ts 20 passed (jest.repo-contract.config.js).",
+    "No permission or sign-in check weaker than on dev: PASS. Two plan or subscription gates are relaxed by design: feature-entitlement.guard.ts:38 (marked export, every school, INV-AUTHZ-558) and subscription.guard.ts:104 (reads of a live trial-record tenant, INV-AUTHZ-555).",
+    "Repair report claim, F2 runs and pinned refusals: PASS (spec 102 passed, tsc exit 0, both subgates).",
+    "Repair report claim, F1 served journey 18/18, tsc exit 0, [36] [43] [44], subgates: PASS on this head.",
+    "Repair report claim, openapi.json lacks the school-offer path: CONFIRMED (no occurrence of school-offer).",
+    "Repair report claims not re-run: FR-008 and G3.6 results, G3.4 counts, eslint parse error."
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "title": "F1 closed in code but not in a running application: sign-up still answers SCHOOL_TRIAL_OFFER_UNAVAILABLE to every caller because no mounted route publishes the price list",
+      "file": "backend/src/signup-integration/signup-integration.module.ts:42-48",
+      "evidence": "git grep PlatformPricingModule finds only its definition. The repaired verdict asked for a source a product route can write. The builder reports PARTIAL for this reason, and the repair brief kept platform operator routes out of the execution registry (BM-215).",
+      "fix": "A join or owner step: mount the price list operator routes. A repair session alone cannot close it. The CTO may accept it as open."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Offer read admitting case runs a hand-picked guard set, not the real global chain",
+      "file": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs:448-460",
+      "evidence": "The test registers SchoolReadOnly, Subscription and MfaPolicy guards only. ReleaseAdmission, ReleaseOperation, BffIntake, CredentialChannel, AuthorityField, MustChangePassword, AuthorityGeneration and LifecycleBoundary guards (backend/src/app.module.ts:437-513) do not run. The builder records point 2 as NOT PROVEN. The guard sources read for this check (partly) show no refusal of the founder; that is not proof.",
+      "fix": "Run the founder's GET /api/v1/practice/school-offer through the booted AppModule, standing in for the session only."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Sign-up migrations add six restore-note dependency failures that the report does not mention",
+      "file": "scripts/check-restore-note-dependencies.mjs",
+      "evidence": "Head: 'FAIL: restore-note dependencies - 292 notes, 11 problems'. Dev 608fe21afb (the merged base): 5 problems. The six added come from 20261223221700, 221800 and 222000 against restore notes 20261110124426, 124452, 124517 and 124528. The rules require this check for a piece that adds a migration or route.",
+      "fix": "Name the dependent sign-up migrations in those restore notes, or list the exact edits as a join step."
+    }
+  ],
+  "follow_ups": [
+    "Join blocker, known: check-migration-rls.mjs reports sign-up tables as unclassified-no-tenant-id (control-plane allowlist rows).",
+    "Join blocker, partly reported: check-domain-persistence-contract.mjs has 30 NEW findings on head and 15 on dev 608fe21afb; the added ones are sign-up and commercial-policy CLOSED_CLASS_CONTRACT_UNREVIEWED rows.",
+    "Join: check-wire-contract-roundtrip.mjs fails on head (floor 485 below measured 487; school_trial_payments.amount and platform_school_offers.amount_minor unmapped). Not compared with dev: the comparison run did not load.",
+    "check-release-catalogue.mjs reports 6 unmapped platform pricing routes, the same as on dev 608fe21afb.",
+    "openapi.json and its projections are not regenerated for GET /practice/school-offer; G3.4 pins (212 operations, 385 tables) were measured with temporary allowlist rows.",
+    "The branch lowers TRIAGE_SIZE from 298 to 296 and re-pins TRIAGE_SHA256 (scripts/check-tenancy-invariants.mjs); a joiner should review the two removed tenancy rows.",
+    "scripts/ci-local-gates.sh [28] still names backend/src/platform-payments specs, which do not exist on this head.",
+    "Offer response: trial_terms_ref names the price list version of sign-up, price.price_list_version_id the version in force at read time; they can differ (builder's provisional owner question).",
+    "No test refuses the offer read for a revoked or expired founder grant or while impersonating; the code does both (signup-school-offer.service.ts:46-52, controller line 46).",
+    "INV-AUTHZ-558 still cites a spec that now proves no admitted export (join step already listed by the builder).",
+    "The offer route has no clause id and no portal screen or menu entry (six points 5 and 6 do not hold).",
+    "origin/dev moved to f6c29506a5 during this check; not merged, as the brief says."
+  ],
+  "runs": [
+    "node --test served-journey.test.mjs: # pass 18 # fail 0",
+    "jest signup-port-bindings.spec.ts: Tests: 7 passed",
+    "jest signup-release-refusal.spec.ts: Tests: 16 passed",
+    "jest signup-ceremony-mount.spec.ts: Tests: 6 passed",
+    "jest signup.entries.spec.ts: Tests: 7 passed",
+    "jest export-read-only-standing.spec.ts: Tests: 102 passed",
+    "jest export-students.controller.spec.ts: Tests: 19 passed",
+    "jest release-list-cites-registered-rows.repo-contract.test.ts: Tests: 20 passed",
+    "backend tsc --noEmit --incremental false: exit 0",
+    "[36] check-portal-orphan-tests: PASS: 673 Flutter test files, 0 orphans",
+    "[43] check-applied-schema-deps: PASS",
+    "[44] check-behavioural-proofs and check-cross-surface-source-proofs: PASS, PASS",
+    "unbounded-queries: PASS: 8592 backend files, 1749 findMany calls, zero unbounded",
+    "god-files: PASS: 8354 source files scanned with four per-tree floors"
+  ],
+  "owner_questions": [
+    "Does F1 count as closed while no product route can publish a price version? Default taken: no, reported as open.",
+    "The student export loses its plan gate for every school (INV-AUTHZ-558). Is that intended? Default taken: none, read-only report."
+  ],
+  "not_done": [
+    "Only the repair commits and the guards they meet were judged; the rest of the 295-file branch diff was not re-read.",
+    "Portal and other packages not type checked: the F1 and F2 repairs changed only backend, practice tests and evidence.",
+    "G3.4, FR-008, G3.6, OpenAPI and Dart freshness, gate script, whole suites and Docker not run.",
+    "No MCP tool or connector called."
+  ]
+}

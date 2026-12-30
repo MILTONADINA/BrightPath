@@ -42,16 +42,13 @@ import {
 export default function GradeEntry() {
   const [assessmentId, setAssessmentId] = useState('');
   const guardedLeave = useGuardedLeave();
-  // FR-022: the teacher's own list, offered on the admitted operation alone.
-  // Its name also labels the entry.
+  // FR-022: the teacher's own list, whose names also label the entry. An
+  // operation missing from a ready projection may be the release or the grant,
+  // so the list read's own refusal says which (FR-022-AC-003).
   const projection = useCapabilityProjection();
-  const mayDraft = projection.status === 'ready' && projection.admitted.has('BP-GRADE-DRAFT-001');
-  // A role label can open this route when the release does not offer the list:
-  // the screen says so. A loading or failed projection is not that answer.
+  const listable = projection.status === 'ready';
   const notOffered =
-    projection.status === 'ready'
-      ? !mayDraft
-      : projection.status === 'unavailable' && projection.failure === 'release_unavailable';
+    projection.status === 'unavailable' && projection.failure === 'release_unavailable';
   const [listed, setListed] = useState<DraftAssessment | null>(null);
   const openListed = (chosen: DraftAssessment) => {
     // Opening the current assessment leaves a dirty editor mounted, unasked.
@@ -82,19 +79,20 @@ export default function GradeEntry() {
   const maxValue = toExactMaximum(cohort.data?.max_value);
   const bulkAvailability = resolveBulkDraftAvailability(null);
 
+  const prompt = assessmentId ? null : (
+    <Paper variant="outlined" sx={{ py: 6, textAlign: 'center' }}>
+      <Typography component="h2" variant="h6">
+        Choose an assessment
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        Open one of your assessments to draft and submit grades for its current roster.
+      </Typography>
+    </Paper>
+  );
+
   const body = () => {
-    if (!assessmentId) {
-      return (
-        <Paper variant="outlined" sx={{ py: 6, textAlign: 'center' }}>
-          <Typography component="h2" variant="h6">
-            Choose an assessment
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Open one of your assessments to draft and submit grades for its current roster.
-          </Typography>
-        </Paper>
-      );
-    }
+    // With a list on screen, the list places the prompt under its own answer.
+    if (!assessmentId) return listable ? null : prompt;
     if (cohort.error) {
       return (
         <ErrorState
@@ -139,7 +137,7 @@ export default function GradeEntry() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Entry" description="Draft grades and submit them for review" />
-      {mayDraft && <DraftAssessmentList onOpen={openListed} />}
+      {listable && <DraftAssessmentList onOpen={openListed} prompt={prompt} />}
       {notOffered && (
         <Alert severity="info" role="alert">
           This is not available in your school&apos;s release.

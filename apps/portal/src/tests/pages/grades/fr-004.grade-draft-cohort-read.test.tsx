@@ -22,7 +22,10 @@ const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 // The teacher's own list (FR-022) is proven by its route test; here it only
 // chooses the assessment the entry under test then opens.
-vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: () => true,
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set(['BP-GRADE-DRAFT-001']), fetchedAtMs: 0 }),
+}));
 vi.mock('@/components/grades/lifecycle-entry/DraftAssessmentList', () => ({
   DraftAssessmentList: ({ onOpen }: { onOpen: (chosen: object) => void }) => (
     <>

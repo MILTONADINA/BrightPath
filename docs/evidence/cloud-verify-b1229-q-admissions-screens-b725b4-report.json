@@ -1,0 +1,71 @@
+{
+  "verdict": "FIX",
+  "head": "b725b4f307",
+  "base_compared": "origin/dev (git diff origin/dev...HEAD)",
+  "answers": {
+    "1": "No path found to act or read without a stored authority or across tenant or school, in the backend files read. Lead and retention policy routes require a school naming inside the transaction and predicate tenant and school (admissions-lead-policy.service.ts inSchool, security-retention-policy.service.ts inSchool; named-approver.service.ts decision). Policy set-up routes require membership plus naming (publication-records.service.ts list; admissions-policy-publication.service.ts:62-75). Profile cells and jurisdiction profiles require a live platform-operator grant (profile-cell-lifecycle.controller.ts:37; locale-policy-jurisdiction-lifecycle.controller.ts). Legal holds keep the capability guard (locale-policy-route.decorators.ts LocalePolicySchoolRoutes).",
+    "2": "No. The diff handles no money amount; the Number() conversions in the portal hunks seen are day, lead and seat counts.",
+    "3": "No skip found for what the feature text asks. Publish by the drafter is refused (lead and retention publishIn via requireNamedApproverForWork; profile-cell-lifecycle.service.ts publish; locale-policy-legal-hold.helper.ts publishHoldDraft; locale-policy-jurisdiction-lifecycle.helper.ts:131). Stale base and non-latest end are refused. Legal hold lift by the placer is refused (liftHold). @RequireMfaProof is enforced by the global MfaPolicyGuard (app.module.ts:504). Ending a lead or retention policy is a one-person act; see finding F3.",
+    "4": "Yes, one weakened check: finding F1. No secret found in the added lines of apps, backend/src and supabase. The policy set-up HTTP specs stub only SupabaseGuard and PrismaService and remove every user_roles row (publication-http.spec-helper.ts:119-133)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "The FR-008 deny-only term is lifted for the legal hold and jurisdiction profile operations: two new requirement ids carry all thirteen applicability cells as APPLIES, set by the builder with no signed receipt, and the unmounted set is emptied. On dev these operations cited ids with PENDING cells. Outside a release-restricted runtime they are now admitted (ADM-1). features/feature-24-locale-policy.md ADM-1 still says only the four academic level operations open. The unchanged contract test feature-24-fr-008-applicability.repo-contract.test.ts requires a PENDING cell on every id except BP-ACADEMIC-LEVEL-001, so by reading it now fails (not run: the brief limits runs to the branch's own tests and the catalogue).",
+      "files": [
+        "backend/src/locale-policy/locale-policy-operations.catalogue.ts:239",
+        "backend/src/locale-policy/locale-policy-operations.catalogue.ts:251",
+        "backend/src/locale-policy/locale-policy-operations.catalogue.ts:200",
+        "backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts:41",
+        "features/feature-24-locale-policy.md:78"
+      ],
+      "suggested_repair": "Give both ids PENDING cells until the owner's receipt exists, so admission stays refused; then run the FR-008 contract test and the locale-policy folder."
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "Feature text says five new requirement ids are pending registration (ledger BM-242), but none is on PENDING_REGISTRATION and the new routes have no catalogue row. The builder's report lists the rows as a join step.",
+      "files": [
+        "features/feature-04-admissions.md:1277",
+        "features/feature-08-cohort-profiles.md:931",
+        "features/feature-24-locale-policy.md:109",
+        "features/feature-24-locale-policy.md:110",
+        "features/feature-33-security-operations.md:605",
+        "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:35"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Service comments say publish and end are done by a different named person. End has no second-person check, so one named person can end a lead or retention policy. LP-1 and RP-1 ask a second person only for publish.",
+      "files": [
+        "backend/src/admissions/lead-policy/admissions-lead-policy.service.ts:28",
+        "backend/src/admissions/lead-policy/admissions-lead-policy-records.helper.ts:148",
+        "backend/src/security-ops/security-retention-policy.service.ts:28",
+        "backend/src/security-ops/security-retention-policy-records.helper.ts:144"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Two 'as unknown as' casts over a JSON column, which the cloud rules forbid.",
+      "files": [
+        "backend/src/cohort-profiles/profile-cell-lifecycle.service.ts:26",
+        "backend/src/cohort-profiles/profile-cell-lifecycle.service.ts:107"
+      ]
+    }
+  ],
+  "runs": {
+    "release_catalogue_and_census": "jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts: Test Suites: 49 passed, 49 total; Tests: 570 passed, 570 total",
+    "branch_own_specs": "jest admissions-publication-http admissions-publication-provenance admissions-publication-window wave-j.wiring: Test Suites: 6 passed, 6 total; Tests: 122 passed, 122 total (the seventh branch spec, wave-j.entries, is in the catalogue run)"
+  },
+  "operation_id_segments": "The diff adds no release-catalogue entry (only the wave-j contract test changes in that folder), so there is no new release operation id to count. The one new naming family derives school.named_approver.admissions.lead_policy (four segments). The new operation-catalogue ids are route ids of the form 'backend:METHOD path'. The census passed.",
+  "not_done": [
+    "apps/portal: not read, apart from a text search of its added lines.",
+    "backend/openapi.json, backend/operation-catalogue.json (ids skimmed only), packages/shared, backend/prisma/schema.prisma: not read.",
+    "Most DTOs, the jurisdiction lifecycle helper beyond its self-publish line, and the admissions publisher and authorship services outside the diff: not read in full.",
+    "Migration 20261229213700 read only in part; no migration was applied or run.",
+    "No other test, type check, gate section or browser run."
+  ]
+}

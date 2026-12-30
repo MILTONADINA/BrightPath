@@ -20,12 +20,17 @@ import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { isImpersonatedRequest } from '../common/request-identity';
+import { ErrorCode } from '../common/errors/error-codes';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from './alumni-oec-release.guard';
-import { principalId } from './alumni-onboarding-events-contribution.helper';
+import {
+  domainError,
+  principalId,
+} from './alumni-onboarding-events-contribution.helper';
 import {
   ALUMNI_POLICY_AUDIT,
   type PolicyAuditWriter,
@@ -69,6 +74,9 @@ export class AlumniEventFeedbackGrantController {
   }
 
   private actor(req: RoleScopedRequest, organizationId: string): PolicyActor {
+    // J176-a: `sub` is the impersonated person; nobody chooses for them.
+    if (isImpersonatedRequest(req))
+      throw domainError(ErrorCode.ALUMNI_CAPABILITY_MISSING);
     return {
       tenantId: requireTenantId(req.user?.tenant_id),
       organizationId,

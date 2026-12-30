@@ -1,0 +1,49 @@
+{
+  "verdict": "ACCEPT",
+  "head": "9dbe709f13",
+  "answers": {
+    "1_stored_grant_tenant_school": "No tenant or school escape found. All six new routes carry SupabaseGuard, RolesGuard and admin/finance/bursar (backend/src/finance/procurement-governance.controller.ts:56,69,80,96; finance-governance.controller.ts:63,84,105,114) and refuse impersonation. Governance draft, publish and list also need a current school capability grant (finance-governance-store.helper.ts:20,62); publish refuses the drafter (finance-governance-publish.helper.ts:57). Procurement publish needs a school-named approver other than the drafter (procurement-governance-publish.helper.ts:46,126-133). Procurement draft and draft list need only a stored role row, no grant, and the procurement readers that now include governed records are role gated as before; FR-031 and its PROVISIONAL note say so (features/feature-19-finance-collection.md:164,173), and the roles are the same three the legacy procurement routes admit (finance-procurement.controller.ts:35). An absent scope reads nothing (common/request-identity.ts requestRoleScope; finance/finance-organization-scope.helper.ts:737-745).",
+    "2_money": "No loss, doubling or float handling found. The order total is computed by the database from exact decimal text (supabase/migrations/20261223205000_finance_procurement_governance.sql:75-92) and read back as text; spend is summed with Prisma.Decimal (procurement-governance-read.helper.ts addGovernedSpend). Intents replay once, a draft publishes once on the procurement side, a live fund cannot be published twice (finance-governance-store.helper.ts assertFundNotLive), and a retired or superseded fund or provider decision admits no new allocation, raising correction or provider operation (restricted-fund-allocation.helper.ts:189,302; provider-operation-store.helper.ts:78; gateway-operation-admission-status.helper.ts:104). Low items below.",
+    "3_second_person_and_state": "Kept as the feature asks. Publication by the drafter is refused in the service and, for procurement, by a table check (migration 20261223205000:57). A publication must name the latest version (procurement-governance-publish.helper.ts:76; finance-governance-publish.helper.ts:82). Retirement reuses the published draft, as FR-035 states, so it needs one grant holder other than that drafter. See the low item on republishing a governance draft.",
+    "4_secret_standin_weakened_check": "None found. The unbound approver port refuses (procurement-governance.service.ts:58), the finance module binds it to the named-approver service, no existing guard is changed in what was read, and the changed assertions read follow the plan-delete change and the added routes. The route admitting cases stub only SupabaseGuard; drafter and publisher role rows are seeded and labelled a role-label case."
+  },
+  "findings": [
+    {
+      "severity": "low",
+      "title": "A governance draft has no published-once state check, unlike a procurement draft: after a retirement, or over a newer policy version, one publish-grant holder can publish an earlier draft again without a new draft. FR-035 does not ask for a fresh draft; confirm that is intended.",
+      "file_line": "backend/src/finance/finance-governance-publish.helper.ts:53"
+    },
+    {
+      "severity": "low",
+      "title": "A procurement amendment drafted from an older version stays publishable against the latest one; only a WITHDRAW draft is compared with the content it replaces. The approver publishes the draft content as listed.",
+      "file_line": "backend/src/finance/procurement-governance-publish.helper.ts:84"
+    },
+    {
+      "severity": "low",
+      "title": "The governance grant check is a plain read, not serialised with grant revocation as the named-approver check is.",
+      "file_line": "backend/src/finance/finance-governance-store.helper.ts:62"
+    },
+    {
+      "severity": "low",
+      "title": "The six new catalogue rows cite the registered BP-RELEASE-OPERATIONS-001, not a new pending id as ruling BM-242 asks. That id is not on list A and the three release-selector tests pass, so no release root selects them.",
+      "file_line": "backend/src/release-catalogue/release-catalogue.entries.ts:3111"
+    },
+    {
+      "severity": "low",
+      "title": "A plan written without an annual price is stored as 0 by the unchanged platform write and so lists as a zero price rather than Not set.",
+      "file_line": "backend/src/platform/platform-plan-catalog-write.helper.ts:88"
+    }
+  ],
+  "tests_run": {
+    "branch_backend_jest_10_files": "Test Suites: 10 passed, 10 total; Tests: 188 passed, 188 total",
+    "branch_backend_repo_contract_finance": "Test Suites: 6 passed, 6 total; Tests: 10 passed, 10 total",
+    "branch_portal_SubscriptionPlansManager": "Test Files 1 passed (1); Tests 6 passed (6)",
+    "extra_release_selector_repo_contract_3_files": "Test Suites: 3 passed, 3 total; Tests: 36 passed, 36 total"
+  },
+  "not_done": [
+    "Not read or only sampled: spec and test bodies, the pglite runners, the G3.3 governance rows helper, schema.prisma, governed-response.dto.ts, backend/openapi.json, the generated Dart and shared files, census and inventory JSON, evidence documents, the wire-contract and reachable-files inventories, the tenancy and census spec changes not named in answer 4.",
+    "Not every branch test file was run (census and tenancy specs under src/common were not).",
+    "No type check, whole folders, gates, Docker, browser or real PostgreSQL run; no race test.",
+    "Grant-only admission over the draft and publish routes waits for staff admission on dev and an owner decision on the admitting grant (FR-031 and FR-035-AC-6 PROVISIONAL); J109, J110, J175 and J196 are not judged connected by this verdict."
+  ]
+}

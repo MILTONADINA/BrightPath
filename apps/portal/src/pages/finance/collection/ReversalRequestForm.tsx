@@ -23,6 +23,8 @@ import {
   toReversalInput,
   type ReversalFields as Fields,
 } from './reversal-form';
+import { SettlementPicker } from './SettlementPicker';
+import { UnwindLinePicker } from './UnwindLinePicker';
 import { useCollectionAction } from './use-collection-action';
 
 const GRID = { display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } } as const;
@@ -43,6 +45,12 @@ export function ReversalRequestForm({
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed' || action.phase === 'succeeded') action.abandon();
     setFields((prev) => ({ ...prev, [key]: key === 'currency' ? value.toUpperCase() : value }));
+  };
+
+  /** A fee line belongs to one payment, so it is dropped when the payment changes. */
+  const chooseSettlement = (settlementId: string) => {
+    set('settlementId')(settlementId);
+    setFields((prev) => ({ ...prev, unwindObligation: '', unwindAmount: '' }));
   };
 
   /** Runs the request; the parent hears about it only from the server's 2xx. Retry uses the same path. */
@@ -87,11 +95,11 @@ export function ReversalRequestForm({
       )}
       <CollectionCommitNotices running={action.phase === 'running'} />
       <Box sx={GRID}>
-        {field('settlementId', 'Settlement ID', { required: true, inputProps: { maxLength: 36 } })}
+        <SettlementPicker value={fields.settlementId} onChange={chooseSettlement} />
         {field('amount', 'Amount to reverse', { required: true, inputProps: { inputMode: 'decimal', maxLength: 16 } })}
         {field('currency', 'Currency', { required: true, inputProps: { maxLength: 3 }, helperText: 'Same as the payment' })}
         {field('reason', 'Reason', { required: true, multiline: true, inputProps: { maxLength: 500 } })}
-        {field('unwindObligation', 'Fee to unwind (optional)', { inputProps: { maxLength: 36 }, helperText: 'Only when the amount is more than the unapplied value' })}
+        <UnwindLinePicker settlementId={fields.settlementId} value={fields.unwindObligation} onChange={set('unwindObligation')} />
         {field('unwindAmount', 'Amount to unwind', { inputProps: { inputMode: 'decimal', maxLength: 16 } })}
       </Box>
       {error && (

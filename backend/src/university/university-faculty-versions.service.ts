@@ -147,6 +147,8 @@ export class UniversityFacultyVersionsService {
       organizationId: scope.organizationId,
       actorId: scope.actorId,
       capability,
+      secondFactorVerified: scope.secondFactorVerified,
+      impersonated: scope.impersonated,
     });
   }
 }

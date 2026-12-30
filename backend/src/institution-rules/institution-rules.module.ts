@@ -27,8 +27,8 @@ import { TvetCertificationDecisionService } from '../tvet/tvet-certification-dec
  * global ReleaseAdmissionGuard also refuses in any release-restricted runtime.
  *
  * STRUCT-PROG-002: the programme approver port asks the school-named approver
- * grant. STRUCT-PROG calls the family `academic_programme`; the closed grant
- * list calls it `institution.programme`. Any other family is refused.
+ * grant for the family `institution.programme` (STRUCT-PROG words it
+ * `academic_programme`). Any other family is refused.
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
@@ -57,7 +57,7 @@ import { TvetCertificationDecisionService } from '../tvet/tvet-certification-dec
           family === ACADEMIC_PROGRAMME_APPROVER_FAMILY
             ? named.isNamedApprover(
                 schoolId,
-                'institution.programme',
+                ACADEMIC_PROGRAMME_APPROVER_FAMILY,
                 personId,
                 tx,
               )

@@ -108,16 +108,18 @@ export class SubjectCatalogueService {
     });
     if (!draft) throw refusals.draftNotFound();
     if (draft.drafted_by === userId) throw refusals.selfPublish();
-    const named = await this.approvers.isNamedApprover(
-      dto.organization_id,
-      SUBJECT_CATALOGUE_APPROVER_FAMILY,
-      userId,
-    );
-    if (!named) throw refusals.approverRequired();
     return appendOnce(() =>
-      this.prisma.$transaction((tx) =>
-        publishInTransaction(tx, scope, draft, userId, key),
-      ),
+      this.prisma.$transaction(async (tx) => {
+        // Asked on the writing transaction: the grant lock is held to commit.
+        const named = await this.approvers.isNamedApprover(
+          dto.organization_id,
+          SUBJECT_CATALOGUE_APPROVER_FAMILY,
+          userId,
+          tx,
+        );
+        if (!named) throw refusals.approverRequired();
+        return publishInTransaction(tx, scope, draft, userId, key);
+      }),
     );
   }
 
@@ -144,6 +146,7 @@ export class SubjectCatalogueService {
     });
     const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: data.map((row) => ({
         ...row,
         published_version: published.get(row.id) ?? null,

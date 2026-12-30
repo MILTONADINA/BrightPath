@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { IndicatorScope } from './participation-indicators.service';
+import { assertPermittedInputs } from './participation-indicator.helper';
 import {
   listDefinitionDrafts,
   listDefinitionVersions,
@@ -47,6 +48,8 @@ export class ParticipationDefinitionPrismaStore extends ParticipationDefinitionL
     scope: IndicatorScope,
     draft: Omit<ParticipationDefinitionDraft, 'id'>,
   ) {
+    // Held at the write too: no caller stores a code outside the closed list.
+    assertPermittedInputs(draft.inputs);
     return withNaturalKeyLock(
       this.prisma,
       'participation-definition',

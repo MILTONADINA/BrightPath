@@ -66,6 +66,9 @@ function buildPrisma() {
       ),
     },
     profiles: { findMany: jest.fn().mockResolvedValue([]) },
+    // FR-006: nothing is restricted or restored here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
   };
   prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) =>
     cb(prisma),
@@ -138,7 +141,7 @@ describe('FR-006 BP-COMMS-MESSAGE-LIFECYCLE-AC-001 retained message history', ()
       version_no: 1,
       kind: 'edited',
       content_sanitized: 'Hello  there',
-      sanitizer_version: 2,
+      sanitizer_version: 3,
       actor_id: 'u-1',
     });
     expect(JSON.stringify(prisma.versions[0])).not.toContain('<script>');

@@ -14,6 +14,8 @@ import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-pol
  * O-24-5). Changing `admitted` requires a signed release receipt, never a flag.
  * In a release-restricted runtime `admitted` is not consulted: the signed
  * ADR-007 manifest decides (INV-AUTHZ-190, LocalePolicyAdmissionGuard).
+ * PROVISIONAL (feature 24 ADM-1, BM-057): outside a restricted runtime the
+ * guard admits a row with no PENDING cell whatever its flag says.
  */
 export type IdempotencyContract = 'NONE' | 'ZERO_OR_ONE';
 
@@ -115,6 +117,7 @@ export const LOCALE_POLICY_OPERATIONS = [
   },
   // Record lifecycles (LC-006). The control-plane operations carry no school
   // capability: platform-operator grant plus the family authority port.
+  // Their routes are unmounted; the services keep these ids for intent records.
   {
     id: 'LOCALE_VARIANT_DRAFT',
     requirement: 'BP-ACADEMIC-LEVEL-001',
@@ -189,6 +192,25 @@ export const LOCALE_POLICY_OPERATIONS = [
 
 export type LocalePolicyOperationId =
   (typeof LOCALE_POLICY_OPERATIONS)[number]['id'];
+
+/**
+ * No route mounts these (their controllers are not part of the join); the
+ * services keep the ids for intent records. Admission refuses them in every
+ * runtime.
+ */
+export const UNMOUNTED_LOCALE_OPERATIONS: ReadonlySet<LocalePolicyOperationId> =
+  new Set([
+    'LOCALE_VARIANT_DRAFT',
+    'LOCALE_VARIANT_PUBLISH',
+    'LOCALE_VARIANT_VERSION_READ',
+    'LOCALE_JURISDICTION_DRAFT',
+    'LOCALE_JURISDICTION_PUBLISH',
+    'LOCALE_JURISDICTION_VERSION_READ',
+    'PRIVACY_HOLD_DRAFT',
+    'PRIVACY_HOLD_PUBLISH',
+    'PRIVACY_HOLD_LIFT',
+    'PRIVACY_HOLD_READ',
+  ]);
 
 export function localePolicyOperation(
   id: LocalePolicyOperationId,

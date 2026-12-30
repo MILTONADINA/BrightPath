@@ -4,6 +4,7 @@ import type { LocalePolicyOperationId } from './locale-policy-operations.catalog
 import { LocalePolicyRefusalException } from './locale-policy-request';
 
 type Tx = Prisma.TransactionClient;
+type Audit = Pick<Tx, 'control_plane_audit_facts'>;
 
 export interface ControlIntent {
   actorId: string;
@@ -12,32 +13,88 @@ export interface ControlIntent {
   body: { intent_id: string };
 }
 
+interface Effect<T> {
+  create: () => Promise<T>;
+  read: (id: string) => Promise<T>;
+}
+
+/** Where one kind of intent is stored; the key is closed over by its owner. */
+interface IntentRows {
+  find: () => Promise<{ effect_digest: string; record_id: string } | null>;
+  save: (made: {
+    effect_digest: string;
+    record_id: string;
+  }) => Promise<unknown>;
+}
+
+const keyOf = (intent: ControlIntent) => ({
+  actor_id: intent.actorId,
+  operation: intent.operation,
+  intent_id: intent.body.intent_id,
+});
+
+const answer = { effect_digest: true, record_id: true } as const;
+
 /**
- * ZERO_OR_ONE for writes that have no school (LC-006): the effect runs at most
- * once per (actor, operation, intent). The same body replays the record it
- * made, read back from its append-only row; another body under the same intent
- * is refused before any write. Must run inside the effect's transaction.
+ * ZERO_OR_ONE for a platform-wide write (LC-006, LC-007): the effect runs at
+ * most once per (actor, operation, intent). Must run inside the effect's
+ * transaction.
  */
 export async function runWithControlIntent<T extends { id: string }>(
-  tx: Pick<Tx, 'locale_policy_control_intents' | 'control_plane_audit_facts'>,
+  tx: Pick<Tx, 'locale_policy_control_intents'> & Audit,
   intent: ControlIntent,
-  record: {
-    create: () => Promise<T>;
-    read: (id: string) => Promise<T>;
-  },
+  record: Effect<T>,
 ): Promise<T> {
-  const key = {
-    actor_id: intent.actorId,
-    operation: intent.operation,
-    intent_id: intent.body.intent_id,
-  };
+  const key = keyOf(intent);
+  return applyOnce(tx, intent, record, {
+    find: () =>
+      tx.locale_policy_control_intents.findFirst({
+        where: key,
+        select: answer,
+      }),
+    save: (made) =>
+      tx.locale_policy_control_intents.create({ data: { ...key, ...made } }),
+  });
+}
+
+/**
+ * The same for a write about one tenant (LC-007): the key, the lookup and the
+ * stored row all carry that tenant, so another tenant's intent is never found.
+ */
+export async function runWithTenantIntent<T extends { id: string }>(
+  tx: Pick<Tx, 'locale_policy_jurisdiction_intents'> & Audit,
+  tenantId: string,
+  intent: ControlIntent,
+  record: Effect<T>,
+): Promise<T> {
+  const key = { tenant_id: tenantId, ...keyOf(intent) };
+  return applyOnce(tx, intent, record, {
+    find: () =>
+      tx.locale_policy_jurisdiction_intents.findFirst({
+        where: key,
+        select: answer,
+      }),
+    save: (made) =>
+      tx.locale_policy_jurisdiction_intents.create({
+        data: { ...key, ...made },
+      }),
+  });
+}
+
+/**
+ * The same body replays the record it made, read back from its append-only
+ * row; another body under the same intent is refused before any write.
+ */
+async function applyOnce<T extends { id: string }>(
+  tx: Audit,
+  intent: ControlIntent,
+  record: Effect<T>,
+  rows: IntentRows,
+): Promise<T> {
   const digest = localePolicyDigest(intent.operation, intent.targetId, {
     ...intent.body,
   });
-  const stored = await tx.locale_policy_control_intents.findFirst({
-    where: key,
-    select: { effect_digest: true, record_id: true },
-  });
+  const stored = await rows.find();
   if (stored) {
     if (stored.effect_digest !== digest)
       throw new LocalePolicyRefusalException('IDEMPOTENCY_KEY_REUSED');
@@ -54,8 +111,6 @@ export async function runWithControlIntent<T extends { id: string }>(
       actor_id: intent.actorId,
     },
   });
-  await tx.locale_policy_control_intents.create({
-    data: { ...key, effect_digest: digest, record_id: made.id },
-  });
+  await rows.save({ effect_digest: digest, record_id: made.id });
   return made;
 }

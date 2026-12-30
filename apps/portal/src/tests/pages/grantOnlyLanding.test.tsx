@@ -20,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
 import { untrustedReadView } from '@/components/navigation/capability-projection/capabilityProjectionClient';
+import { grantHomeRoute } from '@/components/navigation/capability-projection/grantRouting';
 
 const state = vi.hoisted(() => ({
   projection: { status: 'loading' } as CapabilityProjection,
@@ -29,7 +30,7 @@ const state = vi.hoisted(() => ({
 
 const ready = (ids: string[]): CapabilityProjection => ({
   status: 'ready',
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: Date.now(),
 });
 
@@ -42,8 +43,9 @@ const SCHOOL_ADMIN_GRANT = ready([
   'BP-LEARNER-ONBOARD-BATCH-001',
   'BP-AUDIT-SEARCH-001',
 ]);
-// A live teacher grant: granted operations, but no bound portal screen yet.
-const TEACHER_GRANT = ready(['BP-ATTENDANCE-SESSION-001', 'BP-GRADE-DRAFT-001']);
+// Live teacher grant operations that have no bound portal screen (session opening
+// and grade drafting are bound since the teacher screens landed).
+const TEACHER_GRANT = ready(['BP-ATTENDANCE-CAPTURE-001', 'BP-GRADE-SUBMIT-001']);
 const NO_GRANTS = ready([]);
 
 const grantOnlyAuth = {
@@ -80,6 +82,7 @@ vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities: vi.fn(async () => ({ ver
 import { useAuthRedirect } from '@/hooks/useAuthRedirect';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import SetupRequired from '@/pages/SetupRequired';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 function withQuery({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -159,6 +162,8 @@ describe('SetupRequired diagnosis', () => {
 
   it('grants with no bound screen are explained, not called "role pending"', async () => {
     state.projection = TEACHER_GRANT;
+    // The premise of this case: a later binding for these operations must fail here by name.
+    expect(grantHomeRoute(TEACHER_GRANT)).toBeNull();
     renderPage();
     expect(await screen.findByText('No Portal Screen for Your Access Yet')).toBeTruthy();
     expect(screen.queryByText('Role Assignment Pending')).toBeNull();

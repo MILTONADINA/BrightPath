@@ -121,6 +121,8 @@ export class LocalePolicyLegalHoldDto {
 }
 
 export class LocalePolicyLegalHoldDraftPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [LocalePolicyLegalHoldDraftDto] })
   data!: LocalePolicyLegalHoldDraftDto[];
 
@@ -129,6 +131,8 @@ export class LocalePolicyLegalHoldDraftPageDto {
 }
 
 export class LocalePolicyLegalHoldPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [LocalePolicyLegalHoldDto] })
   data!: LocalePolicyLegalHoldDto[];
 

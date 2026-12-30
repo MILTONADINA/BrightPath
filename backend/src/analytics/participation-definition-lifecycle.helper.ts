@@ -56,7 +56,7 @@ export interface ListedDefinitionVersion {
   windowDays: number;
   formulaRef: string;
   permittedUse: string;
-  approvedBy: string;
+  approvedBy: string | null;
   effectiveFrom: Date;
   effectiveTo: Date | null;
 }

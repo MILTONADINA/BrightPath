@@ -7,6 +7,7 @@ import type {
   AcademicStructureAssignmentListQueryDto,
   AcademicStructureSchoolAssignmentDto,
 } from './dto/academic-assessment-assignments.dto';
+import { assigneesCountingAt } from '../teacher/teaching-assignee.helper';
 
 /**
  * BP-ASSESSMENT-DEFINE-001 (feature-02 FR-002, API table line 150 and the authorization
@@ -74,10 +75,18 @@ export async function listSchoolAssignments(
           orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
           take: ASSIGNMENT_PERIOD_LIMIT,
         });
+  // Feature 31 FR-001: a stale assignment names no holder.
+  const counting = await assigneesCountingAt(
+    prisma,
+    tenantId,
+    query.organization_id,
+    page.items.flatMap((row) => (row.teacher_id ? [row.teacher_id] : [])),
+  );
   const items: AcademicStructureSchoolAssignmentDto[] = page.items.flatMap(
     (row) => {
       const cohort = row.class_sections.classes;
       if (!row.class_sections.class_id || !cohort || !row.teacher_id) return [];
+      if (!counting.has(row.teacher_id)) return [];
       return [
         {
           assignment_id: row.id,

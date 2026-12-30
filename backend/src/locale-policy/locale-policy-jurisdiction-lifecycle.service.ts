@@ -9,7 +9,7 @@ import {
   CONTROL_PLANE_AUTHORITY,
   type ControlPlaneAuthorityPort,
 } from './locale-policy-authority.ports';
-import { runWithControlIntent } from './locale-policy-control-intent.helper';
+import { runWithTenantIntent } from './locale-policy-control-intent.helper';
 import {
   insertJurisdictionDraft,
   readJurisdictionDraft,
@@ -44,8 +44,9 @@ export class LocalePolicyJurisdictionLifecycleService {
     return mapLifecycleRace(
       () =>
         this.prisma.$transaction((tx) =>
-          runWithControlIntent(
+          runWithTenantIntent(
             tx,
+            dto.tenant_id,
             {
               actorId,
               operation: 'LOCALE_JURISDICTION_DRAFT',
@@ -71,8 +72,9 @@ export class LocalePolicyJurisdictionLifecycleService {
     return mapLifecycleRace(
       () =>
         this.prisma.$transaction((tx) =>
-          runWithControlIntent(
+          runWithTenantIntent(
             tx,
+            dto.tenant_id,
             {
               actorId,
               operation: 'LOCALE_JURISDICTION_PUBLISH',
@@ -99,9 +101,11 @@ export class LocalePolicyJurisdictionLifecycleService {
     query: LocalePolicyJurisdictionPageQueryDto,
   ) {
     await this.requireReader(actorId);
-    const rows = await this.prisma.jurisdiction_profile_drafts.findMany(
-      keysetArgs({ tenant_id: query.tenant_id }, query),
-    );
+    const { take, ...page } = keysetArgs({ tenant_id: query.tenant_id }, query);
+    const rows = await this.prisma.jurisdiction_profile_drafts.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, jurisdictionDraftView);
   }
 
@@ -110,9 +114,11 @@ export class LocalePolicyJurisdictionLifecycleService {
     query: LocalePolicyJurisdictionPageQueryDto,
   ) {
     await this.requireReader(actorId);
-    const rows = await this.prisma.jurisdiction_profile_publications.findMany(
-      keysetArgs({ tenant_id: query.tenant_id }, query),
-    );
+    const { take, ...page } = keysetArgs({ tenant_id: query.tenant_id }, query);
+    const rows = await this.prisma.jurisdiction_profile_publications.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, jurisdictionPublicationView);
   }
 

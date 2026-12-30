@@ -91,7 +91,6 @@ describe('payerInvoiceRefusal', () => {
 
   it('returns null for staff callers without touching the db', async () => {
     await expect(call(['admin'])).resolves.toBeNull();
-    await expect(call([])).resolves.toBeNull();
     expect(prisma.students.findFirst).not.toHaveBeenCalled();
   });
 
@@ -187,15 +186,12 @@ describe('resolveAccessibleStudentIds', () => {
   };
   beforeEach(() => jest.resetAllMocks());
 
-  it('returns null (no restriction) for staff and empty roles', async () => {
+  it('returns null (no restriction) for staff', async () => {
     await expect(
       resolveAccessibleStudentIds(prisma as never, 'u1', 't1', [
         'admin',
         'parent',
       ]),
-    ).resolves.toBeNull();
-    await expect(
-      resolveAccessibleStudentIds(prisma as never, 'u1', 't1', []),
     ).resolves.toBeNull();
     expect(prisma.students.findMany).not.toHaveBeenCalled();
   });

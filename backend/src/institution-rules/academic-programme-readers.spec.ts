@@ -69,16 +69,14 @@ const seeded = () =>
     ],
   });
 
-const named = async (db: ReturnType<typeof programmeDb>, at = AT) =>
+type Db = Awaited<ReturnType<typeof programmeDb>>;
+
+const named = async (db: Db, at = AT) =>
   (await listProgrammes(db.prisma, scopeA, { limit: 25 }, at)).items.map(
     (p) => [p.name, p.version_no],
   );
 
-const curriculum = (
-  db: ReturnType<typeof programmeDb>,
-  programmeId: string,
-  at = AT,
-) =>
+const curriculum = (db: Db, programmeId: string, at = AT) =>
   assertUniversityProgrammeInLeaf(
     db.prisma,
     { tenantId: T1, organizationId: SCHOOL_A, userId: 'u' },
@@ -88,7 +86,7 @@ const curriculum = (
 
 describe('STRUCT-PROG-003 readers use the version in force', () => {
   it('takes neither the draft nor the newest version', async () => {
-    const db = seeded();
+    const db = await seeded();
     expect(await named(db)).toEqual([['in-force', 1]]);
     expect(await named(db, new Date('2027-06-01T00:00:00Z'))).toEqual([
       ['next-year', 2],
@@ -96,7 +94,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
   });
 
   it('reads a programme with no published version exactly as before', async () => {
-    const db = programmeDb({
+    const db = await programmeDb({
       academic_programme_drafts: [content('just-drafted')],
     });
     expect(await named(db)).toEqual([['Legacy programme', null]]);
@@ -104,7 +102,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
   });
 
   it('shows no version for, and refuses curriculum rules on, a programme not yet in force', async () => {
-    const db = programmeDb({
+    const db = await programmeDb({
       academic_programme_drafts: [content('next-year', future)],
       academic_programme_versions: [version(1, 'next-year', future)],
     });
@@ -116,7 +114,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
   });
 
   it('gives the curriculum reader nothing for a draft alone', async () => {
-    const db = programmeDb({
+    const db = await programmeDb({
       academic_programme_drafts: [
         content('just-drafted', { programme_id: NEW }),
       ],
@@ -125,7 +123,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
   });
 
   it('pages the programmes of one school only', async () => {
-    const db = seeded();
+    const db = await seeded();
     db.data.academic_programs.push(
       { id: NEW, tenant_id: T1, department_id: DEPT_A, is_active: true },
       { id: 'f-other', tenant_id: T1, department_id: DEPT_B, is_active: true },
@@ -143,7 +141,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
   });
 
   it('lists a school drafts with their publications', async () => {
-    const db = seeded();
+    const db = await seeded();
     const page = await listProgrammeDrafts(db.prisma, scopeA, {});
     expect(
       page.items.map((d) => [d.name, d.published_version_no]).sort(),
@@ -162,7 +160,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
 
   it('pages the drafts without repeating or losing one', async () => {
     const ids = [1, 2, 3].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
-    const db = programmeDb({
+    const db = await programmeDb({
       academic_programme_drafts: ids.map((id) => content(id)),
     });
     const first = await listProgrammeDrafts(db.prisma, scopeA, { limit: 2 });
@@ -177,11 +175,7 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
 });
 
 describe('STRUCT-PROG-004 lookup for a new tertiary programme version', () => {
-  const lookup = (
-    db: ReturnType<typeof programmeDb>,
-    over: object = {},
-    at = AT,
-  ) =>
+  const lookup = (db: Db, over: object = {}, at = AT) =>
     requireOfferableProgramme(
       db.prisma,
       { ...scopeA, programmeId: LEGACY, ...over },
@@ -189,7 +183,7 @@ describe('STRUCT-PROG-004 lookup for a new tertiary programme version', () => {
     );
 
   it('returns the version in force, not the newest or a draft', async () => {
-    expect(await lookup(seeded())).toEqual({
+    expect(await lookup(await seeded())).toEqual({
       academic_program_id: LEGACY,
       version_no: 1,
       code: 'BSC-LEG',
@@ -203,25 +197,27 @@ describe('STRUCT-PROG-004 lookup for a new tertiary programme version', () => {
     ['another tenant naming this school', { tenantId: T2 }],
     ['an unknown id', { programmeId: NEW }],
   ])('refuses %s', async (_name, over) => {
-    expect(await refusalOf(lookup(seeded(), over))).toBe(
+    expect(await refusalOf(lookup(await seeded(), over))).toBe(
       '404 ACADEMIC_PROGRAMME_NOT_FOUND',
     );
   });
 
   it('refuses an unpublished programme, drafted or not yet in force', async () => {
-    const drafted = programmeDb({
+    const drafted = await programmeDb({
       academic_programme_drafts: [content('just-drafted')],
     });
     expect(await refusalOf(lookup(drafted))).toBe(
       '422 ACADEMIC_PROGRAMME_NOT_PUBLISHED',
     );
     expect(
-      await refusalOf(lookup(seeded(), {}, new Date('2025-06-01T00:00:00Z'))),
+      await refusalOf(
+        lookup(await seeded(), {}, new Date('2025-06-01T00:00:00Z')),
+      ),
     ).toBe('422 ACADEMIC_PROGRAMME_NOT_PUBLISHED');
   });
 
   it('refuses a programme whose version in force is not offered', async () => {
-    const db = seeded();
+    const db = await seeded();
     db.data.academic_programme_drafts[0].is_offered = false;
     expect(await refusalOf(lookup(db))).toBe(
       '422 ACADEMIC_PROGRAMME_NOT_OFFERED',

@@ -1,44 +1,30 @@
 import { Module } from '@nestjs/common';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { LocalePolicyAdmissionGuard } from './locale-policy-admission.guard';
-import { LocalePolicyJurisdictionLifecycleController } from './locale-policy-jurisdiction-lifecycle.controller';
 import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
 import {
   CONTROL_PLANE_AUTHORITY,
   NAMED_APPROVER,
   NoControlPlaneAuthority,
-  NoNamedApprover,
 } from './locale-policy-authority.ports';
-import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
-import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
-import { LocalePolicyLegalHoldController } from './locale-policy-legal-hold.controller';
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
-import { LocalePolicyVariantLifecycleController } from './locale-policy-variant-lifecycle.controller';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
 
 /**
- * The record lifecycles of feature 24 (audit J126, J127, J128). Not imported by
- * any module yet: the module registration owner adds it together with the
- * release catalogue entries and the regenerated client projections. Every
- * authority port is bound to its refusing default: `privacy.legal_hold` is not
- * a school-named approver family yet, and no grant source exists for the
- * control-plane families.
+ * The record lifecycles of feature 24 (audit J126, J127, J128), registered
+ * through WaveA2WiringModule. No route mounts any of them. A legal hold is
+ * published and lifted by a person the school named for the family
+ * `privacy.legal_hold`; its routes wait for a registered legal-hold
+ * requirement. The schema-variant and jurisdiction-profile controllers return
+ * with the platform operator authority piece; no grant source exists for those
+ * families, so their port stays on the refusing default.
  */
 @Module({
-  imports: [PrismaModule],
-  controllers: [
-    LocalePolicyVariantLifecycleController,
-    LocalePolicyJurisdictionLifecycleController,
-    LocalePolicyLegalHoldController,
-  ],
+  imports: [PrismaModule, ApproverGrantsModule],
   providers: [
-    LocalePolicyAdmissionGuard,
-    LocalePolicyCapabilityGuard,
-    LocalePolicyCapabilityService,
-    { provide: NAMED_APPROVER, useClass: NoNamedApprover },
+    { provide: NAMED_APPROVER, useExisting: NamedApproverService },
     LocalePolicyLegalHoldService,
-    PlatformOperatorGrantGuard,
     { provide: CONTROL_PLANE_AUTHORITY, useClass: NoControlPlaneAuthority },
     LocalePolicyVariantLifecycleService,
     LocalePolicyJurisdictionLifecycleService,

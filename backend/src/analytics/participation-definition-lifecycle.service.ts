@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { IndicatorScope } from './participation-indicators.service';
 import {
+  PARTICIPATION_DEFINITION_APPROVER_FAMILY,
   ParticipationDefinitionApprover,
   ParticipationDefinitionApproverDirectory,
 } from './participation-definition-approver.port';
@@ -101,20 +102,15 @@ export class ParticipationDefinitionLifecycleService {
     actorId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
-    const asked = [
-      scope.organizationId,
-      'participation_indicator_definition',
-      actorId,
-    ] as const;
+    const school = scope.organizationId;
+    const family = PARTICIPATION_DEFINITION_APPROVER_FAMILY;
+    // Spelled twice, so each ask names its family where it can be checked.
     if (
       !(await (tx
-        ? this.approvers.isNamedApprover(...asked, tx)
-        : this.approvers.isNamedApprover(...asked)))
+        ? this.approvers.isNamedApprover(school, family, actorId, tx)
+        : this.approvers.isNamedApprover(school, family, actorId)))
     ) {
-      const named = await this.directory.hasNamedApprover(
-        scope.organizationId,
-        'participation_indicator_definition',
-      );
+      const named = await this.directory.hasNamedApprover(school, family);
       this.logger.warn(
         'Participation definition denied: named approver required',
       );

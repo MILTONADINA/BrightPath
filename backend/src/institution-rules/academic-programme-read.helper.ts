@@ -112,7 +112,10 @@ export async function listProgrammes(
       effective_from: version?.effective_from.toISOString() ?? null,
     };
   });
-  return keysetPage(items, limit, (item) => item.id);
+  return {
+    pagination: 'LIVE_KEYSET' as const,
+    ...keysetPage(items, limit, (item) => item.id),
+  };
 }
 
 /** Drafts of one school by id, each with its publication if any. */
@@ -134,7 +137,7 @@ export async function listProgrammeDrafts(
     take: rows.length,
   });
   const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
-  return keysetPage(
+  const page = keysetPage(
     rows.map((row) => ({
       ...row,
       published_version_no: published.get(row.id) ?? null,
@@ -142,6 +145,7 @@ export async function listProgrammeDrafts(
     limit,
     (row) => row.id,
   );
+  return { pagination: 'LIVE_KEYSET' as const, ...page };
 }
 
 /**

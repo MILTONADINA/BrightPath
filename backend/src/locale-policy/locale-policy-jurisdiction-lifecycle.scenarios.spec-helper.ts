@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
 import { resolveJurisdiction } from '../settings/locale-policy.helper';
+import { localePolicyDigest } from './locale-policy-intent.helper';
 import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
 import {
   APPROVER,
@@ -158,6 +159,118 @@ export function jurisdictionScenarios(
     );
     const list = await service().listPublished(DRAFTER, { tenant_id: tenant });
     expect(list.data).toHaveLength(1);
+  });
+
+  const two = async () => [await seedTenant(), await seedTenant()] as const;
+
+  it('[LC-007] a jurisdiction intent is stored with its tenant, never as a platform row', async () => {
+    const tenant = await seedTenant();
+    const draft = await service().draft(DRAFTER, draftDto(tenant));
+    const published = await service().publish(
+      APPROVER,
+      draft.id,
+      approve(tenant),
+    );
+    const records = [draft.id, published.id];
+    const stored = await db().locale_policy_jurisdiction_intents.findMany({
+      where: { tenant_id: tenant },
+      take: 10,
+    });
+    expect(stored.map((row) => row.record_id).sort()).toEqual(records.sort());
+    await expect(
+      db().locale_policy_control_intents.findMany({
+        where: { record_id: { in: records } },
+        take: 10,
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it('[LC-007] the same intent id in another tenant is that tenant own write', async () => {
+    const [tenant, other] = await two();
+    const dto = draftDto(tenant);
+    const mine = await service().draft(DRAFTER, dto);
+    const theirs = await service().draft(DRAFTER, {
+      ...dto,
+      tenant_id: other,
+    });
+    expect(theirs.tenant_id).toBe(other);
+    expect(theirs.id).not.toBe(mine.id);
+    await expect(service().draft(DRAFTER, dto)).resolves.toEqual(mine);
+  });
+
+  it('[LC-007] another tenant neither completes nor replays a publication', async () => {
+    const [tenant, other] = await two();
+    const draft = await service().draft(DRAFTER, draftDto(tenant));
+    const once = approve(tenant);
+    const published = await service().publish(APPROVER, draft.id, once);
+    await expect(
+      service().publish(APPROVER, draft.id, { ...once, tenant_id: other }),
+    ).rejects.toMatchObject({ status: 404 });
+    const theirs = await service().listPublished(DRAFTER, { tenant_id: other });
+    expect(theirs.data).toEqual([]);
+    await expect(service().publish(APPROVER, draft.id, once)).resolves.toEqual(
+      published,
+    );
+  });
+
+  // A stored intent of one tenant that points at another's record: the replay
+  // reads inside its own tenant and finds nothing.
+  const plant = (
+    tenantId: string,
+    operation: 'LOCALE_JURISDICTION_DRAFT' | 'LOCALE_JURISDICTION_PUBLISH',
+    targetId: string,
+    body: { intent_id: string },
+    recordId: string,
+    actorId: string,
+  ) =>
+    db().locale_policy_jurisdiction_intents.create({
+      data: {
+        tenant_id: tenantId,
+        actor_id: actorId,
+        operation,
+        intent_id: body.intent_id,
+        effect_digest: localePolicyDigest(operation, targetId, { ...body }),
+        record_id: recordId,
+      },
+    });
+
+  it('[LC-007] a draft replay never returns another tenant draft', async () => {
+    const [tenant, other] = await two();
+    const mine = await service().draft(DRAFTER, draftDto(tenant));
+    const dto = draftDto(other);
+    await plant(
+      other,
+      'LOCALE_JURISDICTION_DRAFT',
+      other,
+      dto,
+      mine.id,
+      DRAFTER,
+    );
+    await expect(service().draft(DRAFTER, dto)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('[LC-007] a publication replay never returns another tenant publication', async () => {
+    const [tenant, other] = await two();
+    const draft = await service().draft(DRAFTER, draftDto(tenant));
+    const published = await service().publish(
+      APPROVER,
+      draft.id,
+      approve(tenant),
+    );
+    const dto = approve(other);
+    await plant(
+      other,
+      'LOCALE_JURISDICTION_PUBLISH',
+      draft.id,
+      dto,
+      published.id,
+      APPROVER,
+    );
+    await expect(
+      service().publish(APPROVER, draft.id, dto),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('[AC5] a replayed write is applied once and lists paginate', async () => {

@@ -28,12 +28,12 @@ const BASE = '/university/programmes';
 
 describe('STRUCT-PROG-001/002 routes', () => {
   let app: INestApplication;
-  let db: ReturnType<typeof programmeDb>;
+  let db: Awaited<ReturnType<typeof programmeDb>>;
   let actor = DRAFTER;
   let capabilities: string[] = [];
 
   beforeEach(async () => {
-    db = programmeDb();
+    db = await programmeDb();
     actor = DRAFTER;
     capabilities = [
       'university.curriculum_rule.version',
@@ -121,6 +121,10 @@ describe('STRUCT-PROG-001/002 routes', () => {
       `${BASE}/drafts?organization_id=${SCHOOL_A}`,
     ).expect(200);
     expect(drafts.body.items[0].published_version_no).toBe(1);
+    expect([list.body.pagination, drafts.body.pagination]).toEqual([
+      'LIVE_KEYSET',
+      'LIVE_KEYSET',
+    ]);
   });
 
   it('refuses drafting and listing without the capability at that school', async () => {

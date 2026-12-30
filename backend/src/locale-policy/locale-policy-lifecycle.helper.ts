@@ -23,7 +23,10 @@ export function recordPage<R extends { id: string }, V extends { id: string }>(
   limit: number | undefined,
   view: (row: R) => V,
 ) {
-  return toPage(rows.map(view), Math.min(limit ?? DEFAULT_PAGE_SIZE, 100));
+  return {
+    pagination: 'LIVE_KEYSET' as const,
+    ...toPage(rows.map(view), Math.min(limit ?? DEFAULT_PAGE_SIZE, 100)),
+  };
 }
 
 /** A concurrent writer of the same record loses with the given refusal. */

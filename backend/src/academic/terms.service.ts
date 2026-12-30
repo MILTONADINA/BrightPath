@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import {
   createTermSafely,
   updateTermSafely,
@@ -17,6 +18,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
+import { requireCallerId } from './require-caller-id.helper';
 
 @Injectable()
 export class TermsService {
@@ -32,7 +34,7 @@ export class TermsService {
     page: AcademicListPage = {},
   ) {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
 
@@ -81,7 +83,8 @@ export class TermsService {
       data.end_date === undefined &&
       data.is_current !== true
     ) {
-      await this.findOne(id, tenantId);
+      const term = await this.findOne(id, tenantId);
+      refuseDerivedRow(term.source_calendar_organization_id);
       return this.prisma.terms.update({
         where: { id, tenant_id: tenantId },
         data,

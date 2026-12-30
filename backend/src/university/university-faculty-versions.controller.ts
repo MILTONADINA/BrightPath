@@ -15,6 +15,7 @@ import {
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { Roles } from '../auth/roles.decorator';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityFacultyVersionsService } from './university-faculty-versions.service';
@@ -43,6 +44,7 @@ import { TERTIARY_STRUCTURE_ROLES } from './university-tertiary-roles';
 export class UniversityFacultyVersionsController {
   constructor(private readonly versions: UniversityFacultyVersionsService) {}
 
+  @AdmitsSchoolGrant('tertiary.structure.faculty_version.create')
   @Post(':id/versions')
   @HttpCode(HttpStatus.CREATED)
   @Roles(...TERTIARY_STRUCTURE_ROLES)
@@ -70,6 +72,7 @@ export class UniversityFacultyVersionsController {
     );
   }
 
+  @AdmitsSchoolGrant('tertiary.structure.faculty_version.publish')
   @Post(':id/versions/:versionId/publish')
   @HttpCode(HttpStatus.OK)
   @Roles(...TERTIARY_STRUCTURE_ROLES)
@@ -100,6 +103,7 @@ export class UniversityFacultyVersionsController {
     );
   }
 
+  @AdmitsSchoolGrant('tertiary.structure.faculty_version.read')
   @Get(':id/versions')
   @Roles(...TERTIARY_STRUCTURE_ROLES)
   @ApiParam({ name: 'id', format: 'uuid' })

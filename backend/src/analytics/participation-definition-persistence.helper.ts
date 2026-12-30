@@ -28,8 +28,9 @@ export function draftData(
   };
 }
 
+/** The stored input codes are read as unverified and checked here. */
 export function toDefinitionDraft(
-  row: participation_definition_drafts,
+  row: Omit<participation_definition_drafts, 'inputs'> & { inputs: unknown },
 ): ParticipationDefinitionDraft {
   if (
     !Array.isArray(row.inputs) ||

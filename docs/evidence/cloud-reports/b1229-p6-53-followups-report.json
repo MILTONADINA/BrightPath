@@ -1,0 +1,129 @@
+{
+  "verdict": "PARTIAL",
+  "clause_id_needed": "No clause in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md states that secret names consumed outside backend/ (feature 80 FR-024) must be in the custody record. Nearest, neither a fit: INV-SEC-065 (no public build prefix) and INV-SEC-066 (canary leaks). No citation added and no id invented, so scripts/check-spec-traceability.mjs still fails.",
+  "base": "origin/dev 9b8518a900",
+  "spec_map": [
+    {
+      "criterion": "(a) unbraced shell expansion is read",
+      "clause": "feature 80 FR-024",
+      "test": "scripts/check-provider-key-custody.test.mjs: FR-024 reads workflow secrets, template declarations, compose and shell expansions, and config env()",
+      "red": "not ok 2: actual [] expected ['H_KEY', 'I_TOKEN']",
+      "green": "ok 2; # tests 7, # pass 7, # fail 0",
+      "code": "scripts/check-provider-key-custody.mjs namesIn, shell and compose branch"
+    },
+    {
+      "criterion": "(b) workflow path filters cover what the check reads",
+      "clause": "feature 80 FR-024",
+      "test": "scripts/check-provider-key-custody.test.mjs: FR-024 the repository: every scope is scanned and every consumed secret name is recorded",
+      "red": "not ok 7: inputs matched by no path filter, starting 'scripts/check-provider-key-custody.mjs', 'scripts/check-public-secret-prefix.mjs', ...",
+      "green": "ok 7; # tests 7, # pass 7, # fail 0",
+      "code": ".github/workflows/workflow-guard-tests.yml push and pull_request paths"
+    }
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    "Assertions were added inside existing tests so the count stays 7 and the workflow floor is untouched.",
+    "Reading the unbraced form surfaced two shell variables in deploy/selfhost/generate-secrets.sh: GENERATED_KEYS (a list of names) and JWT_SECRET_VALUE (carries the generated JWT_SECRET, recorded under that name). Both were added to NOT_A_SECRET with a reason.",
+    "The filters also list the check script, its imported prefix script, the custody record and the backend helper the test reads. '.github/**' covers the whole ci scope root."
+  ],
+  "checks": {
+    "custody_script": "PASS: provider key custody outside backend/ (336 files, 4 scopes)",
+    "spec_traceability": "FAIL: scripts/check-provider-key-custody.test.mjs is executed directly by a workflow but cited by no clause",
+    "gate_36": "PASS: 672 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8306 source files scanned with four per-tree floors",
+    "node": "22.24.0 locally; CI pins 24",
+    "type_check": "none: no TypeScript package changed",
+    "workflow_readers": {
+      "test-workflow-supply-chain.py": "PASS: 28 workflows, 13 hostile canaries rejected",
+      "workflow-guards-dependency-scope.test.mjs": "1/3; same 1 pass 2 fail on origin/dev (local Node 22 reports node:test as a package)",
+      "test-verification-workflow-guards.py": "exit 1 locally: gitleaks and semgrep are not installed; dependency-scope and security-inventories (INV-SEC-230, 20/21, same on origin/dev) are red for reasons outside this change; custody proof PASS 7/7 floor 7"
+    },
+    "prettier": "both custody .mjs files were already unformatted on origin/dev; not reformatted"
+  },
+  "commits": [
+    "09844d8ec5"
+  ],
+  "owner_questions": [],
+  "owner_must_add": [
+    "A clause id (or an existing clause the CTO names) for feature 80 FR-024, with scripts/check-provider-key-custody.test.mjs in its Enforced by field."
+  ],
+  "not_done": [
+    "Clause citation: clause id needed.",
+    "No GitHub workflow run. The path-filter test uses its own matcher, which assumes GitHub's ** matches dot files.",
+    "Outside this piece: INV-SEC-230 cryptography inventory test fails on origin/dev."
+  ],
+  "clause_repair": {
+    "verdict": "DONE",
+    "supersedes": "clause_id_needed, owner_must_add, not_done[0] and checks.spec_traceability above",
+    "base": "origin/dev 9139bb620b merged plain",
+    "spec_map": [
+      {
+        "criterion": "INV-SEC-290 written and cited",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs header citation; scripts/check-spec-traceability.mjs",
+        "red": "spec_traceability FAIL: executed directly by a workflow but cited by no clause (report above)",
+        "green": "568 clauses ... PASS; selftest PASS: 32 selftest cases",
+        "code": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+      },
+      {
+        "criterion": "a record for a name nothing expands fails",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs: a record that only a comment or prose still names is stale",
+        "red": "not ok 6",
+        "green": "ok 6",
+        "code": "scripts/check-provider-key-custody.mjs isLive"
+      },
+      {
+        "criterion": "a record states holder, store and rotation",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs: a record states who holds the key, where it is stored and how it rotates",
+        "red": "not ok 7",
+        "green": "ok 7",
+        "code": "scripts/check-provider-key-custody.mjs incompleteRecord"
+      },
+      {
+        "criterion": "deploy scripts, Compose files and entrypoints are read",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs: every tracked deploy script, Compose file and entrypoint is read by a scope",
+        "red": "not ok 8",
+        "green": "ok 8; # tests 10, # pass 10, # fail 0",
+        "code": "scripts/check-provider-key-custody.mjs SCOPES.deploy; docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md new section"
+      }
+    ],
+    "changed_assertions": [
+      "CLEAN gained incomplete: [].",
+      "record() fixture gained a custodian and rotation preamble and a Store line.",
+      "Scope list ['ci','edge','local','selfhost'] is now ['ci','deploy','edge','local','selfhost'].",
+      "seedFor and namesIn treat .yaml like .yml (monitoring/docker-compose.yaml was read as a template)."
+    ],
+    "design_choices": [
+      "A new deploy scope with its own non-secret exemptions, so generic names such as PASS or API_KEY stay checked in the other scopes.",
+      "Workflow path filters also list '**/*.sh', '**/*compose*.y*ml' and 'monitoring/**' so a new input starts the check.",
+      "Store text in the new record rows comes from the Compose and script comments; no rotation cadence was invented."
+    ],
+    "owner_questions": [
+      "PROVISIONAL: scripts/(run-|test-|ci-|check-|ci/|security/|masterpiece/), tests/ and docs/ are harnesses or gate runners, not deploy scripts.",
+      "PROVISIONAL: a NAME= or NAME: assignment keeps a record live (BFF_SUBJECT_REFERENCE_KEY is only written by a script, PGRST_JWT_SECRET only set in Compose)."
+    ],
+    "checks": {
+      "custody_test": "# tests 10, # pass 10, # fail 0",
+      "custody_script": "PASS: provider key custody outside backend/ (368 files, 5 scopes)",
+      "spec_traceability": "PASS (568 clauses); selftest PASS: 32 selftest cases",
+      "unbounded_queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8311 source files scanned with four per-tree floors"
+    },
+    "commits": [
+      "bf6b633a73",
+      "a728562f8b",
+      "2314872e45"
+    ],
+    "not_done": [
+      "No GitHub workflow run.",
+      "Ratchets [36]/[43]/[44] not rerun: the brief names only the traceability script and its selftest.",
+      "The workflow floor for this proof stays 7; 10 tests now run."
+    ]
+  }
+}

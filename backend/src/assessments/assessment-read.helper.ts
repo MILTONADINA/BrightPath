@@ -33,6 +33,12 @@ export interface AssessmentReadCaller {
    * their scope is unchanged.
    */
   grantedSchoolIds?: readonly string[];
+  /**
+   * INV-AUTHZ-046: the schools of the live teacher grant that admitted the
+   * BY-ID read (a grant-only teacher). The read is then narrowed to the
+   * classes and subjects the teacher is assigned to.
+   */
+  teacherGrantSchools?: readonly string[];
 }
 
 export interface AssessmentReadFilters {
@@ -83,7 +89,8 @@ export async function assessmentOrganizationScopeWhere(
 ): Promise<Prisma.assessmentsWhereInput> {
   if (!caller) return {};
   if (!caller.userId) throw new ForbiddenException('Missing caller identity');
-  if (!caller.roles?.length) return {};
+  // FR-009.b: a caller with no role is refused by the scope read, never
+  // tenant-wide.
   const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,

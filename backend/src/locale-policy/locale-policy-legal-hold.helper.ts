@@ -84,12 +84,14 @@ const owned = (scope: HoldScope) => ({
 
 async function requireNamedApprover(
   approvers: NamedApproverPort,
+  tx: Tx,
   scope: HoldScope,
 ): Promise<void> {
   const named = await approvers.isNamedApprover(
     scope.organizationId,
     FAMILY,
     scope.actorId,
+    tx,
   );
   if (!named)
     throw new LifecycleRefusalException(
@@ -178,7 +180,7 @@ export async function publishHoldDraft(
       'LOCALE.APPROVER.SELF',
       INVITE_APPROVER,
     );
-  await requireNamedApprover(approvers, scope);
+  await requireNamedApprover(approvers, tx, scope);
   if (draft.subject_ref === scope.actorId)
     throw new LifecycleRefusalException('LOCALE.HOLD.SELF_SUBJECT');
   const published = await tx.privacy_legal_hold_publications.findFirst({
@@ -240,7 +242,7 @@ export async function liftHold(
   const where = { id: holdId, ...owned(scope) };
   const hold = await tx.privacy_legal_holds.findFirst({ where });
   if (!hold) throw localePolicyNotFound();
-  await requireNamedApprover(approvers, scope);
+  await requireNamedApprover(approvers, tx, scope);
   if (hold.created_by === scope.actorId)
     throw new LifecycleRefusalException('LOCALE.HOLD.LIFT_BY_PLACER');
   if (hold.subject_ref === scope.actorId)

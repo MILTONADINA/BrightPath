@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { atTimestampVersion } from '../common/timestamp-version';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('AttendanceBulkService', () => {
   const ATTENDANCE_DATE = new Date('2026-02-10T00:00:00.000Z');
@@ -12,100 +13,109 @@ describe('AttendanceBulkService', () => {
   let prisma: any;
 
   beforeEach(async () => {
-    prisma = {
-      // FR-002: the caller holds the capture grant in organization-1.
-      ...captureGrantStore([{ organizationId: 'organization-1' }]),
-      student_enrollments: { findMany: jest.fn() },
-      // Legacy section-homeroom ownership lookup. Enrollment validation now
-      // traverses this relation in the student_enrollments query itself.
-      class_sections: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
-      },
-      // Object-level authz (assertCanMarkClass, via assertCanMarkEntries):
-      // resolves whether the caller is an assigned subject teacher.
-      class_subjects: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'teacher', organization_id: null },
-          { role: 'admin', organization_id: null },
-        ]),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
-      },
-      // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
-      // and student is in-tenant first. Default: all owned (echo back the ids).
-      attendance_records: {
-        findMany: jest.fn().mockImplementation(({ where }: any) => {
-          const ids = where.id?.in ?? [];
-          return Promise.resolve(
-            ids.map((id: string) => ({
-              id,
-              updated_at: new Date('2026-08-24T07:00:00.000Z'),
-            })),
-          );
-        }),
-        updateMany: jest.fn().mockImplementation(({ where }: any) => ({
-          count: (where.id?.in ?? [where.id]).filter(Boolean).length,
-        })),
-      },
-      students: {
-        findMany: jest.fn().mockImplementation(({ where }: any) => {
-          const ids = where.id?.in ?? [];
-          return Promise.resolve(ids.map((id: string) => ({ id })));
-        }),
-      },
-      attendance_entries: {
-        findMany: jest.fn(),
-        update: jest.fn(),
-        createMany: jest.fn(),
-        upsert: jest.fn(),
-      },
-      $transaction: jest.fn().mockImplementation(async (cb: any) =>
-        cb({
-          // Same simulated database as the root client: the enrolment gate and
-          // the assignment gate now run inside the transaction, so tx reads must
-          // see the same fakes.
-          classes: prisma.classes,
-          access_grants: prisma.access_grants,
-          access_grant_revocations: prisma.access_grant_revocations,
-          organizations: prisma.organizations,
-          staff: prisma.staff,
-          class_subjects: prisma.class_subjects,
-          user_roles: prisma.user_roles,
-          student_enrollments: prisma.student_enrollments,
-          attendance_records: {
-            // Shared rows, with the version column defaulted: per-test overrides
-            // supply class_id/date for the enrolment gate, and the version
-            // advance in the same transaction still needs updated_at.
-            findMany: jest.fn(async (args: any) =>
-              (await prisma.attendance_records.findMany(args)).map(
-                (row: any) => ({
-                  updated_at: new Date('2026-08-24T07:00:00.000Z'),
-                  // FR-016: every register carries its class's school leaf.
-                  organization_id: 'organization-1',
-                  status: 'draft',
-                  ...row,
-                }),
-              ),
+    prisma = staffedAt(
+      {
+        // FR-002: the caller holds the capture grant in organization-1.
+        ...captureGrantStore([{ organizationId: 'organization-1' }]),
+        student_enrollments: { findMany: jest.fn() },
+        // Legacy section-homeroom ownership lookup. Enrollment validation now
+        // traverses this relation in the student_enrollments query itself.
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        },
+        // Object-level authz (assertCanMarkClass, via assertCanMarkEntries):
+        // resolves whether the caller is an assigned subject teacher.
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'teacher', organization_id: null },
+            { role: 'admin', organization_id: null },
+          ]),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          }),
+        },
+        // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
+        // and student is in-tenant first. Default: all owned (echo back the ids).
+        attendance_records: {
+          findMany: jest.fn().mockImplementation(({ where }: any) => {
+            const ids = where.id?.in ?? [];
+            return Promise.resolve(
+              ids.map((id: string) => ({
+                id,
+                updated_at: new Date('2026-08-24T07:00:00.000Z'),
+              })),
+            );
+          }),
+          updateMany: jest.fn().mockImplementation(({ where }: any) => ({
+            count: (where.id?.in ?? [where.id]).filter(Boolean).length,
+          })),
+        },
+        students: {
+          findMany: jest.fn().mockImplementation(({ where }: any) => {
+            const ids = where.id?.in ?? [];
+            return Promise.resolve(ids.map((id: string) => ({ id })));
+          }),
+        },
+        attendance_entries: {
+          findMany: jest.fn(),
+          update: jest.fn(),
+          createMany: jest.fn(),
+          upsert: jest.fn(),
+        },
+        $transaction: jest.fn().mockImplementation(async (cb: any) =>
+          cb(
+            staffedAt(
+              {
+                // Same simulated database as the root client: the enrolment gate and
+                // the assignment gate now run inside the transaction, so tx reads must
+                // see the same fakes.
+                classes: prisma.classes,
+                access_grants: prisma.access_grants,
+                access_grant_revocations: prisma.access_grant_revocations,
+                organizations: prisma.organizations,
+                staff: prisma.staff,
+                class_subjects: prisma.class_subjects,
+                tenants: prisma.tenants,
+                user_roles: prisma.user_roles,
+                student_enrollments: prisma.student_enrollments,
+                attendance_records: {
+                  // Shared rows, with the version column defaulted: per-test overrides
+                  // supply class_id/date for the enrolment gate, and the version
+                  // advance in the same transaction still needs updated_at.
+                  findMany: jest.fn(async (args: any) =>
+                    (await prisma.attendance_records.findMany(args)).map(
+                      (row: any) => ({
+                        updated_at: new Date('2026-08-24T07:00:00.000Z'),
+                        // FR-016: every register carries its class's school leaf.
+                        organization_id: 'organization-1',
+                        status: 'draft',
+                        ...row,
+                      }),
+                    ),
+                  ),
+                  updateMany: prisma.attendance_records.updateMany,
+                },
+                attendance_entries: {
+                  findMany: prisma.attendance_entries.findMany,
+                  update: prisma.attendance_entries.update,
+                  createMany: prisma.attendance_entries.createMany,
+                  upsert: prisma.attendance_entries.upsert,
+                },
+              },
+              'organization-1',
             ),
-            updateMany: prisma.attendance_records.updateMany,
-          },
-          attendance_entries: {
-            findMany: prisma.attendance_entries.findMany,
-            update: prisma.attendance_entries.update,
-            createMany: prisma.attendance_entries.createMany,
-            upsert: prisma.attendance_entries.upsert,
-          },
-        }),
-      ),
-    };
+          ),
+        ),
+      },
+      'organization-1',
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [

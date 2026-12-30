@@ -1,0 +1,116 @@
+{
+  "verdict": "DONE",
+  "scope_of_verdict": "This round's criteria AC1-AC5. Round 1's integration items stay open and are listed under not_built and not_done.",
+  "out_of_lane": [
+    "features/feature-36-tenancy-lifecycle.md: FR-025..FR-030 and the FR count in its Definition of Done (the round brief orders the clause into the owning spec). Lines after 101 moved down by 6, so older free-text line citations of this file are off by 6; no signed receipt or manifest found that names it. Other builders writing the same SPEC file may take the same FR numbers."
+  ],
+  "commits": ["c542d488ba", "2dc14f4e89", "the commit that holds this file version"],
+  "keys": {
+    "P": "docs/evidence/platform-price-list-persistence.test.mjs",
+    "J": "backend/src/platform-pricing/platform-pricing.service.spec.ts",
+    "SQL": "supabase/migrations/20261223231700_platform_pricing.sql",
+    "SEED": "supabase/migrations/20261223231800_platform_pricing_seed.sql",
+    "SVC": "backend/src/platform-pricing/platform-pricing.service.ts",
+    "ADP": "backend/src/platform-pricing/postgres-pricing.adapter.ts",
+    "F36": "features/feature-36-tenancy-lifecycle.md (BP-SAAS-CATALOG-001)"
+  },
+  "mutation_method": "SQL behaviours: PRICING_MUTATION changes the disposable in-memory database, run by docs/evidence/platform-price-list-mutations.mjs; no migration file is edited. TypeScript behaviours: one temporary source edit per mutant, reversed with the same edit; git status then showed no source change and the whole spec passed (Tests: 6 passed, 6 total). P is a host-only node test that reads supabase/migrations, so it cannot be a jest file under src/ (INV-VERIFY-097); it was run with node --test.",
+  "spec_map": [
+    {"criterion": "AC1 AC2 AC3 AC4 / PL-01", "clause": "FR-025 F36", "test": "P :: published versions cannot be edited, deleted or truncated by operators", "red": "immutable: not ok 1 - published versions cannot be edited, deleted or truncated by operators | 'Missing expected rejection.' || immutable_quotes: same line || immutable_audit: same line || truncate: same line", "green": "ok 11 - published versions cannot be edited, deleted or truncated by operators", "code": "SQL"},
+    {"criterion": "AC3 / PL-02", "clause": "FR-025 F36", "test": "P :: publication is audited atomically and rejects invalid or retroactive versions", "red": "not ok 1 - publication is audited atomically and rejects invalid or retroactive versions | Expected values to be strictly equal: 0 !== 1", "green": "ok 7 - publication is audited atomically and rejects invalid or retroactive versions", "code": "SQL"},
+    {"criterion": "AC4 / PL-03", "clause": "FR-025 F36", "test": "P :: invalid publication payloads and past effective dates are refused", "red": "future: not ok 1 - invalid publication payloads and past effective dates are refused | 'Missing expected rejection.'", "green": "ok 8 - invalid publication payloads and past effective dates are refused", "code": "SQL"},
+    {"criterion": "AC4 / PL-04", "clause": "FR-025 F36", "test": "P :: a version effective no later than the previous one is refused", "red": "not ok 1 - a version effective no later than the previous one is refused | 'Missing expected rejection.'", "green": "ok 25 - a version effective no later than the previous one is refused", "code": "SQL"},
+    {"criterion": "AC4 / PL-05", "clause": "FR-025 F36", "test": "P :: invalid publication payloads and past effective dates are refused", "red": "validation: not ok 1 - invalid publication payloads and past effective dates are refused | 'Missing expected rejection.'", "green": "ok 8 - invalid publication payloads and past effective dates are refused", "code": "SQL"},
+    {"criterion": "AC3 / PL-06", "clause": "FR-025 F36", "test": "P :: public portal and marketing reads carry trial terms, tax and no publisher identity; region map covers all countries and areas without a wildcard", "red": "trial: not ok 1 - public portal and marketing reads carry trial terms, tax and no publisher identity | Expected values to be strictly equal: 31 !== 30 || regions: not ok 1 - region map covers all countries and areas without a wildcard | Expected values to be strictly equal: 'WORLD' !== 'AFRICA'", "green": "ok 4 - public portal and marketing reads carry trial terms, tax and no publisher identity || ok 3 - region map covers all countries and areas without a wildcard", "code": "SEED"},
+    {"criterion": "AC4 / PL-07", "clause": "FR-026 F36", "test": "J :: denies all scoped reads, acceptance and publication before database access", "red": "rejection swallowed: Received promise resolved instead of rejected (spec line 148, publish)", "green": "Tests:       6 passed, 6 total", "code": "SVC"},
+    {"criterion": "AC4 / PL-08", "clause": "FR-026 F36", "test": "P :: a publication without a named actor is refused", "red": "not ok 1 - a publication without a named actor is refused | The input did not match the regular expression /Invalid pricing publication/. Input: 'error: new row for relation \"platform_trial_term_versions\" violates check constraint", "green": "ok 24 - a publication without a named actor is refused", "code": "SQL"},
+    {"criterion": "AC3 / PL-09", "clause": "FR-026 F36", "test": "P :: public portal and marketing reads carry trial terms, tax and no publisher identity", "red": "identity: not ok 1 - public portal and marketing reads carry trial terms, tax and no publisher identity | Expected values to be strictly equal: true !== false", "green": "ok 4 - public portal and marketing reads carry trial terms, tax and no publisher identity", "code": "SQL"},
+    {"criterion": "AC4 / PL-10", "clause": "FR-027 F36", "test": "P :: an unmapped country is unavailable, never a default region", "red": "not ok 1 - an unmapped country is unavailable, never a default region | 'Missing expected rejection.'", "green": "ok 20 - an unmapped country is unavailable, never a default region", "code": "SQL"},
+    {"criterion": "AC4 / PL-11", "clause": "FR-027 F36", "test": "P :: missing trial terms make the quote unavailable", "red": "not ok 1 - missing trial terms make the quote unavailable | 'Missing expected rejection.'", "green": "ok 21 - missing trial terms make the quote unavailable", "code": "SQL"},
+    {"criterion": "AC4 / PL-12", "clause": "FR-027 F36", "test": "J :: transports parameters exactly and requires one canonical document", "red": "refusal removed: Received promise resolved instead of rejected (spec line 193)", "green": "Tests:       6 passed, 6 total", "code": "ADP"},
+    {"criterion": "AC3 / PL-13", "clause": "FR-028 F36", "test": "P :: seeded regional prices and all minimum boundaries; exact cents and integer-only count inputs never round money", "red": "minimum: not ok 1 - seeded regional prices and all minimum boundaries | Expected values to be strictly equal: '0' !== '750000' || rounding: not ok 1 - exact cents and integer-only count inputs never round money | Expected values to be strictly equal: '8000' !== '8080'", "green": "ok 1 - seeded regional prices and all minimum boundaries || ok 2 - exact cents and integer-only count inputs never round money", "code": "SQL"},
+    {"criterion": "AC4 / PL-14", "clause": "FR-028 F36", "test": "P :: exact cents and integer-only count inputs never round money; a negative student count is refused; a student count above the bound is refused", "red": "fraction: not ok 1 - exact cents and integer-only count inputs never round money | 'Missing expected rejection.' || negative: not ok 1 - a negative student count is refused | 'Missing expected rejection.' || oversize: not ok 1 - a student count above the bound is refused | 'Missing expected rejection.'", "green": "ok 2 - exact cents and integer-only count inputs never round money || ok 22 - a negative student count is refused || ok 23 - a student count above the bound is refused", "code": "SQL"},
+    {"criterion": "AC3 / PL-15", "clause": "FR-028 F36", "test": "P :: seeded regional prices and all minimum boundaries", "red": "timezone: not ok 1 - seeded regional prices and all minimum boundaries | Expected values to be strictly equal: + actual - expected + '2027-01-01T03:00:00+03:00' - '2027-01-01T00:00:00+00:00' ^", "green": "ok 1 - seeded regional prices and all minimum boundaries", "code": "SQL"},
+    {"criterion": "AC3 / PL-16", "clause": "FR-029 F36", "test": "P :: new versions affect the next billing period, never a period already begun", "red": "version: not ok 1 - new versions affect the next billing period, never a period already begun | Expected values to be strictly deep-equal: + actual - expected { active_students: '100', all_modules: true, + amount_minor: '1200000', - amount_minor: '1000000',", "green": "ok 5 - new versions affect the next billing period, never a period already begun", "code": "SQL"},
+    {"criterion": "AC4 / PL-17", "clause": "FR-029 F36", "test": "P :: forged acceptance, changed quantity, and swapped tenant-school are refused", "red": "reconfirm: not ok 1 - forged acceptance, changed quantity, and swapped tenant-school are refused | 'Missing expected rejection.'", "green": "ok 10 - forged acceptance, changed quantity, and swapped tenant-school are refused", "code": "SQL"},
+    {"criterion": "AC4 / PL-18", "clause": "FR-029 F36", "test": "P :: a billing window that does not end after it starts is refused", "red": "not ok 1 - a billing window that does not end after it starts is refused | The input did not match the regular expression /Invalid pricing period/. Input: 'error: new row for relation \"platform_accepted_quotes\" violates check constraint \"platform_accepted_quotes_check\"'", "green": "ok 19 - a billing window that does not end after it starts is refused", "code": "SQL"},
+    {"criterion": "AC3 / PL-19", "clause": "FR-029 F36", "test": "P :: accepted quotes are exact, immutable, replay-safe and scoped through a real transport", "red": "replay: not ok 1 - accepted quotes are exact, immutable, replay-safe and scoped through a real transport | 'Pricing reconfirmation required'", "green": "ok 9 - accepted quotes are exact, immutable, replay-safe and scoped through a real transport", "code": "SQL"},
+    {"criterion": "AC4 / PL-20", "clause": "FR-029 F36", "test": "P :: a replay by another actor is refused; a replay with another window end is refused", "red": "conflict_actor: not ok 1 - a replay by another actor is refused | 'Missing expected rejection.' || conflict_end: not ok 1 - a replay with another window end is refused | 'Missing expected rejection.'", "green": "ok 17 - a replay by another actor is refused || ok 18 - a replay with another window end is refused", "code": "SQL"},
+    {"criterion": "AC3 / PL-21", "clause": "FR-029 F36", "test": "J :: uses the server clock for both public surfaces and quote previews, without caching", "red": "publicPrices: + 1970-01-01T00:00:00.000Z (spec line 55) || quote: + 1970-01-01T00:00:00.000Z (spec line 60)", "green": "Tests:       6 passed, 6 total", "code": "SVC"},
+    {"criterion": "AC5 / PL-22", "clause": "FR-030 F36", "test": "P :: accepted quote reads are scoped by tenant and by school", "red": "read_tenant: not ok 1 - accepted quote reads are scoped by tenant and by school | Expected values to be strictly equal: + actual - expected + { + accepted_at: ..., + accepted_by: 'actor-1', (another scope's row returned) || read_school: same assertion, the sibling school receives the row", "green": "ok 13 - accepted quote reads are scoped by tenant and by school", "code": "SQL"},
+    {"criterion": "AC5 / PL-23", "clause": "FR-030 F36", "test": "P :: a sibling school acceptance writes its own row and never returns another school; a row filed under another tenant for the same school is neither returned nor reused", "red": "write_school: not ok 1 - a sibling school acceptance writes its own row and never returns another school | Expected values to be strictly equal: + actual - expected + '12acd790-1944-44e0-bff2-5a600a140664' - '452068f1-2a6a-4057-836a-e9863b023a23' || write_tenant: not ok 1 - a row filed under another tenant for the same school is neither returned nor reused | 'Accepted pricing conflict'", "green": "ok 14 - a sibling school acceptance writes its own row and never returns another school || ok 15 - a row filed under another tenant for the same school is neither returned nor reused", "code": "SQL"},
+    {"criterion": "AC4 AC5 / PL-24", "clause": "FR-030 F36", "test": "P :: a school outside the tenant is refused", "red": "scope: not ok 1 - a school outside the tenant is refused | 'Missing expected rejection.'", "green": "ok 16 - a school outside the tenant is refused", "code": "SQL"},
+    {"criterion": "AC4 AC5 / PL-25", "clause": "FR-030 F36", "test": "J :: denies all scoped reads, acceptance and publication before database access", "red": "rejection swallowed in schoolQuote, accept, accepted (one run each): Received promise resolved instead of rejected (spec lines 139, 142, 145)", "green": "Tests:       6 passed, 6 total", "code": "SVC"},
+    {"criterion": "AC5 / PL-26", "clause": "FR-030 F36", "test": "J :: uses only authoritative school, active-enrolment count and billing-window fields", "red": "requested id passed in schoolQuote, accept, accepted (one run each): - \"school-1\" + \"requested-school\" (spec lines 84, 91, 105)", "green": "Tests:       6 passed, 6 total", "code": "SVC"},
+    {"criterion": "AC4 AC5 / PL-27", "clause": "FR-030 F36", "test": "P :: browser privileges and independent RLS deny every new table and function", "red": "rls: not ok 1 - browser privileges and independent RLS deny every new table and function | ... + rls: false, - rls: true || privileges: ... + insert: true, - insert: false || service_dml: ... + insert: true, - insert: false", "green": "ok 12 - browser privileges and independent RLS deny every new table and function", "code": "SQL"},
+    {"criterion": "AC4 / PL-28", "clause": "FR-030 F36", "test": "P :: only the backend role may execute the pricing functions", "red": "exec_browser: not ok 1 - only the backend role may execute the pricing functions | authenticated platform_pricing_publish(text,timestamptz,jsonb,text) true !== false || exec_public: not ok 1 - only the backend role may execute the pricing functions | anon platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text) true !== false", "green": "ok 26 - only the backend role may execute the pricing functions", "code": "SQL"},
+    {"criterion": "AC3 / PL-29", "clause": "FR-028 F36", "test": "P :: products above Number safe integer range remain exact strings", "red": "float: not ok 1 - products above Number safe integer range remain exact strings | Expected values to be strictly equal: + actual - expected + '2147483647000000000000000000' - '2147483646999999997852516353' ^", "green": "ok 6 - products above Number safe integer range remain exact strings", "code": "SQL"},
+    {"criterion": "AC3 / PL-30", "clause": "FR-028 F36", "test": "P :: seeded regional prices and all minimum boundaries", "red": "tax: not ok 1 - seeded regional prices and all minimum boundaries | Expected values to be strictly equal: '0' !== null", "green": "ok 1 - seeded regional prices and all minimum boundaries", "code": "SQL"},
+    {"criterion": "AC4 / PL-31", "clause": "FR-026 F36", "test": "J :: asserts independent publisher authority before any publication write", "red": "call removed: Expected: \"operator-1\", \"trial_terms\" / Number of calls: 0", "green": "Tests:       6 passed, 6 total", "code": "SVC"},
+    {"criterion": "AC4 / PL-32", "clause": "FR-027 F36", "test": "J :: does not fabricate data when the canonical database is unavailable", "red": "fallback added: Received promise resolved instead of rejected / Resolved to value: {\"price_list\": null, \"region_map\": null, \"trial_terms\": null}", "green": "Tests:       6 passed, 6 total", "code": "SVC"}
+  ],
+  "tests_added": [
+    "accepted quote reads are scoped by tenant and by school",
+    "a sibling school acceptance writes its own row and never returns another school",
+    "a row filed under another tenant for the same school is neither returned nor reused",
+    "a school outside the tenant is refused",
+    "a replay by another actor is refused",
+    "a replay with another window end is refused",
+    "a billing window that does not end after it starts is refused",
+    "an unmapped country is unavailable, never a default region",
+    "missing trial terms make the quote unavailable",
+    "a negative student count is refused",
+    "a student count above the bound is refused",
+    "a publication without a named actor is refused",
+    "a version effective no later than the previous one is refused",
+    "only the backend role may execute the pricing functions"
+  ],
+  "built": [
+    "Round 2: FR-025..FR-030, criteria PL-01..PL-32, 14 persistence tests, the SQL mutation runner"
+  ],
+  "not_built": [
+    "HTTP DTOs and routes, app registration, generated clients, portal and marketing callers (integration owner)",
+    "Real authority, enrolment, billing and trial adapters (neighbouring lanes)"
+  ],
+  "ports": ["PricingSqlPort (PostgresPricingAdapter)", "PricingAuthorityPort.school and assertPublisher (no binding)"],
+  "catalogue_entries_needed": ["public prices read", "school quote and accepted-quote read", "quote acceptance", "operator publish-new-version"],
+  "module_registration_needed": ["PlatformPricingService factory with the existing pool and a real authority adapter in backend/src/app.module.ts"],
+  "migrations": ["20261223231700_platform_pricing.sql (unchanged)", "20261223231800_platform_pricing_seed.sql (unchanged)"],
+  "runs": {
+    "sql_mutants_and_proof": "node docs/evidence/platform-price-list-mutations.mjs -> 38 KILLED; # tests 26, # pass 26, # fail 0; SURVIVORS: 0; UNMUTATED EXIT: 0 (on the files in this commit)",
+    "jest": "npx jest src/platform-pricing/platform-pricing.service.spec.ts -> Tests:       6 passed, 6 total; 12 source mutants, each 1 failed",
+    "census": "npx jest src/common/separation-of-duty.census.spec.ts -> Tests:       6 passed, 6 total (the one test naming feature 36)",
+    "migration_review": "node scripts/check-migration-review.mjs -> FAIL with the same four SCOPE_INVALID lines round 1 recorded (last: 20261223231700_platform_pricing.sql: platform_pricing_publications: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS)"
+  },
+  "defects_found": [],
+  "test_gaps_closed": [
+    "The round 1 privilege test is titled 'every new table and function' but checked EXECUTE on one function only",
+    "No test failed when the tenant or school predicate of the accepted-quote read was removed (no sibling school existed in the fixture)"
+  ],
+  "refusals_not_built": [
+    "no approver named: the lane has no approval step or approver port",
+    "release runtime: no route or module registration exists to refuse"
+  ],
+  "owner_or_counsel_decisions": [
+    "Who holds the publisher authority (operator grant and elevation)",
+    "Tax rate and tax rule",
+    "Trial SMS allowance (seeded 0)",
+    "Whether seeded version 1, including the 30-day trial, is an approved offer under FR-008 and FR-012; a migration seeds it as a practice candidate and no route serves it"
+  ],
+  "not_done": [
+    "Real multi-connection PostgreSQL: concurrent publication and acceptance are unproven; scripts/run-r124-finance-postgres-regression.sh not run (no Docker)",
+    "Owner-generated migration review declarations (the four SCOPE_INVALID lines)",
+    "CI registration of the persistence proof (floor 26); it lives under docs/evidence and no gate runs it",
+    "/verify not run: this round changes tests and documents only",
+    "Lesson lines not appended to agent-lessons.jsonl: the task limited file changes to this checkout; they are listed under lessons"
+  ],
+  "follow_ups": [
+    "Consider a composite key tying platform_accepted_quotes (school_id, tenant_id) to schools; today only the acceptance function enforces the pairing"
+  ],
+  "lessons": [
+    "A fixture used a guessed column (organizations.parent_id) | corrected to parent_organization_id from schema.prisma | guessed instead of read | the fixture runs in the before hook, so a wrong column fails every test | first run failed with 'column \"parent_id\" of relation \"organizations\" does not exist', the next run passed",
+    "A test title claimed more than it asserted | added an all-functions privilege test | round 1 checked one function | mutants that grant another function to authenticated and to PUBLIC | exec_browser and exec_public killed",
+    "Mutation runner printed reasons with no values | it now prints the whole error block | the first regex took one line | each KILLED line shows actual and expected | 38 lines in the final run",
+    "One heredoc command (empty append to the proof script) broke the plain-command rule | no content changed, later edits used the file tools | builder error | none added | the committed diff holds nothing from it"
+  ]
+}

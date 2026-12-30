@@ -17,7 +17,7 @@ part 'asset_stock_reconciliation_result_dto.g.dart';
 /// * [itemsChecked] - Store items compared
 /// * [mismatches] - Items whose projection differs from the ledger sum
 /// * [seconds] - projection_rebuild_seconds
-/// * [complete] - False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling
+/// * [complete] - False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413
 /// * [disposedVerify] - FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.
 @BuiltValue()
 abstract class AssetStockReconciliationResultDto
@@ -40,7 +40,7 @@ abstract class AssetStockReconciliationResultDto
   @BuiltValueField(wireName: r'seconds')
   num get seconds;
 
-  /// False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling
+  /// False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413
   @BuiltValueField(wireName: r'complete')
   bool get complete;
 

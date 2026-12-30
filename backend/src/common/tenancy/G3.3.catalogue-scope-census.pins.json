@@ -1,0 +1,25 @@
+{
+  "cataloguedTenantRoutes": 148,
+  "deciderCounts": {
+    "AcademicHandlerAdmission": 2,
+    "AlumniPolicyNamedApprover": 2,
+    "AssetCapabilityHandler": 1,
+    "AssetJourneyHandlerAdmission": 1,
+    "CapabilityIssuerAuthority": 2,
+    "CommDispatchCapabilityGuard": 1,
+    "FinanceAdjustmentsAdmissionGuard": 29,
+    "FinanceCollectionCapabilityGuard": 20,
+    "InstitutionRulesCapabilityGuard": 3,
+    "LegacyRefundDelegation": 1,
+    "LocalePolicyCapabilityGuard": 7,
+    "NamedApproverOnWrite": 1,
+    "NominationIssuerAuthority": 3,
+    "ParticipationDefinitionApprover": 4,
+    "RoleGrantsController": 2,
+    "SchoolCapabilityGuard": 43,
+    "SchoolRecordPortAuthority": 10,
+    "TimetableCapabilityGuard": 13,
+    "TvetProducerNamedApprover": 2,
+    "WirePrerequisiteNamedApprover": 1
+  }
+}

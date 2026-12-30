@@ -8,6 +8,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { FeePolicyListQueryDto } from './dto/fee-policy.dto';
 import { feePolicyReadScopeWhere } from './fee-policy-scope.helper';
+import {
+  FEE_POLICY_NAMES_INCLUDE,
+  withFeePolicyNames,
+} from './fee-policy-names.helper';
 
 /** Tenant- and scope-predicated keyset page of fee policy rows (max 100 per page). */
 export async function listFeePolicyPage(
@@ -26,14 +30,20 @@ export async function listFeePolicyPage(
     ...(query.status ? { status: query.status } : {}),
     ...feePolicyReadScopeWhere(scope),
   };
-  const [rows, total] = await prisma.$transaction([
+  // Not `$transaction([...])`: a cursor lookup precedes the page read.
+  const [rows, total] = await Promise.all([
     prisma.fee_policy_versions.findMany({
       where,
       take: limit + 1,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       ...createdAtCursorArgs(cursor),
+      include: FEE_POLICY_NAMES_INCLUDE,
     }),
     prisma.fee_policy_versions.count({ where }),
   ]);
-  return toCursorPage(rows, limit, total);
+  const page = toCursorPage(rows, limit, total);
+  return {
+    ...page,
+    data: page.data.map((row) => withFeePolicyNames(row, scope, tenantId)),
+  };
 }

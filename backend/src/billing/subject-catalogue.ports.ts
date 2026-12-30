@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
-export const SUBJECT_CATALOGUE_APPROVER_FAMILY = 'subject_catalogue';
+/** The name on the closed list of school-named approver families. */
+export const SUBJECT_CATALOGUE_APPROVER_FAMILY = 'academic.subject_catalogue';
 
 export const SUBJECT_CATALOGUE_APPROVERS = Symbol(
   'SUBJECT_CATALOGUE_APPROVERS',
@@ -12,10 +14,11 @@ export interface SubjectCatalogueApprovers {
     schoolId: string,
     family: string,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
-/** Default until the school-named approver grant is bound: nobody is named. */
+/** Refusing default, for a composition with no grant source: nobody is named. */
 @Injectable()
 export class NoSubjectCatalogueApprovers implements SubjectCatalogueApprovers {
   isNamedApprover(): Promise<boolean> {

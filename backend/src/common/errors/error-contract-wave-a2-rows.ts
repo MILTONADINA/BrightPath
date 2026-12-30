@@ -7,8 +7,8 @@
  * Namespaced codes are rows. SCREAMING_SNAKE codes cannot be rows (feature 53
  * owns their final names), so they are bound to the registered entry of the
  * same product state without renaming what is emitted. The four 422 ones bind
- * to VALIDATION.FAILED: same client action (correct the input), its row
- * documents 400 and the emitted status is unchanged.
+ * to VALIDATION.UNPROCESSABLE: the same client action as VALIDATION.FAILED
+ * (correct the input), documented with the 422 that is sent.
  */
 import { ErrorCode } from './error-codes';
 import type { ErrorRegistryEntry } from './error-contract.registry';
@@ -82,6 +82,7 @@ export const WAVE_A2_ERROR_ROWS: readonly ErrorRegistryEntry[] = Object.freeze([
   row('INDICATOR.DEFINITION.CONFLICT', 409, STALE),
   row('INDICATOR.DEFINITION.INVALID', 400, INVALID),
   row('INDICATOR.DEFINITION.LATER_EVALUATIONS_ONLY', 422, INVALID),
+  row('VALIDATION.UNPROCESSABLE', 422, INVALID),
 ]);
 
 const bind = (target: string, codes: readonly string[]) =>
@@ -131,7 +132,7 @@ export const WAVE_A2_LEGACY_ALIASES: Readonly<Record<string, string>> =
         ...subject('KEY_REUSED'),
         'APPROVER_INTENT_CONFLICT',
       ]),
-      ...bind(ErrorCode.VALIDATION_FAILED, [
+      ...bind('VALIDATION.UNPROCESSABLE', [
         ...programme(
           'FIRST_VERSION_NOT_EFFECTIVE',
           'NOT_PUBLISHED',

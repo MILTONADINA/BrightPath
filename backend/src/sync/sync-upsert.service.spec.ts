@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { DomainException as F25DomainException } from '../common/errors/domain.exception';
 import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
 import {
@@ -110,7 +111,10 @@ const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   assessment_id: U.assessment,
   class_section_id: U.section,
   term_id: U.term,
-  updated_at: new Date('2026-05-01T00:00:00Z'),
+  // The stored row's school, where the teacher's role row is (FR-032).
+  organization_id: 'organization-1',
+  // The version gradeRaw() names: FR-032 writes against the stored one only.
+  updated_at: new Date(PAST),
   ...overrides,
 });
 
@@ -193,6 +197,11 @@ describe('SyncUpsertService', () => {
       // not-enrolled test overrides student_enrollments to []/a subset.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        // The grade create reads the section's school (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
       },
       student_enrollments: {
         findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -213,98 +222,108 @@ describe('SyncUpsertService', () => {
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
     };
-    prisma = {
-      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
-      // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: U.class,
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
-      },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { role: 'teacher', organization_id: 'organization-1' },
+    prisma = staffedAt(
+      {
+        ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
+        // FR-011 archive gate: no lifecycle transition => tenant not archived.
+        tenant_lifecycle_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: U.class,
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'teacher', organization_id: 'organization-1' },
+            ]),
+        },
+        students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
+        // assertCanMarkClass resolves the caller's STAFF row before comparing it
+        // to class_teacher_id, because class_teacher_id holds a staff.id (see
+        // staff-assignments.service.ts) and not a user id. Default null: the
+        // caller is not the homeroom teacher, so authz falls through to the
+        // class_subjects assignment check below, which is what these tests
+        // exercise. The homeroom-owner path is covered by its own spec.
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        assessments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: U.assessment,
+              subject_id: U.subject,
+              term_id: U.term,
+              // assessments.class_section_id is the parent classes.id.
+              class_section_id: U.class,
+            },
           ]),
+        },
+        subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
+        // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
+        // the class's sections (attendance object-level authz). class_teacher_id is
+        // absent here so authz falls through to the class_subjects.findFirst
+        // (default: assigned), so an assigned teacher passes.
+        class_sections: {
+          // A real section has a school through its class (BM-079).
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'cs',
+            classes: { organization_id: 'school-a' },
+            programs: null,
+          }),
+          findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
+        // Default: the caller IS assigned to the (class_section, subject) — so an
+        // admin/privileged caller AND an assigned teacher both pass object-level
+        // authz. Tests for an unassigned teacher override this to null.
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }),
+        },
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              student_id: U.student,
+              class_section_id: U.section,
+              term_id: U.term,
+              class_sections: { class_id: U.class },
+            },
+          ]),
+        },
+        clinic_visits: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
+        },
+        security_rounds: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
+        },
+        $transaction: jest.fn((cb: any) => cb(tx)),
       },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
-      // assertCanMarkClass resolves the caller's STAFF row before comparing it
-      // to class_teacher_id, because class_teacher_id holds a staff.id (see
-      // staff-assignments.service.ts) and not a user id. Default null: the
-      // caller is not the homeroom teacher, so authz falls through to the
-      // class_subjects assignment check below, which is what these tests
-      // exercise. The homeroom-owner path is covered by its own spec.
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      assessments: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: U.assessment,
-            subject_id: U.subject,
-            term_id: U.term,
-            // assessments.class_section_id is the parent classes.id.
-            class_section_id: U.class,
-          },
-        ]),
-      },
-      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
-      // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
-      // the class's sections (attendance object-level authz). class_teacher_id is
-      // absent here so authz falls through to the class_subjects.findFirst
-      // (default: assigned), so an assigned teacher passes.
-      class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
-        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
-      },
-      terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
-      // Default: the caller IS assigned to the (class_section, subject) — so an
-      // admin/privileged caller AND an assigned teacher both pass object-level
-      // authz. Tests for an unassigned teacher override this to null.
-      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }) },
-      student_enrollments: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            student_id: U.student,
-            class_section_id: U.section,
-            term_id: U.term,
-            class_sections: { class_id: U.class },
-          },
-        ]),
-      },
-      clinic_visits: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        updateManyAndReturn: jest
-          .fn()
-          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
-      },
-      security_rounds: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        updateManyAndReturn: jest
-          .fn()
-          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
-      },
-      $transaction: jest.fn((cb: any) => cb(tx)),
-    };
+      'organization-1',
+    );
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
   });
 
@@ -989,7 +1008,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(1);
   });
 
-  it('persists the teacher values when Keep my changes sends overwrite intent', async () => {
+  it('persists Keep my changes only against the server version it was chosen against (FR-032)', async () => {
     const storedAt = new Date('2026-06-02T10:00:00.000Z');
     let stored: Record<string, any> = existingGrade({
       entered_by: USER,
@@ -1005,16 +1024,33 @@ describe('SyncUpsertService', () => {
       return stored;
     });
 
+    const keepMine = {
+      ...gradeRaw(),
+      marks_obtained: 93,
+      letter_grade: 'A',
+      remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
+      _client_intent: 'overwrite',
+    };
+
+    // An overwrite intent alone is not a base version.
+    await expect(
+      service.upsert(
+        'grades',
+        { ...keepMine, _base_updated_at: undefined },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: storedAt.toISOString() },
+    });
+    expect(stored).toMatchObject({ marks_obtained: 61 });
+    expect(tx.grades.update).not.toHaveBeenCalled();
+
     const result = await service.upsert(
       'grades',
-      {
-        ...gradeRaw(),
-        marks_obtained: 93,
-        letter_grade: 'A',
-        remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
-        _base_updated_at: undefined,
-        _client_intent: 'overwrite',
-      },
+      { ...keepMine, _base_updated_at: storedAt.toISOString() },
       USER,
       TENANT,
       TEACHER,
@@ -1422,6 +1458,8 @@ describe('SyncUpsertService', () => {
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'DELETED-IS-LATER-STATE',
+      // In the school where the teacher's role row is (FR-032).
+      organization_id: 'organization-1',
       deleted_at: deletedAt,
       updated_at: deletedAt,
     };
@@ -1493,7 +1531,7 @@ describe('SyncUpsertService', () => {
     const { _client_created_at: omitted, ...legacyPayload } = gradeRaw();
     expect(omitted).toBe(CLIENT_CREATED_AT);
 
-    const replay = await service.upsert(
+    const replay = service.upsert(
       'grades',
       {
         ...legacyPayload,
@@ -1508,18 +1546,17 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(replay).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'LEGACY-TOMBSTONE-MUST-STAY-DELETED',
       deleted_at: deletedAt,
       updated_at: deletedAt,
-    });
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
     });
   });
 
@@ -1535,7 +1572,7 @@ describe('SyncUpsertService', () => {
     });
     tx.grades.findFirst.mockResolvedValue(stored);
 
-    const res = await service.upsert(
+    const res = service.upsert(
       'grades',
       {
         ...gradeRaw(),
@@ -1549,6 +1586,11 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(res).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
@@ -1559,12 +1601,6 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
-    expect(res).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('refuses a withdrawn grade with 409 and issues no revival token, even with overwrite intent', async () => {
@@ -1778,13 +1814,19 @@ describe('SyncUpsertService', () => {
     };
     prisma.security_rounds.update.mockClear();
 
-    const replay = await roundService().upsert(
-      'security_rounds' as any,
-      createPayload,
-      USER,
-      TENANT,
-      SECURITY,
-    );
+    // FR-032: the replay no longer equals the stored round and has no base.
+    await expect(
+      roundService().upsert(
+        'security_rounds' as any,
+        createPayload,
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: correctedAt.toISOString() },
+    });
 
     expect(stored).toMatchObject({
       checkpoint: 'Gate A — north pedestrian entrance',
@@ -1794,12 +1836,6 @@ describe('SyncUpsertService', () => {
     });
     expect(stored?.updated_at).toBe(correctedAt);
     expect(prisma.security_rounds.update).not.toHaveBeenCalled();
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('persists the on-device patrol time (not sync-time now())', async () => {

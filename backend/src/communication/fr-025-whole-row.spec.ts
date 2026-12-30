@@ -552,6 +552,15 @@ const conversationMessageSend: StorePath = async (content) => {
     file_records: { updateMany: jest.fn() },
     conversations: { update: jest.fn() },
     comm_message_suppressions: { createMany: jest.fn() },
+    // FR-029: the send transaction locks, then re-reads authority.
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    conversation_participants: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'p-1' }),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
   const db = {
     conversation_messages: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -646,6 +655,17 @@ describe('BP-COMMS-MESSAGE-LIFECYCLE-001 BP-FILE-ATTACH-001 feature-09 FR-025: s
         },
         conversations: { update: jest.fn() },
         comm_message_suppressions: { createMany: jest.fn() },
+        // FR-029: the send transaction locks, then re-reads authority.
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+        comm_moderation_restrictions: {
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        conversation_participants: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'p-1' }),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
       };
       // A throw inside the callback discards the staged rows (rollback).
       db.$transaction.mockImplementation(

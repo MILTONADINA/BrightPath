@@ -84,7 +84,15 @@ describe('GdprService', () => {
               deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
               count: jest.fn().mockResolvedValue(0),
               findFirst: jest.fn().mockResolvedValue(null),
+              findMany: jest.fn().mockResolvedValue([]),
             },
+            // Feature 83 FR-013: the erasure reads the legal-hold register and
+            // the identity rows a hold may name; here nobody is held.
+            privacy_legal_holds: {
+              findFirst: jest.fn().mockResolvedValue(null),
+            },
+            staff: { findMany: jest.fn().mockResolvedValue([]) },
+            guardians: { findMany: jest.fn().mockResolvedValue([]) },
             user_sessions: {
               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             },
@@ -148,6 +156,7 @@ describe('GdprService', () => {
             },
             // Additional clinical PII erased in the same tx (R55).
             clinic_visits: {
+              findMany: jest.fn().mockResolvedValue([]),
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
               count: jest.fn().mockResolvedValue(0),
             },

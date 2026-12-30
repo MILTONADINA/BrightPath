@@ -1,3 +1,4 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
@@ -134,6 +135,7 @@ function harness() {
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
+    access_duty_conflicts: store.access_duty_conflicts,
     organizations: store.organizations,
     // INV-AUTHZ-044: acceptance re-reads the tenant lifecycle inside the
     // transaction; this harness's tenant is live and unrestricted.
@@ -158,7 +160,7 @@ function harness() {
       count: jest.fn().mockResolvedValue(0),
     },
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) =>
-      Promise.resolve(fn(tx)),
+      Promise.resolve(fn(lockingTx(tx))),
     ),
   };
   return { store, tx, prisma, created, refusals };

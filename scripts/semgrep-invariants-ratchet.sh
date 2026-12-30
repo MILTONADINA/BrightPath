@@ -46,6 +46,8 @@ cd "$(dirname "$0")/.." || { echo "FAIL: repo root not found"; exit 1; }
 BASELINE_FILE=".semgrep-baseline"
 FINGERPRINT_BASELINE_FILE="scripts/semgrep-invariants-baseline.json"
 ERROR_BASELINE_FILE="scripts/semgrep-errors-baseline.json"
+# The engine that measured the baselines; the workflow pins the same version.
+ENGINE_FILE=".semgrep-engine-version"
 CONFIG=".claude/semgrep/brightpath-invariants.yml"
 PRISMA_SCHEMA="backend/prisma/schema.prisma"
 
@@ -180,6 +182,17 @@ if ! command -v semgrep >/dev/null 2>&1; then
   fi
   echo "SKIP: semgrep not installed (pip install semgrep) — TypeScript invariant ratchet not evaluated"
   exit 0
+fi
+
+# Parsers differ between engine releases, so a baseline means something only
+# for the engine that measured it (CI 1.172.0 reported 30 parse errors that a
+# later engine does not). Refuse any other engine by name instead of comparing.
+RECORDED_ENGINE=$(cat "$ENGINE_FILE" 2>/dev/null)
+RUNNING_ENGINE=$(SEMGREP_ENABLE_VERSION_CHECK=0 semgrep --version 2>/dev/null)
+if [ -z "$RECORDED_ENGINE" ] || [ "$RUNNING_ENGINE" != "$RECORDED_ENGINE" ]; then
+  echo "FAIL: semgrep engine is ${RUNNING_ENGINE:-unknown}, but the baselines were measured with ${RECORDED_ENGINE:-no recorded version} ($ENGINE_FILE)."
+  echo "      Install that version, or change it in one reviewed commit together with the pins in .github/workflows/."
+  exit 1
 fi
 
 # Capture semgrep's exit status. Exit 0 = clean, 1 = findings; anything else

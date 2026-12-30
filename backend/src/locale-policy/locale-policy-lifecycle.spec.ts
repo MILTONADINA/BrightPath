@@ -1,15 +1,13 @@
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { asTx } from '../common/testing/prisma-double.spec-helper';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CONTROL_PLANE_AUTHORITY,
   NAMED_APPROVER,
   NoControlPlaneAuthority,
-  NoNamedApprover,
 } from './locale-policy-authority.ports';
 import { liftHold } from './locale-policy-legal-hold.helper';
 import { mapLifecycleRace } from './locale-policy-lifecycle.helper';
@@ -25,40 +23,10 @@ import {
   readVariantPublication,
 } from './locale-policy-variant-lifecycle.helper';
 
-/** Production sources of the backend that write one of the three tables. */
-function writersOf(table: string): string[] {
-  const root = join(__dirname, '..');
-  const write = new RegExp(
-    `\\.${table}\\s*\\.(create|createMany|upsert|update|updateMany|delete|deleteMany)\\(`,
-  );
-  return readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .filter(
-      (file) =>
-        file.endsWith('.ts') && !/\.(spec|test|spec-helper)\.ts$/.test(file),
-    )
-    .filter((file) => write.test(readFileSync(join(root, file), 'utf8')))
-    .sort();
-}
-
+// [AC1], one writer per record table: INV-STRUCT-013 (Semgrep) and
+// locale-policy-lifecycle.repo-contract.test.ts (real writes).
 describe('feature 24 record lifecycles: wiring and lost races', () => {
-  it.each([
-    [
-      'institution_schema_variants',
-      'locale-policy/locale-policy-variant-lifecycle.helper.ts',
-    ],
-    [
-      'jurisdiction_profiles',
-      'locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts',
-    ],
-    ['privacy_legal_holds', 'locale-policy/locale-policy-legal-hold.helper.ts'],
-  ])(
-    '[AC1] the only production writer of %s is its lifecycle',
-    (table, file) => {
-      expect(writersOf(table)).toEqual([file]);
-    },
-  );
-
-  it('[AC2] the module binds every authority port to its refusing default', async () => {
+  it('[AC2] the control-plane port keeps its refusing default and a legal hold asks the school-named approver grant', async () => {
     const module = await Test.createTestingModule({
       imports: [LocalePolicyLifecycleModule],
     })
@@ -68,7 +36,9 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     expect(module.get(CONTROL_PLANE_AUTHORITY)).toBeInstanceOf(
       NoControlPlaneAuthority,
     );
-    expect(module.get(NAMED_APPROVER)).toBeInstanceOf(NoNamedApprover);
+    await expect(module.resolve(NAMED_APPROVER)).resolves.toBeInstanceOf(
+      NamedApproverService,
+    );
     await module.close();
   });
 
@@ -87,7 +57,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     ).rejects.toBe(other);
   });
 
-  const lift = (released: number, after: object | null) => {
+  const lift = async (released: number, after: object | null) => {
     const hold = {
       id: randomUUID(),
       created_by: 'placer',
@@ -107,7 +77,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
       audit_logs: { create: jest.fn() },
     };
     return liftHold(
-      asTx(tx),
+      await prismaStub(tx),
       { tenantId: 't', organizationId: 'o', actorId: 'lifter' },
       { isNamedApprover: () => Promise.resolve(true) },
       hold.id,
@@ -136,7 +106,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     };
     memory.rowsOf('jurisdiction_profile_drafts').push(row);
     memory.rowsOf('jurisdiction_profile_publications').push({ ...row });
-    const tx = asTx(memory.db);
+    const tx = await prismaStub(memory.db);
     await expect(readJurisdictionDraft(tx, id, mine)).resolves.toMatchObject({
       id,
     });
@@ -161,7 +131,12 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
       },
     };
     await expect(
-      publishVariantDraft(asTx(tx), 'operator', randomUUID(), 'DEC'),
+      publishVariantDraft(
+        await prismaStub(tx),
+        'operator',
+        randomUUID(),
+        'DEC',
+      ),
     ).rejects.toMatchObject({ status: 404 });
   });
 });

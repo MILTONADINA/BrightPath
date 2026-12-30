@@ -762,7 +762,20 @@ export const TRIAGE_SIZE = 298;
 // the same 298 debt identities and classes remain, with no new allowance.
 // Statement grants (rows 41/43, integration round 4): one finance-students citation moves from line 30 to 35
 // when the statement-grant helper imports join; the same 298 identities, classes and rationales remain.
-export const TRIAGE_SHA256 = 'ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81';
+// BM-148 learner routes: six institution citations move line numbers only (same
+// 298 identities, classes and rationales). Review: merge-receipts/
+// verifier-learner-routes-a5358cfff1.json; supervisor ruling 2026-12-23, owner confirms before main.
+// Ledger BM-217: four citations move to the line that holds the same query now
+// (same rows, classes and rationales; no predicate changed). Review:
+// merge-receipts/verifier-dev-ci-reds-d892096b43.json; supervisor ruling 2026-12-23,
+// owner confirms before main.
+// Integration 6: the digest of the joined rows (pull request 983's citation moves with BM-217's);
+// same rows, classes and size. Computed with parseBlindspotTriage.
+// Wave a1 join: on top of those, wave a1's principal-approvals citation (:32 -> :49);
+// same 298 identities, classes and rationales.
+// Integration 6 second join: three citations follow their calls (invitation-setup :273 -> :283,
+// organization-init-authz :82 -> :86 and :46 -> :50); same identities, classes and rationales.
+export const TRIAGE_SHA256 = '2022311037d6bdd7a74f697d7008e5875999dc49a480366c03487ce117c68d29';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
-/** The family a school names programme approvers for (STRUCT-PROG-002). */
-export const ACADEMIC_PROGRAMME_APPROVER_FAMILY = 'academic_programme';
+/** The family a school names programme approvers for (STRUCT-PROG-002), as
+ * spelled on the closed list of school-named approver families.
+ */
+export const ACADEMIC_PROGRAMME_APPROVER_FAMILY = 'institution.programme';
 
 export const ACADEMIC_PROGRAMME_APPROVERS = Symbol(
   'ACADEMIC_PROGRAMME_APPROVERS',

@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { Prisma } from '@prisma/client';
 import { ForbiddenException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -21,7 +22,11 @@ const stored = {
 interface World {
   senderRows: Array<{ role: string; organization_id: string | null }>;
   recipientRows: Array<{ user_id: string; role: string }>;
-  relationshipRows: Array<{ id: string; full_name: string }>;
+  relationshipRows: Array<{
+    id: string;
+    full_name: string;
+    organization_id: string;
+  }>;
   blocks: Array<{ blocker_id: string; blockee_id: string }>;
   fileRows: Array<{ id: string; path: string }>;
 }
@@ -54,6 +59,8 @@ function build(world: World) {
       findMany: jest.fn(async () => world.blocks),
     },
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    // FR-006: a replay is projected for the viewer; no report, so nothing restored.
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     profiles: {
       findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
     },
@@ -63,8 +70,21 @@ function build(world: World) {
     },
     conversation_messages: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: jest.fn(async () => world.relationshipRows),
-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    $transaction: jest.fn(
+      async (fn: (t: unknown) => unknown): Promise<unknown> =>
+        // FR-029: the send transaction locks and re-reads authority.
+        fn({
+          ...tx,
+          $executeRaw: jest.fn().mockResolvedValue(1),
+          $queryRaw: jest.fn().mockResolvedValue([]),
+          conversation_participants: prisma.conversation_participants,
+          comm_user_blocks: prisma.comm_user_blocks,
+          comm_moderation_restrictions: prisma.comm_moderation_restrictions,
+        }),
+    ),
   };
+  // The teacher is employed at school-a (Feature 31 FR-001).
+  staffedAt(prisma, 'school-a');
   const notify = jest.fn();
   const settings = {
     getSettings: jest.fn().mockResolvedValue({
@@ -100,7 +120,13 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     world = {
       senderRows: [{ role: 'parent', organization_id: 'school-a' }],
       recipientRows: [{ user_id: 'teacher-1', role: 'teacher' }],
-      relationshipRows: [{ id: 'teacher-1', full_name: 'Assigned Teacher' }],
+      relationshipRows: [
+        {
+          id: 'teacher-1',
+          full_name: 'Assigned Teacher',
+          organization_id: 'school-a',
+        },
+      ],
       blocks: [],
       fileRows: [],
     };

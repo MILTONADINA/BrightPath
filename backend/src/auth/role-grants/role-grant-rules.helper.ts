@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { canonicalSchoolId, canonicalTenantId } from '../canonical-ids.helper';
 import {
   conflictingRoles,
   type FirstSchoolRole,
@@ -11,7 +12,7 @@ import {
 import {
   liveSchoolRoleGrantRead,
   liveSchoolRoleGrants,
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantClient,
   type RoleGrantRow,
 } from './role-grant.resolver';
@@ -34,7 +35,11 @@ export interface RoleGrantActor {
 export type RoleGrantTx = RoleGrantClient &
   Pick<
     Prisma.TransactionClient,
-    'access_grant_events' | 'audit_logs' | 'organizations' | '$executeRaw'
+    | 'access_grant_events'
+    | 'access_duty_conflicts'
+    | 'audit_logs'
+    | 'organizations'
+    | '$executeRaw'
   >;
 
 export type RoleGrantGrantor = 'platform_operator' | 'school_administrator';
@@ -76,11 +81,8 @@ export async function grantorAuthorized(
 ): Promise<RoleGrantGrantor | null> {
   for (const grantor of ROLE_GRANTORS[input.role]) {
     if (grantor === 'platform_operator') {
-      const rows = await livePlatformRoleGrants(client, {
-        principalId: input.actorId,
-        now: input.now,
-      });
-      if (rows.length > 0) return 'platform_operator';
+      if (await holdsLivePlatformOperator(client, input.actorId, input.now))
+        return 'platform_operator';
       continue;
     }
     // A school administrator acts only inside their own session tenant.
@@ -123,7 +125,8 @@ export async function lockSchoolGrants(
   tenantId: string,
   organizationId: string,
 ): Promise<void> {
-  const key = `access-role-grants:${tenantId}:${organizationId}`;
+  // One key for one school, whoever asks and however they spell it (FR-034).
+  const key = `access-role-grants:${canonicalTenantId(tenantId)}:${canonicalSchoolId(organizationId)}`;
   await tx.$executeRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
   );

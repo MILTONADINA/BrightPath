@@ -58,6 +58,7 @@ export async function listDefinitionDrafts(
   const receipts = await prisma.participation_definition_publications.findMany({
     where: { ...leaf, id: { in: rows.map((row) => row.id) } },
     select: { id: true },
+    take: rows.length,
   });
   const published = new Set(receipts.map((receipt) => receipt.id));
   return keysetPage(rows, limit, (row): ListedDefinitionDraft => ({
@@ -98,7 +99,7 @@ export async function listDefinitionVersions(
       windowDays: row.window_days,
       formulaRef: row.formula_ref,
       permittedUse: row.permitted_use,
-      approvedBy: row.approved_by ?? '',
+      approvedBy: row.approved_by,
       effectiveFrom: row.effective_from,
       effectiveTo: row.effective_to,
     };

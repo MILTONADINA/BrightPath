@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 import { BillingCatalogController } from './billing-catalog.controller';
@@ -16,11 +18,7 @@ import { BillingCurrencyRatesController } from './billing-currency-rates.control
 import { BillingCurrencyRatesService } from './billing-currency-rates.service';
 import { BillingSubjectEnrollmentController } from './billing-subject-enrollment.controller';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
-import { SubjectCatalogueController } from './subject-catalogue.controller';
-import {
-  NoSubjectCatalogueApprovers,
-  SUBJECT_CATALOGUE_APPROVERS,
-} from './subject-catalogue.ports';
+import { SUBJECT_CATALOGUE_APPROVERS } from './subject-catalogue.ports';
 import { SubjectCatalogueService } from './subject-catalogue.service';
 
 /**
@@ -30,7 +28,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
  * Every write derives tenant_id from the caller JWT.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
     BillingCatalogController,
     BillingUpgradeRequestsController,
@@ -39,7 +37,6 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
     BillingBankTransfersController,
     BillingCurrencyRatesController,
     BillingSubjectEnrollmentController,
-    SubjectCatalogueController,
   ],
   providers: [
     BillingCatalogService,
@@ -51,12 +48,9 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
     BillingCurrencyRatesService,
     BillingSubjectEnrollmentService,
     SubjectCatalogueService,
-    // STRUCT-SUBJ-002: `subject_catalogue` is not a school-named approver
-    // family yet, so nobody can publish until the grant owner adds it.
-    {
-      provide: SUBJECT_CATALOGUE_APPROVERS,
-      useClass: NoSubjectCatalogueApprovers,
-    },
+    // STRUCT-SUBJ-002: only a person the school named for the family
+    // `academic.subject_catalogue` publishes.
+    { provide: SUBJECT_CATALOGUE_APPROVERS, useExisting: NamedApproverService },
   ],
 })
 export class BillingModule {}

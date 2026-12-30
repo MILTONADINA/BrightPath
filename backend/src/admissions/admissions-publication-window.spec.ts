@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import {
+  at,
   OTHER,
   PERSON,
   SCHOOL,
@@ -223,9 +224,9 @@ describe('publication refuses a window that would leave nothing in force', () =>
 
   it('still replays a publication whose window has since ended', async () => {
     const { w, publish } = await ready();
-    const window = { effective_to: '2026-12-22T11:00:00.000Z' };
+    const window = { effective_to: at(11 / 24).toISOString() };
     const first = await publish(window);
-    w.approvers.clock.now = new Date('2026-12-22T12:00:00.000Z');
+    w.approvers.clock.now = at(12 / 24);
     await expect(publish(window)).resolves.toEqual(first);
   });
 });

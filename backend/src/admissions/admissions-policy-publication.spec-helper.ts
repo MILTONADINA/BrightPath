@@ -191,6 +191,8 @@ export async function harness() {
           : null,
       ),
     },
+    // No forbidden duty pair is recorded at this school.
+    access_duty_conflicts: { findMany: jest.fn(() => []) },
     access_grant_revocations: {
       findMany: jest.fn(() => []),
       findFirst: jest.fn(() => (controls.revoked ? { id: 'revoked' } : null)),

@@ -90,8 +90,25 @@ it('loads the fragment and finds no defect in any entry', async () => {
   expect(defects(fragment(), await admittedNow())).toEqual([]);
 });
 
-it('is empty, because this wave serves no HTTP route', () => {
-  expect(compiledRoutesOf(WaveJWiringModule)).toEqual([]);
+// FR-026 gives the policy routes no catalogue entry, so the wave serves them
+// and its fragment stays empty.
+const POLICY_ROUTES = [
+  'capacity',
+  'evidence-criteria',
+  'expiry-policy',
+  'offer-terms',
+].flatMap((family) => {
+  const base = `/api/v1/admissions/schools/:organizationId/${family}`;
+  return [
+    `GET ${base}/records`,
+    `POST ${base}/publications`,
+    `POST ${base}/records`,
+  ];
+});
+
+it('serves the twelve policy routes and catalogues none of them', () => {
+  const served = compiledRoutesOf(WaveJWiringModule).map((r) => r.binding);
+  expect(served.sort()).toEqual([...POLICY_ROUTES].sort());
   expect(fragment()).toEqual([]);
 });
 

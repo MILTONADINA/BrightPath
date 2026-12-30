@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -53,6 +54,7 @@ const WAITLIST_RESPONSE_ROUTE_ROLES = [
 export class TertiaryWaitlistResponseController {
   constructor(private readonly responses: UniversityWaitlistResponseService) {}
 
+  @AdmitsSchoolGrant('TERTIARY_WAITLIST_MANAGE')
   @Post('offers/:offerId/response')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })

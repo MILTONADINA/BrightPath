@@ -62,6 +62,7 @@ export class TertiaryLecturerWorkloadController {
     private readonly reads: UniversityLecturerWorkloadReadService,
   ) {}
 
+  @AdmitsSchoolGrant('TERTIARY_WORKLOAD_ASSIGN')
   @Post('assignments')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -90,6 +91,7 @@ export class TertiaryLecturerWorkloadController {
     return this.assignments.assign(universityAuthorizationContext(req), dto);
   }
 
+  @AdmitsSchoolGrant('TERTIARY_WORKLOAD_ASSIGN')
   @Post('assignments/end')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

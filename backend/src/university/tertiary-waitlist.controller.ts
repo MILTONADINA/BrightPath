@@ -14,6 +14,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -53,6 +54,7 @@ export class UniversityTertiaryWaitlistController {
     private readonly offers: UniversityWaitlistOfferService,
   ) {}
 
+  @AdmitsSchoolGrant('TERTIARY_WAITLIST_MANAGE')
   @Post('positions')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -81,6 +83,7 @@ export class UniversityTertiaryWaitlistController {
     return this.joins.join(universityAuthorizationContext(req), dto);
   }
 
+  @AdmitsSchoolGrant('TERTIARY_WAITLIST_MANAGE')
   @Post('offers')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

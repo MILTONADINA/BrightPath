@@ -291,6 +291,8 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
 
     await act(async () => answerSave());
 
+    // The dialog that sent it is gone; this opening still has to hear about it.
+    expect(await screen.findByText(/could not confirm whether the roles/i)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(ADMIN)).toBeChecked());
     expect(screen.getByLabelText(TEACHER)).not.toBeChecked();
     await waitFor(() => expect(screen.getByLabelText(EXAMS)).toBeEnabled());

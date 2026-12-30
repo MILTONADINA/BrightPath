@@ -256,7 +256,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending || !ticks.isReady}>
+            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending || outcome.unconfirmed || !ticks.isReady}>
               {updateUserMutation.isPending ? 'Saving...' : 'Save Changes'}
             </Button></OfflineFormBoundary>
           </DialogFooter>

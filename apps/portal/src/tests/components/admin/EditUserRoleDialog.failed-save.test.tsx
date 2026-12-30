@@ -44,10 +44,11 @@ let rolesReadFails: boolean;
 const answered = (status: number) =>
   Object.assign(new Error('request failed'), { response: { status, data: {} } });
 
-const FAILURES: Array<[string, Error]> = [
-  ['a lost answer', new Error('Network Error')],
-  ['a 500', answered(500)],
-  ['a refusal (409)', answered(409)],
+/** An unconfirmed save locks Save until the dialog is opened again; a refusal does not. */
+const FAILURES: Array<[string, Error, boolean]> = [
+  ['a lost answer', new Error('Network Error'), true],
+  ['a 500', answered(500), true],
+  ['a refusal (409)', answered(409), false],
 ];
 
 function write({ roles, shown_roles }: Body) {
@@ -89,6 +90,12 @@ async function pressSave(call: number) {
   await waitFor(() => expect(api.put).toHaveBeenCalledTimes(call));
 }
 
+async function reopen() {
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await openEdit();
+}
+
 /** Ticks Librarian, saves, and waits for the read that the failure forces. */
 async function failASaveThatAddsLibrarian(error: Error, afterwards?: () => void) {
   storeThenFail(error, afterwards);
@@ -128,10 +135,17 @@ beforeEach(() => {
 });
 
 describe('Edit User after a failed save', () => {
-  it.each(FAILURES)('R1a: after %s, unticking the added role removes it', async (_label, error) => {
+  it.each(FAILURES)('R1a: after %s, unticking the added role removes it', async (...failure) => {
+    const [, error, locks] = failure;
     await failASaveThatAddsLibrarian(error);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/user-roles/u2'));
     await waitFor(() => expect(box('librarian')).toBeEnabled());
+    if (locks) {
+      expect(save()).toBeDisabled();
+      await reopen();
+      await waitFor(() => expect(box('librarian').checked).toBe(true));
+      await waitFor(() => expect(box('librarian')).toBeEnabled());
+    }
 
     fireEvent.click(box('librarian'));
     await pressSave(2);
@@ -142,7 +156,7 @@ describe('Edit User after a failed save', () => {
   });
 
   it('R1b: a role removed elsewhere meanwhile is not written back', async () => {
-    await failASaveThatAddsLibrarian(answered(500), () => stored.delete('teacher'));
+    await failASaveThatAddsLibrarian(answered(409), () => stored.delete('teacher'));
     await waitFor(() => expect(box('teacher').checked).toBe(false));
     expect(box('librarian').checked).toBe(true);
 
@@ -153,7 +167,7 @@ describe('Edit User after a failed save', () => {
   });
 
   it('R1c: a failed read locks the save and offers a retry', async () => {
-    await failASaveThatAddsLibrarian(answered(500), () => {
+    await failASaveThatAddsLibrarian(answered(409), () => {
       rolesReadFails = true;
     });
 
@@ -174,12 +188,10 @@ describe('Edit User after a failed save', () => {
   it('R1d: a reopen after a failed save reads the roles again', async () => {
     await failASaveThatAddsLibrarian(answered(500));
     await waitFor(() => expect(box('librarian')).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-
-    await openEdit();
+    await reopen();
 
     await waitFor(() => expect(box('librarian').checked).toBe(true));
+    await waitFor(() => expect(box('librarian')).toBeEnabled());
     fireEvent.click(box('librarian'));
     await pressSave(2);
     await waitFor(() => expect([...stored]).toEqual(['teacher']));

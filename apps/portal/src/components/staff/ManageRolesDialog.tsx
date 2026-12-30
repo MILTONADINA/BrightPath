@@ -50,15 +50,24 @@ export function ManageRolesDialog(props: ManageRolesDialogProps) {
   if (opening.open !== props.open) {
     setOpening({ open: props.open, count: opening.count + (props.open ? 1 : 0) });
   }
+  // Held here, so a late failure still reaches this person's next opening.
+  const outcome = useRoleChangeOutcome(props.userId, props.open);
   return (
     <PersonRolesDialog
+      outcome={outcome}
       key={`${props.userId}:${props.organizationId ?? ''}:${opening.count}`}
       {...props}
     />
   );
 }
 
-function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: ManageRolesDialogProps) {
+function PersonRolesDialog({
+  open,
+  onOpenChange,
+  userId,
+  organizationId,
+  outcome,
+}: ManageRolesDialogProps & { outcome: ReturnType<typeof useRoleChangeOutcome> }) {
   const queryClient = useQueryClient();
   // Ticks, with the read they were made on.
   const [draft, setDraft] = useState<{
@@ -66,7 +75,6 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     roles: string[];
     saveFailed?: boolean;
   } | null>(null);
-  const outcome = useRoleChangeOutcome(userId, open);
 
   // Fetch current roles
   const {
@@ -138,7 +146,7 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     onError: (err: unknown) => {
       prodConsole.error('Error updating roles:', err);
       setDraft((failed) => failed && { ...failed, saveFailed: true });
-      // The reads are refreshed by onSettled, so only the notice is set here.
+      // onSettled reads the roles again, so no key is handed over here.
       if (outcome.handleUnknown(err, [])) return;
       const message = err instanceof Error ? err.message : 'Failed to update roles';
       toast.error(message);
@@ -151,7 +159,7 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
       if (!currentRoles) return;
       const newRoles = checked ? [...selectedRoles, role] : selectedRoles.filter((r) => r !== role);
 
-      setDraft((prior) => ({ saveFailed: prior?.saveFailed, base: currentRoles, roles: newRoles }));
+      setDraft({ base: currentRoles, roles: newRoles });
     },
     [selectedRoles, currentRoles]
   );
@@ -172,8 +180,23 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     }
   }, [pendingRoles, updateRolesMutation, userId, organizationId, onOpenChange]);
 
+  // Cancel and reset
+  const handleCancel = useCallback(() => {
+    setDraft(null);
+    onOpenChange(false);
+  }, [onOpenChange]);
+
+  // Escape and a backdrop click arrive here; unsaved ticks do not outlive them.
+  const handleOpenChange = useCallback(
+    (newOpen: boolean) => {
+      setDraft(null);
+      onOpenChange(newOpen);
+    },
+    [onOpenChange]
+  );
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Manage Staff Roles</DialogTitle>
@@ -215,12 +238,12 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
         )}
 
         <RoleChangeUnconfirmed show={outcome.unconfirmed} />
-        {draft?.saveFailed && currentRoles && !isError && (
+        {draft?.saveFailed && pendingRoles && currentRoles && !isError && (
           <RolesOnRecord roles={currentRoles} isReading={isFetching} />
         )}
 
         <DialogFooter sx={{ gap: 1 }}>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
+          <Button variant="outline" onClick={handleCancel} disabled={isSaving}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!hasChanges || isSaving || !isFresh}>

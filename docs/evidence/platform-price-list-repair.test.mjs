@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { replayChain } from '../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { insertDraft, insertVersion } from './platform-price-list-typed-fixtures.mjs';
 
 const operatorA = randomUUID();
 const operatorB = randomUUID();
@@ -139,23 +140,14 @@ const ok = (outcome) => {
 
 /** Fixture only: a version that already carries its approval fact, at any date. */
 async function approved(kind, payload, effective) {
-  const version = await db.query(
-    `INSERT INTO public.${tables[kind]}(version,effective_at,published_by,payload)
-     SELECT coalesce(max(version),0)+1, $1, 'fixture', $2::jsonb FROM public.${tables[kind]}
-     RETURNING id`,
-    [effective, JSON.stringify(payload)]
-  );
-  const draft = await db.query(
-    `INSERT INTO public.platform_price_drafts(kind,effective_at,payload,drafted_by,intent_id)
-     VALUES ($1,$2,$3::jsonb,$4,$5) RETURNING id`,
-    [kind, effective, JSON.stringify(payload), operatorA, randomUUID()]
-  );
+  const version = await insertVersion(db, tables[kind], kind, payload, effective, 'fixture');
+  const draft = await insertDraft(db, kind, payload, effective, operatorA, randomUUID());
   await db.query(
     `INSERT INTO public.platform_price_approvals(draft_id,drafted_by,approved_by,intent_id,kind,version_id)
      VALUES ($1,$2,$3,$4,$5,$6)`,
-    [draft.rows[0].id, operatorA, operatorB, randomUUID(), kind, version.rows[0].id]
+    [draft, operatorA, operatorB, randomUUID(), kind, version.id]
   );
-  return version.rows[0].id;
+  return version.id;
 }
 async function allApproved(kenyaUnit = '10000', offset = '-1 hour') {
   const effective = await at(offset);
@@ -277,10 +269,13 @@ test('AC1 the public read, quote and accept use only approved versions in force'
     const scope = await school();
     const ids = await allApproved('12345');
     // Newer and already effective, but published with no approval fact.
-    await db.query(
-      `INSERT INTO public.platform_price_list_versions(version,effective_at,published_by,payload)
-       SELECT max(version)+1, now() - interval '1 minute', 'unapproved', $1::jsonb FROM public.platform_price_list_versions`,
-      [JSON.stringify(prices('99999'))]
+    await insertVersion(
+      db,
+      tables.price_list,
+      'price_list',
+      prices('99999'),
+      await at('-1 minute'),
+      'unapproved'
     );
     // A draft is not a version; an approved one dated ahead is not in force.
     ok(await draftPrice('price_list', await at('1 day'), prices('55555')));
@@ -588,12 +583,15 @@ test('F6 a reused draft key with another kind or payload is refused', () =>
 test('F6 approve refuses an unknown draft and a draft whose date has passed', () =>
   rolledBack(async () => {
     refused(await approvePrice(randomUUID()), 'not_found');
-    const late = await db.query(
-      `INSERT INTO public.platform_price_drafts(kind,effective_at,payload,drafted_by,intent_id)
-       VALUES ('trial_terms', now() - interval '1 minute', $1::jsonb, $2, $3) RETURNING id`,
-      [JSON.stringify(terms(10)), operatorA, randomUUID()]
+    const late = await insertDraft(
+      db,
+      'trial_terms',
+      terms(10),
+      await at('-1 minute'),
+      operatorA,
+      randomUUID()
     );
-    refused(await approvePrice(late.rows[0].id), 'effective_in_past');
+    refused(await approvePrice(late), 'effective_in_past');
   }));
 
 test('F6 a scheduled region map or trial terms is not in force', () =>

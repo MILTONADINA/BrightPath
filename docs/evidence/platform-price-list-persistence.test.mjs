@@ -10,6 +10,7 @@ import {
   compare,
 } from '../../scripts/lib/pglite-whole-chain-replay.mjs';
 import { readFileSync } from 'node:fs';
+import { insertVersion, typedColumns } from './platform-price-list-typed-fixtures.mjs';
 import serviceModule from '../../backend/src/platform-pricing/platform-pricing.service.ts';
 import adapterModule from '../../backend/src/platform-pricing/postgres-pricing.adapter.ts';
 
@@ -49,9 +50,15 @@ const approver = randomUUID();
 // FR-033: only approved versions are read. The approval rows are written
 // directly (superuser) because these versions already have an effective time.
 async function approveVersion(kind, versionId) {
+  const { rows } = await db.query(
+    `SELECT public.platform_pricing_payload(v) AS payload FROM public.${versionTables[kind]} v
+     WHERE id = $1`,
+    [versionId]
+  );
+  const columns = Object.keys(typedColumns(kind, rows[0].payload)).join(',');
   const draft = await db.query(
-    `INSERT INTO public.platform_price_drafts(kind,effective_at,payload,drafted_by,intent_id)
-     SELECT $1::text, effective_at, payload, $2::uuid, $3::text FROM public.${versionTables[kind]}
+    `INSERT INTO public.platform_price_drafts(kind,effective_at,${columns},drafted_by,intent_id)
+     SELECT $1::text, effective_at, ${columns}, $2::uuid, $3::text FROM public.${versionTables[kind]}
      WHERE id = $4 RETURNING id`,
     [kind, drafter, randomUUID(), versionId]
   );
@@ -64,15 +71,16 @@ async function approveVersion(kind, versionId) {
 // An approved version whose effective time has passed: the state two operators
 // leave once it takes effect.
 async function inForceVersion(kind, payload, effective) {
-  const table = versionTables[kind];
-  const { rows } = await db.query(
-    `INSERT INTO public.${table}(version,effective_at,published_by,payload)
-     SELECT coalesce(max(version),0)+1, $1, 'fixture', $2::jsonb FROM public.${table}
-     RETURNING id, version`,
-    [effective, JSON.stringify(payload)]
+  const version = await insertVersion(
+    db,
+    versionTables[kind],
+    kind,
+    payload,
+    effective,
+    'fixture'
   );
-  await approveVersion(kind, rows[0].id);
-  return rows[0];
+  await approveVersion(kind, version.id);
+  return version;
 }
 async function isolated(run) {
   await db.exec('BEGIN');
@@ -272,8 +280,8 @@ before(async () => {
       ],
       identity: [
         'platform_pricing_public_prices(timestamptz)',
-        "'tax',tax,'prices',payload",
-        "'tax',tax,'prices',payload,'published_by',published_by",
+        "'tax',NULL,'prices',public.platform_pricing_payload(platform_price_list_versions)",
+        "'tax',NULL,'prices',public.platform_pricing_payload(platform_price_list_versions),'published_by',published_by",
       ],
       actor: [
         'platform_pricing_publish(text,timestamptz,jsonb,text)',
@@ -345,11 +353,11 @@ before(async () => {
       );
     else if (mutation === 'regions')
       await db.exec(
-        "DROP TRIGGER pricing_no_rewrite ON public.platform_region_map_versions; UPDATE public.platform_region_map_versions SET payload=jsonb_set(payload,'{UG}','\"WORLD\"')"
+        "DROP TRIGGER pricing_no_rewrite ON public.platform_region_map_versions; UPDATE public.platform_region_map_versions SET africa_countries=array_remove(africa_countries,'UG'), world_countries=array_append(world_countries,'UG')"
       );
     else if (mutation === 'trial')
       await db.exec(
-        "DROP TRIGGER pricing_no_rewrite ON public.platform_trial_term_versions; UPDATE public.platform_trial_term_versions SET payload=jsonb_set(payload,'{length_days}','31')"
+        "DROP TRIGGER pricing_no_rewrite ON public.platform_trial_term_versions; UPDATE public.platform_trial_term_versions SET length_days=31"
       );
     else if (mutation === 'rls')
       await db.exec('ALTER TABLE public.platform_price_list_versions DISABLE ROW LEVEL SECURITY');
@@ -473,12 +481,15 @@ test('new versions affect the next billing period, never a period already begun'
     const later2099 = await quote('KE', '100', new Date('2099-06-01T00:00:00Z'));
     assert.equal(later2099.price_list_version_id, next.id);
     assert.equal(later2099.amount_minor, '1200000');
-    const payload = (
-      await db.query('SELECT payload FROM public.platform_trial_term_versions WHERE id=$1', [
-        trial.id,
-      ])
-    ).rows[0].payload;
-    assert.deepEqual(payload, { length_days: 31, sms_allowance: 5 });
+    const stored = (
+      await db.query(
+        'SELECT length_days, sms_allowance, public.platform_pricing_payload(t) AS payload FROM public.platform_trial_term_versions t WHERE id=$1',
+        [trial.id]
+      )
+    ).rows[0];
+    assert.deepEqual(stored.payload, { length_days: 31, sms_allowance: 5 });
+    assert.equal(stored.length_days, 31);
+    assert.equal(stored.sms_allowance, 5);
   }));
 
 test('products above Number safe integer range remain exact strings', async () =>
@@ -544,6 +555,9 @@ test('invalid publication payloads and past effective dates are refused', async 
     ['trial_terms', { length_days: 30.5, sms_allowance: 0 }],
     ['trial_terms', {}],
     ['trial_terms', []],
+    // A key or value with no typed column must be refused, never dropped.
+    ['trial_terms', { length_days: 30, sms_allowance: 0, extra: 1 }],
+    ['region_map', { KE: 'KENYA', UG: 'ELSEWHERE' }],
     ['region_map', { KE: 'WORLD' }],
     ['region_map', { KE: 'KENYA', ZZ: 'INVALID' }],
     ['price_list', {}],
@@ -619,7 +633,10 @@ test('accepted quotes are exact, immutable, replay-safe and scoped through a rea
     await db.exec('RESET ROLE');
     await db.exec('SAVEPOINT immutable_accept');
     await assert.rejects(
-      db.query('UPDATE public.platform_accepted_quotes SET quote=quote WHERE id=$1', [accepted.id]),
+      db.query(
+        'UPDATE public.platform_accepted_quotes SET amount_minor=amount_minor WHERE id=$1',
+        [accepted.id]
+      ),
       /immutable/
     );
     await db.exec('ROLLBACK TO immutable_accept');
@@ -756,10 +773,29 @@ test('a sibling school acceptance writes its own row and never returns another s
 test('a row filed under another tenant for the same school is neither returned nor reused', async () =>
   isolated(async () => {
     const expected = await quote('KE', '76', later);
-    await db.query(
-      "INSERT INTO public.platform_accepted_quotes(tenant_id,school_id,period_starts_at,period_ends_at,accepted_by,quote) VALUES ($1,$2,$3,$4,'foreign-actor',$5::jsonb)",
-      [otherScope.tenantId, scope.schoolId, later, laterEnd, JSON.stringify(expected)]
+    // The quote's own fields are the column names; the fixed terms have none.
+    const columns = [
+      'country',
+      'active_students',
+      'region',
+      'currency',
+      'period',
+      'unit_minor',
+      'minimum_minor',
+      'subtotal_minor',
+      'amount_minor',
+      'minimum_applied',
+      'price_list_version_id',
+      'region_map_version_id',
+      'trial_terms_version_id',
+    ];
+    const foreign = await queryDocument(
+      `INSERT INTO public.platform_accepted_quotes AS q(tenant_id,school_id,period_starts_at,period_ends_at,accepted_by,${columns.join(',')})
+       VALUES ($1,$2,$3,$4,'foreign-actor',${columns.map((_, i) => `$${i + 5}`).join(',')})
+       RETURNING public.platform_accepted_quote_json(q) AS document`,
+      [otherScope.tenantId, scope.schoolId, later, laterEnd, ...columns.map((c) => expected[c])]
     );
+    assert.deepEqual(foreign, expected);
     const accepted = await acceptRaw(scope, expected);
     assert.equal(accepted.tenant_id, scope.tenantId);
     assert.equal(accepted.accepted_by, 'actor-1');

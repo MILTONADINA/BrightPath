@@ -389,6 +389,11 @@ BEGIN
     OR actor IS NULL OR length(actor) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'Invalid pricing publication';
   END IF;
+  -- The columns hold only the closed shape, so a key or value with no column is
+  -- refused here (FR-025); the table CHECKs see only what reached a column.
+  IF NOT public.platform_pricing_valid_payload(kind, payload) THEN
+    RAISE EXCEPTION 'Pricing payload violates the closed shape check constraint' USING ERRCODE = 'check_violation';
+  END IF;
   PERFORM pg_advisory_xact_lock(135000, 1);
   IF EXISTS (
     SELECT 1 FROM (

@@ -25,11 +25,24 @@
  * live in error-contract-v1-rows.ts and join this one registry below.
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
 } from './error-contract-v1-rows';
+import {
+  WAVE_A1_ERROR_ROWS,
+  WAVE_A1_LEGACY_ALIASES,
+} from './error-contract-wave-a1-rows';
+import {
+  WAVE_A2_ERROR_ROWS,
+  WAVE_A2_LEGACY_ALIASES,
+} from './error-contract-wave-a2-rows';
+import {
+  WAVE_C1_ERROR_ROWS,
+  WAVE_C1_LEGACY_ALIASES,
+} from './error-contract-wave-c1-rows';
 
 /** Envelope major the server emits. Clients treat any other value as unknown. */
 export const ERROR_ENVELOPE_VERSION = 1;
@@ -166,8 +179,11 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
       'server_id',
       'server_updated_at',
       'server_record',
+      'server_version',
+      'conflict_id',
       'fields',
       'tombstone_token',
+      'conflict_id',
     ],
     retryability: 'after_user_action',
     reconciliation: 'resolve_conflict',
@@ -300,8 +316,33 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'show_field_errors',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD,
+    status: ERROR_STATUS_MAP[ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD],
+    meaning: 'A legal hold covers this person; nothing was erased',
+    message_key: 'error.rights.erasure.legal_hold',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE,
+    status: ERROR_STATUS_MAP[ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE],
+    meaning: 'Legal holds could not be read, so nothing was erased',
+    message_key: 'error.rights.erasure.legal_hold_unreadable',
+    details: [],
+    retryability: 'with_backoff',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'retry_later',
+    disclosure: 'opaque',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
+  ...WAVE_A1_ERROR_ROWS,
+  ...WAVE_A2_ERROR_ROWS,
+  ...WAVE_C1_ERROR_ROWS,
 ]);
 
 /**
@@ -328,7 +369,17 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     // Already sent on the wire (403) by the feature-entitlement guards; bound
     // to the registered 403 refusal without renaming the emitted code.
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
+    // SEC-028: the global MFA and forced-password guards' wire codes. A policy
+    // that cannot be read is an unreadable authority input: never auto-retried.
+    MFA_REQUIRED: ErrorCode.AUTH_MFA_REQUIRED,
+    FORCE_PASSWORD_CHANGE: ErrorCode.OPERATION_NOT_PERMITTED,
+    MFA_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
+    PASSWORD_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
+    ...WAVE_A2_LEGACY_ALIASES,
+    ...WAVE_C1_LEGACY_ALIASES,
+    ...APPROVER_LEGACY_ALIASES,
+    ...WAVE_A1_LEGACY_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

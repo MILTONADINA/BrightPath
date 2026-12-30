@@ -84,15 +84,13 @@ SyncOperation attendanceConfiguredCommitOperation({
     entityId: sessionId,
     tenantId: tenantId,
     userId: userId,
-    conflictStrategy: ConflictStrategy.manual,
     data: <String, dynamic>{
       'session_id': sessionId,
       'intent_id': intentId,
       'base_roster_version': baseRosterVersion,
       'policy_version_id': policyVersionId,
       'marks': [
-        for (final e in marks.entries)
-          {'learner_id': e.key, 'status': e.value},
+        for (final e in marks.entries) {'learner_id': e.key, 'status': e.value},
       ],
     },
   );

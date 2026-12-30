@@ -34,6 +34,10 @@ interface FindingRow {
 }
 
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
+const PROGRAMME_PROOF =
+  'src/institution-rules/academic-programme.wiring.spec.ts';
+const PARTICIPATION_PROOF =
+  'src/analytics/participation-definition.wiring.spec.ts';
 const REVERSAL_PROOF =
   'src/finance-collection/ledger/ledger-reversal.fr-028.spec.ts';
 const REVERSAL_BRANCHES =
@@ -66,6 +70,9 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const CAPABILITY_PROOF =
+  'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -90,6 +97,65 @@ const TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS = [
   'timetable.version.student_projection_read',
   'timetable.version.withdraw',
 ] as const;
+
+/**
+ * Wave c1: the drafter, the person concerned and the school-named approver are
+ * held apart; each row lists the specs that refuse the same person.
+ */
+const QUALIFICATION_PROOFS = [
+  'src/tvet/competency/tvet-assessor-qualification.spec.ts',
+  'src/tvet/tvet.module.approvers.spec.ts',
+] as const;
+const PLACEMENT_RECORD_PROOFS = [
+  'src/tvet/tvet-placement-record.spec.ts',
+  'src/tvet/tvet.module.approvers.spec.ts',
+] as const;
+const DISCLOSURE_PROOF =
+  'src/alumni/governed-policies/directory-disclosure.spec.ts';
+const COST_APPROVAL_PROOF =
+  'src/alumni/governed-policies/cost-approval.spec.ts';
+const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
+const WIRE_PREREQUISITE_PROOF =
+  'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  {
+    id: 'tvet.assessor_qualification_request.create',
+    proofs: [QUALIFICATION_PROOFS[0]],
+  },
+  {
+    id: 'tvet.assessor_qualification_request.review',
+    proofs: QUALIFICATION_PROOFS,
+  },
+  {
+    id: 'tvet.placement_record_request.create',
+    proofs: [PLACEMENT_RECORD_PROOFS[0]],
+  },
+  {
+    id: 'tvet.placement_record_request.review',
+    proofs: PLACEMENT_RECORD_PROOFS,
+  },
+  {
+    id: 'alumni.directory_disclosure_policy.draft',
+    proofs: [DISCLOSURE_PROOF],
+  },
+  {
+    id: 'alumni.directory_disclosure_policy.publish',
+    proofs: [DISCLOSURE_PROOF, ALUMNI_APPROVERS_PROOF],
+  },
+  { id: 'alumni.cost_owner_approval.request', proofs: [COST_APPROVAL_PROOF] },
+  {
+    id: 'alumni.cost_owner_approval.approve',
+    proofs: [COST_APPROVAL_PROOF, ALUMNI_APPROVERS_PROOF],
+  },
+  { id: 'alumni.wire_prerequisite.draft', proofs: [WIRE_PREREQUISITE_PROOF] },
+  {
+    id: 'alumni.wire_prerequisite.publish',
+    proofs: [
+      WIRE_PREREQUISITE_PROOF,
+      'src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts',
+    ],
+  },
+];
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
@@ -146,6 +212,44 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Wiring wave a2: the drafter or placer never approves their own record.
+  { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
+  { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
+  {
+    id: 'analytics.participation_definition.draft',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  {
+    id: 'analytics.participation_definition.publish',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 30 FR-021: nobody names, or withdraws, their own nomination
+  // (APPROVER_SELF_NAMING in the proof, for both).
+  { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
+  { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Wave a1: the drafter never publishes their own version (SR-003, FR-013).
+  {
+    id: 'staffing.department_membership.version.publish',
+    proofs: ['src/departments/school-records/department-membership.spec.ts'],
+  },
+  {
+    id: 'staffing.subject_assignment.version.publish',
+    proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
+  },
+  {
+    id: 'institution.milestone_definition.version.publish',
+    proofs: [
+      'src/institution/services/milestone-definitions/milestone-definition.spec.ts',
+    ],
+  },
+  {
+    id: 'learner.record.version.publish',
+    proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
+  },
+  // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
+  { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
+  { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -165,6 +269,13 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Wave c1 reads and the cost revocation: the text names no second person.
+  'tvet.assessor_qualification_request.list',
+  'tvet.placement_record_request.list',
+  'alumni.directory_disclosure_policy.list',
+  'alumni.cost_owner_approval.list',
+  'alumni.cost_owner_approval.revoke',
+  'alumni.wire_prerequisite.list',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',
@@ -266,6 +377,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'identity.invitation.reissue',
   'identity.recovery_link.issue',
   'access.role_grant.revoke',
+  // The school's own list of its named approvers; a read, no second actor.
+  'access.named_approver.read',
   'academic.calendar.draft',
   'academic.year.create',
   'academic.calendar.publish',
@@ -322,10 +435,26 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.current_read',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // Wiring wave a2: read-only lists, no second actor.
+  'university.programme.draft_list',
+  'university.programme.list',
+  'analytics.participation_definition.draft_list',
+  'analytics.participation_definition.version_list',
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave a1: one actor drafts or reads.
+  'staffing.department_membership.version.draft',
+  'staffing.department_membership.version.list',
+  'staffing.subject_assignment.version.draft',
+  'staffing.subject_assignment.version.list',
+  'institution.milestone_definition.version.draft',
+  'institution.milestone_definition.version.list',
+  'learner.achievement_record.version.draft',
+  'learner.certificate_record.version.draft',
+  'learner.team_membership_record.version.draft',
+  'learner.record.version.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

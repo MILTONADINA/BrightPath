@@ -1,0 +1,161 @@
+{
+  "verdict": "DONE",
+  "base": "bcfc2b2d632f7ae7cef9aadc245a8dd5bfac0cd1",
+  "branch": "feature/cloud-rights-case-holds-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC1 a hold filed under another learner record of the same person (reaches a case keyed on the current record; stops the completion of a destructive item; treats a person whose records may be cut off as held)",
+      "failing_line": "- \"EXCEPTED\", + \"PENDING\" (decision); - \"state\": \"EXCEPTED\", + \"state\": \"DONE\" (completion)",
+      "passing_line": "Tests: 33 passed, 33 total",
+      "commit": "7da0eae5fb281563c7a8bf0d23f77e3973b2b493",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "closed",
+      "test": "same spec :: AC5 the completion step reads inside the case and caller scope (completes an item despite the hold of another school; also another subject and another tenant)",
+      "failing_line": "mutant 'organizationId: null': - \"state\": \"DONE\", + \"state\": \"EXCEPTED\" (1 failed, 37 passed)",
+      "passing_line": "Tests: 38 passed, 38 total",
+      "commit": "f26494183ec69abeb343b9974567ba91efb8f2d4",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "same spec :: reads the case under the tenant and school of the caller",
+      "failing_line": "mutant 'where: { id: caseId }': - \"organization_id\": {\"in\": [...]}, - \"tenant_id\": \"11111111-...\" (1 failed, 37 passed)",
+      "passing_line": "Tests: 38 passed, 38 total",
+      "commit": "f26494183ec69abeb343b9974567ba91efb8f2d4",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "same spec :: AC4 a register hold reaches every case type that plans stores (CORRECTION, RESTRICTION, OBJECTION, PORTABILITY)",
+      "failing_line": "mutant 'register basis for ERASURE and ACCESS only': + \"PENDING\" in all four (4 failed, 38 passed)",
+      "passing_line": "Tests: 42 passed, 42 total",
+      "commit": "e9ee4b7fdc865c7b31ed94058820dc8f01aded84",
+      "why_left": "The tests pin the behaviour already on this head. Whether it is intended is owner decision D1 (needs_decision)."
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "same spec :: AC1 the basis among several holds in force is the oldest row",
+      "failing_line": "mutant 'orderBy removed': - \"aaaaaaaa-...\", + \"bbbbbbbb-...\" (both tests); mutant 'id tie-break removed': takes the lower row id when two were created at once (1 failed, 43 passed)",
+      "passing_line": "Tests: 44 passed, 44 total",
+      "commit": "47595d3b2f82a6b593eb8d848ed26520ebd256a8",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "same spec :: AC6 whatever the failed register read rejects with is held",
+      "failing_line": "TypeError: Cannot read properties of null (reading 'name'); - \"Legal-hold register unreadable: string\", + \"Legal-hold register unreadable: undefined\" (2 failed, 45 passed)",
+      "passing_line": "Tests: 47 passed, 47 total",
+      "commit": "dfb8c66687ca6bf63b553c258218c0d8b318b4cd",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "feature-83-security-privacy-telemetry.md FR-013, US-83.11",
+      "test": "rights-case-legal-hold.spec.ts :: reaches a case keyed on the current record",
+      "red": "- \"EXCEPTED\", + \"PENDING\"",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts subjectRefs"
+    },
+    {
+      "criterion": "AC3 (verifier check 2)",
+      "clause": "feature-83-security-privacy-telemetry.md FR-013",
+      "test": "rights-case-legal-hold.spec.ts :: AC5 the completion step reads inside the case and caller scope",
+      "red": "mutants: - \"state\": \"DONE\", + \"state\": \"EXCEPTED\"; scope keys missing from the case-read where",
+      "green": "Tests: 38 passed, 38 total",
+      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts destructiveItemHoldBasis (unchanged)"
+    },
+    {
+      "criterion": "verifier check 7 (no cast)",
+      "clause": "cloud rules, Must not",
+      "test": "rights-case-legal-hold.spec.ts :: logs only the kind of a null rejection",
+      "red": "TypeError: Cannot read properties of null (reading 'name')",
+      "green": "Tests: 47 passed, 47 total",
+      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts registerHoldBasis catch"
+    }
+  ],
+  "design_choices": [
+    "F1: every learner record of each profile found is read in a second tenant-predicated query, with no deleted_at and no school predicate, because more records can only add holds.",
+    "F1: reaching the bound of 100 records answers HOLDS_UNKNOWN. One check on the second read covers both reads, because it reads again every record the first read found under a profile; a second check would be a guard no test could fail.",
+    "F6: a rejection that is not an Error is logged by its value type only, never its value."
+  ],
+  "sweep": [
+    "Aliases (F1): the decision and the completion step share registerHoldBasis, so both are repaired. No other reader of the register is in the lane. locale-policy activeHold has the same defect (owner_must_add).",
+    "Untested predicates (F2, F3): the completion path's subject and tenant predicates are now tested with the school one. The coverage gap the first report named (case row not readable at the completion step) is now tested.",
+    "Casts (F6): no other cast in the hold helper. The 'as never' and 'as string' casts of the new spec are removed (commit 70d221bca60b3ed0a843c9ec48320e3c5b196945). Older casts in the other lane files and older specs predate the branch and are left."
+  ],
+  "needs_decision": [
+    {
+      "id": "D1",
+      "question": "Should a register hold except the stores of CORRECTION, RESTRICTION and OBJECTION cases, which destroy nothing?",
+      "option_a": "Keep this head's behaviour (now pinned by tests): every store of every planned case type is EXCEPTED.",
+      "option_b": "Apply register holds to ERASURE, ACCESS and PORTABILITY only; the F4 tests for CORRECTION, RESTRICTION and OBJECTION then change with the decision.",
+      "left_as": "option_a"
+    },
+    {
+      "id": "D2",
+      "question": "One failed register read at completion records a reported DONE item as EXCEPTED for good, and the export copy list calls it LEGAL_HOLD. Is that intended?",
+      "option_a": "Keep: final EXCEPTED on HOLDS_UNKNOWN (AC6 allows no PENDING destructive item).",
+      "option_b": "Refuse the attempt with a retryable code, leaving the item PENDING; AC6 must be reworded first.",
+      "left_as": "option_a"
+    },
+    {
+      "id": "D3",
+      "question": "An attempt reported DONE under a hold published after the decision is receipted as a lawful restriction although the data may already be destroyed. Should something else be recorded, or the register be read before destruction?",
+      "option_a": "Keep: EXCEPTED, with the reported outcome in the audit row (AC5).",
+      "option_b": "Also raise a hold-breach record, or add a pre-destruction register read in the executor (outside this lane).",
+      "left_as": "option_a"
+    }
+  ],
+  "changed_assertions": [
+    "No existing assertion removed or weakened. In the branch's own spec (rights-case-legal-hold.spec.ts) the doubles became stricter: the register double applies the orderBy it receives instead of sorting by created_at itself; the learner double honours take and profile_id in; services are built through Nest's testing module instead of 'as never'."
+  ],
+  "owner_must_add": [
+    "backend/src/gdpr/gdpr-erasure-case.guard.ts:28 (assertApprovedErasureCase): refuse when registerHoldBasis(tx, { tenantId, organizationId: <the case's school>, subjectRef: subjectUserId }, new Date()) is not null. The verifier reported (probe P1b, rated high, inherited) that the guard still admits a register-held subject; not re-executed here.",
+    "backend/src/locale-policy/locale-policy-erasure.helper.ts:117-126 (activeHold): matches subject_ref only, so a hold filed under the profile id, a learner record id or an earlier learner record of the same person can be missed. Match the same alias set as subjectRefs.",
+    "No application code writes privacy_legal_holds (grep of backend/src outside specs finds reads only), so a hold protects nothing until a row is inserted by other means."
+  ],
+  "checks": [
+    "jest src/privacy-rights: Test Suites: 34 passed, 34 total; Tests: 343 passed, 343 total (head had 323)",
+    "tsc --noEmit --incremental false (backend): exit 0",
+    "eslint --max-warnings=0 on the two changed files: exit 0",
+    "coverage of rights-case-legal-hold.helper.ts: statements 100, functions 100, lines 100, branches 96.15 (line 55, a learner record with no profile)",
+    "check-tenancy-invariants: 114 current / 114 recorded identities",
+    "security-inventories --check: security inventories: current",
+    "check-backend-jest-mount-scope: PASS (INV-VERIFY-097)",
+    "semgrep-invariants-ratchet (semgrep 1.172.0 in a scratch venv): 0 findings / 0 fingerprints, PASS",
+    "check-release-catalogue: failures=0 unmapped_new=0"
+  ],
+  "commits": [
+    "7da0eae5fb281563c7a8bf0d23f77e3973b2b493",
+    "f26494183ec69abeb343b9974567ba91efb8f2d4",
+    "e9ee4b7fdc865c7b31ed94058820dc8f01aded84",
+    "47595d3b2f82a6b593eb8d848ed26520ebd256a8",
+    "70d221bca60b3ed0a843c9ec48320e3c5b196945",
+    "dfb8c66687ca6bf63b553c258218c0d8b318b4cd",
+    "the report commit follows these"
+  ],
+  "not_done": [
+    "Canonical backend verification and the full local gate script (Docker is not allowed), so no closure of any register entry is claimed and the verification-gatekeeper agent was not run",
+    "No PostgreSQL replay or probe: the new learner read is proved against the in-test double and the Prisma types only",
+    "Whole-module coverage comparison (the cloud rules run only the tests of what changed)",
+    "An independent verifier's review of this repair",
+    "No pull request, no merge, nothing enabled or admitted"
+  ]
+}

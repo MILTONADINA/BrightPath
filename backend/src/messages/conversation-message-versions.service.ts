@@ -7,6 +7,7 @@ import {
   MessageVersionsPageDto,
   MessageVersionsQueryDto,
 } from './dto/conversation-message-versions.dto';
+import { withheldWhileRestricted } from './message-restricted-view.helper';
 
 const DEFAULT_PAGE = 50;
 
@@ -68,7 +69,14 @@ export class ConversationMessageVersionsService {
       created_at: row.created_at.toISOString(),
     }));
     return {
-      items,
+      // FR-006: retained content is not read back while the message is restricted.
+      items: await withheldWhileRestricted(
+        this.prisma,
+        tenantId,
+        messageId,
+        'content_sanitized',
+        items,
+      ),
       next_before_version: hasMore ? page[page.length - 1].version_no : null,
     };
   }

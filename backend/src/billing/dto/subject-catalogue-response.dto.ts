@@ -1,0 +1,41 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+export class SubjectCatalogueDraftResponseDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) organization_id!: string;
+  @ApiProperty() subject_code!: string;
+  @ApiProperty() is_core!: boolean;
+  @ApiProperty() base_version!: number;
+  @ApiProperty() reason!: string;
+  @ApiProperty({ format: 'uuid' }) drafted_by!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
+}
+
+export class SubjectCatalogueVersionResponseDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() subject_code!: string;
+  @ApiProperty() is_core!: boolean;
+  @ApiProperty() version!: number;
+}
+
+export class SubjectCatalogueListItemDto extends SubjectCatalogueDraftResponseDto {
+  @ApiProperty({ type: Number, nullable: true })
+  published_version!: number | null;
+}
+
+export class SubjectCataloguePageMetaDto {
+  @ApiProperty() total!: number;
+  @ApiProperty() limit!: number;
+  @ApiProperty() hasMore!: boolean;
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+}
+
+export class SubjectCataloguePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [SubjectCatalogueListItemDto] })
+  data!: SubjectCatalogueListItemDto[];
+
+  @ApiProperty({ type: SubjectCataloguePageMetaDto })
+  meta!: SubjectCataloguePageMetaDto;
+}

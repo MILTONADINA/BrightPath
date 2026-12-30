@@ -109,7 +109,8 @@
 - **FR-017** (BP-OFFLINE-PULL-001): A crash halfway through a tombstone page MUST leave the old durable cursor; equal timestamps MUST NOT lose changes or grant unauthorized tombstones; a cursor from another school or tenant MUST be denied and a retention gap MUST return an explicit bounded full-resync instruction (never silently missing tombstones); switching principal or school mid-pull MUST fence the old partition.
 - **FR-018** (BP-OFFLINE-PULL-001): A cached timetable (or any cached projection) MUST display its observation time and stay inside its independently accepted custody/expiry boundary; authenticated observation of assignment revocation or expiry MUST trigger the approved lock/purge, and an offline client is not claimed to learn remote revocation instantly.
 - **FR-019** (BP-OFFLINE-PULL-001): A replayed generic table mutation or another tenant's cursor combined with device loss MUST be denied for both invalid requests, and the physical-loss RPO MUST remain explicit.
-- **FR-020** (BP-OFFLINE-CONFLICT-001): Conflicts MUST be domain-declared: no generic timestamp, server-wins or client-wins rule MAY erase evidence. The existing `ConflictStrategy.lastWriteWins/serverWins/clientWins` queue modes and the server last-write-wins upsert (`sync-upsert.service.ts`, 409 when the server is newer) MUST be replaced by per-operation conflict contracts; an explicitly proven commutative operation MAY merge by its contract.
+- **FR-020** (BP-OFFLINE-CONFLICT-001): Conflicts MUST be domain-declared: no generic timestamp, server-wins or client-wins rule MAY erase evidence. In the native queue a queued change in conflict MUST stay in review unless a named person chose "keep mine" for it against one specific server version, and a newer server record MUST NOT be silently overwritten; a change to an attendance mark on a submitted, completed or approved register MUST stay in review until the server's correction path exists. The server upsert, which can still let a write without a base version win, MUST be replaced by per-operation conflict contracts; an explicitly proven commutative operation MAY merge by its contract.
+  Changed 2026-12-23: the native queue's `lastWriteWins`, `serverWins` and `clientWins` modes were removed and this clause states the rule that replaced them, because "keep mine" sent a write without a base version, which could overwrite a newer record.
 - **FR-021** (BP-OFFLINE-CONFLICT-001): Stale resolver authority, concurrent resolution and correction MUST produce one versioned result retaining both authored and server versions; a draft made offline against a changed server assignment or policy MUST retain both versions with an explicit conflict and no queued draft MAY publish a grade; a roster intent replayed after revocation, schema migration or reordered dependencies MUST reject or conflict explicitly while preserving allowed unsynced intent.
 - **FR-022** (BP-OFFLINE-APPROVAL-DRAFT-001): An offline approval proposal MUST be retained as a draft only; against changed policy or state it MUST NOT auto-commit on reconnect, and no generic approval queue MAY bypass operation-specific authority and fresh-state review.
 - **FR-023** (BP-OFFLINE-REPAIR-001): Corruption, migration failure, lost key, unsynced intent, logout and device custody changes MUST disclose the recovery point and MUST NOT purge or send another principal's data silently; an authorized local repair or reset MUST warn about unsynced data and offer export or quarantine where policy permits.
@@ -119,6 +120,9 @@
 - **FR-027** (BP-OFFLINE-VERIFICATION-001): Offline verification MUST include real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity (each MUST fail the matrix) and controlled two-device and process-kill cases that preserve the declared RPO and recovery; the evidence matrix MUST separately exercise cursor tombstones and full resync, dependency order and long disconnect, capacity pressure, schema migration, corruption and clock skew, tenant switch, logout and role/profile change.
 - **FR-028** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): Every sync, preload, pull and conflict operation MUST predicate tenant, school leaf and resource explicitly because Prisma uses `service_role` and bypasses RLS; the principal and scope come from the verified session, never the body; DTOs are validated (strict, whitelisted) and `backend/openapi.json` plus both client projections are regenerated; lists are paginated (max 100) and effectful sends implement the durable idempotency contract.
 - **FR-029** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): The portal is online-only in `FIRST_SCHOOL_PORTAL_V1` (LB-18): the generic portal offline queue (`apps/portal/src/lib/offline/queue-manager.ts`, `useOffline.ts`, `offline-replay.ts`) and the stale service worker MUST be disabled and purged before activation, every `BP-OFFLINE-*` row is disabled, and the server MUST refuse offline operations that the signed profile does not list.
+- **FR-030** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): A pulled or preloaded row MUST be stored only for an approved table, with only its approved columns, within approved row and byte bounds; with no approval nothing is stored and no pull is sent.
+- **FR-031** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): An answer to a pull or preload MUST apply only to the copy it was requested from: when lost authority is observed, the partition is locked or another writer commits after the request was sent, the answer MUST write no row, store no descriptor and move no cursor. A revocation is final for that copy: no answer requested before it may write rows or clear the lock after it. A late preload returns the partition's lock reason (`SYNC.PRELOAD.SCOPE_REVOKED` when no lock is recorded any more), or `CURSOR_GAP` when only another writer changed the copy, and asks for no further page; a late pull reports the partition locked, or incomplete when only another writer changed the copy. A refusal is an answer too: a late full-resync demand is about the cursor of the copy that asked, so against a copy changed since it neither locks nor purges. Only lost authority applies however late and whatever the session is on now: a revocation names its copy, so that partition is locked, with or without anything stored, and a later reader of it finds the lock. The school is part of which copy it is: while a session is being re-established nothing is sent or written, and after a school change an answer asked under the old school writes nothing. What an answer says about access decides, not its status code: a locking code, a forbidding 403, or a dataset label reporting an ended lease or scope is lost authority. An expired or rejected sign-in (401, or a password or second-factor step still owed) is not: it locks and records nothing, the copy is read and written again by the next granted request after signing in, and so a 401 arriving after sign-out is dropped. A lock a run's own page puts on its copy (a stale dataset) does not end the run. Added 2026-12-23: an independent verifier found that a preload answer arriving after a revocation wrote rows and cleared the lock, and the rule that fixed it had no clause.
+- **FR-032** (BP-OFFLINE-CONFLICT-001): A sync write of record content to an existing record without a base version MUST be refused with a stable conflict code, MUST give the authorized caller the server's current version of that record, and MUST leave the record unchanged; it never overwrites. The code is `SYNC.BASE_VERSION.REQUIRED` where `POST /sync/intents` finds the record by its record id, and `SYNC.CONFLICT` where the write reaches the record by its natural key or by any other sync write path; a refused batch item result (FR-012) carries the code and, where the refusal names a stored record, its `server_id` and `server_updated_at`. A base that is not the stored version of the record (unparseable, older or later) is no base version. No client intent flag (`_client_intent: overwrite` included) stands in for a base version. A create of a record that does not exist needs no base; a create-shaped replay whose content equals the stored record MAY answer with the stored version, and one whose content differs MUST be refused; a server-issued tombstone capability, which names one exact stored version, is the base version of the one revival it admits. PROVISIONAL: applying a retained conflict's authored version uses the server version that conflict retained as its base, so a record changed since is refused again. Every 409 `SYNC.CONFLICT` that `POST|PATCH /sync/record/:table[/:id]` answers for one of the record kinds `POST /sync/intents` accepts, and every such 409 on `DELETE /sync/record/:table/:id` for one of those kinds, MUST name the server conflict as `details.conflict_id` (the key `POST /sync/intents` answers with) beside the server's current version, and that id MUST reach the client on the wire; the conflict is stored once for one refused request against one server version, under the caller's tenant and the record's school (for a security round, the school of the round's officer), and a caller of another tenant or school can neither read nor resolve it. A sync delete of an existing record follows the update rule: without a base version, or with one older than the server record, it MUST be refused, MUST give the server's current version and MUST leave the record unchanged. The stored grade's own authorization (the grant and the author or department narrowing of `PATCH /grades/:id`) MUST be decided before any answer about that grade, a soft-deleted or withdrawn one included: there the grant is read for the stored grade's assessment and only a role held in the stored grade's school counts, so a role label admits no other school. A grade's school is the one stored on the row, else that of its class section's class or programme. A caller it refuses gets that refusal with no field of the stored grade and no conflict id, and no conflict is stored, on `/sync/record` and on `POST /sync/intents` alike. Applying the authored version of a conflict that the write met by natural key (the id sent names no record) MUST write on the server record the conflict names, against the server version that conflict retained. A conflict answer (a refusal, its retained conflict, a conflict read or a resolution result) MUST carry the server record's content only to a caller whom the normal read of that record admits (for a grade the grade list read scope, `gradeReadScopeWhere`; for an attendance register the register read scope, `attendanceRecordReadWhere`); any other caller is answered the same conflict, its record id and server version time, with the content absent (`server_record` omitted, `server_version` null). A conflict read or resolution result MUST also carry the authored version's content only to such a caller: for any other, and where the conflict retains no server record to ask the read scope about, `authored_version` is an empty object (PROVISIONAL: the author of the conflict is not excepted). One helper builds every conflict answer's server record, for every syncable table: the content is what that table's normal read returns this caller for that row now, with the same route roles, predicate and projection (attendance register: `GET /attendance/records/:id`; grade: `GET /grades`), never a stored row or retained snapshot passed through (PROVISIONAL, owner question: current row, not the retained one, so a resolution result and each history entry show the row as it is now, after an applied resolution the applied row; the record id and server version time stay those of the conflict). A table whose normal read admits no caller through a sync conflict carries no content (`security_rounds`: no capability grant source is bound; `students`, `classes`: no sync operation). `GET /sync/conflicts/:table/:id` keeps its own gates in front of the same rule and answers a caller the normal read refuses with the record id and `updated_at` only. A census test MUST pin every route of every `SyncModule` controller and every product file that can reach a stored conflict (one naming a conflict model or the conflict refusal, and every file that imports such a file, module wiring files excepted): a new route, a new handler that answers stored conflict rows, or a controller outside `SyncModule` that reaches a conflict source fails it until it is classified. A `students` conflict answer carries the record id and version values only. PROVISIONAL (owner question): the helper applies the normal route's role, relationship and row rules but not that route's release admission. The normal grade list returns neither a soft-deleted grade nor the grade of a withdrawn learner, so no conflict answer carries the content of either. PROVISIONAL (owner question): the record id, version time, conflict id and revival token stay for a caller the stored grade's own authorization admits. PROVISIONAL (owner question): the `/sync/record` routes admit only a holder of the role rows `RolesGuard` reads; a holder of `access_grants` rows alone is refused.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -340,6 +344,21 @@ Existing: `offline_packs` and pack-download tables (LMS offline packs) are recon
 6. Who anchors the client half of `STATUS-UX`, `STORAGE-ARCHITECTURE`, `FOREGROUND-RECOVERY`, `DOCUMENT-CUSTODY` and the service-worker policy (`BP-BLUEPRINT-0674`)? - engineering lead: either extend the native/portal feature scopes (Features 25, 27, 40, 41) or widen this feature's graph write paths; until decided those criteria cannot be reported VERIFIED.
 7. OPEN, engineering lead, before D3 starts: the declared write paths of D3-D5 are `backend/src/offline/**` and `backend/src/sync/**`, without `supabase/migrations`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/*`, yet this spec adds eight server tables, per-operation endpoints and regenerated TypeScript and Dart projections. Recommended default: add them through the task catalogue (same mechanism as [Feature 15](feature-15-durable-process.md) C1); until then anchors are placement, not evidence, and no D3 state is reported VERIFIED.
 
+### PROVISIONAL (2026-12-29, b1229 P4 35): native at-rest intent sealing
+
+Owner question (ADR-011 "Unresolved" 2): may typed intents rest under SQLCipher alone, or do they need per-partition sealing? **Default taken, PROVISIONAL:** per-partition sealing on top of SQLCipher (the stricter choice). The sealing key is derived (HKDF-SHA256) from the ADR-011 local-store key for each (principal, tenant, school), so no new secure-storage entry exists; the request is sealed with AES-256-GCM with the partition as associated data. A missing or unreadable key refuses; sealing never creates a key. The native release gate stays disabled, so this admits nobody.
+
+Native acceptance rows, proved with the production default sealer (only the platform keystore channel, HTTP and the clock are faked):
+
+- Native FR-007: a supported mutation is retained atomically, sealed, with a stable intent id, operation, scope, base and dependency versions; a restart keeps it; a duplicate gesture keeps one; a missing or unreadable key and storage failure refuse with nothing added; another partition, a changed ciphertext or a replaced key leaves the row locked and kept.
+- Native FR-012: typed per-item results, no provider credential in a durable payload, and lost response, HTML 200 and process death keep the same indeterminate intent until authenticated status resolves it; the session drain builder's default sealer opens what the foreground sealed.
+
+Follow-up rows (b1229 P4 35, ledger BM-203 to BM-205), proved in `apps/flutter/test/core/offline/intent/p4_35_followup_test.dart`:
+
+- BM-203: a locked intent holds its record until it settles. A later edit of the same record is not sent while the earlier intent is locked; other records still send; after the earlier intent opens again it goes first. A committed row holds nothing.
+- BM-204: a sealed request opens only under its own principal, tenant and school: a key context lacking any one of the three does not open it, nor does another account on the same phone.
+- BM-205: the sealer reads the local-store key once per database open (ADR-011 "Use"), in addition to the read the open itself makes. It keeps the HKDF extract output, not the store key, for that open. A refused read is not remembered; a key erased while the database is open is noticed at the next open.
+
 ### Decisions applied 2026-10-09
 
 On 2026-10-09 the owner delegated every open decision raised by these specs ("for all decisions, i let you make them all using the advisor."). The decisions below are recorded in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, section "Decisions 2026-10-09 (owner delegation via advisor)", on branch `feature/owner-decisions-2026-10-07`, with the full text, rationale and authorities of each. Every item this file labels open, every "recommended default" and every open question in this file that one of these decisions answers is closed by it: the decision id and value below govern over any older wording in this file. DECIDED-PENDING-EVIDENCE values bind as the provisional target until the named evidence exists. OWNER-ONLY items stay open and are the owner's act. None of this enables an operation: enablement still needs the signed receipts (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2).
@@ -549,7 +568,7 @@ BLUEPRINT.md offline chapters (candidates BP-CAND-0018, 0069, 0070, 0185, 0303, 
 | # | Blueprint statement | Contradicts | Resolution |
 |---|---------------------|-------------|------------|
 | 1 | Only generated, allowlisted operation records are queued; never arbitrary HTTP mutations (CLAUDE.md rule 6; 0070/0312). | `POST /sync/:table` accepts a table name from `ALLOWED_SYNC_TABLES`; Flutter `SyncOperation(table, entityId, data)`; portal `queue-manager.ts` replays headers with a Bearer token. | Resolved by this feature (per-operation endpoints) and LB-18 (portal queue disabled). OPEN part: native migration timing - decision ids LB-18 reversal, Features 25/27/28. |
-| 2 | No generic timestamp/server/client win erases evidence (CONFLICT AC). | Server upsert is last-write-wins (409 when server newer); Flutter `ConflictStrategy.lastWriteWins/serverWins/clientWins`. | Resolved: per-operation conflict contracts; commutative merge only when proven. |
+| 2 | No generic timestamp/server/client win erases evidence (CONFLICT AC). | Server upsert can still let a write without a base version win (409 only when a base is older than the server). | Native queue: a change stays in review unless a named person chose "keep mine" against a specific server version; a newer server record is never silently overwritten; attendance marks on a submitted, completed or approved register stay in review until the server's correction path exists. Server: per-operation conflict contracts still required; commutative merge only when proven. |
 | 3 | Durable intent identity is independent of transport `request_id` (INTENT AC). | Idempotency by client-supplied `reference` windows in other modules; queue ids local to device. | Resolved: `intent_id` unique per tenant; Feature 56 owns the reservation. |
 | 4 | Cursor bound to partitions and demanding explicit full resync (PULL AC). | `sync-pull.util.ts` uses a timestamp cursor (`updated_at`) per table. | Resolved: change-log with monotonically increasing ids and signed bound cursors; timestamp cursor is a required failing mutant. |
 | 5 | Offline is per journey with a descriptor (JOURNEY-ADMISSION). | `GET /offline/preload` bundles rosters and attendance for any listed staff role with no descriptor. | Resolved: descriptor and dataset preload; legacy bundle retired. |
@@ -824,6 +843,103 @@ BLUEPRINT.md offline chapters (candidates BP-CAND-0018, 0069, 0070, 0185, 0303, 
 *   **When** both requests are sent and the device is lost
 *   **Then** both invalid requests are denied
 *   **And** the physical-loss RPO remains explicit
+
+#### Scenario: A preload answer asked before a revocation writes nothing and leaves the lock
+*Acceptance criteria:* FR-031-AC-1
+
+*Device tests: `apps/flutter/test/core/offline/pull/pull_projection_revocation_test.dart`, titles "a preload answer asked before a revocation writes nothing and leaves the lock", "a revocation seen with nothing stored still stops the preload that was out", "on a copy already locked for capacity, a revocation seen meanwhile still wins", "a late refusal carrying a dataset label does not unlock the copy" and "no further page is asked once authority is lost".*
+
+*   **Given** a preload whose request is out
+*   **When** lost authority is observed before its answer arrives, with or without a stored descriptor
+*   **Then** no row and no descriptor is written and no lock is cleared
+*   **And** no further page is asked
+
+#### Scenario: A pull answer asked before a revocation writes nothing
+*Acceptance criteria:* FR-031-AC-2
+
+*Device tests: `pull_projection_revocation_test.dart`, title "a pull answer asked before a revocation is dropped even with nothing stored"; `apps/flutter/test/sync/feature57_native_rows_c_test.dart`, the FR-016 title.*
+
+*   **Given** a pull whose request is out
+*   **When** the server refuses another request for lost authority before the answer arrives
+*   **Then** the answer reports the partition locked, writes no row and moves no cursor
+
+#### Scenario: Of two writers of one copy the answer that was in flight across the other is dropped
+*Acceptance criteria:* FR-031-AC-3
+
+*Device tests: `pull_projection_revocation_test.dart`, titles "a bootstrap pull overtaken by a preload is dropped", "a preload overtaken by a bootstrap pull is dropped" and "a preload run stops when a pull changes the copy between its pages".*
+
+*   **Given** a pull and a preload of one partition
+*   **When** one commits while the other's request is out
+*   **Then** the late pull reports incomplete, or the late preload returns `CURSOR_GAP`
+*   **And** the rows and cursor the first one committed stay
+
+#### Scenario: A preload asked after a revocation may refresh the locked copy
+*Acceptance criteria:* FR-031-AC-4
+
+*Device tests: `pull_projection_revocation_test.dart`, title "a preload asked after the revocation refreshes the locked copy".*
+
+*   **Given** a locked partition
+*   **When** a preload is requested afterwards and the server grants it
+*   **Then** its rows replace the copy and the lock is cleared
+
+#### Scenario: A page that locks its own stale copy does not end the run
+*Acceptance criteria:* FR-031-AC-5
+
+*Device tests: `pull_projection_revocation_test.dart`, the two page preload titles, one per state a page can write.*
+
+*   **Given** a preload of two pages
+*   **When** the first page's dataset is stale
+*   **Then** the second page is asked for and both pages are stored
+*   **But** lost authority or an exceeded bound on a page ends the run
+
+#### Scenario: A late full-resync demand is dropped and a late revocation still locks
+*Acceptance criteria:* FR-031-AC-6
+
+*Device tests: `pull_projection_revocation_test.dart`, titles "a late resync refusal against a copy a preload replaced neither purges nor marks it", "a late resync refusal leaves a newer pull and its cursor alone" and "a late revocation against a replaced copy still locks it".*
+
+*   **Given** a pull whose request is out while another writer replaces the copy
+*   **When** the pull is answered with a full-resync demand
+*   **Then** the newer rows and cursor stay and nothing is marked or locked
+*   **But** an answer refusing for lost authority locks the partition
+
+#### Scenario: A pull asked under one school writes nothing once the session is on another
+*Acceptance criteria:* FR-031-AC-7
+
+*Device tests: `pull_projection_refresh_test.dart`, titles "a pull asked under one school writes nothing once the session is on another", "nothing is sent or written while the session is being re-established" and "a pull asked before a same school refresh still applies after it".*
+
+*   **Given** a pull out for one school
+*   **When** the session is re-established on another school, or is still being re-established
+*   **Then** the answer writes no row and moves no cursor
+*   **But** after a refresh of the same school the answer applies
+
+#### Scenario: A revocation answered after a school switch locks the school it names
+*Acceptance criteria:* FR-031-AC-8
+
+*Device tests: `pull_projection_revocation_test.dart`, the "arriving after a school switch" titles (a pull, a refused preload, a revoked preload page, a refused and a revoked lease renewal) and "a late revocation is found by a later reader even when nothing was stored".*
+
+*   **Given** a request out for one school
+*   **When** the person switches school and the answer then says authority is lost
+*   **Then** the old school's partition is locked with that reason, even when nothing was stored
+*   **And** the new school's partition is untouched
+
+#### Scenario: A refusal that names a revocation is recorded under any status
+*Acceptance criteria:* FR-031-AC-9
+
+*Device tests: `pull_projection_revocation_test.dart`, the "a capacity refusal labelling" titles and "a pull or renewal refusal that labels a revoked lease locks under any status".*
+
+*   **Given** a request out for a partition
+*   **When** it is refused under a non-locking status with a label reporting an ended lease or scope, after another writer or a school switch
+*   **Then** the partition that asked is locked with that reason
+
+#### Scenario: An expired sign-in locks nothing
+*Acceptance criteria:* FR-031-AC-10
+
+*Device tests: `pull_projection_revocation_test.dart`, the "and signing in again" titles, "after an expired token a preload keeps the copy, and the next one succeeds" and the "answered 401 after sign-out records no lock" titles.*
+
+*   **Given** a stored copy
+*   **When** a request is answered 401, or a sign-in step is owed
+*   **Then** nothing is locked or removed, and the next granted request after signing in reads and writes the copy
+*   **And** a 401 arriving after sign-out records nothing
 
 ---
 
@@ -1269,7 +1385,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 **1. Specification integrity** - evidence that this spec is the correct, current, complete-enough expression of the intended outcome, and what would prove it wrong.
 
 - The 14 requirements (52 ACs) trace to the BP-OFFLINE-* family and 40-odd Blueprint-derived acceptance entries across BLUEPRINT.md offline chapters; identical-text ACs under different owners (for example 0303 R01-R03, 0483 R01-R03) are covered by shared scenarios, so no criterion is dropped.
-- Live code was read: `POST /sync/:table` with `ALLOWED_SYNC_TABLES`, server last-write-wins upsert (409), timestamp-cursor pulls, Flutter `SyncOperation(table, entityId, data)` with `ConflictStrategy.lastWriteWins/serverWins/clientWins`, portal generic queue; each contradicts a clause and is mapped to its replacement.
+- Live code was read: `POST /sync/:table` with `ALLOWED_SYNC_TABLES`, server upsert that can still let a write without a base version win, timestamp-cursor pulls, Flutter `SyncOperation(table, entityId, data)`, portal generic queue; each contradicts a clause and is mapped to its replacement. The Flutter queue's conflict rule is no longer one of them: a change stays in review unless a named person chose "keep mine" against a specific server version, a newer server record is never silently overwritten, and attendance marks on a submitted, completed or approved register stay in review until the server's correction path exists.
 - The release profile lists all six atomic offline rows as disabled and LB-18 makes the portal online-only, so the spec states disabled-in-V1 and a server-half scope instead of implying an offline launch.
 
 *Falsifiers (any of these returns the work to the earliest affected phase and repairs the clause before code is made green):*

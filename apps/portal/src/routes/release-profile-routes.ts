@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { matchPath } from 'react-router-dom';
 import { portalRoutingPathEnabled } from '@/release/enabled-screens';
 /**
  * Feature 13 FR-003 (LB-06-F15, decision O-13-1): the version-controlled
@@ -126,6 +127,32 @@ export function portalRouteInBuild(
   if (isNonReleaseBuildMode(mode)) return true;
   if (profile && profile[path] !== 'ENABLED') return false;
   return portalRoutingPathEnabled(path);
+}
+
+/** Every screen path of a route table, nested paths joined; wildcard routes name no screen. */
+export function routePaths<T extends { path?: string; children?: T[] }>(
+  routes: readonly T[],
+  parentPath = '',
+): string[] {
+  return routes.flatMap((route) => {
+    const path = route.path?.startsWith('/') ? route.path
+      : [parentPath, route.path].filter(Boolean).join('/').replace(/^\/*/, '/').replace(/\/{2,}/g, '/');
+    const own = route.path && !path.includes('*') ? [path] : [];
+    return [...own, ...routePaths(route.children ?? [], path)];
+  });
+}
+
+/**
+ * Feature 13, the portal answer for a path the build does not serve: true when
+ * `pathname` names a screen that needs a session and is not on the ABSENT list,
+ * so a signed-out visitor is sent to sign-in. An ABSENT screen and a path that
+ * names no screen answer not-found to everyone.
+ */
+export function closedPathNeedsSession(pathname: string, sessionPaths: readonly string[]): boolean {
+  const names = (path: string) => matchPath({ path, end: true }, pathname) !== null;
+  const absent = Object.entries(PORTAL_RELEASE_PROFILE_ROUTES)
+    .some(([path, state]) => state === 'ABSENT' && names(path));
+  return !absent && sessionPaths.some(names);
 }
 
 /** The route objects of `routes` whose path is part of this build. */

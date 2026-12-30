@@ -75,6 +75,13 @@ function isSubscriptionInactive(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === SUBSCRIPTION_INACTIVE_CODE;
 }
 
+declare module 'axios' {
+    interface AxiosRequestConfig {
+        /** The screen states a 5xx outcome itself (INV-VERIFY-191): no generic toast. */
+        ownOutcomeNotice?: boolean;
+    }
+}
+
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
@@ -119,12 +126,12 @@ export const backendApi = createAuthenticatedApiClient({
             redirectToMfa();
         },
         serverError: (error) => {
-            const { method, url } = error.config || {};
+            const { method, url, ownOutcomeNotice } = error.config || {};
             prodConsole.error(
                 `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
                 error.response?.data,
             );
-            toast.error('Something went wrong. Our team has been notified.');
+            if (!ownOutcomeNotice) toast.error('Something went wrong. Our team has been notified.');
         },
         coldStartRetry: () => {
             prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');

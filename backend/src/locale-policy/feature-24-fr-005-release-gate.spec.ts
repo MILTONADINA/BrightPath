@@ -21,7 +21,7 @@ import { CRON_JOBS } from '../cli/cron-jobs';
  * client enable flag. No registered cron job resolves a locale-policy
  * controller or provider. Navigation is a portal surface: the real menu
  * builders, filter and grant routing are proved absent in
- * apps/portal/src/components/navigation/capability-projection/
+ * apps/portal/src/tests/components/navigation/capability-projection/
  * BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts.
  */
 type Handler = (...args: unknown[]) => unknown;
@@ -75,6 +75,9 @@ describe('feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () =>
     expect(controllers.length).toBe(5);
     let routes = 0;
     process.env.LOCALE_POLICY_ENABLED = 'true';
+    // Release-restricted with no signed manifest (ADM-1 covers other runtimes).
+    const nodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
     try {
       for (const controller of controllers) {
         const guards = Reflect.getMetadata(
@@ -103,6 +106,7 @@ describe('feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () =>
       }
     } finally {
       delete process.env.LOCALE_POLICY_ENABLED;
+      process.env.NODE_ENV = nodeEnv;
     }
     expect(routes).toBe(16);
     // No job: no registered cron resolves a locale-policy controller or provider.

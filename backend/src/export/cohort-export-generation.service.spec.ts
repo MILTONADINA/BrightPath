@@ -22,6 +22,8 @@ const baseJob = {
   cohort_row_count: null as number | null,
   as_of: new Date('2026-01-01T00:00:00Z'),
   official_document: false,
+  data_classes: ['LEARNER_IDENTITY'],
+  key_custody_ref: 'custody/test-ref-v1',
 };
 const policy = {
   row_limit: 10,

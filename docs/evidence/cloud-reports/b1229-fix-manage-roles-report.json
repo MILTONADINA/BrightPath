@@ -1,0 +1,340 @@
+{
+  "latest_round": "repair_manage_roles_2_20261229 (see that key). The top-level verdict above belongs to the earlier BM-048 round.",
+  "verdict": "DONE",
+  "brief": "lead-b1229-fix-manage-roles-f1-dev-r3.md",
+  "ledger": "BM-048",
+  "branch": "feature/cloud-manage-roles-f1-dev-r3-20261222",
+  "start_head": "1bd87bc2b75a42f3d7d7c83b1c178f5929fcc1b2",
+  "dev_head": "81df2b322e458e39cb862db87bcdfd77a83542e3",
+  "head_checked": "b0cc8be626031ed012841c27fbd3e626844e36b1 (this report is the only later change)",
+  "verdict_repaired": "origin/feature/cloud-verify-auto-manage-roles-f1-dev-r3-20261222: one HIGH/MEDIUM finding, F1 (permission)",
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "A roles read is fresh only when its fetch is idle. A paused refetch (offline, or a retry waiting on a hidden tab) is not fresh: the boxes and Save stay disabled.",
+      "test": "ManageRolesDialog.stale-roles.test.tsx: keeps the boxes and Save locked while the read after a late save is paused",
+      "red": "expect(element).toBeDisabled() / Received element is not disabled (role-teacher, checked; line 249)",
+      "green": "Test Files 1 passed (1); Tests 5 passed (5)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:90"
+    }
+  ],
+  "spec_tests": [
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.stale-roles.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 5 passed (5)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.pending-save.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 4 passed (4)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 2 passed (2)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Test Files 1 passed (1); Tests 9 passed (9)"
+    }
+  ],
+  "checks": {
+    "portal_typecheck": "PASS (0 errors, baseline 0)",
+    "gate_36": "PASS: classifier selftest and every orphan-test suite count (last: PASS: 671 Flutter test files \u2014 0 orphans)",
+    "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0)",
+    "gate_44": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
+    "unbounded_queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8302 source files scanned with four per-tree floors"
+  },
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: real StaffTable, dialog, checkboxes and query client on the app's defaults, with useAllStaff and backendApi faked. Not mounted through a router route.",
+    "2_stored_holder": "Not assessed: no backend change.",
+    "3_capability_ids": "Not assessed: the change asks for no capability id.",
+    "4_stored_record_chain": "Not assessed: no record or grant change.",
+    "5_way_in": "Not assessed: no new screen.",
+    "6_record_producible": "Not assessed: no product route change."
+  },
+  "changed_assertions": [],
+  "commits": [
+    "dd313243 merge origin/dev f42165f7",
+    "44b87288 test(portal): show a paused roles read is treated as fresh (BM-048)",
+    "6f17fd70 fix(portal): lock role saves while the roles read is paused (BM-048)",
+    "b0cc8be6 merge origin/dev 81df2b32",
+    "this report"
+  ],
+  "design_choices": [
+    "The fix is the verdict's suggestion: fetchStatus === 'idle' replaces !isFetching, which is false for a paused fetch in query-core."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "join_steps": [
+    "No invariant clause was edited (cloud rules bar it). The F1 clause above is recorded here and in the test; add it to PLATFORM_INVARIANTS_SPEC.md at the join if BM-048 should have one."
+  ],
+  "not_done": [
+    "Verdict follow-up, not a finding: PUT /user-roles/:id and /:id/account have no version or expected-previous check, so a write made elsewhere after the dialog's read can be overwritten.",
+    "Verdict follow-up, not a finding: a read still in flight from an earlier opening is joined on reopen and accepted as fresh.",
+    "Verdict follow-up, not a finding: a save that fails after the server may have committed does not invalidate the roles query.",
+    "While the roles are being read again, or the read is paused, the boxes are locked with no text saying why.",
+    "Offline with no cached copy the boxes show unticked and locked, which reads as 'no roles' (INV-TRUTH-001); predates this change.",
+    "The hidden-tab retry pause has no test of its own; it is the same 'paused' fetchStatus the offline test covers."
+  ],
+  "repair_bm218_20261229": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-manage-roles-bf9dad.md",
+    "ledger": "BM-218",
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-bf9dad: P1 (HIGH), P2 (HIGH), F2 (MEDIUM)",
+    "dev_has_it": {
+      "answer": "dev has both. On dev code (users and portal admin files the same at 58f36fce26, bbd700918d and 9139bb620b; dev changed the dialog again later without changing this behaviour) the new real-route spec failed 7 of 7. As committed it fails with 200 expected, 400 received (the unknown field is refused); the fault lines below come from a second run with shown_roles left out of the request, which is what dev's screen sends.",
+      "route": "PUT /user-roles/:id/account (backend/src/users/user-roles.controller.ts:97)",
+      "P1": [
+        "backend/src/users/user-role-set-replacement.helper.ts:100",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:48 and :63"
+      ],
+      "P2": [
+        "backend/src/users/users-profile-role-page.helper.ts:55-59",
+        "backend/src/auth/role-grant-scope.helper.ts:50",
+        "backend/src/users/user-role-set-replacement.helper.ts:92 and :155",
+        "apps/portal/src/components/admin/EditUserRoleDialog.tsx:68"
+      ]
+    },
+    "branches": {
+      "fix": "fix/manage-roles-edit-user-20261229 at 3e65f813b4 (from dev; P1 and P2)",
+      "piece": "feature/cloud-manage-roles-f1-dev-r3-20261222 (fix branch merged, plus F2 and this report)"
+    },
+    "dev_head": "484bfc1aa3",
+    "head_checked": "7289649fc4: gates [36] [43] [44], both subgates, backend tsc (after prisma generate) and portal typecheck; spec tests last run in full on 7a80878d97, the new backend spec again on 7289649fc4. This report is the only later change.",
+    "spec_map": [
+      {
+        "criterion": "EU-1 (P1)",
+        "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): a role the screen only showed back is never written, and a role changed elsewhere since is left as stored.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-1 (three cases)",
+        "red": "Run on the old code with shown_roles left out: Expected value: not \"teacher@A\"; Received [\"teacher@A\"] (and \"teacher@all\" for the tenant-wide admin)",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/user-role-set-replacement.helper.ts"
+      },
+      {
+        "criterion": "EU-2 (P2)",
+        "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): an unchanged role keeps the school it has; it never gains a tenant-wide copy.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-2 (two cases)",
+        "red": "Run on the old code with shown_roles left out: received an extra \"teacher@all\"",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/user-role-set-replacement.helper.ts"
+      },
+      {
+        "criterion": "EU-3 (P2)",
+        "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): an untick by a tenant-wide actor removes the role wherever the merged list read it.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-3",
+        "red": "Run on the old code with shown_roles left out: expected [], received [\"teacher@A\"]",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/user-role-set-replacement.helper.ts"
+      },
+      {
+        "criterion": "EU-4 (P1, P2)",
+        "clause": "clause id needed (backend/src/users/dto/user-roles.dto.ts): the account route refuses a save that does not say what the screen showed.",
+        "test": "user-roles-edit-user.http.spec.ts: EU-4",
+        "red": "Expected 400, Received 200",
+        "green": "Tests: 7 passed, 7 total",
+        "code": "backend/src/users/dto/user-roles.dto.ts"
+      },
+      {
+        "criterion": "EU-4 portal",
+        "clause": "The dialog sends the roles it first showed.",
+        "test": "EditUserRoleDialog.test.tsx",
+        "red": "2 failed | 20 passed: shown_roles missing from the request",
+        "green": "22 passed",
+        "code": "apps/portal/src/components/admin/EditUserRoleDialog.tsx"
+      },
+      {
+        "criterion": "F2",
+        "clause": "clause id needed (apps/portal/src/components/staff/ManageRolesDialog.tsx): a failed save also forces a new read of that person's roles.",
+        "test": "ManageRolesDialog.stale-roles.test.tsx: reads the roles again when a late save fails after the server applied it",
+        "red": "1 failed | 5 passed: Received element is not checked (line 294)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx (onSettled)"
+      }
+    ],
+    "spec_tests": [
+      {
+        "command": "pnpm --filter backend exec jest src/users/user-roles-edit-user.http.spec.ts",
+        "last_line": "Tests: 7 passed, 7 total"
+      },
+      {
+        "command": "pnpm --filter backend exec jest src/users/user-roles.controller.spec.ts",
+        "last_line": "Tests: 6 passed, 6 total"
+      },
+      {
+        "command": "pnpm --filter backend exec jest src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts",
+        "last_line": "Tests: 9 passed, 9 total (1 failed, 8 passed before its account body was updated)"
+      },
+      {
+        "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/<file>.test.tsx --no-coverage --maxWorkers=2, one at a time",
+        "last_line": "admin/EditUserRoleDialog 23; staff/ManageRolesDialog 9, .stale-roles 6, .pending-save 4, .person-isolation 2; staff/manage-roles-dialog-reset 9; staff/g52-role-dialog-receipt 16; all passed"
+      }
+    ],
+    "checks": {
+      "backend_tsc": "exit 0 (failed first only on the Prisma client generated before the last dev merge; exit 0 after prisma generate)",
+      "portal_typecheck": "0 errors (baseline 0), PASS",
+      "gate_36": "PASS: 673 Flutter test files, 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
+      "unbounded_queries": "PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+      "role_rank_gate": "PASS: 20091 source files, every role-rank call site declared"
+    },
+    "changed_assertions": [
+      "user-roles.controller.spec.ts, two updateUserAccount expectations: the old argument list ended at organization_id; it now ends with shown_roles (['hod'], []), and the inputs carry shown_roles.",
+      "EditUserRoleDialog.test.tsx, the request body: the old body had no shown_roles; it now expects shown_roles ['teacher']. One case added.",
+      "role-grant-boundaries.SEC-117.SEC-118.http.spec.ts: the account request body had no shown_roles and now sends []. No expectation changed.",
+      "ManageRolesDialog stale-roles (3), pending-save (1) and person-isolation (1) PUT expectations: two arguments before, now also { ownOutcomeNotice: true }, the form dev introduced.",
+      "EditUserRoleDialog.test.tsx: the second new case also expects { ownOutcomeNotice: true }; one case added for the locked Save.",
+      "ManageRolesDialog.stale-roles.test.tsx: the F2 case also expects the unconfirmed notice."
+    ],
+    "missing_bindings": [
+      "PUT /user-roles/:id and /:id/account admit user_roles labels only (backend/src/users/user-roles.controller.ts:99, backend/src/auth/roles.guard.ts; the label reads are backend/src/auth/request-authorization-snapshot.helper.ts:254 and backend/src/common/organization-scope.helper.ts:73). A holder with access_grants rows only is not admitted, so no admitting case for one exists. The new spec runs the real RolesGuard and RecentReauthGuard with a label holder as actor, stubs only SupabaseGuard, and is not evidence for bar points 2 or 4. No guard or grant was changed. dev now has a school-grant door for routes that declare one (backend/src/auth/role-grants/school-grant-door.helper.ts); these routes declare none, and adding one would admit people, so it was not done."
+    ],
+    "six_point_bar": {
+      "1_real_route_or_screen": "Holds for the account route over HTTP; the screens are not mounted through a router route.",
+      "2_stored_holder": "Does not hold for a grant-only holder (missing_bindings).",
+      "3_capability_ids": "None asked for.",
+      "4_stored_record_chain": "Does not hold (label-only route).",
+      "5_way_in": "No new screen.",
+      "6_record_producible": "No new record kind."
+    },
+    "design_choices": [
+      "The account request carries shown_roles and the server writes only the difference from it, inside the existing locked transaction. It is required by the DTO, so an older portal bundle is refused (400) until reloaded.",
+      "PUT /user-roles/:id is unchanged: it reads and writes one stated scope."
+    ],
+    "owner_questions": [
+      "A role newly ticked in Edit User by a tenant-wide admin is still written tenant-wide. Default kept: existing behaviour (PROVISIONAL).",
+      "An untick by a tenant-wide admin now removes the role from every school the merged list read it from (PROVISIONAL; it only removes authority).",
+      "QUESTION: stored rows already re-granted or widened by the old behaviour are not found or changed. Any cleanup alters stored rows and was not done."
+    ],
+    "join_steps": [
+      "Regenerate backend/openapi.json and the generated clients for the new required shown_roles field; until then expect the openapi-freshness gate to fail. Not run here.",
+      "Assign clause ids for the rows above in PLATFORM_INVARIANTS_SPEC.md.",
+      "CLAUDE.md retires the fix/* prefix; the fix branch name is the one the brief ordered and may be refused at pull request time."
+    ],
+    "not_done": [
+      "No admitting case with a grant-only holder (missing_bindings).",
+      "Verdict follow-up: no expected-state check on PUT /user-roles/:id.",
+      "Edit User still opens from the cached list, so it can show an out-of-date tick; saving it writes nothing for that tick.",
+      "Other existing specs of the replacement helper and service were not run (owner order: the spec tests only)."
+    ],
+    "commits": [
+      "dda76577 test(users): red spec",
+      "f09dabce fix(users)",
+      "610d961a merge origin/dev",
+      "985e74a3 and its parents: account request body in the SEC-117 spec, merge origin/dev",
+      "cd185a06 merge fix branch",
+      "386b787f test and 7dc32662 fix for F2",
+      "368c6387 and its parents: merges",
+      "this report",
+      "39f7ead6, ae197719, 7a80878d: merges of dev and of the fix branch, with the Edit User lock"
+    ],
+    "concurrent_dev_change": [
+      "dev added INV-VERIFY-191 (unconfirmed role save) to both dialogs while this repair ran. Merged, keeping both behaviours.",
+      "Manage roles: the unconfirmed state is held by the outer component, so a late failure still shows on that person's next opening; \"roles on record\" shows only while the failed ticks are still held; a changed read still drops ticks.",
+      "Edit User: after an unconfirmed save, Save is locked until reopened, because the shown roles may no longer be the stored ones (EditUserRoleDialog.test.tsx; red 1 failed | 22 passed, green 23 passed)."
+    ]
+  },
+  "repair_manage_roles_2_20261229": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-manage-roles-2-8f0851.md",
+    "ledger": "BM-218",
+    "spec_map": [
+      {
+        "criterion": "R1a",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): after any failed Edit User save the person's roles are read again, and (after an unconfirmed save, on the next opening) the next request's shown_roles is that read, so a role the failed save stored can be removed.",
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "expected \"vi.fn()\" to be called with arguments: [ '/user-roles/u2' ] (three failure kinds: lost answer, 500, 409)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRoleDialog.tsx"
+      },
+      {
+        "criterion": "R1b",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): only the boxes the person changed are replayed on the new read; a role removed elsewhere is not written back.",
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "expected true to be false (the role removed elsewhere stayed ticked)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRoleDialog.tsx"
+      },
+      {
+        "criterion": "R1c",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): boxes and Save stay locked until that read is in; a failed read says it could not load and offers a retry (INV-TRUTH-001).",
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "Unable to find an element with the text: Could not load. Try again.",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRolesReadStatus.tsx"
+      },
+      {
+        "criterion": "R1d",
+        "clause": "clause id needed (apps/portal/src/components/admin/EditUserRoleDialog.tsx): closing and reopening after a failed save also reads the roles again, whatever the list still shows.",
+        "test": "EditUserRoleDialog.failed-save.test.tsx",
+        "red": "expected false to be true (the reopened dialog did not show the stored role)",
+        "green": "Tests 6 passed (6)",
+        "code": "apps/portal/src/components/admin/useEditUserRoleTicks.ts, EditUserRoleDialog.tsx"
+      },
+      {
+        "criterion": "R2",
+        "clause": "the head merges with current dev and both sides' behaviour is kept",
+        "test": "the role dialog tests of both sides, listed under spec_tests",
+        "red": "CONFLICT (content) in ManageRolesDialog.tsx and EditUserRoleDialog.test.tsx; after resolving, 7 assertions failed on the added { ownOutcomeNotice: true } argument",
+        "green": "all listed tests pass",
+        "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx, apps/portal/src/components/admin/EditUserRoleDialog.tsx"
+      }
+    ],
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-2-8f0851: R1 (MEDIUM), R2 (MEDIUM); R3 (MEDIUM) not repaired by ruling F3",
+    "dev_head": "551def0f0a",
+    "head_checked": "29cf080411 (this report is the only later change)",
+    "spec_tests": [
+      "EditUserRoleDialog.failed-save 6/6",
+      "EditUserRoleDialog 23/23",
+      "g52-role-dialog-receipt 16/16",
+      "manage-roles-dialog-reset 9/9",
+      "ManageRolesDialog.stale-roles 6/6",
+      "ManageRolesDialog.pending-save 4/4",
+      "ManageRolesDialog.person-isolation 2/2",
+      "ManageRolesDialog 9/9",
+      "user-roles-edit-user.http 7/7",
+      "user-roles.controller 6/6",
+      "role-grant-boundaries.SEC-117.SEC-118.http 9/9"
+    ],
+    "checks": {
+      "portal_typecheck": "0 errors (baseline 0), PASS",
+      "backend_tsc": "exit 0",
+      "unbounded_queries": "PASS: 8509 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8329 source files scanned with four per-tree floors",
+      "role_rank_gate": "PASS"
+    },
+    "changed_assertions": [
+      "ManageRolesDialog.stale-roles (3), pending-save (1), person-isolation (1) and one EditUserRoleDialog case: PUT was expected with (url, body); it is now (url, body, { ownOutcomeNotice: true }), which dev added.",
+      "EditUserRoleDialog 'submits profile and roles' (merge conflict): expects both shown_roles ['teacher'] (this branch) and { ownOutcomeNotice: true } (dev)."
+    ],
+    "design_choices": [
+      "Edit User: after an unconfirmed save (no answer, 408, 5xx) Save stays locked until the dialog is opened again (from d85b4aaf69), and that opening reads the roles with GET /user-roles/:id, because the cached list may still be old. After a definitive refusal the same dialog reads and stays usable.",
+      "Only the boxes the person changed are replayed on a new read, so a role removed elsewhere is not written back.",
+      "Manage roles: the resolution from d85b4aaf69 is kept unchanged.",
+      "Role boxes moved to EditUserRoleChoices.tsx to keep the dialog under 300 lines; the role ceiling call stays in EditUserRoleDialog.tsx."
+    ],
+    "owner_questions": [
+      "No new one. The questions in repair_bm218_20261229 stand."
+    ],
+    "join_steps": [
+      "Assign a clause id for R1a to R1d in PLATFORM_INVARIANTS_SPEC.md.",
+      "backend/openapi.json and the generated clients still need regenerating for shown_roles."
+    ],
+    "six_point_bar": {
+      "1_real_route_or_screen": "R1 mounts the Users & Roles page and dialog with a transport fake, not through the router. The account route is tested over HTTP.",
+      "2_stored_holder": "Does not hold (R3).",
+      "3_capability_ids": "None asked for.",
+      "4_stored_record_chain": "Does not hold (R3).",
+      "5_way_in": "No new screen; the existing Edit button.",
+      "6_record_producible": "No new record kind."
+    },
+    "not_done": [
+      "R3: no admitting case with a grant-only holder. Ruling F3 (CTO): admit nobody new; not repaired.",
+      "The failed-save memory lasts while the Users & Roles page is mounted. If the page is left while a save is still unanswered, the cached list may be used on return until it is read again (not tested).",
+      "No expected-state check on PUT /user-roles/:id or /:id/account.",
+      "Gate sections and ratchets were not run (owner order in the rules file); only the two required checks."
+    ],
+    "concurrent_commits": "The branch had moved from the briefed head 8f0851dd4a to d85b4aaf69 before this session pushed. Those commits were merged (no rebase). Their Manage roles resolution is kept as written; their Edit User lock after an unconfirmed save is kept and combined with the fresh read of this round."
+  }
+}

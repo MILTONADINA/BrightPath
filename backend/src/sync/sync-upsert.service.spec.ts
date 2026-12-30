@@ -110,7 +110,10 @@ const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   assessment_id: U.assessment,
   class_section_id: U.section,
   term_id: U.term,
-  updated_at: new Date('2026-05-01T00:00:00Z'),
+  // The stored row's school, where the teacher's role row is (FR-032).
+  organization_id: 'organization-1',
+  // The version gradeRaw() names: FR-032 writes against the stored one only.
+  updated_at: new Date(PAST),
   ...overrides,
 });
 
@@ -193,6 +196,11 @@ describe('SyncUpsertService', () => {
       // not-enrolled test overrides student_enrollments to []/a subset.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        // The grade create reads the section's school (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
       },
       student_enrollments: {
         findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -261,7 +269,12 @@ describe('SyncUpsertService', () => {
       // absent here so authz falls through to the class_subjects.findFirst
       // (default: assigned), so an assigned teacher passes.
       class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
+        // A real section has a school through its class (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cs',
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
       },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
@@ -989,7 +1002,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(1);
   });
 
-  it('persists the teacher values when Keep my changes sends overwrite intent', async () => {
+  it('persists Keep my changes only against the server version it was chosen against (FR-032)', async () => {
     const storedAt = new Date('2026-06-02T10:00:00.000Z');
     let stored: Record<string, any> = existingGrade({
       entered_by: USER,
@@ -1005,16 +1018,33 @@ describe('SyncUpsertService', () => {
       return stored;
     });
 
+    const keepMine = {
+      ...gradeRaw(),
+      marks_obtained: 93,
+      letter_grade: 'A',
+      remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
+      _client_intent: 'overwrite',
+    };
+
+    // An overwrite intent alone is not a base version.
+    await expect(
+      service.upsert(
+        'grades',
+        { ...keepMine, _base_updated_at: undefined },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: storedAt.toISOString() },
+    });
+    expect(stored).toMatchObject({ marks_obtained: 61 });
+    expect(tx.grades.update).not.toHaveBeenCalled();
+
     const result = await service.upsert(
       'grades',
-      {
-        ...gradeRaw(),
-        marks_obtained: 93,
-        letter_grade: 'A',
-        remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
-        _base_updated_at: undefined,
-        _client_intent: 'overwrite',
-      },
+      { ...keepMine, _base_updated_at: storedAt.toISOString() },
       USER,
       TENANT,
       TEACHER,
@@ -1422,6 +1452,8 @@ describe('SyncUpsertService', () => {
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'DELETED-IS-LATER-STATE',
+      // In the school where the teacher's role row is (FR-032).
+      organization_id: 'organization-1',
       deleted_at: deletedAt,
       updated_at: deletedAt,
     };
@@ -1493,7 +1525,7 @@ describe('SyncUpsertService', () => {
     const { _client_created_at: omitted, ...legacyPayload } = gradeRaw();
     expect(omitted).toBe(CLIENT_CREATED_AT);
 
-    const replay = await service.upsert(
+    const replay = service.upsert(
       'grades',
       {
         ...legacyPayload,
@@ -1508,18 +1540,17 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(replay).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'LEGACY-TOMBSTONE-MUST-STAY-DELETED',
       deleted_at: deletedAt,
       updated_at: deletedAt,
-    });
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
     });
   });
 
@@ -1535,7 +1566,7 @@ describe('SyncUpsertService', () => {
     });
     tx.grades.findFirst.mockResolvedValue(stored);
 
-    const res = await service.upsert(
+    const res = service.upsert(
       'grades',
       {
         ...gradeRaw(),
@@ -1549,6 +1580,11 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(res).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
@@ -1559,12 +1595,6 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
-    expect(res).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('refuses a withdrawn grade with 409 and issues no revival token, even with overwrite intent', async () => {
@@ -1778,13 +1808,19 @@ describe('SyncUpsertService', () => {
     };
     prisma.security_rounds.update.mockClear();
 
-    const replay = await roundService().upsert(
-      'security_rounds' as any,
-      createPayload,
-      USER,
-      TENANT,
-      SECURITY,
-    );
+    // FR-032: the replay no longer equals the stored round and has no base.
+    await expect(
+      roundService().upsert(
+        'security_rounds' as any,
+        createPayload,
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: correctedAt.toISOString() },
+    });
 
     expect(stored).toMatchObject({
       checkpoint: 'Gate A — north pedestrian entrance',
@@ -1794,12 +1830,6 @@ describe('SyncUpsertService', () => {
     });
     expect(stored?.updated_at).toBe(correctedAt);
     expect(prisma.security_rounds.update).not.toHaveBeenCalled();
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('persists the on-device patrol time (not sync-time now())', async () => {

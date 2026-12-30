@@ -25,6 +25,8 @@ import { UpdateConsentDto } from './dto/update-consent.dto';
 import { RequestDataExportDto } from './dto/request-data-export.dto';
 import { RequestDataErasureDto } from './dto/request-data-erasure.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { exportReplayView } from './gdpr-export-replay-view.helper';
 import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('GDPR')
@@ -96,6 +98,7 @@ export class GdprController {
   @Post('data-export')
   @ApiOperation({ summary: 'Request a data export for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ReplayedThrough(exportReplayView)
   async requestDataExport(
     @Body() dto: RequestDataExportDto,
     @Request() req: RoleScopedRequest,

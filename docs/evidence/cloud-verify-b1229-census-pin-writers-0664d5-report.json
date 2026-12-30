@@ -1,0 +1,54 @@
+{
+  "verdict": "ACCEPT",
+  "head": "0664d5206ae39d121477930248b6a7134b9fe9d1",
+  "base_of_the_work": "484bfc1aa3 (merge-base with origin/dev); origin/dev is now 608fe21afb, git merge-tree reports no conflict and the census specs, entries and writer path are unchanged between the two",
+  "criteria": {
+    "writer_cannot_hide_a_regression": {
+      "answer": "HOLDS for every case dev's constants caught; the limits below also existed with dev's constants",
+      "route_removed": "a net shrink of any total or decider count is refused and neither file is written (scripts/census-pins.mjs:79, :86). A removal offset by an addition of the same kind is invisible to a count, as on dev",
+      "moved_between_guards": "refused when the source decider shrinks (probe: School 42->41, RoleGrants 2->3, exit 1). Accepted when an added route offsets the source (probe: cataloguedTenantRoutes 137->138, RoleGrants 2->3, exit 0); the pin diff shows it",
+      "no_decider": "deciderCounts.NONE is refused (scripts/census-pins.mjs:77) and the spec still lists NONE routes (G3.3.catalogue-scope-census.spec.ts:276)",
+      "partial_or_failed_measurement": "written only when jest exits 0 and the output exists (scripts/census-pins.mjs:117); wrong keys, a missing set, empty deciders, zero or string counts all throw before any write (countsOf, :26; probed)",
+      "hand_edited_pin": "raised: refused (probe). Lowered: --write restores the measured value; lowered to match a real loss passes --check (probe, :72-:79), the same as editing dev's constants. No gate, script, hook or CODEOWNERS entry hashed or protected the spec files, so the move to JSON leaves no guard behind (git grep of scripts, .github, .claude)"
+    },
+    "no_assertion_weaker_than_dev": {
+      "answer": "HOLDS at run time",
+      "numbers": "3270, 198, 137 and the 19 decider counts equal dev's constants",
+      "expect_lines": "G5.5 27 and 27, G3.3 41 and 41; the only changes are the constant to pin substitutions (G5.5 spec:196, :229, :249, :293; G3.3 spec:257, :278). G5.5:196 is stronger: it now compares compiled and typed",
+      "measured_equals_pinned": "perturbation probe (jest.doMock of readCensusPins from a scratchpad setup file, no tracked file touched): totals off by one, 4 tests fail; typed and decider split off by one, 4 tests fail",
+      "moved_code": "deciderOf, NAMED_APPROVER_HANDLERS, namedApproverDeciderOf and typedBindings are identical to 484bfc1aa3; isProbe differs only by 'new Reflector()' for the spec's reflector"
+    },
+    "writer_uses_the_specs_measuring_code": "HOLDS: backend/src/common/testing/census-pins.measure.spec-helper.ts:16-24 calls loadAppModule({fullSurface: true}), compiledRoutesOf, measureReleaseDisabledCensus, cataloguedTenantRoutesOf and measureCatalogueScopeCensus, the same calls as the specs, under the same jest config and setupFiles",
+    "direction_rules_no_override": "HOLDS: only --check and --write with exactly three argv entries (scripts/census-pins.mjs:58, :127-:131); refusal returns before the mode is acted on (:86); no environment variable changes a rule",
+    "node_test_and_both_specs": {
+      "node --test scripts/census-pins.test.mjs": "# pass 6, # fail 0",
+      "node scripts/census-pins.mjs --check": "PASS: census pins compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137 mode=--check",
+      "G5.5 spec": "Tests: 6 passed, 6 total",
+      "G3.3 spec": "Tests: 10 passed, 10 total"
+    },
+    "other_checks": {
+      "backend tsc --noEmit": "exit 0",
+      "prettier --check on the new and changed TS and MJS files": "All matched files use Prettier code style!",
+      "check-ratchet-maintenance-policy": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "unbounded-queries": "PASS: 8510 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "check-spec-traceability": "FAIL on scripts/check-provider-key-custody.test.mjs cited by no clause; that file is outside this diff"
+    }
+  },
+  "findings": [],
+  "follow_ups": [
+    "LOW: nothing runs scripts/census-pins.test.mjs or --check in ci-local-gates.sh or a workflow, so the writer's refusals can regress unseen. The specs still enforce measured = pinned in the backend suite. Builder disclosed this; CTO ruling",
+    "LOW: a move to another decider offset by an added route is written with exit 0. Review the pin diff per decider; a per-binding pin would be needed to refuse it",
+    "LOW: the advice 'On a merge conflict keep the side with the larger counts' (scripts/census-pins.mjs:68) can drop the other side's growth from the baseline, so a route lost in that same merge would not be refused. Prefer the per-line maximum, then run --write and compare the result with both parents",
+    "LOW: DECIDER_COUNTS was typed Record<Decider, number>; the JSON pin drops the compile-time check of decider names (G3.3 spec-helper:27 and :149). Run-time equality still fails on an unknown or missing name",
+    "LOW: a NONE key left in a pin file is refused even when 0 routes are measured, with a message naming 0 routes (scripts/census-pins.mjs:77-78); cosmetic",
+    "LOW: acceptance item 5 of the build brief is half open: no clause cites G3.3.catalogue-scope-census.spec.ts by path, so it has no writer sentence (clause id needed; builder reported PARTIAL). The G5.5 sentence sits under Why, not Enforced by (PLATFORM_INVARIANTS_SPEC.md:6483)",
+    "LOW: the ratchet-maintenance inventory does not see the new writer (builder's QUESTION stands)"
+  ],
+  "not_done": [
+    "Gate sections [36], [43], [44] and the gate-integrity detector self-tests were not rerun (the builder reports them green)",
+    "--write was not run on the real tree, to leave product files untouched; write behaviour was probed with injected measurements in temporary trees",
+    "The canonical Docker backend verification and the whole backend suite were not run",
+    "The builder's three-line note on per-feature catalogue entry files was not verified"
+  ]
+}

@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CreateAcademicPeriodVersionDto } from './dto/tertiary-academic-period.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
@@ -143,4 +144,21 @@ export function listAcademicPeriodDrafts(
     WHERE tenant_id = ${context.tenantId}::uuid
       AND organization_id = ${organizationId}::uuid
     ORDER BY created_at DESC, intent_id LIMIT 100`);
+}
+
+/** The scope is the schools of the caller's stored grant, never a role label. */
+export function periodContext(
+  req: SchoolCapabilityRequest,
+): UniversityAuthorizationContext {
+  const tenantId = req.tenantId;
+  const userId = req.user?.sub;
+  if (!tenantId || !userId || !req.organizationScope) {
+    throw new ForbiddenException('Academic period context is missing');
+  }
+  return {
+    tenantId,
+    userId,
+    roleRows: [],
+    organizationScope: req.organizationScope,
+  };
 }

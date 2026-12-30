@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -29,35 +28,16 @@ import {
   assertPublishableDraft,
   draftAcademicPeriod,
   listAcademicPeriodDrafts,
+  periodContext,
 } from './university-academic-period-draft.helper';
+import * as docs from './tertiary-academic-period.swagger';
 import {
   AcademicPeriodQueryDto,
   CreateAcademicPeriodVersionDto,
 } from './dto/tertiary-academic-period.dto';
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
-import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
-import {
-  UniversityTertiaryAcademicPeriodVersionView,
-  UniversityTertiaryAcademicPeriodWriteView,
-} from './dto/university-tertiary-response.dto';
-
-/** The scope is the schools of the caller's stored grant, never a role label. */
-function periodContext(
-  req: SchoolCapabilityRequest,
-): UniversityAuthorizationContext {
-  const tenantId = req.tenantId;
-  const userId = req.user?.sub;
-  if (!tenantId || !userId || !req.organizationScope) {
-    throw new ForbiddenException('Academic period context is missing');
-  }
-  return {
-    tenantId,
-    userId,
-    roleRows: [],
-    organizationScope: req.organizationScope,
-  };
-}
+import { UniversityTertiaryAcademicPeriodVersionView } from './dto/university-tertiary-response.dto';
 
 /**
  * TertiaryAcademicPeriodController — FR-002 / BP-BLUEPRINT-0504-001.
@@ -108,23 +88,12 @@ export class TertiaryAcademicPeriodController {
 
   @Post('versions')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary:
-      'Publish a drafted academic period version; not by its author (FR-002)',
-  })
-  @ApiResponse({
-    status: 200,
-    type: UniversityTertiaryAcademicPeriodWriteView,
-    description: 'Version applied or replayed',
-  })
+  @ApiOperation(docs.PUBLISH_OPERATION)
+  @ApiResponse(docs.PUBLISH_APPLIED)
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 409, description: 'Stale base or reused intent' })
-  @ApiResponse({
-    status: 422,
-    description:
-      'Model not selected, invalid timezone, missing or invalid date, invalid interval order or break outside term',
-  })
+  @ApiResponse(docs.PUBLISH_INVALID)
   async createVersion(
     @Body() dto: CreateAcademicPeriodVersionDto,
     @Req() req: SchoolCapabilityRequest,
@@ -135,10 +104,7 @@ export class TertiaryAcademicPeriodController {
   }
 
   @Get(':periodKey/versions')
-  @ApiOperation({
-    summary:
-      'List up to 100 versions of one academic period, oldest first (FR-002)',
-  })
+  @ApiOperation(docs.LIST_OPERATION)
   @ApiResponse({
     status: 200,
     type: [UniversityTertiaryAcademicPeriodVersionView],
@@ -154,10 +120,7 @@ export class TertiaryAcademicPeriodController {
   }
 
   @Get(':periodKey/effective')
-  @ApiOperation({
-    summary:
-      'Resolve the academic period version effective on a calendar date (FR-002)',
-  })
+  @ApiOperation(docs.EFFECTIVE_OPERATION)
   @ApiResponse({
     status: 200,
     type: UniversityTertiaryAcademicPeriodVersionView,

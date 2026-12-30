@@ -1,0 +1,133 @@
+{
+ "verdict": "FIX",
+ "head": "fd5bb9a4364d9e27f92c7d7096dd6d144895680d",
+ "compared_with": "origin/dev 9552fc3fe6 (read at the start; merge base 484bfc1aa3). origin/dev moved to 0359a2d4a9 during the run, with product code; not merged, not judged.",
+ "reading": "No reachable money, tenant, school or sign-in break was found by reading. FIX is for reds this head adds (own specs, pin censuses, schema gates) and for latent integrity faults to close before activation. Coverage is not total: see not_done.",
+ "criteria": [
+  "Tenant/school boundary: PASS by reading. The Prisma and raw queries read carry tenant and school predicates (tertiary-attendance-prisma-access.helper.ts:72; tertiary-attendance-prisma-roster.helper.ts:110-117; tertiary-engagement-compute.service.ts:69-74). The provider-callback route read is platform-wide by design.",
+  "Permission/sign-in no weaker than dev: PASS for reachable routes by reading; no weakening found. New governed and LMS routes are refused in a release runtime (lms-lifecycle-release.spec.ts). Outside one, staff can draft and a school-named approver can publish LMS holds, retention plans and quiz proofs, because approver-families.ts:78-80 lists the families (the comment in lms-governed-records.contract.ts says they are not).",
+  "Money exact, never charged or recorded twice: PASS. No charge or ledger write is added. The new published-route read on the finance callback path (integrations/governed-callback-routing.helper.ts:20-49) is latent (routes unpublishable while the platform authority is unbound); see findings on it.",
+  "Admitting cases over the real route with access_grants only: FAIL. None for tertiary attendance (deny-all flag source, empty grant map). LMS route specs replace RolesGuard with an always-true guard (lms/lms-lifecycle-routes.spec-helper.ts:206); lms-governed-routes.spec.ts:86-99 stubs both guards and calls the controller; tertiary-approver-binding.spec.ts:86,120 is service level with a faked user_roles answer. Waiting for staff admission does not cover these three.",
+  "Six points, tertiary attendance capture (feature 85): 1 no, 2 no, 3 no screen, 4 no, 5 no, 6 no (no backend writer found for source pins, roster entries, NFC cards or readers).",
+  "Six points, attendance decisions (feature 86): 1 not shown (controller specs construct controllers), 2 not shown over a route, 3 no screen, 4 not shown, 5 no, 6 not verified.",
+  "Six points, LMS lifecycles (features 66, 67, 69): 1 partly (real routes, stubbed RolesGuard), 2 no (access, evidence and governance wired to refusing adapters), 3 no screen, 4 not shown, 5 no, 6 not verified.",
+  "Six points, platform operations and governed records (feature 55, holds, KCSE, callback accounts): 1 no, 2 no (PLATFORM_OPERATOR_AUTHORITY unbound, school canDraft false), 3 no screen, 4 no, 5 no, 6 no.",
+  "Spec tests and whole touched folders: RED. Passed: release-control 128, files 746, messages 423, attendance 1414, tertiary-attendance 566, tertiary 382, wiring 204, queues 634, integrations 656, analytics 1276. lms 3 failed of 1877; common 14 failed of 10359; release-catalogue 1 of 629; communication 1 of 2340.",
+  "Type check: PASS (backend tsc --noEmit --incremental false, exit 0). No other package changed.",
+  "[36] PASS. [43] PASS (0/0/0 unapplied). [44] PASS (both checkers). dev not re-run for these since head is green. unbounded-queries PASS, god-files PASS, operation catalogue --check PASS (count=3422 unclassified=67)."
+ ],
+ "reds": [
+  {
+   "check": "lms: lms-approver-transaction, lms-evidence-approver-handoff, lms-governed-routes (3 tests)",
+   "dev": "specs are not on dev; new red"
+  },
+  {
+   "check": "common: G3.3.catalogue-scope-census, G3.3.first-half-operations, G5.5 census, separation-of-duty census",
+   "dev": "green on dev; head adds routes and catalogue rows the pins do not list (78 unclassified, 201 vs 137, 3331 vs 3270 bindings)"
+  },
+  {
+   "check": "common: dto-invariants FR-004 (11 new authority-named DTO fields)",
+   "dev": "green on dev"
+  },
+  {
+   "check": "release-catalogue: fr-007 (76 new ids not in the pin)",
+   "dev": "green on dev"
+  },
+  {
+   "check": "communication: sec019-future-clock (inner failure: attendance/tertiary-approver-binding.spec.ts under the 2040 clock)",
+   "dev": "green on dev"
+  },
+  {
+   "check": "common: SEC-F18, fr-020, graph-alumni acceptance, openapi-projected-response",
+   "dev": "red on dev too"
+  },
+  {
+   "check": "[72] domain persistence and check-migration-rls",
+   "dev": "red on dev for pricing tables; head ADDS platform_record_drafts, platform_record_publications and unregistered JSON columns"
+  },
+  {
+   "check": "check-restore-note-dependencies (29 problems)",
+   "dev": "5 on dev; 24 are new"
+  },
+  {
+   "check": "check-release-catalogue (21 failures)",
+   "dev": "6 on dev; the other 15 are STALE_UNMAPPED_BASELINE for tertiary attendance routes now catalogued (a join step)"
+  },
+  {
+   "check": "check-wire-contract-roundtrip",
+   "dev": "not comparable: the dev worktree run used head's Prisma client. platform_school_offers.amount_minor looks like dev's (same inventory row, no baseline entry); stale inventory and floor are unattributed"
+  }
+ ],
+ "findings": [
+  {
+   "severity": "MEDIUM",
+   "title": "Three LMS specs of this branch fail after the dev merges",
+   "where": "lms/lms-approver-transaction.spec.ts:51; lms/evidence/lms-evidence-approver-handoff.spec.ts:60; lms/governed-records/lms-governed-routes.spec.ts:207",
+   "what": "Two expect one lock and see two; one expects the governed approver families to be unlisted and dev lists them. The third means the premise 'governed publication is refused to everyone' is false outside a release runtime."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Schema gates are redder than dev",
+   "where": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql and the wave's other migrations",
+   "what": "Two new tables have no tenant_id and no closed catalogue class (CLAUDE.md rule 5); new unregistered JSON columns; 24 new restore-note dependency problems, so the written revert order is wrong."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Census and pin specs are red on head and green on dev",
+   "where": "common/tenancy/G3.3*, common/guards/release-operation-disabled.census.G5.5, common/separation-of-duty.census, common/validation/dto-invariants, release-catalogue fr-007",
+   "what": "Mostly join work, but 66 catalogued tenant operations have no pinned authority decider in G3.3 until classified."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "A wave-f spec has a fixed expiry and fails the future-clock gate",
+   "where": "backend/src/attendance/tertiary-approver-binding.spec.ts:52 (expires_at 2027-04-01)",
+   "what": "sec019-future-clock is red now; the plain spec will also go red after that date."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Admission proofs stub RolesGuard or call the controller directly",
+   "where": "lms/lms-lifecycle-routes.spec-helper.ts:206; lms/governed-records/lms-governed-routes.spec.ts:86-99",
+   "what": "The rules make this a FIX. Nothing shows a student or parent is refused the governance reads."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Latent: republishing a timetable inflates the attendance denominator",
+   "where": "tertiary-attendance/tertiary-attendance-prisma-roster.helper.ts:104-117; tertiary-attendance-prisma-publication.helper.ts:233-255",
+   "what": "Superseded sessions stay 'published' and the scheduled query does not filter to the live publication, so 12 lectures republished count as 24. Capture and QR paths also accept superseded sessions (by reading). Not reachable today; fix before activation."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Latent: letter case of a UUID splits records",
+   "where": "attendance/tertiary-engagement-compute.service.ts:73 (cohort_key from dto.offering_id); analytics/governed-kcse-results.service.ts:74-90",
+   "what": "An upper-case id is stored as sent. Engagement: a second indicator row survives suppression of the group. KCSE: the published row does not replace the legacy row, both count, and a withdrawal does nothing."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Latent: a published callback route can reject callbacks that work today",
+   "where": "integrations/governed-callback-routing.helper.ts:25-49; provider-callback-receipt-store.helper.ts:76-81",
+   "what": "An enabled route with no resolvable key removes the legacy route; more than 100 routes drops legacy ones; moving a route to another school makes redelivery of a received event fail every time (the lookup is by school, the unique key is not)."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Latent: the NFC high-water mark can leave a reader quarantined",
+   "where": "tertiary-attendance/tertiary-attendance-prisma-nfc.helper.ts (advance filters outcome 'review')",
+   "what": "A batch ending in a refused swipe does not advance past it, so later batches are a sequence gap. Reported by a reading sub-reviewer; not re-read by the lead."
+  }
+ ],
+ "follow_ups": [
+  "LOW: grant and rule migrations add NOT VALID checks that still apply to updates of old rows (20261223200000...:18-27), so a pre-existing grant could not be revoked. No product writer of such rows was found; check hosted data before applying.",
+  "LOW: self-grant check compares ids case-sensitively (tertiary-lifecycle.helper.ts:83); the database check still refuses.",
+  "LOW: three attendance writes recheck the lecturer without a lock (prisma-decisions.helper.ts).",
+  "LOW: a file record with no school cannot be held (files/usage/governed-evidence-hold-apply.helper.ts:64); accommodation reads compare a student id with a user id (access-grants/accommodation-grant.service.ts:159). Both inert today.",
+  "LOW: KCSE RECORD with no score or grade counts as zero (analytics/dto/governed-kcse-results.dto.ts).",
+  "LOW: new catalogue rows cite 'feature-NN:FR-...' strings, not new pending requirement ids (release-catalogue/fragments/wave-f.entries.ts). No release-list test is red.",
+  "LOW: 'as unknown as' casts in new tertiary attendance specs."
+ ],
+ "not_done": [
+  "origin/dev not merged; dev 0359a2d4a9 not judged.",
+  "No database, Docker or persistence runner: migrations, triggers, FOR SHARE locks and RLS were read, not run.",
+  "Not read in full: most spec files, many DTO, contract and response files, most of the wave-f catalogue fragment, approver nomination lifecycle. Much of the reading was by four read-only sub-reviewers; the lead re-checked the lines behind the denominator, UUID case, callback routing, approver families and every red listed, not every LOW.",
+  "Dev comparison runs used a dev worktree with head's node_modules and generated Prisma client.",
+  "packages/** freshness not checked. No screens in the diff, so no portal or Flutter run."
+ ]
+}

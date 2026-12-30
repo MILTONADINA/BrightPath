@@ -89,7 +89,10 @@ export class PublicationRecordsPageDto {
   })
   grant_id!: string;
 
-  @ApiProperty({ type: () => [PublicationRecordItemDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: () => [PublicationRecordItemDto], maxItems: 100 })
   data!: PublicationRecordItemDto[];
 
   @ApiProperty({ type: () => PublicationRecordsMetaDto })

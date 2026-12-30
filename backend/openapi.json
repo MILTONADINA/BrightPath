@@ -276141,7 +276141,14 @@
             "format": "uuid",
             "description": "The caller's own naming grant for this family"
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicationRecordItemDto"
@@ -276153,6 +276160,7 @@
         },
         "required": [
           "grant_id",
+          "pagination",
           "data",
           "meta"
         ]

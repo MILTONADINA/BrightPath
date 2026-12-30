@@ -5037,6 +5037,7 @@
 "backend/src/admissions/admissions-application-query.service.ts",
 "backend/src/admissions/admissions-application-read.controller.ts",
 "backend/src/admissions/admissions-application-read.module.ts",
+"backend/src/admissions/admissions-audit-writer.port.ts",
 "backend/src/admissions/admissions-capability-grants.module.ts",
 "backend/src/admissions/admissions-capacity-helper.ts",
 "backend/src/admissions/admissions-capacity.controller.ts",

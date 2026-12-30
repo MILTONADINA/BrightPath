@@ -100,6 +100,7 @@ export class AdmissionsPublicationRecordsService {
     const hasMore = rows.length > limit;
     return {
       grant_id: own.id,
+      pagination: 'LIVE_KEYSET' as const,
       data,
       meta: {
         limit,

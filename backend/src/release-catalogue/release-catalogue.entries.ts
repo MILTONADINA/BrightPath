@@ -7537,6 +7537,7 @@ function admissionsPolicySetUpEntries(): CatalogueEntry[] {
           'supabase-session',
           'named-approver-grant',
           read ? 'read-only' : 'intent-idempotency',
+          ...(act === 'version.publish' ? ['recent-reauth'] : []),
           'tenant-school-predicate',
           'manifest-admission',
         ],

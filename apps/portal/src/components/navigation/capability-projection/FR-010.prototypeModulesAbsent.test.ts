@@ -112,6 +112,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (list A row 50): LearnerOnboardPage calls POST
       // /schools/:organizationId/learner-onboarding @SchoolCapability('BP-LEARNER-ONBOARD-001').
       ['/students/onboard', 'BP-LEARNER-ONBOARD-001'],
+      // J002: EnrolLearnerPage posts /enrolment-prerequisites, /enrolment-memberships and
+      // the policy draft/publish, all @SchoolCapability('BP-ENROLMENT-CREATE-001').
+      ['/students/enrol', 'BP-ENROLMENT-CREATE-001'],
       // Reviewed (list A platform operator, PLATFORM-scope platform_operator grant):
       // ProvisioningStatusPage calls only POST /platform/tenants/provision and its status
       // read; PlatformTenantRestrictionPage the restriction and lift routes

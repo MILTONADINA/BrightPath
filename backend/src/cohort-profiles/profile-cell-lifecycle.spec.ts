@@ -21,6 +21,7 @@ import {
 } from './dto/cohort-profiles-cells.dto';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 import { ProfileClaimsService } from './profile-claims.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { ProfileCellsController } from './profile-cells.controller';
 import { cohortProfilesPrismaDouble } from './testing/cohort-profiles-prisma.fixture';
 
@@ -504,6 +505,8 @@ describe('FR-010 routes, DTOs and release refusal', () => {
       ProfileCellsController,
       SupabaseGuard,
       [ProfileCellLifecycleService, service],
+      // The route guard reads grants through it.
+      [PrismaService, {}],
     );
     const req = { user: { sub: APPROVER, sessionId: 's-1' } } as never;
     await controller.draft(req, draftDto);

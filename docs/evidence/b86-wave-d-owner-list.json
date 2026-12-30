@@ -2,7 +2,7 @@
   "wave": "d",
   "round": 2,
   "nothing_here_enables_admits_or_activates_an_operation": true,
-  "deploy_order": "Apply the wave's migrations BEFORE this backend serves. Every principal grant issue, reinstatement, role grant and invitation acceptance reads the duty-rule tables of supabase/migrations/20261229214300; before it is applied those writes answer 503 SERVICE_UNAVAILABLE and write nothing.",
+  "deploy_order": "Apply the wave's migrations BEFORE this backend serves. Every principal grant issue, reinstatement, role grant and invitation acceptance reads the duty-rule tables of supabase/migrations/20261229225800; before it is applied those writes answer 503 SERVICE_UNAVAILABLE and write nothing.",
   "wired_by_the_wave": {
     "aggregate_module": "backend/src/wiring/wave-d.wiring.module.ts",
     "catalogue_fragment": "backend/src/release-catalogue/fragments/wave-d.entries.ts (26 rows, listed and admitted by no manifest)",

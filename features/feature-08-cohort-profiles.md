@@ -173,7 +173,7 @@ Scope discriminant: profile, cohort and manifest data are **control-plane** clas
 
 ### Closed catalogue class CONTROL_PLANE: `profile_cell_publications`
 
-Migration `20261229214500_08_profile_cell_lifecycle.sql`. `profile_cell_publications` has no
+Migration `20261229230000_08_profile_cell_lifecycle.sql`. `profile_cell_publications` has no
 `tenant_id`: it is the closed catalogue class `CONTROL_PLANE`. Owner: release authority (FR-010).
 Writers: the publication route only. It requires the named publisher, who is not the drafter, a live
 platform-operator grant and a fresh step-up, and it refuses a support session; all three authorities

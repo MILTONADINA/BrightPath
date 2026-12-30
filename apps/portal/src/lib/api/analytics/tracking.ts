@@ -276,23 +276,11 @@ export async function fetchCompletedOnboardingState(
 // ============================================
 // Accessibility Preferences
 // ============================================
+// Moved to lib/api/accessibility-preferences.ts (the shell must not reach
+// this barrel). Re-exported here so existing analytics callers keep working.
 
-export interface AccessibilityPreferences {
-  id?: string;
-  high_contrast: boolean;
-  reduce_motion: boolean;
-  large_text: boolean;
-  screen_reader_optimized: boolean;
-}
-
-export async function fetchAccessibilityPreferences(): Promise<AccessibilityPreferences> {
-  const { data } = await backendApi.get<AccessibilityPreferences>('/users/accessibility');
-  return data;
-}
-
-export async function upsertAccessibilityPreferences(
-  prefs: Partial<AccessibilityPreferences>
-): Promise<AccessibilityPreferences> {
-  const { data } = await backendApi.post<AccessibilityPreferences>('/users/accessibility', prefs);
-  return data;
-}
+export {
+  fetchAccessibilityPreferences,
+  upsertAccessibilityPreferences,
+} from '../accessibility-preferences';
+export type { AccessibilityPreferences } from '../accessibility-preferences';

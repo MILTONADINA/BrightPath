@@ -37,7 +37,7 @@ const base = {
   priority: 'high',
 };
 
-describe('FR-002 validated DTOs and bounded lists', () => {
+describe('feature 20 BP-GLOBAL-AC-002 FR-002 validated DTOs and bounded lists', () => {
   it('accepts a valid create body', async () => {
     expect(await errors(IctSupportCreateTicketDto, base)).toEqual([]);
   });

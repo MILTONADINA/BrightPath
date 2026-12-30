@@ -207,7 +207,8 @@ export const PLATFORM_RULE_AND_CELL_CONTRACTS: readonly ReviewedClosedCatalogueC
     table,
     scopeClass: 'CONTROL_PLANE' as const,
     contract,
-    reviewedBy: 'merge-receipts/review-platform-tables-35d2598f5e.md',
+    reviewedBy:
+      'merge-receipts/review-platform-tables-35d2598f5e.md (profile cell publications: also review-platform-tables-1230b.md)',
     reviewedOn: '2026-12-29',
   }));
 

@@ -180,6 +180,8 @@ async function loadValidTargets(
         organization_id: scope.organizationId,
       },
       is_active: true,
+      // FR-016.a: a section derived from a cohort takes memberships only.
+      source_cohort_key: null,
       grade_level_id: { in: [...gradeSet] },
       OR: [
         { academic_year_id: scope.academicYearId },

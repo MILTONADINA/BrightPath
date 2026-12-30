@@ -388,7 +388,7 @@
     {
       "table": "profile_cell_publications",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 08 FR-010 publication record of a release profile cell version (profile key, version, effective instant, drafter and approver ids); no tenant data; second person enforced by CHECK; named platform authority only (denying binding today; step-up and operator grant required before it is replaced); append-only, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-platform-tables-35d2598f5e.md. PROVISIONAL, owner confirms before main."
+      "reason": "Feature 08 FR-010 publication record of a release profile cell version (profile key, version, superseded version, effective instant, drafter and approver ids); no tenant_id and no tenant data; second person enforced by CHECK; named platform authority only (denying binding today; live operator grant and second factor required before it is replaced); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."
     },
     {
       "table": "profile_cells",

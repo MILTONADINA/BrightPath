@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../scripts/lib/pglite-whole-chain-replay.mjs';
 
-const MIGRATION = '20261229214400_release_evidence_lifecycle.sql';
+const MIGRATION = '20261229225900_release_evidence_lifecycle.sql';
 const RELEASE = '1'.repeat(64);
 const ARTIFACT = 'a'.repeat(64);
 const PRODUCER = '55555555-5555-4555-8555-555555555555';

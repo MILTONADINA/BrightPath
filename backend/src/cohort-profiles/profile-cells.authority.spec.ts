@@ -7,6 +7,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { RefusingDutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
+import { MFA_PROOF_MODE_KEY } from '../auth/mfa-proof.decorator';
+import * as roleGrants from '../auth/role-grants/role-grant.resolver';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { PrismaService } from '../prisma/prisma.service';
@@ -96,6 +98,30 @@ describe('profile cell authority over HTTP', () => {
     operator = false;
     steppedUp = false;
     reads.mockClear();
+    // The route guard's own read of the grant store.
+    jest.spyOn(roleGrants, 'holdsLivePlatformOperator').mockResolvedValue(true);
+  });
+
+  it('refuses at the route guard without a live platform-operator grant', async () => {
+    operator = true;
+    steppedUp = true;
+    jest
+      .spyOn(roleGrants, 'holdsLivePlatformOperator')
+      .mockResolvedValue(false);
+    await draft().expect(403);
+    await request(app.getHttpServer()).get(ROUTE).expect(403);
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('marks both writes as needing a second-factor proof', () => {
+    for (const name of ['draft', 'publish'] as const) {
+      expect(
+        Reflect.getMetadata(
+          MFA_PROOF_MODE_KEY,
+          ProfileCellsController.prototype[name],
+        ),
+      ).toBe('required');
+    }
   });
 
   const draft = () => request(app.getHttpServer()).post(ROUTE).send(BODY);

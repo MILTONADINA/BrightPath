@@ -19,6 +19,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RequireMfaProof } from '../auth/mfa-proof.decorator';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { dutyRuleActorOf } from '../auth/duty-conflicts/duty-rules-http.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -43,8 +45,9 @@ function actorOf(req: AuthenticatedRequest) {
 }
 
 /**
- * Profile cell lifecycle (feature 08 FR-010). Platform scope; the named
- * drafter and approver are resolved by the service's authority port.
+ * Profile cell lifecycle (feature 08 FR-010). Platform scope: a live
+ * platform-operator grant on every route and a second-factor proof on both
+ * writes; the named drafter and approver are resolved by the service.
  */
 @ApiTags('Cohort Profiles')
 @ApiBearerAuth('supabase-jwt')
@@ -54,11 +57,12 @@ function actorOf(req: AuthenticatedRequest) {
     'PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.TRANSITION.NOT_PERMITTED',
 })
 @Controller('profile/cells')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class ProfileCellsController {
   constructor(private readonly cells: ProfileCellLifecycleService) {}
 
   @Post('drafts')
+  @RequireMfaProof()
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Draft the next cell set of a profile (idempotent by intent_id)',
@@ -73,6 +77,7 @@ export class ProfileCellsController {
   }
 
   @Post('drafts/:draftId/publication')
+  @RequireMfaProof()
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Publish a draft as the next version; never by its drafter',

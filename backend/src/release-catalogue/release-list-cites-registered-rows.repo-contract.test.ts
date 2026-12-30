@@ -338,6 +338,28 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION (feature 36 first-school reads). Ledger BM-242.
+  // Reason: no registered id covers a tenant-name read, and the activation row is on list A.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-first-school-activation-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.tenant.activation_subject_read',
+    requirement: 'BP-ACTIVATION-SUBJECT-READ-001',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/activation-subject',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION (feature 36 first-school reads). Ledger BM-242.
+  // Reason: no registered id covers a read of eligible second operators.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-first-school-activation-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'identity.platform_grant.candidate_list',
+    requirement: 'BP-PLATFORM-CANDIDATE-LIST-001',
+    binding: 'GET /api/v1/access/role-grants/platform/candidates',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

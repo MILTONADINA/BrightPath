@@ -7272,6 +7272,72 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:alumni.wire_prerequisite.publish',
   },
   ...hireExistingMemberEntries(),
+  // Feature 36 first-school reads, PENDING REGISTRATION (ledger BM-242), never
+  // enabled: on no release list.
+  {
+    catalogue_operation_id: 'platform.tenant.activation_subject_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/tenants/:tenantId/activation-subject',
+    client_versions: [],
+    requirement_id: 'BP-ACTIVATION-SUBJECT-READ-001',
+    acceptance_ids: ['BP-ACTIVATION-SUBJECT-READ-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'aal2',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'name the tenant a live platform operator is about to activate',
+    resource_scope: 'one server-validated tenant by id',
+    duty_separation:
+      'read-only live saas.activate platform grant; activation is a separate operation',
+    projection: 'tenant id and name only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.activation_subject_read',
+  },
+  {
+    catalogue_operation_id: 'identity.platform_grant.candidate_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/access/role-grants/platform/candidates',
+    client_versions: [],
+    requirement_id: 'BP-PLATFORM-CANDIDATE-LIST-001',
+    acceptance_ids: ['BP-PLATFORM-CANDIDATE-LIST-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE_PRINCIPAL',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'aal2',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'list the profiles a live platform operator may make a second operator',
+    resource_scope:
+      'tenant-less live profiles without a live operator grant, keyset pages of at most 100',
+    duty_separation:
+      'read-only; the platform grant issue decides again and refuses self-grant',
+    projection: 'profile id and display name only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.platform_grant.candidate_list',
+  },
 ];
 
 /**

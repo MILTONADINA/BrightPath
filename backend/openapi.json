@@ -8942,6 +8942,77 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/activation-subject": {
+      "get": {
+        "operationId": "TenantActivationSubjectController_read",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleActivationSubjectDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "Tenant not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Name of the tenant to be activated (SAAS_ACTIVATE read)",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
     "/api/v1/organization/schools/{id}/name-versions": {
       "post": {
         "operationId": "SchoolRenameController_rename",
@@ -10338,6 +10409,85 @@
           }
         ],
         "summary": "BP-GRANT-REVOKE-001: revoke one PLATFORM (platform operator) grant (a new fact; history kept)",
+        "tags": [
+          "Access - Role grants"
+        ]
+      }
+    },
+    "/api/v1/access/role-grants/platform/candidates": {
+      "get": {
+        "operationId": "PlatformOperatorCandidatesController_candidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last id of a page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformOperatorCandidatesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Platform operator authority required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Profiles eligible to become a second operator",
         "tags": [
           "Access - Role grants"
         ]
@@ -223637,6 +223787,22 @@
           "created_at"
         ]
       },
+      "TenancyLifecycleActivationSubjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "TenancyLifecycleRenameSchoolDto": {
         "type": "object",
         "properties": {
@@ -224807,6 +224973,51 @@
         "required": [
           "intent_id",
           "principal_id"
+        ]
+      },
+      "PlatformOperatorCandidateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "display_name"
+        ]
+      },
+      "PlatformOperatorCandidatesResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformOperatorCandidateDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "pagination"
         ]
       },
       "AchievementContentDto": {

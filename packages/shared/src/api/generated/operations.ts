@@ -11195,6 +11195,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/audit-logs/search',
     tags: ['Platform Admin'],
   },
+  PlatformOperatorCandidatesController_candidates: {
+    method: 'GET',
+    path: '/api/v1/access/role-grants/platform/candidates',
+    tags: ['Access - Role grants'],
+  },
   PlatformPoliciesController_createPolicy: {
     method: 'POST',
     path: '/api/v1/platform/policies',
@@ -14065,6 +14070,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/privacy/telemetry/signals/health',
     tags: ['privacy'],
+  },
+  TenantActivationSubjectController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/activation-subject',
+    tags: ['Tenancy Lifecycle'],
   },
   TenantCancellationController_cancel: {
     method: 'POST',

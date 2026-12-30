@@ -197,7 +197,7 @@
     },
     {
       "finding": "F1 (HIGH), cloud-verify-b1229-finance-pickers-469e2f",
-      "head": "9a27cfbcbe (code, with origin/dev 484bfc1aa3 merged)",
+      "head": "d0abb60a18 (code, with origin/dev 608fe21afb merged)",
       "verdict": "DONE",
       "spec_map": [
         {
@@ -205,7 +205,7 @@
           "clause": "features/feature-19 Screen Requirements",
           "test": "backend/src/finance/fee-policy-names.b1229.spec.ts; apps/portal/src/pages/finance/collection/IssuePicker.b1229.test.tsx (B1229-AC6, 3 tests)",
           "red": "backend: expect(received).toMatchObject(expected), Tests: 6 failed, 6 total | portal: Unable to find role=\"button\" and name /^Issue invoices from Tuition version 2, 2027, Grade 5, Hill School,/, Tests 4 failed | 3 passed (7)",
-          "green": "backend: Tests: 6 passed, 6 total | portal: Tests 7 passed (7)",
+          "green": "backend: Tests: 7 passed, 7 total | portal: Tests 7 passed (7)",
           "code": "backend/src/finance/fee-policy-names.helper.ts; apps/portal/src/pages/finance/collection/fee-version-identity.tsx"
         }
       ],
@@ -222,22 +222,20 @@
         }
       ],
       "design_choices": [
-        "Only the get and list reads return the names, through a read DTO; create, edit and publish are unchanged.",
+        "Only the get and list reads return the names, through a read DTO; create, edit and publish return the bare row (edit is covered by a test in fee-policy-names.b1229.spec.ts).",
         "A grade level is named only when tenant-wide, or of the version's school and inside the caller's schools; the tenant of the school row is checked because that relation is not keyed on tenant.",
-        "A version with a missing name says which and cannot be issued from either view."
+        "A tenant-wide version reads 'All schools' and cannot be issued from the screen: loadPublishedVersion (finance-obligation-capture.helper.ts) accepts only a version of one of the caller's schools.",
+        "A version with a missing name says so and cannot be issued from either view."
       ],
       "owner_questions": [
         {
           "question": "Should a version whose year, grade level or school cannot be named be blocked from issuing?",
-          "default_taken": "Yes (moves no money). PROVISIONAL in features/feature-19. The server still accepts it by id; only the screen blocks."
+          "default_taken": "Yes (moves no money). PROVISIONAL in features/feature-19. The server still accepts a one-school version by id; only the screen blocks."
         }
       ],
       "regenerated": [
         "backend/openapi.json",
         "packages/dart-sdk (contract client)"
-      ],
-      "join_steps": [
-        "backend/operation-catalogue.json is stale against source (node scripts/generate-operation-catalogue.mjs --check: STALE). The differences are guard lists of routes this piece does not touch; this piece adds no operation, so the file was not committed."
       ],
       "checks": {
         "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
@@ -245,20 +243,25 @@
         "36": "PASS: 673 Flutter test files — 0 orphans",
         "43": "PASS",
         "44": "PASS (behavioural-proofs and cross-surface-source-proofs)",
-        "unbounded_queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+        "unbounded_queries": "PASS: 8510 backend files, 1749 findMany calls, zero unbounded",
         "god_files": "PASS: 8331 source files scanned with four per-tree floors",
-        "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+        "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+        "dart_contract_client": "regenerate_contract_apis.sh --check exit 0 with origin/dev 484bfc1aa3 merged; not re-run after merging 608fe21afb (it takes about an hour). mobile-dart-sdk.sh --write changed nothing."
       },
       "commits": [
         "1b87f296ad",
         "bb3fd1e3ac",
         "c8b094cad7",
-        "bb594ffaa4"
+        "bb594ffaa4",
+        "0485bbabf5"
       ],
       "not_done": [
         "Playwright journey not run.",
         "The verdict's follow_ups (F2 and the rest) were not touched.",
         "Fee item, fee draft and record-settlement screens are as before."
+      ],
+      "limits": [
+        "The backend names proof is service-level with a mocked Prisma, not through the HTTP route."
       ]
     }
   ]

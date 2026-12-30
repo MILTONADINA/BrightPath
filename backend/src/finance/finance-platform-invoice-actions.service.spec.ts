@@ -1,5 +1,9 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice-actions.service';
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from '../auth/live-operator.spec-helper';
 
 describe('FinancePlatformInvoiceActionsService', () => {
   const userId = 'platform-user';
@@ -13,6 +17,10 @@ describe('FinancePlatformInvoiceActionsService', () => {
 
   beforeEach(() => {
     prisma = {
+      // INV-AUTHZ-350: the caller is a tenant-less principal with a live
+      // operator grant; the role label alone admits nobody.
+      ...liveOperatorGrantReads(userId),
+      profiles: tenantlessProfileReads(),
       user_roles: { findFirst: jest.fn().mockResolvedValue({ id: 'grant' }) },
       subscription_invoices: {
         findFirst: jest.fn().mockResolvedValue({

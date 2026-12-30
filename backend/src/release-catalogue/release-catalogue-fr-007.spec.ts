@@ -224,6 +224,10 @@ const PINNED: Record<string, string> = {
   'locale.policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.assessment_assignment.list_mine': 'GET /api/v1/academic/assessment-assignments',
   'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
+  'university.dvc.thesis.list': 'GET /api/v1/university/dvc/thesis',
+  'university.research.own_project.list': 'GET /api/v1/university/research/mine',
+  'academic.cohort.list': 'GET /api/v1/academic/cohorts',
+  'students.picker.list': 'GET /api/v1/students/picker',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

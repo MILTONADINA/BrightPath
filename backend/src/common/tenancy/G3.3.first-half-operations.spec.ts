@@ -122,6 +122,7 @@ import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveOwnResearch } from './G3.3.own-research-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -153,6 +154,7 @@ import {
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
+  proveStudentsListRead,
   proveTeacherGrantRead,
 } from './G3.3.teacher-grant-rows.spec-helper';
 import {
@@ -181,6 +183,8 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  STUDENTS_LIST_READ: proveStudentsListRead,
+  OWN_RESEARCH: proveOwnResearch,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -224,7 +228,10 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 38 FR-015: no role; the stored named grant alone admits.
+  OWN_RESEARCH: ['university.research.own_project.list'],
+  STUDENTS_LIST_READ: ['students.picker.list'],
   SCHOOL_GRANT_DOOR: [
+    'university.dvc.thesis.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
@@ -318,6 +325,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'attendance.class.markable_list','assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.cohort.list',
     'academic.assessment_assignment.list_mine',
     'academic.assignment.list',
     'academic.assessment_assignment.list_school',

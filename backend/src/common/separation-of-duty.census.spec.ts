@@ -323,6 +323,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'locale.policy.read',
   // Supporting read of a screen: read-only; no second actor.
   'academic.assessment_assignment.list_mine',
+  // Supporting read of a screen: read-only; no second actor.
+  'attendance.class.markable_list',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

@@ -23,7 +23,7 @@ describe('AttendanceMarkableClassesService', () => {
     };
     const service = new AttendanceMarkableClassesService(prisma as never);
     await expect(
-      service.findPage('user-1', 'tenant-1', [], 1, 20),
+      service.findPage('user-1', 'tenant-1', [], 20),
     ).rejects.toThrow('db down');
   });
 });

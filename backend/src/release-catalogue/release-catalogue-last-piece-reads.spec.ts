@@ -5,6 +5,7 @@ import { AcademicAssignmentVersionController } from '../academic-versions/academ
 import { LocalePolicyLevelStructureController } from '../locale-policy/locale-policy-level-structure.controller';
 import { LocalePolicySubjectController } from '../locale-policy/locale-policy-subject.controller';
 import { LocalePolicySettingsController } from '../settings/locale-policy.controller';
+import { AttendanceMarkableClassesController } from '../attendance/attendance-markable-classes.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { handlerBindings } from './release-catalogue-binding.helper';
@@ -134,5 +135,15 @@ it('BP-ASSESSMENT-DEFINE-001 AC-OWN-ASSIGNMENTS-CATALOGUE: the own-assignment re
     requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
     controller: AcademicAssessmentAssignmentsController,
     handler: AcademicAssessmentAssignmentsController.prototype.mine,
+  });
+});
+
+it('BP-ATTENDANCE-CAPTURE-001 FR-002 FR-002-AC-MARKABLE-CATALOGUE: the markable-classes read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'attendance.class.markable_list',
+    binding: 'GET /api/v1/attendance/markable-classes',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    controller: AttendanceMarkableClassesController,
+    handler: AttendanceMarkableClassesController.prototype.findMarkableClasses,
   });
 });

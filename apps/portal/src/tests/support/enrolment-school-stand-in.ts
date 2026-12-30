@@ -73,6 +73,10 @@ export const membersAnswer = (rows: (typeof MEMBER)[], nextCursor: string | null
 export function schoolGet(path: string): Promise<unknown> {
   if (path === '/enrolment-prerequisite-policies/published') return Promise.resolve({ data: { policy: null } });
   if (path === '/enrolment-memberships') return membersAnswer([]);
+  // The calendar choices of the publish form on the same screen.
+  if (path === '/academic/calendar-years') {
+    return Promise.resolve({ data: { data: [], meta: { limit: 25, hasMore: false, nextCursor: null } } });
+  }
   if (path === '/academic/cohorts') {
     return Promise.resolve({ data: { data: [COHORT], meta: { limit: 50, hasMore: false, nextCursor: null } } });
   }

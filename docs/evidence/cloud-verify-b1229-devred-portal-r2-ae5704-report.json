@@ -1,0 +1,37 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ae5704a976ed623a8537f90019fe51c7275bb0ac",
+  "compared_with": "repaired head fcbd7d1236; merge base with origin/dev 9514c7b2b2; origin/dev 4f073fbfec (no change under backend/src/attendance or to roles.guard.ts since the merge base; git merge-tree reports no conflict)",
+  "criteria": [
+    "MET - F1 closed: the release-admission claim is corrected in causes[0] and design_choices[0] of docs/evidence/cloud-reports/b1229-devred-bm229-bm209-portal-report.json, in apps/portal/src/tests/pages/attendance/BM-229.class-names.test.tsx:2-5 and in backend/src/attendance/attendance-markable-classes.service.ts:22-24. The route is still uncatalogued (backend/release-catalogue-unmapped.baseline:327; check-portal-release-calls reports it UNCATALOGUED for both marking paths).",
+    "MET - F2 closed: apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38-42 and :79 treat RELEASE.OPERATION.DISABLED and RELEASE_AUTHORITY_UNAVAILABLE as not in the release; :114-116 shows the standard copy with no retry. Red reproduced: with the fcbd7d1236 condition put back for one run, BM-229.release-refusal.test.tsx gave 4 failed | 5 passed (9), the four RELEASE.OPERATION.DISABLED cases; the line was then restored and the tree was clean.",
+    "MET - report claim: both routed paths (apps/portal/src/routes/shared.routes.tsx:232-233), both opening reads, both codes and one other coded failure are covered by apps/portal/src/tests/pages/attendance/BM-229.release-refusal.test.tsx:86-114. It stubs the session and replaces backend-api-client, so the real interceptors do not run in it; read by hand, they pass the same error on (apps/portal/src/lib/api/backend-api-client.ts response interceptor; packages/shared/src/api/client.ts:221).",
+    "MET - report claim: RELEASE.AUTHORITY.UNAVAILABLE still offers a retry (features/feature-31-record-boundaries.md:373, O-53-4 retryable=true).",
+    "MET - report claim: the FR-006 sentence was appended without a new id and without changing the line count (features/feature-31-record-boundaries.md:101).",
+    "MET - report claim: names come with the markable-classes row (backend/src/attendance/attendance-markable-classes.service.ts:80) and the screen reads no second class list (ConfiguredSessionMark.tsx:45-47).",
+    "MET - report claim: changed assertions are renames and the added name field; none removed or weakened. The repair commits change no existing assertion.",
+    "MET - report claim: openapi freshness is stale on this head (join step); check-portal-release-calls findings=5123, exit 1; check-masterpiece-lifecycle test 34 pass, 0 fail.",
+    "MET - no tenant or school boundary crossed: names are selected only from rows filtered by tenant, granted schools and current year (attendance-markable-classes.service.ts:73-79) and returned only after the unchanged per-class predicate (:86-101). A caller with no capture grant is refused before any class read (:51-55).",
+    "MET - no permission or sign-in check weaker than on dev: the branch diff touches no guard, role list or controller, and adds no holder, route, capability or catalogue row.",
+    "NOT MET, waits for staff admission on dev - admitting case over the real backend route with access_grants only: none exists (RULES, 'Admitting case until staff admission is on dev'). The builder report lists it under not_done.",
+    "MET - no catalogue row for GET attendance/markable-classes (CTO ruling in the brief).",
+    "MET - spec tests: vitest src/tests/pages/attendance + g56 a11y: 22 files, 114 passed. jest src/attendance + sync-online-only-entities.FR-006: 165 suites, 1352 passed. A wider vitest run (pages/attendance tests, tests/a11y, tests/lib, lib/api, FR-010.prototypeModulesAbsent): 476 files, 8293 passed.",
+    "MET - type checks: portal typecheck 0 errors (baseline 0); backend tsc --noEmit --incremental false exit 0.",
+    "MET - unbounded-queries: 'PASS: 8516 backend files, 1754 findMany calls, zero unbounded'; god-files: 'PASS: 8329 source files scanned with four per-tree floors'.",
+    "BM-229 six points: 1 MET for the routed screen (stubbed transport). 2 NOT MET (waits for staff admission). 3 MET by the test stand-in only (BP-ATTENDANCE-SESSION-001, navOperationBindings.ts:128); GET /me/capabilities not run. 4 not checked. 5 not checked (no new screen). 6 not checked."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW (by reading, not run): when one opening read is refused as not in the release and the other fails for another reason first, Promise.all reports the first rejection (ConfiguredSessionMark.tsx:70-81), so a retry is offered before the release copy appears.",
+    "LOW (by reading, not run): the two reads do not set ownOutcomeNotice, so a 503 release refusal would also raise the generic 'Something went wrong' toast (packages/shared/src/api/client.ts:177-179; backend-api-client.ts serverError).",
+    "LOW: the @ApiOperation summary still says 'List class IDs' although the route now returns names (backend/src/attendance/attendance-markable-classes.controller.ts, findMarkableClasses); fix before regenerating openapi at the join.",
+    "Open for the CTO, as the builder report asks: whether GET /api/v1/attendance/markable-classes gets a catalogue row and which requirement it cites. Until then a release build lists no class on the marking screen."
+  ],
+  "not_done": [
+    "Grant-only admitting case over the real backend route: waits for staff admission on dev.",
+    "BM-209: has its own piece, per the brief.",
+    "Gate sections [36] [43] [44] and the required-check scripts beyond unbounded-queries and god-files: not run (owner order: spec tests only).",
+    "The builder report's base-head test counts, earlier red-before lines and the openapi-projected-response FR-008 red: not re-run.",
+    "No release runtime, browser or Flutter run; origin/dev not merged."
+  ]
+}

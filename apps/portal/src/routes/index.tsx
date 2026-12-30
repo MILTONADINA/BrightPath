@@ -31,6 +31,7 @@ import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
 import { localePolicyRoutes } from "./locale-policy.routes";
 import { academicVersionRoutes } from "./academic-versions.routes";
+import { recordScreenRoutes } from "./record-screens.routes";
 import { cohortExportRoutes } from "./exports.routes";
 import { admissionsRoutes } from "./admissions.routes";
 import { identityPublicRoutes } from "./identity.routes";
@@ -89,6 +90,7 @@ export function AppRoutes() {
     ...sharedRoutes,
     ...localePolicyRoutes,
     ...academicVersionRoutes,
+    ...recordScreenRoutes,
     ...teacherRoutes,
     ...principalRoutes,
     ...financeRoutes,

@@ -156,6 +156,16 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // J085/J161: TvetGovernedPage (tvet/placement-record-requests and
   // tvet/assessor-qualification-requests). Hidden until the server emits the id.
   '/tvet/governed-records': 'tvet.placement_record_request.list',
+  // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
+  // activity result or participation capability (release-catalogue drafting note).
+  '/records/learners': 'activity.result.record',
+  // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
+  // the milestone definitions; department membership drafting is department.manage.
+  '/records/staff': 'department.manage',
+  // Feature 63 ParticipationDefinitionsPage calls
+  // /analytics/participation/definition-drafts and definition-versions. The
+  // catalogue operation; who publishes is the school-named approver.
+  '/records/participation-indicators': 'analytics.participation_definition.version_list',
 });
 
 /**
@@ -168,6 +178,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   '/admin/alumni-policies': 'alumni.cost_owner.request',
   '/tvet/governed-records': 'tvet.assessor_qualification_request.list',
+  '/records/learners': 'activity.participation.record',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

@@ -1,0 +1,54 @@
+{
+  "verdict": "FIX",
+  "head": "ffa8f61f6b",
+  "diff_base": "git diff origin/dev...HEAD, merge base 78531b332b",
+  "answers": {
+    "1": "No way found to act or read without a stored grant or outside tenant or school. Funds: stored-grant resolver plus school scope, every query carries tenant and school (backend/src/finance/restricted-funds.service.ts:22-25); release flag off (restricted-funds.controller.ts). Quiet hours: school-named approver checked for tenant and school, impersonation refused (backend/src/approver-grants/named-approver.service.ts); the preparer binding to that grant is new and PROVISIONAL (governed-policy-approver.binding.ts:39-43) and release admission still refuses. Feedback grant and own registrations: scoped to the caller's identity binding (feedback-participant-helper.ts, alumni-own-registrations.controller.ts). Evidence routes: tenant and school predicates; activation guard, release admission and receipt reader refuse.",
+    "2": "The diff adds no amount field, so no money is handled as a number. Fund moves are compare-and-set on version in one transaction with the audit row (restricted-funds.service.ts:141-160); currency and purpose are editable only on the author's own draft. No loss or doubling found; see F3 and F4.",
+    "3": "Approve requires DRAFT, a different person and the expected version (restricted-funds.service.ts approve). Close is one finance.fund.correct holder from DRAFT or ACTIVE, which is what features/feature-48 J175 asks. Quiet hours and evidence publish refuse the author. There is no revoke route for funds. See F3 and F4.",
+    "4": "No secret, stand-in, as any, eslint-disable or skipped test found in the added lines. Three required checks are red (F1)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Required run is red: backend/src/release-catalogue plus production-mode-admission-census.spec.ts give 46 of 49 suites and 567 of 570 tests on head, against 49 of 49 and 570 of 570 on the merge base. All three reds come from this branch.",
+      "parts": [
+        "Defect in the new routes: release-catalogue-list-paging.census.spec.ts:209 reports NO_MODE on the three evidence list reads and the restricted-funds list, because their page shapes state no pagination mode (backend/src/finance/dto/restricted-fund.dto.ts:83; backend/src/alumni-outcomes/governed-evidence/governed-alumni-evidence.service.ts:100-117). It also reports OFFSET_SOURCE for the funds list through backend/src/audit/audit.service.ts: an import-closure hit, the list itself is keyset; it needs a fix or a reviewed exception.",
+        "Join step not listed by the builder: release-catalogue-fr-007.spec.ts:423 pinned ids lack the 25 new operations.",
+        "Join step not listed by the builder: the committed production-mode admission census matrix has no rows for the new operations (production-mode-admission-census.spec.ts:1150). In a throwaway copy, regenerated rows for all 25 are conformant (BFF admitted only under the census's synthetic enablement, BEARER refused); this is not real release admission."
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "J176 screen cannot give a first feedback consent: the server answers ALUMNI_FEEDBACK_GRANT_MISSING (backend/src/alumni/governed-policies/feedback-read-helper.ts:39; governed-policy-helper.ts:30-32 does not translate it), while the portal accepts only ALUMNI.FEEDBACK.GRANT_MISSING (apps/portal/src/pages/alumni/self/FeedbackConsent.tsx:22,39-40). 'No grant yet' shows as a load failure and the Give consent control never appears. Latent while release admission refuses.",
+      "file": "apps/portal/src/pages/alumni/self/FeedbackConsent.tsx:22"
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "This branch adds the first writer of restricted_funds.status, and allocation reads the fund without a row lock (backend/src/finance/restricted-fund-allocation.helper.ts:185; the lock at :54 is on the settlement only), so an allocation running at the same moment as a close can still commit. Amounts stay within settlement headroom.",
+      "file": "backend/src/finance/restricted-fund-allocation.helper.ts:185"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Corrections do not check fund status, so a CLOSED fund's attributed total can still be corrected upward (existing code, now reachable because funds can be closed through a route).",
+      "file": "backend/src/finance/restricted-fund-allocation.helper.ts:291"
+    }
+  ],
+  "runs": [
+    "head ffa8f61f6b: jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts -> Test Suites: 3 failed, 46 passed; Tests: 3 failed, 567 passed, 570 total (includes the branch's one test file, release-list-cites-registered-rows, which passed)",
+    "merge base 78531b332b, same command -> Test Suites: 49 passed; Tests: 570 passed, 570 total",
+    "operation ids: 25 new, none with fewer than three segments",
+    "beyond the brief, in scratch worktrees outside the branch: the base run, a census regeneration on head, and one temporary spec confirming the wire code in F2"
+  ],
+  "not_done": [
+    "backend/openapi.json, backend/operation-catalogue.json and packages/shared generated operations: not read line by line, freshness not checked.",
+    "Portal: no portal test or type check run, screens not opened; the branch adds no tests for the new routes or screens.",
+    "Grant-only admitting case: waits for staff admission on dev (the fund routes also carry role decorators).",
+    "Builder-stated gaps not re-judged: the menu entry has no BP-* binding; Dart SDKs not regenerated.",
+    "Migration 20261229213400: read only, not applied; migration RLS, restore-note and persistence-contract checks not run."
+  ]
+}

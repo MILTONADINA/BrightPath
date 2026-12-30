@@ -1,0 +1,72 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "A grant-only administrator can now create the year, grade level, class section and staff record through real routes, but cannot create a subject, and the class section and staff record have no menu way in for that person.",
+  "head": "8391983b70 (code, with origin/dev a562202298 merged in; this report is the commit after it)",
+  "base": "origin/dev 2fd083dc0f when the branch was cut",
+  "branch": "feature/cloud-b1229-b3-grade-publish-finish",
+  "built": [
+    "Plain merge of feature/cloud-b1229-school-setup-doors-2 (dd045097e3): POST /classes, POST /classes/grade-levels and PUT /organization/institution-level on a stored school grant. The guard hook conflict is resolved as feature/q-join-8b-20261229 resolved it; roles.guard.ts is dev's.",
+    "Grant-only proof (5f03c8883d): backend/src/classes/grant-only-publish-setup.app.repo-contract.test.ts, 4 of 4. Whole AppModule with global guards over the replayed migrations; the administrator comes from product provisioning, platform invitation and acceptance and has no user_roles row. SupabaseGuard is replaced (session, and the second factor on the hiring route); search is replaced.",
+    "The proof creates the year, sets the level, creates the grade level, the class section and a colleague's staff record, and opens the awaiting-publication list. It also pins that subject creation is refused.",
+    "Census rows for the two new doors (G1.6 both; G3.3 the level door only)."
+  ],
+  "already_on_branch": [
+    "feature/cloud-b1229-grade-first-publish: its origin head d2b25a4eda is already in dev and contains 1d74edbf17. The merge answered 'Already up to date'.",
+    "Staff record on a grant: POST /schools/:organizationId/staff-records (hire existing member) is on dev, with a portal dialog on the staff page. It records an existing school grant holder, never the caller.",
+    "Academic year on a grant: POST /academic/calendar-years is on dev."
+  ],
+  "missing": [
+    "SUBJECT. POST /academic/subject-versions answers 404 RELEASE.OPERATION.DISABLED to every caller in every runtime: BP-ACADEMIC-SUBJECT-001 has PENDING applicability cells 5 and 6 (backend/src/locale-policy/locale-policy-operations.catalogue.ts:240,252). Legacy POST /academic/subjects admits a tenant-wide role label only. No door was built.",
+    "Because an assessment needs a subject, a school run only on grants cannot produce a publishable grade from empty. Draft, submit, approve and publish were not driven; the awaiting-publication 200 in the proof is on an empty list.",
+    "WAY IN, class section. /classes is role-gated and has no entry in apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts. Its reads are role-label only: GET /classes (classes.controller.ts), GET /classes/grade-levels (classes-grade-levels.controller.ts), and the academic year lists.",
+    "WAY IN, staff record. The dialog is on /staff (apps/portal/src/pages/Staff.tsx), which has no capability binding; GET /staff is role-label only.",
+    "Join steps for those reads are in docs/evidence/cloud-reports/b1229-year-grade-level-grant-report.json on feature/cloud-b1229-year-grade-level-grant. They admit new readers, so they were not done here.",
+    "feature/cloud-b1229-school-setup-doors (POST /staff) was not merged: the hiring route already does the job, POST /staff cannot write a row on current wiring (no hire date), and it adds a second rebinding ratchet red."
+  ],
+  "questions": [
+    "QUESTION: who settles BP-GLOBAL-AC-005 and AC-006 for BP-ACADEMIC-SUBJECT-001? The level requirement was settled by an owner receipt. Default taken: nothing changed, subject creation stays refused.",
+    "QUESTION: BP-GRANT-REBIND-RATCHET is red from this branch (classes.controller.ts and classes-grade-levels.controller.ts name a list A id beside RolesGuard, keeping the label path on purpose). Allowlist the two or remove the label path? Default taken: neither.",
+    "QUESTION: academic.grade_level.create has no G3.3 row. The SCHOOL profile expects SchoolCapabilityGuard as the deciding class and this route admits through the RolesGuard hook. A new profile, or move the route to the capability guard? Default taken: neither.",
+    "PROVISIONAL, carried from the merged branches: only a school administrator grant creates a class section or grade level; an institution level is set once; neither door replays an intent id, which must be built before a release admits them."
+  ],
+  "owner_must_add": [
+    "Register BP-SCHOOL-LEVEL-SET-001 and BP-SCHOOL-GRADE-CREATE-001 (criteria -AC-001) before main."
+  ],
+  "join_steps": [
+    "G5.5 pins (backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json): the level door adds one compiled binding, and both doors become typed (compiled +1, typed +2).",
+    "Regenerate the production-mode admission census matrix (two rows for the two doors).",
+    "node scripts/check-wire-contract-roundtrip.mjs --write (stale from this branch).",
+    "Remove 'POST /api/v1/classes/grade-levels' from backend/release-catalogue-unmapped.baseline with its --tighten writer once the pricing routes are mapped.",
+    "Dart SDK and portal release-call inventory were not regenerated; packages/dart-sdk was reset to dev's bytes during the merge.",
+    "FR-096 also names a different row on feature/cloud-b1229-school-setup-doors; renumber if that branch is ever joined."
+  ],
+  "checks": {
+    "conflicts_left": "none; the only conflict with origin/dev a562202298 was backend/operation-catalogue.json, regenerated",
+    "backend_tsc": "exit 0",
+    "folders": "jest classes, organization, auth, release-catalogue and two census files: 17 failed, 7466 passed, 7483. 16 are the failures seen on dev 2fd083dc0f (rows 15-22 block, FR-007 pinned ids missing two enrolment reads, G2.5, INV-AUTHZ-350, two DenyAll, gate 37 rank map, G1.6, G3.3 enumeration and seven alumni scenarios); 1 is the ratchet above",
+    "repo_contract_folders": "274 passed, 1 failed (staff-grant-admission quiz list, also fails on dev 2fd083dc0f)",
+    "other_census_reds_from_this_branch": "G5.5 (4 tests) and the production-mode census (1), green on dev 2fd083dc0f: join steps above",
+    "shared_tests": "25 passed",
+    "operation_catalogue_check": "count=3412, exit 0",
+    "openapi_freshness": "the unmodified script fails on head and on dev 2fd083dc0f (guardian-routes.census.ts imports a spec helper, 'Cannot find name jest'). openapi.json was exported with a scratch copy of the script that excludes that one file",
+    "gate_72": "exit 1, same output as dev (platform pricing tables), no new table here",
+    "check_migration_rls": "exit 1, same output as dev; this branch adds no migration",
+    "restore_note_dependencies": "FAIL 292 notes, 20 problems, same output as dev 2fd083dc0f",
+    "release_catalogue": "exit 1: failures=18 unmapped_new=17; dev has the 17, the extra one is the stale baseline line above",
+    "wire_contract": "FAIL, inventory stale (join step); the floor and platform_school_offers reds are dev's",
+    "gates_36_43_44": "all four commands exit 0",
+    "unbounded_queries": "PASS: 8825 backend files, 1845 findMany calls, zero unbounded",
+    "god_files": "PASS: 8407 source files scanned with four per-tree floors",
+    "not_run": "portal tests and typecheck (no portal source changed by hand; only the generated shared projection), Playwright, Flutter, whole backend suite"
+  },
+  "migrations": [],
+  "changed_assertions": [
+    "backend/src/common/separation-of-duty.census.spec.ts: two ids added to SINGLE_ACTOR_ENTRIES",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: academic.institution_level.set added to SCHOOL",
+    "Carried by the merged branch: classes.controller.spec.ts, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts"
+  ],
+  "deviations": [
+    "The session harness named another branch; the brief's branch was used.",
+    "Some commands chained several steps. A temporary worktree of dev in the scratch directory gave the base results."
+  ]
+}

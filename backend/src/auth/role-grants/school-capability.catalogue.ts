@@ -169,6 +169,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'department.manage': { spec: '13:115', mfa: 'NONE' },
   'department.read': { spec: '13:113', mfa: 'NONE' },
   'employment.assessment.record': { spec: '43:216', mfa: 'NONE' },
+  // J172 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
+  'employment.capture.configure': { spec: '43:853', mfa: 'REQUIRED' },
   'employment.clock.manual': { spec: '43:207', mfa: 'NONE' },
   'employment.leave.decide': { spec: '43:212', mfa: 'NONE' },
   'employment.leave.read': { spec: '43:215', mfa: 'NONE' },

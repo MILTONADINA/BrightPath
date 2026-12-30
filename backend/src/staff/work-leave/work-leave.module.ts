@@ -15,6 +15,7 @@ import { WorkLeaveLeaveRequestsController } from './work-leave-leave-requests.co
 import { WorkLeaveLeaveAdminController } from './work-leave-leave-admin.controller';
 import { WorkLeaveAssessmentController } from './work-leave-assessment.controller';
 import { LeaveController } from '../leave/leave.controller';
+import { WorkLeaveCaptureSettingsController } from './work-leave-capture-settings.controller';
 
 /**
  * BPA-WORK-AND-LEAVE (feature 43). Grants are deny-by-default and every
@@ -32,6 +33,8 @@ import { LeaveController } from '../leave/leave.controller';
     WorkLeaveLeaveRequestsController,
     WorkLeaveLeaveAdminController,
     WorkLeaveAssessmentController,
+    // J172: admitted by its own stored named grant, not by WORK_LEAVE_GRANTS.
+    WorkLeaveCaptureSettingsController,
   ],
   providers: [
     WorkLeaveDepsProvider,

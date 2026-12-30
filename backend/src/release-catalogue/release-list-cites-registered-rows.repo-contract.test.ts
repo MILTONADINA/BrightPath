@@ -33,6 +33,23 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the staff time capture settings read and writer
+  // (feature 43, J172). Reason: no register row names changing these settings.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-j172-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.capture_setting.read',
+    requirement: 'BP-EMPLOYMENT-CAPTURE-SETTING-001',
+    binding: 'GET /api/v1/staff/capture-settings/:organizationId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.capture_setting.change',
+    requirement: 'BP-EMPLOYMENT-CAPTURE-SETTING-001',
+    binding: 'PUT /api/v1/staff/capture-settings/:organizationId/:channel',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

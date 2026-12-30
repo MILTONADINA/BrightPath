@@ -1,0 +1,63 @@
+{
+  "verdict": "ACCEPT",
+  "head": "3cfe0424bc42a8508028736054055da4f858ce9e",
+  "scope": "The repair of the three MEDIUM findings in origin/feature/cloud-verify-auto-screens-reports-20261222. It is documentation only. ACCEPT covers the accuracy of that repair; J077, J078 and J079 stay unbuilt.",
+  "sources": {
+    "merge_base_with_dev": "6044e217d4eb76016595f7750566c0e2f5d57c4d",
+    "dev_at_verification": "f6c29506a50207ad3f4351242e0b71ad6f08a44f (not merged)",
+    "grant_table": "docs/owner-grant-001-provisional-20261223 at a43d35e025, docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md (not on dev)"
+  },
+  "criteria": [
+    {
+      "criterion": "Verdict finding 1 (J079 timetable note stale) is closed",
+      "holds": true,
+      "evidence": "features/feature-89-tertiary-timetable.md:300. Table line 836 lists timetable.view as named grant plus assignment or relationship check. backend/src/timetable/timetable.module.ts:71-72 binds DENY_ALL; backend/src/timetable/timetable-capability.guard.ts decides on authorizedRoleRows; no timetable id in the school capability catalogue; FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001. No @AdmitsSchoolGrant on a timetable controller."
+    },
+    {
+      "criterion": "Verdict finding 2 (J077 report card note stale) is closed",
+      "holds": true,
+      "evidence": "features/feature-31-record-boundaries.md:350. Table lines 860-861 list report-card.issue and .reissue, MFA REQUIRED; no issue.read row. backend/src/common/capabilities/record-boundaries.capabilities.ts:72-74 are empty lists; no record-boundaries id in the school capability catalogue; O-31-3 (:380), FR-031 (:129) and US-31.7 (:71) say what the note says."
+    },
+    {
+      "criterion": "Verdict finding 3 (J078 transcript note stale) is closed",
+      "holds": true,
+      "evidence": "features/feature-90-transcript-gpa.md:377. Table lines 862-864 list transcript.issue, .prepare and .request.read; the note says request.read reads requests, not transcript data. No transcript id in either role catalogue; the transcript controllers use RolesGuard and none opens the school-grant door (backend/src/auth/roles.guard.ts:135, no @AdmitsSchoolGrant); FIRST_SCHOOL_PORTAL_V1.md:257 leaves transcripts out."
+    },
+    {
+      "criterion": "The same stale claims in the builder report are restated",
+      "holds": true,
+      "evidence": "docs/evidence/cloud-screens-reports-report.json: missing_bindings J078 and J079, owner_must_add and design_choices agree with the table and code above."
+    },
+    {
+      "criterion": "Repair report: red lines, commits, no migration, no changed assertion",
+      "holds": true,
+      "evidence": "The stale phrases are in features/ at f7872209db and absent at head. git diff --stat 099f51a4a6 HEAD shows only the repair report. git diff --stat 6044e217d4 HEAD shows five documentation files: no migration and no test."
+    },
+    {
+      "criterion": "Repair report: checks",
+      "holds": true,
+      "evidence": "Re-run at head. [36]: PASS: 673 Flutter test files, 0 orphans. [43]: PASS. [44] behavioural: PASS; cross-surface: PASS. unbounded-queries: PASS: 8438 backend files, 1743 findMany calls, zero unbounded. god-files: PASS: 8314 source files scanned with four per-tree floors. [43] and [44] were run after pnpm install --frozen-lockfile."
+    },
+    {
+      "criterion": "No tenant or school boundary crossed, no permission or sign-in check weaker than on dev",
+      "holds": true,
+      "evidence": "No product code differs from the merge base 6044e217d4. From there to dev f6c29506a5, the timetable, capabilities, role-grants, grades, students, record-boundaries and three feature paths are unchanged (only a generated receipt under docs/product differs)."
+    },
+    {
+      "criterion": "Admitting cases go over the real route with access_grants only",
+      "holds": "not applicable",
+      "evidence": "No route, guard or admitting case was added. Six-point bar: no point holds for J077, J078 or J079; all three admit nobody."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW, still open from the repaired verdict: the builder report wording on attendance projections (resourceAuthorities) is imprecise.",
+    "LOW, still open from the repaired verdict: the Reports Bulk tab (apps/portal/src/components/reports/BulkReportGenerator.tsx) offers report card generation that calls an unpublished path.",
+    "LOW: docs/evidence/cloud-screens-reports-report.json owner_questions J077 still cites features/feature-31-record-boundaries.md:348; the note is at line 350 after the dev merge.",
+    "Outside this piece: docs/evidence/bindings-locale-timetable-report.json:27 (J086) still says the provisional table lists no timetable capability."
+  ],
+  "not_done": [
+    "No spec test was run: the piece and its repair have none.",
+    "No type check was run: no TypeScript file changed."
+  ]
+}

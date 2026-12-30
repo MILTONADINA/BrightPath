@@ -23797,6 +23797,7 @@
                 "institution.programme",
                 "analytics.participation_definition",
                 "exchange.external_identifiers",
+                "lms.video_provider_evidence",
                 "staff_department",
                 "staff_subject_assignment",
                 "developmental_milestone",
@@ -214054,6 +214055,744 @@
         ]
       }
     },
+    "/api/v1/platform/provider-contracts/sources": {
+      "post": {
+        "operationId": "ProviderContractSourcesController_stage",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderContractSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueStagedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Stage one immutable contract source",
+        "tags": [
+          "Integrations - Provider contracts"
+        ]
+      }
+    },
+    "/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}": {
+      "get": {
+        "operationId": "ProviderContractSourcesController_read",
+        "parameters": [
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueSourceViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one contract source version",
+        "tags": [
+          "Integrations - Provider contracts"
+        ]
+      }
+    },
+    "/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}/decisions": {
+      "post": {
+        "operationId": "ProviderContractSourcesController_decide",
+        "parameters": [
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueSourceDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueDecisionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review or revoke a contract source",
+        "tags": [
+          "Integrations - Provider contracts"
+        ]
+      }
+    },
+    "/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}/publications": {
+      "post": {
+        "operationId": "ProviderContractSourcesController_publish",
+        "parameters": [
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CataloguePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a reviewed contract source",
+        "tags": [
+          "Integrations - Provider contracts"
+        ]
+      }
+    },
+    "/api/v1/integrations/video/schools/{organizationId}/evidence-sources": {
+      "post": {
+        "operationId": "VideoEvidenceSourcesController_stage",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoEvidenceSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueStagedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Stage one immutable video evidence source",
+        "tags": [
+          "Integrations - Video evidence"
+        ]
+      }
+    },
+    "/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}": {
+      "get": {
+        "operationId": "VideoEvidenceSourcesController_read",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueSourceViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one video evidence source version",
+        "tags": [
+          "Integrations - Video evidence"
+        ]
+      }
+    },
+    "/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}/decisions": {
+      "post": {
+        "operationId": "VideoEvidenceSourcesController_decide",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueSourceDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueDecisionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review or revoke a video evidence source",
+        "tags": [
+          "Integrations - Video evidence"
+        ]
+      }
+    },
+    "/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}/publications": {
+      "post": {
+        "operationId": "VideoEvidenceSourcesController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CataloguePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogueReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "CATALOGUE_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a reviewed video evidence source",
+        "tags": [
+          "Integrations - Video evidence"
+        ]
+      }
+    },
     "/api/v1/admin/test-data/cleanup": {
       "delete": {
         "operationId": "AdminController_cleanupTestData",
@@ -232720,6 +233459,7 @@
               "institution.programme",
               "analytics.participation_definition",
               "exchange.external_identifiers",
+              "lms.video_provider_evidence",
               "staff_department",
               "staff_subject_assignment",
               "developmental_milestone",
@@ -232850,6 +233590,7 @@
               "institution.programme",
               "analytics.participation_definition",
               "exchange.external_identifiers",
+              "lms.video_provider_evidence",
               "staff_department",
               "staff_subject_assignment",
               "developmental_milestone",
@@ -363074,6 +363815,416 @@
           "age_range_months_min",
           "age_range_months_max",
           "indicators"
+        ]
+      },
+      "ProviderContractSourceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller intent (FR-016)"
+          },
+          "sourceRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "sourceVersion": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publicationVersion": {
+            "type": "number",
+            "minimum": 1
+          },
+          "provenanceRef": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supersedesId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "providerOperation": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "callbackClass": {
+            "type": "string",
+            "enum": [
+              "payment",
+              "communication"
+            ]
+          },
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "hmac-sha256"
+            ]
+          },
+          "replayWindowSeconds": {
+            "type": "number",
+            "minimum": 1
+          },
+          "payloadMaxBytes": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "intent_id",
+          "sourceRef",
+          "sourceVersion",
+          "publicationVersion",
+          "provenanceRef",
+          "reason",
+          "effectiveFrom",
+          "effectiveTo",
+          "providerOperation",
+          "callbackClass",
+          "algorithm",
+          "replayWindowSeconds",
+          "payloadMaxBytes"
+        ]
+      },
+      "CatalogueStagedDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft"
+            ]
+          },
+          "sourceRef": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "sourceRef",
+          "sourceVersion"
+        ]
+      },
+      "CatalogueDecisionViewDto": {
+        "type": "object",
+        "properties": {
+          "decision_version": {
+            "type": "number"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "revoked"
+            ]
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "review_ref": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "decision_version",
+          "decision",
+          "actor_id",
+          "review_ref",
+          "reason",
+          "decided_at"
+        ]
+      },
+      "CatalogueSourceViewDto": {
+        "type": "object",
+        "properties": {
+          "sourceRef": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "publicationVersion": {
+            "type": "number"
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provenanceRef": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supersedesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "projection": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "decision": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueDecisionViewDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sourceRef",
+          "sourceVersion",
+          "publicationVersion",
+          "authorId",
+          "provenanceRef",
+          "reason",
+          "effectiveFrom",
+          "effectiveTo",
+          "supersedesId",
+          "projection",
+          "decision"
+        ]
+      },
+      "CatalogueSourceDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller intent (FR-016)"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "revoked"
+            ]
+          },
+          "reviewRef": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "decision",
+          "reviewRef",
+          "reason"
+        ]
+      },
+      "CataloguePublishDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller intent (FR-016)"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "CatalogueReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string"
+          },
+          "catalogue_key": {
+            "type": "string"
+          },
+          "publication_version": {
+            "type": "number"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "number"
+          },
+          "target_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "catalogue_key",
+          "publication_version",
+          "source_ref",
+          "source_version",
+          "target_ref"
+        ]
+      },
+      "VideoEvidenceSourceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller intent (FR-016)"
+          },
+          "sourceRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "sourceVersion": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publicationVersion": {
+            "type": "number",
+            "minimum": 1
+          },
+          "provenanceRef": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supersedesId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "join",
+              "record"
+            ]
+          },
+          "providerRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "accountRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "agePolicyRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "privacyEvidenceRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "accessibilityEvidenceRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "custodyRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "webhookReconciliationRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "outageRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "residencyRetentionRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "costOwnerRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "killSwitchRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "killSwitchTripped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "intent_id",
+          "sourceRef",
+          "sourceVersion",
+          "publicationVersion",
+          "provenanceRef",
+          "reason",
+          "effectiveFrom",
+          "effectiveTo",
+          "operation",
+          "killSwitchTripped"
         ]
       },
       "BrightPathResponseMeta": {

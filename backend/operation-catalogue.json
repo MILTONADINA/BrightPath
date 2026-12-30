@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3cc4ee366fb61d6cfeeaeee6009c1279549d6ad4d362f80f12e6035b1546fa60",
-  "count": 3375,
+  "digest": "sha256:4b8376e83723055677870bfcaef8db2ec66bc0027b7cb4b81a265ee9efed8479",
+  "count": 3383,
   "unclassified_count": 67,
   "operations": [
     {
@@ -12218,6 +12218,20 @@
       "source": "backend/src/integrations/lms-video-provider.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/video-evidence-sources.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/integrations/webhooks",
       "surface": "backend-http",
       "method": "GET",
@@ -15638,6 +15652,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform-pricing/price-list.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/provider-contract-sources.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/quota-breaches",
@@ -35125,6 +35153,48 @@
       "source": "backend/src/integrations/integrations.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/integrations/video/schools/:organizationId/evidence-sources",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/integrations/video/schools/:organizationId/evidence-sources",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/video-evidence-sources.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/video-evidence-sources.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/video-evidence-sources.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/integrations/video/webhooks/:accountRef",
       "surface": "backend-http",
       "method": "POST",
@@ -38683,6 +38753,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform-pricing/price-list.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/provider-contracts/sources",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/provider-contracts/sources",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/provider-contract-sources.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/provider-contract-sources.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications",
+      "owning_module": "integrations",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/integrations/provider-contract-sources.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/release/profiles/:profileId/transitions",

@@ -11607,6 +11607,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/auth/web-session/provider/start',
     tags: ['Auth'],
   },
+  ProviderContractSourcesController_decide: {
+    method: 'POST',
+    path: '/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}/decisions',
+    tags: ['Integrations - Provider contracts'],
+  },
+  ProviderContractSourcesController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}/publications',
+    tags: ['Integrations - Provider contracts'],
+  },
+  ProviderContractSourcesController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}',
+    tags: ['Integrations - Provider contracts'],
+  },
+  ProviderContractSourcesController_stage: {
+    method: 'POST',
+    path: '/api/v1/platform/provider-contracts/sources',
+    tags: ['Integrations - Provider contracts'],
+  },
   ProviderCustodyController_callback: {
     method: 'GET',
     path: '/api/v1/integrations/oauth/callback',
@@ -16611,6 +16631,26 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/me/capabilities',
     tags: ['Capabilities'],
+  },
+  VideoEvidenceSourcesController_decide: {
+    method: 'POST',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}/decisions',
+    tags: ['Integrations - Video evidence'],
+  },
+  VideoEvidenceSourcesController_publish: {
+    method: 'POST',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}/publications',
+    tags: ['Integrations - Video evidence'],
+  },
+  VideoEvidenceSourcesController_read: {
+    method: 'GET',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}',
+    tags: ['Integrations - Video evidence'],
+  },
+  VideoEvidenceSourcesController_stage: {
+    method: 'POST',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources',
+    tags: ['Integrations - Video evidence'],
   },
   VideoRecordingConsentController_grant: {
     method: 'POST',

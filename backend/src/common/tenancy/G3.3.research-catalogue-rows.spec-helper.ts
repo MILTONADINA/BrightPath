@@ -14,7 +14,6 @@ import {
   SIBLING,
   TENANT,
 } from '../../approver-grants/approver-grants.spec-helper';
-import type { PrismaService } from '../../prisma/prisma.service';
 import {
   RESEARCH_CATALOGUE_APPROVER_FAMILY,
   ResearchCatalogueApproverPort,
@@ -31,6 +30,7 @@ import {
   personRequest,
 } from './G3.3.approver-kit.spec-helper';
 import {
+  fromModule,
   requireGuard,
   requireHandler,
   type Prover,
@@ -123,12 +123,10 @@ export const proveResearchCatalogue: Prover = async (route) => {
         ? await module.resolve<ResearchCatalogueController>(
             ResearchCatalogueController,
           )
-        : new ResearchCatalogueController(
-            new ResearchCatalogueService(
-              db as unknown as PrismaService,
-              source,
-            ),
-          );
+        : await fromModule(ResearchCatalogueController, db, [
+            ResearchCatalogueService,
+            { provide: ResearchCatalogueApproverPort, useValue: source },
+          ]);
       const request = req as never;
       return await answer(async () => {
         await passRoles(route, [], req);

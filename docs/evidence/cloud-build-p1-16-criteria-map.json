@@ -276,7 +276,7 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:307",
       "disposition": "PENDING",
       "missing": {
-        "text": "3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review.",
+        "text": "3063 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review.",
         "at": "backend/release-catalogue-unmapped.baseline:1",
         "contains": "DELETE /api/v1/academic/courses/:id",
         "read_as": "source",
@@ -459,7 +459,7 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:315",
       "disposition": "PENDING",
       "missing": {
-        "text": "Not shown for the whole row: every catalogue entry outside the closed unproven list has a scenario row, but relationship and purpose authorization are not read against the row and no independent review exists.",
+        "text": "Not shown for the whole row: seven closed entries are NOT_PROVEN, some scenario kinds have no admitting case, relationship and purpose authorization are not read against the row, no run is retained and no independent review exists.",
         "at": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:571",
         "contains": "const NOT_PROVEN:",
         "read_as": "check",

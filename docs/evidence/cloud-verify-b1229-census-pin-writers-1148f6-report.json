@@ -1,0 +1,102 @@
+{
+  "verdict": "ACCEPT",
+  "head": "1148f62128a5cf7056ae4ee905b7bbc5a037bbcd",
+  "head_moved": "ACCEPT covers 1148f62128 only. During this run origin/fix/census-pin-writers-20261229 moved to 4e4ed31a53. Product code differs from the pinned head (including scripts/census-pins.mjs, its test, the gate [100] floor, the INV-VERIFY-240 text, and communication files brought by a dev merge). None of the new commits is judged here.",
+  "compared_with": "origin/dev 608fe21afb (merge base; origin/dev was f6c29506a5 at the end of the run)",
+  "criteria": [
+    {
+      "question": "Can the writer hide a regression?",
+      "answer": "No path found. An unnamed move in either direction refuses the whole write; a route with no decider is refused even when named; a failed jest run, missing output, empty, zero, null or half measurement throws; unknown names throw.",
+      "where": [
+        "scripts/census-pins.mjs:81-84",
+        "scripts/census-pins.mjs:90-93",
+        "scripts/census-pins.mjs:101",
+        "scripts/census-pins.mjs:126"
+      ],
+      "evidence": "Temp-tree probes of runCensusPins: move between deciders (unnamed and one side named) code 1; NONE named code 1; empty, zero, null, half measurement THROW. Unchanged limits shared with dev: a removal and an addition that net to zero are not seen by a count; a hand edit equal to the measured value passes."
+    },
+    {
+      "question": "Is any assertion weaker than on dev?",
+      "answer": "No. 3270, 198, 137 and all 19 decider counts equal dev's constants key by key. Measured must still equal pinned. G5.5 case 1 now also compares the typed count directly.",
+      "where": [
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:196",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:229",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:249",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:293",
+        "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:257",
+        "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:278-279",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json",
+        "backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json"
+      ]
+    },
+    {
+      "question": "Does the writer use the same measuring code as the specs?",
+      "answer": "Yes. Same measure functions and the same loadAppModule({ fullSurface: true }), loaded under jest before the G5.5 spec sets NODE_ENV=production.",
+      "where": [
+        "backend/src/common/testing/census-pins.measure.spec-helper.ts:19",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:175",
+        "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:251",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec-helper.ts:25",
+        "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:157"
+      ]
+    },
+    {
+      "question": "Do the direction rules hold with no flag overriding them?",
+      "answer": "Yes at this head: every pin is named-only in both directions and only --check and --write are modes. No dev spec comment or clause citing these specs was found to give a pin a free direction.",
+      "where": [
+        "scripts/census-pins.mjs:83",
+        "scripts/census-pins.test.mjs (unnamed and named, growth and shrink)"
+      ]
+    },
+    {
+      "question": "Do the node test and both specs pass?",
+      "answer": "Yes. Writer test 11/11 (canonical TAP parser). G5.5 6/6. G3.3 10/10. census-pins --check: PASS compiledBindings=3270 typedCatalogueBindings=198 cataloguedTenantRoutes=137."
+    },
+    {
+      "question": "Is the gate edit additive, with the floor equal to the measured count?",
+      "answer": "Yes. 7 lines added, 0 removed; no baseline or floor file in the diff; floor 11 equals 11 tests; gate label [100] is unique.",
+      "where": [
+        "scripts/ci-local-gates.sh:3386-3391"
+      ]
+    },
+    {
+      "question": "Is INV-VERIFY-240 falsifiable and enforced; traceability no worse than dev?",
+      "answer": "The four listed falsifiers are covered by the writer test and --check. 570 clauses, 110 gates, 0 UNENFORCED. The one traceability FAIL (scripts/check-provider-key-custody.test.mjs) and the check-gate-floors FAIL (provider-key-custody files) name files outside this diff.",
+      "where": [
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:20848"
+      ]
+    },
+    {
+      "question": "Is a pin without a direction rule refused in both directions unless named, and tested?",
+      "answer": "Yes, for all five pin shapes, growth and shrink, refused unnamed and written named.",
+      "where": [
+        "scripts/census-pins.test.mjs"
+      ]
+    }
+  ],
+  "checks": {
+    "[36] orphan tests": "PASS (selftest and run)",
+    "[43] applied schema": "PASS (selftest and run)",
+    "[44] behavioural and cross-surface proofs": "PASS (selftests and runs)",
+    "unbounded-queries": "PASS: 8513 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+    "gate-integrity detector self-tests": "all exit 0",
+    "gate mutation proofs": "PASS: 108 gates, no masked status",
+    "backend tsc": "exit 0",
+    "eslint, the six TS files and two scripts": "exit 0"
+  },
+  "findings": [],
+  "follow_ups": [
+    "LOW: gate [100] does not run the specs or read them. A spec that went back to typed constants, or stopped calling the shared measurer, would still pass --check; that part of INV-VERIFY-240's Normative text rests on review.",
+    "LOW: 'written only by scripts/census-pins.mjs' cannot be gate-enforced (the clause says so); a pin file edit needs review.",
+    "LOW: at this head a named --write stores whatever is measured; the old and new values are printed but not required from the caller. The unjudged newer head adds --expect.",
+    "LOW: backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json is not typed against the Decider union, so a union member with no route is no longer flagged by the compiler. Runtime equality and the NONE assertion remain.",
+    "INFO: scripts/census-pins.mjs writes the two files one after the other, not atomically; --check would report a half write.",
+    "INFO: scripts/census-pins.mjs is not in the ratchet-maintenance inventory; the policy check passes without it."
+  ],
+  "not_done": [
+    "The commits after 1148f62128 on the source branch.",
+    "The full scripts/ci-local-gates.sh run; gate [100] was run as its two commands and the test count parsed, not through the script.",
+    "The hosted CI path (npm ci in backend, then gate [100]) was not reproduced."
+  ]
+}

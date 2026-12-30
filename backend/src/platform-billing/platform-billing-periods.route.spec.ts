@@ -40,6 +40,7 @@ const OWN = path(scope.tenantId, scope.schoolId);
 interface Page {
   items: Record<string, unknown>[];
   next_after: string | null;
+  pagination: string;
 }
 
 /** The snapshot the real billing service stores for the first period. */
@@ -285,6 +286,7 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
     expect(await page(path(scope.tenantId, EMPTY_SCHOOL))).toEqual({
       items: [],
       next_after: null,
+      pagination: 'LIVE_KEYSET',
     });
 
     const row = w.put(scope.tenantId, scope.schoolId, scope.firstStartsAt);

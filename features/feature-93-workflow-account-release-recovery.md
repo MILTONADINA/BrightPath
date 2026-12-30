@@ -167,7 +167,7 @@ Acceptance criteria:
 - **BPR-2** (FR-006). Every read MUST predicate both the tenant and the school. A school that is not a school of that tenant is not found. The stored periods of a deactivated or archived school stay readable.
 - **BPR-3** (FR-011, exact money; `INV-TRUTH-001`). An amount, rate or minimum is the stored integer number of minor units, sent as a decimal string with its currency; nothing is recomputed, rounded or defaulted. A stored period that lacks its amount, currency, rate, minimum, learner count or invoice number MUST fail the read. A school with no periods answers an empty list; a failed read is an error, never an empty list.
 - **BPR-4** (FR-008). A period is reported paid only when its own recorded `paid` event exists.
-- **BPR-5**. Periods are listed by start, ascending, keyset-paginated: 25 by default, at most 100. A larger limit or a malformed cursor is refused.
+- **BPR-5**. Periods are listed by start, ascending, keyset-paginated: 25 by default, at most 100. A larger limit or a malformed cursor is refused. Every page states its paging mode `LIVE_KEYSET` (`INV-VERIFY-202`).
 
 Acceptance criteria (test `backend/src/platform-billing/platform-billing-periods.route.spec.ts`):
 

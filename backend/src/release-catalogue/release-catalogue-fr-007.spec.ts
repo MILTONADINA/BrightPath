@@ -86,6 +86,8 @@ const PINNED: Record<string, string> = {
   'release.authority.change_cohort':
     'POST /api/v1/release-authority/cohorts/changes',
   'platform.tenant.provision': 'POST /api/v1/platform/tenants/provision',
+  'platform.tenant.billing_periods_read':
+    'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
   'auth.bff.web_session_elevate': 'POST /api/v1/auth/web-session/elevate',
   'auth.bff.web_session_mfa_challenge':
     'POST /api/v1/auth/web-session/mfa/challenge',

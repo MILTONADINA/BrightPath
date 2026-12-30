@@ -354408,11 +354408,18 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_after"
+          "next_after",
+          "pagination"
         ]
       },
       "CreatePlanFeatureDto": {

@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-29, order O99: merge; no repairs, no verifiers). Rules:
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS where they differ.
-> Base `origin/feature/q-integration-6-20261229` (f3bef3c2b7; if it has merged, `origin/dev`). Deliver ONE new branch `feature/q-integration-8e-20261229`; push only
+> Base `origin/feature/q-integration-7-20261229` (714f011b3f, contains integration 6; if it has merged, `origin/dev`). Deliver ONE new branch `feature/q-integration-8e-20261229`; push only
 > that branch, after EVERY piece; open no pull request; merge nothing into dev; no rebase, no force. Call no MCP tool.
 
 Merge these pieces, in this order, ONE merge commit per piece:

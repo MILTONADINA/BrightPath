@@ -1,0 +1,66 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: no HIGH or MEDIUM finding; every conflict-answer content path goes through the one helper, and the only criterion not met (a grant-only admitting case) is the one the CTO ruled out of this repair.",
+  "head": "cc4e342b2156e745b29e8b46dd2b0dc66f72ee30",
+  "base": "feature/cloud-b1229-sync-conflict-answers. origin/dev is 551def0f0a; trial merge is clean; since the merge base dev changed only common/errors/error-contract.registry.ts among the files compared (sync, grades, attendance, common/errors, openapi.json, feature 57). Tests ran on the pinned head, not on a merge.",
+  "method": "Read of the diff against dev, both earlier verdicts, the repair brief and report; spec tests, backend type check, two required checks, [36] [43] [44] checkers and OpenAPI freshness. No probe or mutant.",
+  "criteria": [
+    "df32 H1 (register sent to a caller the normal read refuses): CLOSED, backend/src/sync/sync-conflict-content.helper.ts:47-53 asks findAttendanceRecord with the attendance route roles; spec 63 passed (teacher of another class on read, resolution, intents and record routes).",
+    "df32 M2 and 79c9 V2 (authored_version to a caller who cannot read the row): CLOSED for content, sync-conflict-content.helper.ts:136-138 empties it. Record id and version time stay, as ids and version numbers. KEEP_SERVER without record authority stays (follow-up 1).",
+    "df32 M3 and 79c9 F3 (no grant-only admitting case): NOT MET, as the CTO ruled (admit nobody new). The admitted holder is a seeded role row; sync-conflict-content-read.FR-032.http.spec.ts:54-68 mock the attendance capture grant, grade write grant and ownership helpers, and :355 opens the release guard. RolesGuard is real. Not counted as a finding.",
+    "df32 LOW F8 (SYNC.BASE_VERSION.REQUIRED unregistered): NOT CLOSED; also on dev. Seen as registry_unknown_code in sync-record-conflict-id.FR-032.spec.ts.",
+    "df32 other earlier items (F1-F7, F9, F10, grade 409 and server_version HIGHs): still closed, 37, 74, 12 passed; the Flutter part of F6 was not run.",
+    "79c9 F1 and F2 (deleted or withdrawn grade across schools; programme section with no school): still closed, sync-upsert.runners.ts:437 and spec sync-record-grade-authz 12 passed, sync-record-conflict-id 23 passed.",
+    "79c9 V1 (register not narrowed, replay included): CLOSED, sync-conflict-content.helper.ts:47-53. The stored-conflict replay path is by reading only: it throws versionedConflictError through SyncOperationController, which carries the interceptor.",
+    "79c9 V3 (security round looked up as a grade): CLOSED as a type confusion, sync-conflict-content.helper.ts:66 names it NO_ROW.",
+    "Exits: by search of backend/src, upsert, submit, applyAuthoredVersion and the conflict throwers are reached only from the record, intents (single and batch) and conflict controllers, all three with the interceptor; sync-clinic.runner.ts has no caller; the status route (sync-operation-status.service.ts) and batch items carry ids only.",
+    "Same authorizer: the guard snapshot reads user_roles by user and tenant and drops platform labels (auth/request-authorization-snapshot.helper.ts:254-287), as resolveActorRoleRows does (common/organization-scope.helper.ts:73-82); both then use authorizeRoleRows. Release admission is not applied by the helper (declared PROVISIONAL, follow-up 2).",
+    "Repair claim attendance at 5 places equals GET /attendance/records/:id: PASS, spec 'an admitted caller gets exactly the normal read'. Flutter's needed keys survive: attendance/attendance-entries-include.ts:11-13 keeps all entry scalars (student_id, status).",
+    "Repair claim grades at 4 places equals the GET /grades row, table/id answers 403: PASS, sync-conflict-content.helper.ts:55-64, grades/grades-reads.service.ts:71; gradeId is internal and not a query field of the route.",
+    "Repair claim security_rounds, students, classes carry no content: PASS, sync-conflict-content.helper.ts:66-69 and spec ENDS table (many of those cells are refusals before any conflict, as the report says).",
+    "Gap security_rounds, against dev: no worse in effect. No SECURITY_CAPABILITY_GRANTS provider is bound on origin/dev, and round upsert asks that grant first (sync-operation-admission.helper.ts:42), so no officer can create a round conflict on either. Follow-up 3 before a source is bound.",
+    "Gap students and classes, against dev: no worse. Neither has a sync upsert or catalogue operation, and dev's readConflictServerRecord returns a row only for attendance and grades.",
+    "Gap GET /sync/conflicts/grades/:id admits nobody: no worse, dev's sync-delete-authz.service.ts refuses every grade delete at the same gate (line 88). Flutter has no caller of the table/id route (it reads /sync/conflicts/:conflictId), which covers the repair's open client item for that route.",
+    "Repair claim one helper and census: PASS with the stated limit, the census reads file text and controller metadata (spec :842 onward), so it does not prove that a future handler in an allowed file cannot return a raw row.",
+    "Repair claim changed_assertions: PASS for sync-conflict-read.service.spec.ts. sync-record.controller.spec.ts and sync-upsert.service.spec.ts differ from dev through the merged branches, with replacements, none dropped.",
+    "Repair claim counts and checks: PASS, reproduced (spec_tests and checks below). Red-before-code lines: NOT VERIFIABLE from the head.",
+    "Tenant boundary: no crossing found; the interceptor's conflict lookup and every normal read predicate the token tenant.",
+    "School boundary: no crossing found; both normal reads pair each role row with its school.",
+    "Sign-in and permission against dev: no guard, role list or capability widened; conflict answers are narrower than dev and grade write authorization is stricter.",
+    "Six-point bar, attendance and grade conflict content: point 1 holds (real routes, release admission opened); 2 and 4 do not hold (seeded role row, grant helpers mocked); 3 and 5 not applicable (no screen); 6 not shown.",
+    "Six-point bar, security_rounds, students, classes: point 1 holds for refusals and ids-only answers; 2, 4, 6 not applicable (nobody is admitted to content); 3 and 5 not applicable."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. MEDIUM, existing on dev, not a content answer: sync-conflict-access.helper.ts asks no record-level authority before a KEEP_SERVER resolution.",
+    "2. PROVISIONAL, owner question: the helper does not apply the normal route's release admission, and the conflict read and resolution routes have no release gate of their own.",
+    "3. Before a security grant source is bound, give security_rounds a normal read in NORMAL_READS; today the officer would get neither version.",
+    "4. FR-021 against BM-223, owner question: a withdrawn or deleted grade's conflict now shows neither version to anyone, and the comment in sync-grade-withdrawal.ts still says the resolver sees the withdrawn row.",
+    "5. LOW, by reading: authored_version is admitted by the server row's read scope; in an identity-mismatch conflict the authored payload can name another learner or class than that row.",
+    "6. LOW: register SYNC.BASE_VERSION.REQUIRED; common/errors/error-contract.registry.ts lists conflict_id twice (lines 179 and 182).",
+    "7. LOW: a conflict view repeats the normal read once per history entry (up to 100)."
+  ],
+  "spec_tests": [
+    "sync-conflict-content-read.FR-032.http.spec.ts: 63 passed, 63 total",
+    "sync-record-grade-authz.FR-032.http.spec.ts: 12 passed, 12 total",
+    "sync-record-conflict-id.FR-032.spec.ts: 23 passed, 23 total",
+    "sync-no-base-version.FR-032.spec.ts: 37 passed, 37 total",
+    "sync-upsert.service.spec.ts: 74 passed, 74 total",
+    "sync-conflict-read.service.spec.ts: 7 passed, 7 total",
+    "sync-record.controller.spec.ts: 20 passed, 20 total"
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8511 backend files, 1749 findMany calls, zero unbounded",
+    "god_files": "PASS: 8326 source files scanned with four per-tree floors",
+    "36": "PASS: 673 Flutter test files, 0 orphans (selftest 45 shapes)",
+    "43": "PASS (selftest 29 cases)",
+    "44": "PASS (behavioural and cross-surface source proofs, with selftests)",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  "not_done": [
+    "No Flutter test, Docker, PostgreSQL or hosted run.",
+    "No executed probe of the replay path or of follow-up 5.",
+    "Some read and check commands were chained, against the one-command rule."
+  ]
+}

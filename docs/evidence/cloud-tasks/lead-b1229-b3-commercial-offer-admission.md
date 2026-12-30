@@ -13,6 +13,9 @@ BUILD ONLY this (CTO ruling 12-29 23:06; opens P1-57 and P5-45): `CommercialOffe
 that exact capability, with second factor, a live grant, and two different people for draft and approval, as `PlatformOperatorGrantGuard` does.
 The present guard and the role path stay as they are; NOTHING is removed from the class.
 
+SECOND, same area (CTO 23:13; lane 8j left this piece out): plain-merge `a16d37be88` (platform administrator invitation revoke) and fix the one line
+that kept it out: `platform-administrator-invitation-lifecycle.helper.ts:42` must use `holdsLivePlatformOperator`. Report it as built.
+
 HOW. Per item: read origin/dev and the row's branch first; continue a partial branch by a plain merge; never write a second build of a thing that
 exists. A missing part that is only a join, a signature, Docker or a recording: record it, build nothing. Write the code, make the type check pass
 (backend `tsc --noEmit`; the portal or package you touched too), commit and push after EACH item. Backend services stay at 200 lines or fewer,

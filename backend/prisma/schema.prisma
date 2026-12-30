@@ -30355,6 +30355,9 @@ model alumni_governed_policy_receipts {
   @@unique([tenant_id, organization_id, stream, version_no], map: "alumni_policy_stream_version")
   @@unique([tenant_id, organization_id, intent_id], map: "alumni_policy_intent")
   @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
+  @@schema("public")
+}
+
 /// Closed platform catalogue publication facts; tenant evidence retains both scope predicates.
 model governed_catalogue_publications {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

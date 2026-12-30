@@ -771,7 +771,8 @@ export const TRIAGE_SIZE = 298;
 // owner confirms before main.
 // Ledger BM-239: three citations move to the line that holds the same query now
 // (invitation-setup profiles.upsert, organization-init-authz profiles.findUnique and
-// user_roles.findFirst; line numbers only, moved by pull request 1092).
+// user_roles.findFirst; line numbers only, moved by pull request 1092; the upsert
+// moved again when this repair removed the profile read above it).
 export const TRIAGE_SHA256 = '912ce39d6a257bd5a2abdf8e62af96dd7b0888d17f70d845ce67fdc2e5231750';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;

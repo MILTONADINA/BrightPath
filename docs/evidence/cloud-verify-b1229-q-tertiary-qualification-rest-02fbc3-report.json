@@ -1,0 +1,64 @@
+{
+  "verdict": "FIX",
+  "head": "02fbc339cc",
+  "compared_with": "origin/dev a562202298 (merge base 2fd083dc0f)",
+  "answers": {
+    "1": "No read or write without a stored nomination or grant, and no cross-tenant or cross-school path, found in the files read. Qualification: tenant, leaf school and person come from the session snapshot (backend/src/university/university-qualification-actor.helper.ts:12-25); every service method requires a stored school nomination, and queries carry the tenant and school (programmes are tenant-level rows by schema) (backend/src/university/qualifications/qualification-scope.helper.ts:30-58, qualification-lookups.service.ts:135-149). Assignments: the named approver is asked before any target is read (backend/src/boarding/boarding-placement-assignments.service.ts:54-61, boarding-welfare-assignments.service.ts:54-61, backend/src/staff/hr-staff-assignments.service.ts:54-61, backend/src/boarding/assignment-history.service.ts:36-46); placement create and end ask BOARDING_PLACE (backend/src/boarding/placement-room-school.guard.ts:46-153). Read from code only for the qualification routes: the head commit adds no test.",
+    "2": "No money is moved, stored or handled as a number in the files read.",
+    "3": "Policy publication needs a second person, in code and in a database trigger (backend/src/university/qualifications/qualification-policies.service.ts:102-103; supabase/migrations/20261222154100_university_qualification_policy_drafts.sql:41-50). A qualification record is accepted or revoked by one named approver who is not its subject (qualification-facts.service.ts:47-49); no second-person requirement for it was found by a keyword search of feature 88. Revocation can be blocked (finding F3). Assignment issue, correction and revocation check the prior row, its endings and self-assignment under a school lock.",
+    "4": "No secret found in the files read. A release check is broken (F1), new routes have no catalogue row (F2), and an existing spec is red (F4)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "WAVE_A2_CATALOGUE_ENTRIES is spread twice in the release catalogue (dev has it once): 8 duplicate operation ids and 8 duplicate bindings. The catalogue startup check throws in a release-restricted runtime, so the production backend does not start. The second copy appears at join 9dd9ce5db8.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:6742 and :6942; backend/src/release-catalogue/release-catalogue-startup.service.ts:110-115"
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "The 8 new qualification routes have no release catalogue row (disabled, pending requirement) and are absent from backend/openapi.json. From code reading they are still refused in a release-restricted runtime by the family route admission.",
+      "file": "backend/src/university/university-qualification-facts.controller.ts:40-108; backend/src/university/university-qualification-policies.controller.ts:40-111; backend/src/university/university.module.ts:292-296"
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "A revocation must pass the same preconditions as an acceptance (active programme, active subject, policy in force, code still listed). Once one of them no longer holds, an earlier accepted record can no longer be revoked, while the governed readers still treat it as current. From code reading; not exercised by a test.",
+      "file": "backend/src/university/qualifications/qualification-facts.service.ts:43-64; qualification-fact-rules.helper.ts:11-37; governed-qualification-reads.helper.ts:45-63"
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "The head commit moved readAchievementEvidence out of the catalogue reads helper and left its spec importing the old place: university-catalogue-reads.helper.spec.ts has 2 failed, 4 passed.",
+      "file": "backend/src/university/university-catalogue-reads.helper.spec.ts:1-6"
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "Provider admission ignores programme and subject: revoking one record does not end admission while another current record names the same code.",
+      "file": "backend/src/university/qualifications/governed-qualification-reads.helper.ts:54-63"
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "A waiver stays approved after the achievement record it rests on is revoked; the reader does not re-check evidence_id.",
+      "file": "backend/src/university/qualifications/governed-qualification-reads.helper.ts:135-155"
+    }
+  ],
+  "test_runs": {
+    "release_catalogue_and_census_branch": "Test Suites: 11 failed, 41 passed, 52 total; Tests: 59 failed, 545 passed, 604 total",
+    "release_catalogue_and_census_dev_a562202298": "Test Suites: 2 failed, 51 passed, 53 total; Tests: 2 failed, 609 passed, 611 total",
+    "branch_changed_test_files": "Test Suites: 4 failed, 23 passed, 27 total; Tests: 11 failed, 781 passed, 792 total",
+    "red_on_dev_too": "release-catalogue-fr-007 and release-catalogue-rows15-22; in separation-of-duty.census and G3.3.first-half-operations the same test names fail on dev (2 suites, 9 failed, 242 passed)",
+    "branch_only": "production-mode-admission-census and the other release-catalogue suites. Duplicate ids and bindings account for startup and wiring failures seen; some outputs also name EXCLUDED_FAMILY_ROUTED for the four boarding assignment rows and an UNCLASSIFIED REFUSAL, which were not separated from F1. Re-run after F1 is repaired.",
+    "new_operation_ids": "The six new ids (boarding.welfare_assignments.*, boarding.placement_assignments.*, staff.hr_assignments.*) each have three segments. The qualification routes have no id.",
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false printed no error"
+  },
+  "not_done": [
+    "The head commit adds no test file, so its routes, services and migrations were reviewed by reading only; no admitting case exists for them.",
+    "Not run: the other specs that touch the changed university readers or legacy tertiary_* tables (tertiary-registration-*, tertiary-offering-publication*, tertiary-prerequisite-evaluation*, university-complete-reads, university-registration-late-override). Only university-catalogue-reads.helper.spec.ts was run, beyond the brief's test set, to confirm F4.",
+    "Not read: DTOs, response views and controller of the welfare assignments, staff employment read changes, boarding list helper, error registry, schema.prisma diff, the three c2 join migration edits, the welfare lifecycle migration past its first lines, spec and helper test code, generated SDKs and openapi.json, scripts/migration-review-declarations.json.",
+    "Gate [72], check-migration-rls, restore-note, wire-contract and the two ratchet scripts were not run (quick read-only brief)."
+  ]
+}

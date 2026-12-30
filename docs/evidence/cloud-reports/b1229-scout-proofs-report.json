@@ -15,7 +15,8 @@
  ],
  "caveats": [
   "Grant chain first step: backend/src/identity/identity-invitation-accept.route.b1229.spec.ts (on dev) runs invitation issue and acceptance with grants only; per its report on branch feature/cloud-b1229-invite-accept-proof the first administrator invitation is written by a helper, not the operator route, and tenant, billing row and schools are seeded.",
-  "The rules file says dev does not yet admit a holder of only a stored grant (waits for staff admission). The yes rows rest on guards read as source; whether that limit reaches them was not run.",
+  "The rules file says dev does not yet admit a holder of only a stored grant (arrives with staff admission). Read here as the role-label staff routes: the yes rows name guards that read the grant store (academic-publication-actor.helper.ts says no user_roles label is read, likewise the academic version controllers) and the invitation route test on dev admits a grant-only issuer. Nothing was run here.",
+  "Rows marked no only because a route is RolesGuard may become \"needs staff admission\" when that piece lands; it is not on dev, so its effect could not be read.",
   "J049 and J050 are the only yes rows with a way in and no typed id, and neither is provable end to end: no route creates the schema variant they need.",
   "Release-restricted runtimes were not assessed. The named school capability routes refuse there until a signed manifest lists them (school-capability-grants.controller.ts).",
   "Audit claims repeated here without re-reading are marked \"audit\" in the record."
@@ -39,7 +40,8 @@
    "way_in": "yes",
    "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:37 \"Class Levels\"",
    "typed_id": "no",
-   "note": "Point 6 lacks: audit 0359a2d4a9 reports no route creates an admitted schema variant, and backend/src/locale-policy/locale-policy-lifecycle.module.ts says no route mounts the variant lifecycle. Not provable end to end today."
+   "note": "Point 6 lacks: audit 0359a2d4a9 reports no route creates an admitted schema variant, and backend/src/locale-policy/locale-policy-lifecycle.module.ts says no route mounts the variant lifecycle. Not provable end to end today.",
+   "guard": "backend/src/locale-policy/locale-policy-route.decorators.ts:45"
   },
   {
    "item": "124 J050 subject version supersede",
@@ -54,7 +56,8 @@
    "way_in": "yes",
    "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:38 \"Subject Versions\"",
    "typed_id": "no",
-   "note": "Same variant prerequisite as J049."
+   "note": "Same variant prerequisite as J049.",
+   "guard": "backend/src/locale-policy/locale-policy-route.decorators.ts:45"
   },
   {
    "item": "127 J053 grade correction",
@@ -69,7 +72,8 @@
    "way_in": "yes",
    "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:45 \"Grades\" -> /grades/manager",
    "typed_id": "yes: \"Learner id\" (apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx, TextField label)",
-   "note": "A published grade needs teacher drafts first, which need a teaching assignment and so a staff row (point 6)."
+   "note": "A published grade needs teacher drafts first, which need a teaching assignment and so a staff row (point 6).",
+   "guard": "backend/src/academic-publication-publication.controller.ts:46,82"
   },
   {
    "item": "128 J054 grade withdrawal",
@@ -84,7 +88,8 @@
    "way_in": "yes",
    "way_in_evidence": "as J053",
    "typed_id": "yes: as J053",
-   "note": "As J053."
+   "note": "As J053.",
+   "guard": "backend/src/academic-publication-publication.controller.ts:46,110"
   },
   {
    "item": "120 J046 cohort supersede",
@@ -99,7 +104,8 @@
    "way_in": "yes",
    "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:39 \"Classes and Cohorts\"",
    "typed_id": "yes: \"Published calendar version (UUID)\" (apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:137)",
-   "note": "The calendar screen also takes \"Academic year (UUID)\" (CalendarVersionsPage.tsx:127)."
+   "note": "The calendar screen also takes \"Academic year (UUID)\" (CalendarVersionsPage.tsx:127).",
+   "guard": "backend/src/academic-versions/academic-cohort-version.controller.ts:61-62"
   },
   {
    "item": "121 J047 assignment supersede",
@@ -114,7 +120,8 @@
    "way_in": "yes",
    "way_in_evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:40 \"Teaching Assignments\"",
    "typed_id": "yes: \"Staff member (UUID)\", \"Published cohort version (UUID)\" (apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:148,150)",
-   "note": "The record needs a staff row (backend/src/academic-versions/academic-assignment-version.helper.ts:98); POST /api/v1/staff is RolesGuard with @Roles(ADMIN) (backend/src/staff/staff.controller.ts:44,52), so a grant-only administrator cannot create one there (point 6)."
+   "note": "The record needs a staff row (backend/src/academic-versions/academic-assignment-version.helper.ts:98); POST /api/v1/staff is RolesGuard with @Roles(ADMIN) (backend/src/staff/staff.controller.ts:44,52), so a grant-only administrator cannot create one there (point 6). The other writer read, the principal onboarding invitation (onboarding/onboarding-invitations.controller.ts:50,62), is also role-label only.",
+   "guard": "backend/src/academic-versions/academic-assignment-version.controller.ts:53-54"
   },
   {
    "item": "122 J048 assignment end",
@@ -129,7 +136,8 @@
    "way_in": "yes",
    "way_in_evidence": "as J047",
    "typed_id": "yes: as J047",
-   "note": "As J047."
+   "note": "As J047.",
+   "guard": "backend/src/academic-versions/academic-assignment-version.controller.ts:53-54"
   },
   {
    "item": "75 J001 enrolment store",
@@ -144,7 +152,8 @@
    "way_in": "no",
    "way_in_evidence": "no portal source calls enrolment-memberships",
    "typed_id": "no",
-   "note": "The job itself is a canonical-store decision (docs/evidence/unbuilt-product-audit-20261221/jobs.json), not a proof."
+   "note": "The job itself is a canonical-store decision (docs/evidence/unbuilt-product-audit-20261221/jobs.json), not a proof.",
+   "guard": "backend/src/enrolment-create/enrolment-create.controller.ts:35-36"
   },
   {
    "item": "76 J002 single-learner enrolment action",
@@ -159,7 +168,8 @@
    "way_in": "no",
    "way_in_evidence": "no portal caller: the item is the missing screen action",
    "typed_id": "no",
-   "note": "Product change first."
+   "note": "Product change first.",
+   "guard": "backend/src/enrolment-create/enrolment-create.controller.ts:35-36"
   },
   {
    "item": "191 J117 participation definitions",
@@ -174,7 +184,8 @@
    "way_in": "no",
    "way_in_evidence": "no portal caller of definition-drafts",
    "typed_id": "no",
-   "note": "Publisher must differ from drafter and both must be named: the chain needs two people besides the administrator. Release-restricted behaviour of the nomination route not assessed."
+   "note": "Publisher must differ from drafter and both must be named: the chain needs two people besides the administrator. Release-restricted behaviour of the nomination route not assessed.",
+   "guard": "backend/src/analytics/participation-definition.controller.ts:51 (SupabaseGuard), approver check in participation-definition-lifecycle.service.ts:100-115"
   },
   {
    "item": "118 J044 attendance correction",
@@ -185,7 +196,7 @@
    "capability": "BP-ATTENDANCE-CORRECT-001",
    "role": "teacher",
    "chain_can_write_grant": "needs staff row",
-   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:229 teacher holds it and the administrator grants teacher (backend/src/auth/role-grants/first-school-role.catalogue.ts:309), but the act re-checks the assigned cohort (backend/src/attendance/attendance-correction.service.ts:71) and an assignment needs a staff row (academic-assignment-version.helper.ts:98). No grant-only route that creates one was found (not an exhaustive writer search).",
+   "grant_evidence": "backend/src/auth/role-grants/first-school-role.catalogue.ts:229 teacher holds it and the administrator grants teacher (backend/src/auth/role-grants/first-school-role.catalogue.ts:309), but the act re-checks the assigned cohort (backend/src/attendance/attendance-correction.service.ts:71) and an assignment needs a staff row (academic-assignment-version.helper.ts:98). The staff writers read both admit by role label only: POST /api/v1/staff (staff/staff.controller.ts:44,52) and the principal onboarding invitation (onboarding/onboarding-invitations.controller.ts:50,62; row written by onboarding-principal-invitation.helper.ts:22). Bulk import was not read.",
    "closest_test": "apps/portal/src/tests/pages/attendance/configured/CommittedMarksCorrection.test.tsx",
    "way_in": "yes",
    "way_in_evidence": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx imports the correction panel (:30); menu binding apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:128",
@@ -577,5 +588,14 @@
  ],
  "owner_questions": [],
  "changed_assertions": [],
- "owner_must_add": []
+ "owner_must_add": [],
+ "spec_map": [],
+ "spec_map_note": "Read-only scout: no acceptance criterion, test or code.",
+ "commits": [
+  "the commits on feature/cloud-b1229-scout-proofs above the head named here; report file only"
+ ],
+ "checks": {
+  "unbounded-queries": "PASS: 8607 backend files, 1776 findMany calls, zero unbounded",
+  "god-files": "PASS: 8340 source files scanned with four per-tree floors"
+ }
 }

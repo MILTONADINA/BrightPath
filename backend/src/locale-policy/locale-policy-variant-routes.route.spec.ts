@@ -104,7 +104,8 @@ type World = Awaited<ReturnType<typeof world>>;
 
 const calls = (w: World) => [
   () => w.http().post(`${BASE}/drafts`).send(body()),
-  () => w.http().post(`${BASE}/drafts/${randomUUID()}/publish`).send(approval()),
+  () =>
+    w.http().post(`${BASE}/drafts/${randomUUID()}/publish`).send(approval()),
   () => w.http().get(`${BASE}/drafts`),
   () => w.http().get(BASE),
 ];
@@ -199,8 +200,8 @@ describe('schema variant routes (J049, J050)', () => {
         const [grant] = await w.memory.db.access_grants.findMany({
           where: { principal_id: sub },
         });
-        await w.memory.db.access_grant_revocations.create({
-          data: { tenant_id: null, grant_id: grant.id },
+        await w.memory.db.platform_grant_revocations.create({
+          data: { grant_id: grant.id },
         });
         return [sub];
       },

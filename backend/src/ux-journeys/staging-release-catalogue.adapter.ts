@@ -4,10 +4,20 @@ import {
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import {
+  pendingPublishedTo,
+  pendingVocabulary,
+} from './route-admission-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
+import {
+  NO_TENANT_OWNER,
+  tenantOwnerOperations,
+} from './tenant-owner-operations.helper';
 import {
   stagingOperatorPublication,
   withoutRoleRefused,
@@ -42,6 +52,8 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
     const published = new Set<string>([
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...pendingVocabulary(), // FR-009d
+      ...TENANT_OWNER_OPERATION_IDS,
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
@@ -76,6 +88,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
   constructor(
     private readonly prisma: SchoolCapabilityClient,
     private readonly projection: ReadonlySet<RoleCapability>,
+    private readonly owners: TenantOwnerRecordSource = NO_TENANT_OWNER,
   ) {}
 
   async grantedOperations(
@@ -83,6 +96,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     actorUserId: string,
     surface: DeliverySurface,
     actingSchoolId: string | null = null,
+    ownSession = false,
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal' || this.projection.size === 0)
       return new Set<string>();
@@ -105,7 +119,20 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const admitted = grants
       .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
-    return new Set<string>([...admitted, ...named]);
+    const pending = await pendingPublishedTo(
+      this.prisma,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    ); // FR-009d
+        const owned = ownSession
+      ? await tenantOwnerOperations(this.owners, this.prisma, {
+          tenantId,
+          personId: actorUserId,
+          now: new Date(),
+        })
+      : [];
+        return new Set<string>([...admitted, ...named, ...pending, ...owned]);
   }
 
   /**

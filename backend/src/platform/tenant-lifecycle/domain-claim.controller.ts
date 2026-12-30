@@ -35,6 +35,7 @@ import {
   TenancyLifecycleRotateDomainDto,
   TenancyLifecycleVerifyDomainDto,
 } from './dto/domain-claim.dto';
+import { AdmitsRecordedTenantOwner } from '../../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-TENANT-DOMAIN-VERIFY-001 (feature 36 FR-021). Caller's own tenant only
@@ -56,6 +57,7 @@ import {
 @Controller('platform/tenants/:tenantId/domain-claims')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER)
+@AdmitsRecordedTenantOwner()
 export class DomainClaimController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

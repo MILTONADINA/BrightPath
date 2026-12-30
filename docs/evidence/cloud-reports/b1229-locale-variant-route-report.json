@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "base": "dev @ 4f073fbfec (dev moved 5 commits during the session; not merged, per the verdict-first rule)",
+  "branch": "feature/cloud-b1229-locale-variant-route",
+  "summary": "The four schema variant routes are mounted for platform operators on the existing lifecycle service. A school administrator is refused: the catalogue has no tenant or school and every school reads it (features/feature-24 LC-002), so the brief's school-scoped, school-administrator form was not built. J049 is not yet reachable from a school screen (Q2); J050 stays refused (Q3).",
+  "routes": [
+    "POST /api/v1/platform/institution-schema-variants/drafts",
+    "POST /api/v1/platform/institution-schema-variants/drafts/:id/publish",
+    "GET /api/v1/platform/institution-schema-variants/drafts",
+    "GET /api/v1/platform/institution-schema-variants"
+  ],
+  "screens_call": {
+    "operator": "the four routes above; no portal screen exists for them",
+    "school": "GET /api/v1/settings/locale-policy?organization_id= lists variants; POST /api/v1/academic/level-structures/:id/supersede and /api/v1/academic/subject-versions/:id/supersede take schema_variant_id = the publication's variant_id"
+  },
+  "spec_map": [
+    { "criterion": "SV-AC1", "clause": "features/feature-24 SV-1, SV-2, LC-002", "test": "locale-policy-variant-routes.route.spec.ts [SV-AC1] (2 cases)", "red": "expected 201 \"Created\", got 404 \"Not Found\"", "green": "Tests: 10 passed, 10 total (file)", "code": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts, locale-policy-control-authority.service.ts" },
+    { "criterion": "SV-AC2", "clause": "SV-2", "test": "same file [SV-AC2] (6 cases; the platform_admin one is a named role-label case)", "red": "expected 403 \"Forbidden\", got 404 \"Not Found\"", "green": "same run", "code": "locale-policy-control-routes.decorator.ts" },
+    { "criterion": "SV-AC3", "clause": "LC-006", "test": "same file [SV-AC3]", "red": "expected 400 \"Bad Request\", got 404 \"Not Found\"", "green": "same run", "code": "dto/locale-policy-variant-lifecycle.dto.ts (unchanged)" },
+    { "criterion": "SV-AC4", "clause": "SV-3", "test": "same file [SV-AC4]", "red": "Expected: \"RELEASE.OPERATION.DISABLED\" Received: undefined", "green": "same run", "code": "locale-policy-admission.guard.ts (unchanged)" }
+  ],
+  "six_points": {
+    "1": "holds (real controller, admission guard, operator guard, service, port; only the identity step is a stand-in)",
+    "2": "holds: a tenant-less holder of a stored platform_operator grant and no user_roles row is admitted",
+    "3": "not applicable: no screen asks a capability",
+    "4": "not proven here: the test seeds the grant row; the platform grant routes that write it are not exercised",
+    "5": "does not hold: no operator screen; the school screen cannot list variants (Q2)",
+    "6": "holds over the API only (two operators)"
+  },
+  "design_choices": [
+    "Family holder = live platform-operator grant (LC-002 names a platform operator). jurisdiction_profiles keeps refusing and has no route.",
+    "Writes carry @RequireMfaProof like the price-list writes (narrows).",
+    "Actor is requestGrantPrincipalId, so an impersonated session is refused.",
+    "The LOCALE_VARIANT_* rows of the locale operation catalogue keep requirement BP-ACADEMIC-LEVEL-001: it feeds the applicability term and no release selector, and a new id there would need invented applicability cells. The release catalogue rows (join step) cite BP-SCHEMA-VARIANT-PUBLISH-001.",
+    "The controller and decorator are restored from de6a762a39^, where they were removed to return with platform operator authority."
+  ],
+  "changed_assertions": [
+    { "file": "locale-policy-lifecycle.spec.ts [AC2]", "old": "CONTROL_PLANE_AUTHORITY is NoControlPlaneAuthority", "new": "it is PlatformOperatorVariantAuthority and refuses jurisdiction_profiles" },
+    { "file": "locale-policy.ADM-1.non-restricted-admission.spec.ts", "old": "a non-restricted runtime admits the three level operations and LOCALE_POLICY_READ", "new": "it also admits LOCALE_VARIANT_DRAFT, _PUBLISH and _VERSION_READ (they leave the unmounted set); restricted runtimes still admit nothing" }
+  ],
+  "commits": ["3e7469edc6 test", "729a2845ee feat", "report commit"],
+  "checks": {
+    "jest_base": "src/locale-policy + src/release-catalogue on base: Test Suites 86 passed; Tests 821 passed",
+    "jest_head": "src/locale-policy + src/release-catalogue on head: Test Suites 87 passed; Tests 831 passed",
+    "jest_wide": "locale-policy, release-catalogue, common, wiring, settings, platform, before the ADM-1 update: Suites 4 failed of 916; Tests 7 failed of 12960. 2 were ADM-1 (updated since), 3 are G5.5 census pins (mine), 1 is SEC-F18 linear time (also fails on base), 1 is FR-008 openapi (also fails on base; my DTOs are also missing from openapi.json)",
+    "tsc": "exit 0",
+    "eslint_locale_policy": "exit 0",
+    "unbounded_queries": "PASS: 8611 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8347 source files scanned with four per-tree floors (exit 0)",
+    "36": "PASS (orphan tests: 0)",
+    "43": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "44": "PASS (behavioural and cross-surface proofs)",
+    "72": "FAIL: NEW FR-014 rows for platform_* pricing tables; no migration or schema change in this branch",
+    "migration_rls": "FAIL on platform_pricing tables (20261223231700); no migration in this branch",
+    "restore_notes": "PASS: 292 notes, 0 problems",
+    "release_catalogue": "entries=219 failures=6 unmapped_new=6, identical on base",
+    "wire_contract": "FAIL: inventoryFloor 488<489 and platform_school_offers.amount_minor (both on base); plus stale wire-contract-inventory.json (mine)",
+    "openapi_freshness": "FAIL: stale (mine; join step)",
+    "semgrep": "SKIP: semgrep not installed"
+  },
+  "join_steps": [
+    "Regenerate with the pinned generators: backend/openapi.json, backend/operation-catalogue.json, packages/** projections.",
+    "Add release catalogue rows (and wave-a2 fragment copy) for the four routes, ids locale.schema_variant.draft, .publish, .draft_list, .list, disabled, requirement BP-SCHEMA-VARIANT-PUBLISH-001, acceptance BP-SCHEMA-VARIANT-PUBLISH-AC-001, on no release list (shape: git show de6a762a39).",
+    "Add the four to PENDING_REGISTRATION (release-list-cites-registered-rows): ledger BM-242, this report until a verifier file exists, 'supervisor ruling 2026-12-23, owner confirms before main'.",
+    "Restore the census rows for those ids (separation-of-duty, FR-007) as in de6a762a39.",
+    "G5.5 pin: compiledBindings 3284 -> 3288 (typed 212 -> 216 once the rows exist).",
+    "node scripts/check-wire-contract-roundtrip.mjs --write."
+  ],
+  "owner_questions": [
+    "Q1: The brief asks for a school-scoped route used by the school administrator, but the variant catalogue is platform-wide. Default taken (PROVISIONAL): platform operators only. Does any live platform operator hold the family, or is a dedicated grant needed?",
+    "Q2: School screens read variants through GET /settings/locale-policy, whose capability locale.policy.read has no holder (LG-2), so no school person can list a published variant. Should the school administrator's BP-ACADEMIC-LEVEL-001 role grant also read it? Default taken: unchanged.",
+    "Q3: BP-ACADEMIC-SUBJECT-001 has PENDING applicability cells, so subject supersede (J050) is refused in every runtime. Default taken: unchanged."
+  ],
+  "owner_must_add": ["Register BP-SCHEMA-VARIANT-PUBLISH-001 in the requirement register."],
+  "not_done": [
+    "Release catalogue rows, PENDING_REGISTRATION rows and generated files (join steps).",
+    "School-side listing of variants (Q2); operator screen.",
+    "Persistence through a real database for these routes (the route test uses the in-memory stand-in; the lifecycle repo-contract tests in the folder cover the real schema)."
+  ]
+}

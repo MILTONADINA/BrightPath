@@ -33,6 +33,18 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
+  // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
+  // of unpublished versions; the publish row is on list A and would grow it.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-grade-first-publish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'publication.grade.awaiting.read',
+    requirement: 'BP-GRADE-PUBLICATION-LIST-001',
+    binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
+    ledger: 'BM-242',
+  },
   {
     operation: 'identity.invitation.reissue',
     requirement: 'BP-INVITATION-REISSUE-001',
@@ -74,6 +86,46 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-TENANT-SELF-SIGNUP-001',
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
+  },
+  // PENDING REGISTRATION: hire an existing member (BM-070), one requirement.
+  // Reason: no register row names hiring an existing member.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.existing_member.candidates.read',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'GET /api/v1/schools/:organizationId/staff-candidates',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'employment.existing_member.hire',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'POST /api/v1/schools/:organizationId/staff-records',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'progression.policy.version.draft',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.approve',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions/:id/approve',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.versions.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.read',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
   },
   // PENDING REGISTRATION: naming an approver and granting a school capability
   // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:

@@ -1,0 +1,610 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "All 8 findings are closed. PARTIAL because gates [6], [17], [84] and [93] are red from this wave in files outside the lane (pins, inventory, restore notes, catalogue). Each needs the owner or the joiner.",
+  "branch": "feature/cloud-wave-m-fix1-20261222",
+  "base": "13c1ace2dfa81567fe442c3cc053e7ade61adbbe",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts, \"BP-BLUEPRINT-0734-001 FR-021 no export or analytics feed\"",
+      "failing_line": "Tests: 1 failed, 7 passed, 8 total",
+      "passing_line": "Tests: 8 passed, 8 total",
+      "commit": "caafb06bb6 059eb415d9",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/communication/outbox/sec019-future-clock.spec.ts and the three conduct authority specs under backend/test/support/future-clock.cjs",
+      "failing_line": "# Tests:       38 failed, 3085 passed, 3123 total",
+      "passing_line": "conduct specs under the 2040 clock: Tests: 161 passed, 161 total. Whole sweep: 4 passed, 4 total only with b86-wave-m-graph-fake-joiner.patch applied; without it 3 graph tests fail (see owner_must_add).",
+      "commit": "2876a26cf6",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "status": "closed",
+      "test": "scripts/check-cross-surface-source-proofs.mjs; backend/src/wiring/wave-m-criteria-map.repo-contract.test.ts \"reports a file that is not one of the listed test files as a test\"",
+      "failing_line": "FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024): backend backend/src/wiring/wave-m-criteria-map.repo-contract.test.ts: 1 > 0",
+      "passing_line": "PASS",
+      "commit": "c171a5a356 059eb415d9",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/disciplinary/conduct/conduct-authority-scope.spec.ts; backend/src/wiring/wave-m-authority.http.spec.ts \"answers a sibling school's approver on this school's record as on none\"",
+      "failing_line": "the code was already correct, so the red lines come from removing one predicate at a time: 18 mutants, each with 1 to 18 failing tests",
+      "passing_line": "Tests: 92 passed, 92 total; http spec Tests: 54 passed, 54 total",
+      "commit": "77e3d1f1e0",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts",
+      "failing_line": "Tests: 10 failed, 6 passed, 16 total",
+      "passing_line": "Tests: 16 passed, 16 total",
+      "commit": "1fd5da0541",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "closed",
+      "test": "docs/evidence/b86-wave-m-named-approver.test.mjs",
+      "failing_line": "guard removed one predicate at a time: actor principal, pinned grant id, grant version, effective from and actor is subject each 24 pass / 3 fail; separate capabilities 26 pass / 1 fail",
+      "passing_line": "# pass 27 # fail 0",
+      "commit": "d12851f49f",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts with the wave-m fragment merged for the run",
+      "failing_line": "Tests: 2 failed, 8 passed, 10 total",
+      "passing_line": "with b86-wave-m-census-joiner.patch: Tests: 10 passed, 10 total (files restored)",
+      "commit": "67394e4a18",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/disciplinary/conduct/conduct-authority-recipient.spec.ts",
+      "failing_line": "Tests: 12 failed, 9 passed, 21 total",
+      "passing_line": "Tests: 21 passed, 21 total",
+      "commit": "999a8c14e9",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "clause": "Feature 60 FR-020 tenant and school predicates",
+      "tests": [
+        "backend/src/disciplinary/conduct/conduct-authority-scope.spec.ts",
+        "backend/src/wiring/wave-m-authority.http.spec.ts"
+      ]
+    },
+    {
+      "clause": "Feature 60 FR-021 no reach into conduct from outside the module",
+      "tests": [
+        "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts"
+      ]
+    },
+    {
+      "clause": "Feature 60 FR-022 decide before reading (added)",
+      "tests": [
+        "backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts"
+      ]
+    },
+    {
+      "clause": "Feature 60 FR-022 recipient belongs to the school (added)",
+      "tests": [
+        "backend/src/disciplinary/conduct/conduct-authority-recipient.spec.ts"
+      ]
+    },
+    {
+      "clause": "Feature 60 FR-022 event guard",
+      "tests": [
+        "docs/evidence/b86-wave-m-named-approver.test.mjs"
+      ]
+    },
+    {
+      "clause": "INV-VERIFY-170 no fixed-date fixtures",
+      "tests": [
+        "backend/src/communication/outbox/sec019-future-clock.spec.ts"
+      ]
+    },
+    {
+      "clause": "INV-VERIFY-024 no source-only proof",
+      "tests": [
+        "backend/src/wiring/wave-m-criteria-map.repo-contract.test.ts"
+      ]
+    }
+  ],
+  "piece_tests_last_lines": {
+    "conduct-authority-lifecycle": "96 passed, 96 total",
+    "conduct-authority-named-approver": "58 passed, 58 total",
+    "conduct-authority-transport": "7 passed, 7 total",
+    "conduct-authority-postgres-admission": "7 passed, 7 total",
+    "conduct-authority-race.postgres.integration (local PostgreSQL 16)": "2 passed, 2 total",
+    "conduct-authority-decider-order": "16 passed, 16 total",
+    "conduct-authority-recipient": "21 passed, 21 total",
+    "conduct-authority-scope": "92 passed, 92 total",
+    "FR-008.case-list": "7 passed, 7 total",
+    "conduct-disclosure.route": "13 passed, 13 total",
+    "disciplinary-incidents.service": "21 passed, 21 total",
+    "feature60-fr020-021.row": "8 passed, 8 total",
+    "wave-m.wiring.module": "2 passed, 2 total",
+    "wave-m-registration": "2 passed, 2 total",
+    "wave-m-authority.http": "54 passed, 54 total",
+    "wave-m-release": "19 passed, 19 total",
+    "wave-m-catalogue.repo-contract": "6 passed, 6 total",
+    "wave-m-criteria-map.repo-contract": "3 passed, 3 total",
+    "b86-wave-m-named-approver.test.mjs": "# pass 27 # fail 0",
+    "module-conduct-persistence.test.mjs": "# pass 5 # fail 0",
+    "release-operation-disabled.census.G5.5": "3 failed, 3 passed, 6 total (the census pins, see owner_must_add)"
+  },
+  "typecheck_and_lint": "backend tsc --noEmit exit 0; gate [15a] lint exit 0, plus eslint exit 0 on the one file changed after it started",
+  "operation_catalogue_check": "sha256:f0efcb51754c3249d572543680352f047431b1c80ac871bbecf9267ed56b6595 count=3332 unclassified=67 check",
+  "gates": [
+    {
+      "section": "[1]",
+      "result": "pass",
+      "last_line": "PASS (1333 files)"
+    },
+    {
+      "section": "[2]",
+      "result": "pass",
+      "last_line": "PASS: 8237 source files scanned with four per-tree floors"
+    },
+    {
+      "section": "[3]",
+      "result": "pass",
+      "last_line": "PASS (5004 files)"
+    },
+    {
+      "section": "[4]",
+      "result": "pass",
+      "last_line": "PASS: 802 source files scanned with the Flutter floor"
+    },
+    {
+      "section": "[5]",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[5a]",
+      "result": "pass",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "[7]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[8]",
+      "result": "pass",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+    },
+    {
+      "section": "[9]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[10]",
+      "result": "pass",
+      "last_line": "PASS (15473 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "[11]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[14]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[15a]",
+      "result": "pass",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "[16]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[23]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[25]",
+      "result": "pass",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    {
+      "section": "[26]",
+      "result": "pass",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "section": "[27]",
+      "result": "pass",
+      "last_line": "PASS: generated Dart SDK contract routing \u2014 7 tests"
+    },
+    {
+      "section": "[31]",
+      "result": "pass",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "[34b]",
+      "result": "pass",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "section": "[35]",
+      "result": "pass",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "[36]",
+      "result": "pass",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    {
+      "section": "[37]",
+      "result": "pass",
+      "last_line": "PASS: 19838 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "[38]",
+      "result": "pass",
+      "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    {
+      "section": "[42]",
+      "result": "pass",
+      "last_line": "PASS: 94 DTO->column bounds across 1194 DTO files, 4082 bounded decorators, and 1305 Prisma models"
+    },
+    {
+      "section": "[43]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[44]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[46]",
+      "result": "pass",
+      "last_line": "PASS: 2230 whole request-object bindings across 1098 controllers use validated DTO classes"
+    },
+    {
+      "section": "[47]",
+      "result": "pass",
+      "last_line": "PASS: 3092 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "[52]",
+      "result": "pass",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "[53]",
+      "result": "pass",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "section": "[54]",
+      "result": "pass",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "[55]",
+      "result": "pass",
+      "last_line": "PASS: 14594 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "[56]",
+      "result": "pass",
+      "last_line": "PASS: 3211 operations / 3163 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "section": "[57]",
+      "result": "pass",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "[62]",
+      "result": "pass",
+      "last_line": "PASS: migration RLS lint \u2014 1467 public tables in 738 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "section": "[63]",
+      "result": "pass",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "section": "[64]",
+      "result": "pass",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "[67]",
+      "result": "pass",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "[68]",
+      "result": "pass",
+      "last_line": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "[69]",
+      "result": "pass",
+      "last_line": "check-migration-order: PASS (738 migrations at HEAD, 3 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "section": "[72]",
+      "result": "pass",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "section": "[73]",
+      "result": "pass",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    {
+      "section": "[74]",
+      "result": "pass",
+      "last_line": "PASS (12/12, floor 12)"
+    },
+    {
+      "section": "[75]",
+      "result": "pass",
+      "last_line": "Ran all test suites within paths \"src/common/deployment-cron-readiness.spec.ts\", \"src/common/deployment-cron-routes.spec.ts\"."
+    },
+    {
+      "section": "[82]",
+      "result": "pass",
+      "last_line": "PASS evidence-records.cli"
+    },
+    {
+      "section": "[83]",
+      "result": "pass",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "[85]",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "[86]",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    {
+      "section": "[87]",
+      "result": "pass",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "[88]",
+      "result": "pass",
+      "last_line": "PASS: 738 migrations replayed; 1474 public tables, 1933 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "section": "[89]",
+      "result": "pass",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "[90]",
+      "result": "pass",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "[91]",
+      "result": "pass",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    {
+      "section": "[92]",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[94]",
+      "result": "pass",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "[95]",
+      "result": "pass",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "[96]",
+      "result": "pass",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "[97]",
+      "result": "pass",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "[99]",
+      "result": "pass",
+      "last_line": "GATES: ALL PASS"
+    },
+    {
+      "section": "[6]",
+      "result": "fail",
+      "last_line": "release-catalogue: UNMAPPED_ROUTE POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations",
+      "fail_lines": [
+        "FAIL: hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required) (exit 1, 0/1, floor 1):",
+        "FAIL: release artifact HTTP census (exit 1, 3/5, floor 5):",
+        "FAIL: release catalogue unmapped-route ratchet (exit 1, 8/10, floor 10):"
+      ],
+      "note": "Caused by the piece: the unmapped-route ratchet (6 new conduct routes) and the built-artifact census pin (2757 against 2751). Environment: the hosted-operator lock test needs a non-root initdb (run as postgres: # pass 1 # fail 0). The \"receipt already exists\" error at the end of this log came from my own earlier interrupted run; after moving that receipt aside, the three receipt commands passed."
+    },
+    {
+      "section": "[17]",
+      "result": "fail",
+      "last_line": "}",
+      "fail_lines": [
+        "FAIL: FR-014 required leaf scope on whole-chain PostgreSQL (exit 1, 0/1, floor 4):",
+        "FAIL: portable migration test process exited 1",
+        "FAIL: only 1311/1313 portable migration tests passed",
+        "FAIL: only 1362/1364 migration tests passed",
+        "FAIL: mandatory real-PostgreSQL finance/school-scope proof exited 1",
+        "FAIL: the Docker daemon is unavailable; PostgreSQL 17 proof did not run"
+      ],
+      "note": "Caused by the piece: 2 restore-note tests (patch provided). Docker: leaf-scope, R10 and the PostgreSQL 17 proof did not run. Portable suites otherwise 1362 of 1364."
+    },
+    {
+      "section": "[21]",
+      "result": "fail",
+      "last_line": "Exit status 1",
+      "fail_lines": [
+        "FAIL: portal Vitest (exit 1, 29678 passed across 3 shards, floor 22591):",
+        "FAIL: portal production-PWA suite (exit 1, contract 2/2 floor 2, browser 0 floor 1):",
+        "FAIL: marketing suites (exit 1, contracts 62/26, E2E 2/20, public-claims case passed 0):"
+      ],
+      "note": "22 portal tests in 8 files fail the same way with the dev copy of the shared client, and apps/ is unchanged from the dev merge base. The 2 offline browser tests could not launch: the headless shell revision they need is not installed."
+    },
+    {
+      "section": "[41]",
+      "result": "fail",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "fail_lines": [
+        "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136):",
+        "FAIL: test_detector_artifact_refuses_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorArtifactMaterializationTests.test_detector_artifact_refuses_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_dispatch_rejects_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorClaudeProtocolTests.test_detector_protocol_dispatch_rejects_an_unreviewed_proto",
+        "FAIL: test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version (scripts.masterpiece.test_detector_contract.DetectorProtocolPolicyTests.test_detector_protocol_refuses_an_unreviewed_or_disagr",
+        "FAIL: test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract (scripts.masterpiece.test_detector_contract.DetectorStrictModeTests.test_detector_strict_mode_cross_checks_the_call",
+        "FAILED (failures=4)"
+      ],
+      "note": "4 detector-contract tests (\"profile auth home must be an absolute canonical directory\"); the same count fails on the dev merge base."
+    },
+    {
+      "section": "[60]",
+      "result": "not run",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "fail_lines": [
+        "FAIL: real PostgreSQL migration classes and populated recovery (exit 1, 0/0, floor 9):"
+      ],
+      "note": "Needs Docker."
+    },
+    {
+      "section": "[84]",
+      "result": "fail",
+      "last_line": "Ran all test suites within paths \"src/files/upload-content-contract.spec.ts\", \"src/files/lifecycle/upload-content-contract.spec.ts\", \"src/files/files-proxy.controller.spec.ts\".",
+      "fail_lines": [
+        "FAIL: backend repo-contract jest (exit 1, 524/525, floor 439):",
+        "FAIL src/common/surface-repo-conformance.repo-contract.test.ts",
+        "FAIL common/surface-repo-conformance.repo-contract.test.ts"
+      ],
+      "note": "Caused by the piece: 1 test, the reviewed Dart tree digest pin (patch provided)."
+    },
+    {
+      "section": "[93]",
+      "result": "fail",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "fail_lines": [
+        "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+      ],
+      "note": "Caused by the piece: one line number in the committed wire inventory (patch provided)."
+    },
+    {
+      "section": "[98]",
+      "result": "not run",
+      "last_line": "# duration_ms 263.21822",
+      "fail_lines": [
+        "FAIL: real provider per-account limiter isolation (INV-SEC-196) (exit 1, 0/1, floor 1):"
+      ],
+      "note": "Needs Docker."
+    }
+  ],
+  "gates_not_listed": "Sections not listed were not run: the changed files do not feed them as I read the script (edge functions, hooks, workflows, self-host, supply chain, Flutter, masterpiece state). Portal full Chromium E2E [32] was also not run.",
+  "sibling_sweep": [
+    "F1: the helper, the release fragment and my own F3 change each named the module path from outside it; all three fixed.",
+    "F4: every tenant and school predicate on the ceremony reads and writes listed, each removed once and caught.",
+    "F5: renew, withdraw, revoke and reinstate all decide before the read.",
+    "F6: tenant, school, scope kind, role, status, not-delegable and granted-by-self predicates survive removal; composite keys and the nomination guard already refuse such rows.",
+    "F8: issue, renew, appoint and reinstate all check membership.",
+    "Found while running gates: the three graph conduct-due-process acceptance tests pass on the dev merge base and fail on this wave, because the spec fake has no withdrawals relation. Earlier notes called them pre-existing against the branch base."
+  ],
+  "design_choices": [
+    "F1/F3: the catalogue helper moved into backend/src/disciplinary/, and wiring files compose the conduct folder or route from a prefix, so the FR-021 pattern keeps its meaning without an allow entry.",
+    "F5: a person named for one assignment family gets the other family's refusal (403) for an unknown id; a missing school on a stored-record step answers a bare 404.",
+    "F8: school membership is required at issue, renewal, appointment and reinstatement; withdrawal and revocation stay possible after the person leaves.",
+    "The shared TypeScript and legacy Dart clients were regenerated (their own commit) so [27] matches the exported OpenAPI file; the mobile client did not change.",
+    "docs/evidence/module-conduct-persistence.test.mjs is outside the lane; the original builder added it and I changed only its fixture date (F2).",
+    "No migration added or edited in this round."
+  ],
+  "needs_decision": [
+    "F8 is marked owner pick: confirm that a person of another school may not receive a grant or assignment.",
+    "Review the new Dart tree digest before applying its patch.",
+    "The three safety-assignment routes need a register row or an owner-approved unmapped baseline entry."
+  ],
+  "changed_assertions": [],
+  "changed_fixtures": [
+    "Fixed 2027 to 2030 expiry dates became one year from the running clock (spec helper, race spec, transport spec, two .mjs proofs).",
+    "The criteria map test reads an explicit list of test files and reports any other file; its assertions on the real map are unchanged."
+  ],
+  "owner_must_add": [
+    "git apply docs/evidence/b86-wave-m-census-joiner.patch, together with the fragment merge (F7; G3.3 census spec).",
+    "Merge backend/src/release-catalogue/fragments/wave-m.entries.ts into release-catalogue.entries.ts (maps the 3 purpose-grant routes); give the 3 safety-assignment routes a register row or an approved baseline ([6]: unmapped_new=6).",
+    "scripts/release-artifact-http-census.test.mjs:126 NON_CATALOGUED_BINDINGS is 2751, observed 2757; backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 COMPILED_BINDINGS is 3241, observed 3247, and line 82 TYPED_CATALOGUE_BINDINGS moves once the fragment is merged. Measure again after the merge.",
+    "git apply docs/evidence/b86-wave-m-restore-notes-joiner.patch ([17]; proven: 292 notes, 0 problems).",
+    "git apply docs/evidence/b86-wave-m-wire-inventory-joiner.patch ([93]; one line number).",
+    "git apply docs/evidence/b86-wave-m-graph-fake-joiner.patch (graph acceptance 16 passed; future-clock sweep 4 passed).",
+    "After review, git apply docs/evidence/b86-wave-m-dart-digest-joiner.patch (backend/src/common/surface-repo-conformance.baseline.json:46; [84] repo-contract 18 passed).",
+    "Register conduct-authority-race.postgres.integration.spec.ts in scripts/run-r124-finance-postgres-regression.sh (floor 2).",
+    "Add to scripts/ci-local-gates.sh: node_test_floor 'wave m named-approver event guard' docs/evidence/b86-wave-m-named-approver.test.mjs 27"
+  ],
+  "commits": [
+    "2876a26cf6 test(conduct): count fixture expiries from the running clock (INV-VERIFY-170)",
+    "caafb06bb6 fix(wiring): keep wave m files outside disciplinary from naming the conduct module (FR-021)",
+    "c171a5a356 fix(wiring): the wave m criteria map check reads only listed test files (INV-VERIFY-024)",
+    "1fd5da0541 fix(conduct): decide the named approver before reading the record a step names (FR-022)",
+    "999a8c14e9 fix(conduct): a grant or assignment goes only to a member of that school (FR-022)",
+    "77e3d1f1e0 test(conduct): hold the tenant and school predicate of every ceremony query and write (FR-020)",
+    "d12851f49f test(conduct): prove the event guard's actor, grant, time, subject and capability predicates (FR-022)",
+    "67394e4a18 docs(evidence): wave m: joiner patch naming the conduct decider in the G3.3 scope census",
+    "3fab2a7054 docs(evidence): wave m criteria map names the repair tests and helpers",
+    "12e67233bd chore(contracts): register the six conduct authority routes in the OpenAPI file and operation catalogue",
+    "ed82798be5 chore(contracts): regenerate the shared and Dart clients for the conduct authority routes",
+    "059eb415d9 fix(wiring): the wave m criteria map check spells no path into the conduct module (FR-021)",
+    "fea6d6ff35 docs(evidence): wave m: joiner patch listing the wave migrations in the older restore notes",
+    "a47d672ad1 docs(evidence): wave m: joiner patch moving one line number in the wire contract inventory",
+    "75289d9f44 docs(evidence): wave m: joiner patch giving the graph spec fake the grant withdrawals relation",
+    "81a0c6b791 docs(evidence): wave m: joiner patch for the reviewed Dart tree digest"
+  ],
+  "not_done": [
+    "The red gates above; Docker sections [60], [98] and the Docker parts of [17].",
+    "The canonical Docker backend verification, its coverage floor, and the full backend jest run.",
+    "No independent review of this round: the builder ran every check.",
+    "Nothing is admitted, enabled or activated. No pull request, no merge."
+  ]
+}

@@ -9,8 +9,30 @@ import {
   resolveMessageOrganization,
   type MessageVersionRow,
 } from './message-version-snapshot.helper';
+import { mayAccessGroupMessage } from '../conversation-group-window.helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 type Tx = Prisma.TransactionClient;
+
+/** FR-029 rule 3: a removed member retracts nothing from the remaining ones. */
+async function assertStillInGroup(
+  tx: Tx,
+  input: MessageRetractInput,
+): Promise<void> {
+  const allowed = await mayAccessGroupMessage(
+    tx,
+    input.tenantId,
+    input.actorId,
+    input.messageId,
+  );
+  if (!allowed) {
+    throw new DomainException(
+      ErrorCode.OPERATION_NOT_PERMITTED,
+      'You are not a participant of this conversation',
+    );
+  }
+}
 
 export interface MessageRetractInput {
   messageId: string;
@@ -88,6 +110,7 @@ export async function retractMessage(
           input.tenantId,
         );
         assertMessageSender(message.sender_id, input.actorId);
+        await assertStillInGroup(tx, input);
         const organizationId = await resolveMessageOrganization(
           tx,
           input.tenantId,

@@ -44,11 +44,26 @@ it('BM-085: refuses a publish whose dates overlap a typed term, writing nothing'
     expect.objectContaining({
       where: {
         tenant_id: SCOPE.tenantId,
-        source_calendar_organization_id: null,
-        OR: [
+        retired_at: null,
+        AND: [
           {
-            start_date: { lte: published.ends_on },
-            end_date: { gte: published.starts_on },
+            OR: [
+              {
+                start_date: { lte: published.ends_on },
+                end_date: { gte: published.starts_on },
+              },
+            ],
+          },
+          {
+            OR: [
+              { source_calendar_organization_id: null },
+              {
+                academic_year_id: SCOPE.academicYearId,
+                source_calendar_organization_id: {
+                  not: SCOPE.organizationId,
+                },
+              },
+            ],
           },
         ],
       },

@@ -1,0 +1,100 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "The authorship record holds typed columns and no jsonb, and check-domain-persistence-contract no longer reports it. The script still exits 1 on three evidence_provenance columns that wave j did not add (see outside_piece); they are not on dev either, so gate [72] stays red when this branch joins dev until they are dealt with.",
+  "branch": "feature/cloud-wave-j-fix2-20261222",
+  "base": "86c32be5fcddb489583f672cdf5a3d5f7d5d8792",
+  "head": "7a2f5c12f (code head; only this report follows it)",
+  "spec_map": [
+    {
+      "criterion": "AC1 the persistence check reports no finding the piece causes",
+      "clause": "feature 14 FR-008 (gate [72])",
+      "test": "node scripts/check-domain-persistence-contract.mjs",
+      "red": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
+      "green": "no admission_publication_authorships line: 557 findings, 554 recorded debt (was 558), the 3 left are outside the piece",
+      "code": "supabase/migrations/20261223060300_admission_publication_authorship.sql:16"
+    },
+    {
+      "criterion": "AC2 the record holds typed columns and no jsonb",
+      "clause": "feature 04 FR-023",
+      "test": "backend/src/admissions/admissions-named-publication.spec.ts :: 'keeps the values of a %s record in typed columns and no JSON document' (four kinds) and 'records the authenticated author once, replays the same intent and refuses changed values'",
+      "red": "Tests:       5 failed, 41 passed, 46 total",
+      "green": "Tests:       46 passed, 46 total",
+      "code": "backend/src/admissions/admissions-policy-publication-input.helper.ts:71; backend/prisma/schema.prisma model admission_publication_authorships"
+    },
+    {
+      "criterion": "AC3 the database guard still holds, on real PostgreSQL 16",
+      "clause": "feature 04 FR-023, feature 30 FR-028",
+      "test": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
+      "red": "AssertionError [ERR_ASSERTION]: the authorship record must hold no JSON column",
+      "green": "PASS replay: 740 migrations, 0 failures (real PostgreSQL) ... PASS wave j persistence: 24 authorship rows, 47 audit rows",
+      "code": "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql:38",
+      "note": "The red run stopped at the first new assertion, so the shape-check refusals and the one-changed-column refusals were not each seen red."
+    }
+  ],
+  "other_tests_of_the_record": {
+    "admissions-publication-authority.spec.ts": "Tests: 36 passed, 36 total",
+    "admissions-policy-publication.spec.ts": "Tests: 65 passed, 65 total",
+    "admissions-publication-provenance.spec.ts": "Tests: 10 passed, 10 total",
+    "admissions-publication-window.spec.ts": "Tests: 29 passed, 29 total",
+    "src/wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+  "checks": {
+    "unbounded_queries": "PASS: 8295 backend files, 1699 findMany calls, zero unbounded",
+    "god_files": "PASS: 8235 source files scanned with four per-tree floors"
+  },
+  "migration_changes": [
+    "20261223060300: column `content jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object')` replaced by deadline_policy_ref varchar(120), terms_version varchar(60), allowed_evidence_purposes text[] NOT NULL DEFAULT '{}', programme_id uuid, period_id uuid, capacity integer.",
+    "20261223060300: new table constraint admission_publication_authorships_values_check: each kind holds all of its own values and none of another kind's.",
+    "20261223060300: guard function reads the version row into typed variables and matches every value column with IS NOT DISTINCT FROM (purposes still in order here, as before). Tenant, school, kind and signer predicates unchanged; triggers, indexes, RLS, grants and header comment unchanged.",
+    "20261223060301: same function body, with the purposes compared by containment both ways (as before, now on the text[] column); one inner comment reworded.",
+    "No migration added, renamed or removed. No existing row is touched: the table is created by this branch and is not on dev."
+  ],
+  "design_choices": [
+    "Columns mirror the names and types on the version tables, with the purposes as text[] like admission_policy_versions rather than a child table.",
+    "A per-kind CHECK replaces the jsonb object check: exact document matching used to rule out stray keys, and the constraint keeps that property.",
+    "Purposes are written sorted, so the service and the replay compare one written form; the database compares them as a set.",
+    "policyContent() is renamed policyColumns() and names all six columns, null or empty where the kind has none, so no filter is dropped as undefined."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+      "old": "content: { deadline_policy_ref: 'deadline-1' }",
+      "new": "deadline_policy_ref: 'deadline-1'"
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+      "old": "seeded row: content: { deadline_policy_ref: 'deadline-1' }; override content: { deadline_policy_ref: 'someone-elses' } (fixtures, no expect changed)",
+      "new": "seeded row: ...policyColumns(values); override deadline_policy_ref: 'someone-elses'"
+    },
+    {
+      "file": "backend/src/admissions/admissions-policy-publication.spec-helper.ts",
+      "old": "seed: content: policyContent(command(kind))",
+      "new": "seed: ...policyColumns(command(kind))"
+    },
+    {
+      "file": "docs/evidence/b86-wave-j-persistence.mjs",
+      "old": "seedRecord writes a JSON content value; --mutate=content removes the two content comparisons",
+      "new": "seedRecord writes typed columns; --mutate=content removes the value-column comparisons; new assertions: no JSON column, seven wrong shapes refused, each single changed value refused"
+    }
+  ],
+  "commits": [
+    "4db2eec14 test(admissions): require typed columns on the authorship record (FR-023)",
+    "7a2f5c12f fix(admissions): hold the authorship record's policy values in typed columns, not jsonb (FR-023)",
+    "docs(evidence): report the wave j typed-column repair (this file)"
+  ],
+  "outside_piece": [
+    "check-domain-persistence-contract still prints NEW FR-008 for admission_policy_versions, admission_expiry_policy_versions and admission_capacity_versions .evidence_provenance (migration 20261222181000, commit 688220e64, from the admissions base wave j was cut from). Left as they are: the brief says repair content and nothing else, and the baseline is not to be changed."
+  ],
+  "owner_must_add": [
+    "F3 join step, unchanged by this repair: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. Not run here.",
+    "Gate wiring for docs/evidence/b86-wave-j-persistence.mjs (needs a local PostgreSQL 16) is still open from the last round."
+  ],
+  "owner_questions": [
+    "The three evidence_provenance jsonb columns are not on dev and will keep gate [72] red at the join. Retype them in the unreleased migration too, or deal with them in the admissions base? Default taken: left unchanged, nothing admitted."
+  ],
+  "not_done": [
+    "F3 (join step) and F12 (docs/evidence/module-admissions-publication-persistence.mjs): outside this brief.",
+    "The --mutate runs of the persistence script, the gate sections, eslint and the migration parity suite were not run (owner order 05:45: only the tests of this record and its guard)."
+  ]
+}
